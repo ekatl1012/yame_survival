@@ -10,9 +10,9 @@ func _init(record: Dictionary) -> void:
 
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
-	right.custom_minimum_size.x = 400
+	right.custom_minimum_size.x = 440
 	row.add_child(right)
-	right.add_child(UiKit.label("WAVE %d     Lv.%d" % [int(record.get("wave", 1)), int(record.get("level", 1))], 40, UiKit.GOLD, UiKit.BLACK))
+	right.add_child(UiKit.label("WAVE %d     Lv.%d" % [int(record.get("wave", 1)), int(record.get("level", 1))], 36, UiKit.GOLD, UiKit.BOLD))
 	right.add_child(UiKit.label("처치 %d마리     생존 %s" % [int(record.get("kills", 0)), UiKit.clock(int(record.get("time", 0)))], 20, UiKit.CREAM, UiKit.BOLD))
 	right.add_child(UiKit.label(str(record.get("date", "")), 18, UiKit.MUTED))
 	right.add_child(HSeparator.new())
@@ -23,7 +23,7 @@ func _init(record: Dictionary) -> void:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 0)
 		cell.add_child(UiKit.label(PlayerStats.NAMES[stat], 18, UiKit.MUTED))
-		cell.add_child(UiKit.label(str(int(stats.get(stat, 0))), 28, UiKit.CREAM, UiKit.BLACK))
+		cell.add_child(UiKit.label(str(int(stats.get(stat, 0))), 28, UiKit.CREAM, UiKit.BOLD))
 		list.add_child(cell)
 	right.add_child(list)
 	right.add_child(HSeparator.new())

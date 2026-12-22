@@ -4,7 +4,7 @@ extends Control
 func _ready() -> void:
 	UiKit.cover(self)
 	var v := UiKit.centered(self)
-	v.add_child(UiKit.icon(preload("res://assets/ui/logo_light.svg"), 220))
+	v.add_child(UiKit.icon(preload("res://assets/ui/logo_pixel.png"), 3))
 	var status := UiKit.title("업데이트 확인 중", 22, UiKit.MUTED)
 	v.add_child(status)
 	var updater := Updater.new()

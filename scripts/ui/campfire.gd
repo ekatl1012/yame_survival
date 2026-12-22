@@ -3,7 +3,7 @@ extends Node2D
 ## 메뉴에 피워 두는 모닥불. 원점은 바닥.
 
 const TEXTURE := preload("res://assets/sprites/campfire.png")
-const GLOW := preload("res://assets/ui/glow.png")
+const GLOW := preload("res://assets/ui/firelight.png")
 
 var _fire := Sprite2D.new()
 var _glow := Sprite2D.new()
@@ -17,7 +17,8 @@ func _init(zoom := 6.0) -> void:
 	_glow.material = additive
 	_glow.modulate = Color(UiKit.EMBER, 0.5)
 	_glow.position.y = -12.0 * zoom
-	_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_glow.scale = Vector2.ONE * zoom
+	_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_glow)
 	_fire.texture = TEXTURE
 	_fire.hframes = 8
@@ -50,4 +51,4 @@ func _process(delta: float) -> void:
 	_time += delta
 	_fire.frame = int(_time * 9.0) % 8
 	var flicker := 1.0 + 0.035 * sin(_time * 9.0) + 0.025 * sin(_time * 23.0)
-	_glow.scale = Vector2(10.5, 8.0) * flicker
+	_glow.modulate.a = 0.5 * flicker

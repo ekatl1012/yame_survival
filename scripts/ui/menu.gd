@@ -3,7 +3,7 @@ extends Node2D
 ## 메인 메뉴: 캐릭터 전적 보기 / 플레이 / 커스터마이징
 
 const SCENE_ZOOM := 7.0
-const LOGO := preload("res://assets/ui/logo_light.svg")
+const LOGO := preload("res://assets/ui/logo_pixel.png")
 const PART_NAMES := {"hair": "머리색", "skin": "피부색", "eyes": "눈동자색"}
 
 var _ui := Control.new()
@@ -49,15 +49,14 @@ func _new_page(dim := 0.86) -> Control:
 func _show_main() -> void:
 	_hero.set_look(SaveData.look)
 	var page := _new_page(0.0)
-	var logo := UiKit.icon(LOGO, 0)
+	var logo := UiKit.icon(LOGO, 3)
 	logo.position = Vector2(84, 62)
-	logo.size = Vector2(170, 264)
 	page.add_child(logo)
-	var name_top := UiKit.label("YAME", 118, UiKit.CREAM, UiKit.BLACK)
-	name_top.position = Vector2(284, 92)
+	var name_top := UiKit.label("YAME", 120, UiKit.CREAM, UiKit.BOLD)
+	name_top.position = Vector2(284, 84)
 	page.add_child(name_top)
-	var name_bottom := UiKit.label("SURVIVAL", 66, UiKit.GOLD, UiKit.BLACK)
-	name_bottom.position = Vector2(288, 212)
+	var name_bottom := UiKit.label("SURVIVAL", 60, UiKit.GOLD, UiKit.BOLD)
+	name_bottom.position = Vector2(288, 222)
 	page.add_child(name_bottom)
 
 	var v := VBoxContainer.new()
@@ -66,14 +65,13 @@ func _show_main() -> void:
 	page.add_child(v)
 	var play := UiKit.button("플레이", func(): get_tree().change_scene_to_file("res://scenes/game.tscn"), 360, true)
 	play.custom_minimum_size.y = 76
-	play.add_theme_font_size_override("font_size", 32)
-	play.add_theme_font_override("font", UiKit.BLACK)
+	play.add_theme_font_size_override("font_size", 36)
 	v.add_child(play)
 	v.add_child(UiKit.button("캐릭터 전적 보기", _show_records, 360))
 	v.add_child(UiKit.button("커스터마이징", _show_customize, 360))
 	play.grab_focus()
 
-	var version := UiKit.label("BETA " + Updater.current_version(), 16, UiKit.MUTED)
+	var version := UiKit.label("BETA " + Updater.current_version(), 20, UiKit.MUTED)
 	version.position = Vector2(100, 672)
 	page.add_child(version)
 
@@ -115,13 +113,13 @@ func _swatch(part: String, color: String, group: ButtonGroup, view: HeroView) ->
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
-	b.custom_minimum_size = Vector2(64, 40)
+	b.custom_minimum_size = Vector2(60, 42)
 	b.button_pressed = SaveData.look[part] == color
 	var fill := Color(color)
-	b.add_theme_stylebox_override("normal", UiKit.box(fill, 9, UiKit.SLANT))
-	b.add_theme_stylebox_override("hover", UiKit.box(fill.lightened(0.15), 9, UiKit.SLANT))
+	b.add_theme_stylebox_override("normal", UiKit.box(fill))
+	b.add_theme_stylebox_override("hover", UiKit.box(fill.lightened(0.15)))
 	for state in ["pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, UiKit.box(fill, 9, UiKit.SLANT, UiKit.GOLD, 5))
+		b.add_theme_stylebox_override(state, UiKit.box(fill, UiKit.CREAM, false))
 	b.pressed.connect(func():
 		SaveData.set_look(part, color)
 		view.hero.set_look(SaveData.look))
@@ -135,10 +133,10 @@ func _show_records() -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if SaveData.records.is_empty():
 		v.add_child(UiKit.title("아직 저장한 프로필이 없습니다", 24, UiKit.CREAM))
-		v.add_child(UiKit.title("쓰러진 뒤 캐릭터 프로필에서 저장하면 여기에 모입니다", 20, UiKit.MUTED))
+		v.add_child(UiKit.title("쓰러진 뒤 캐릭터 프로필에서 저장하면 여기에 모입니다", 24, UiKit.MUTED))
 	else:
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(290, 400)
+		scroll.custom_minimum_size = Vector2(330, 400)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.follow_focus = true
 		var margin := MarginContainer.new()
@@ -150,7 +148,7 @@ func _show_records() -> void:
 		list.add_theme_constant_override("separation", 14)
 		margin.add_child(list)
 		var holder := VBoxContainer.new()
-		holder.custom_minimum_size = Vector2(720, 400)
+		holder.custom_minimum_size = Vector2(760, 400)
 		v.add_child(UiKit.row(20, [scroll, holder]))
 		var show_record := func(index: int):
 			for old in holder.get_children():
@@ -160,7 +158,7 @@ func _show_records() -> void:
 		for i in SaveData.records.size():
 			var r: Dictionary = SaveData.records[i]
 			var b := UiKit.button("WAVE %d   레벨 %d\n%s" % [int(r.get("wave", 1)), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
-			b.add_theme_font_size_override("font_size", 18)
+			b.add_theme_font_size_override("font_size", 24)
 			b.toggle_mode = true
 			b.button_group = group
 			b.button_pressed = i == 0

@@ -4,6 +4,7 @@ extends Node2D
 
 var player := Player.new()
 var orbs := XpOrbs.new()
+var drops := ItemDrops.new()
 var effects := Effects.new()
 var enemies: Array[Enemy] = []
 var wave := 0
@@ -31,7 +32,7 @@ func _ready() -> void:
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 10.0
 	_camera.position = Vector2(0, -12)
-	for node: Node in [_ground, orbs, _actors, effects, _hud, _screens]:
+	for node: Node in [_ground, orbs, drops, _actors, effects, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -39,6 +40,7 @@ func _ready() -> void:
 	player.died.connect(_on_death)
 	player.staggered.connect(_on_stagger)
 	orbs.collected.connect(_on_xp)
+	drops.collected.connect(_on_item)
 	_add_sight()
 	_hud.setup(self)
 	_start_wave(1)
@@ -51,6 +53,7 @@ func _process(delta: float) -> void:
 	_ground.follow(player.position)
 	_update_sight(delta)
 	orbs.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
+	drops.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
 	_spawn(delta)
 	_move_enemies(delta)
 	if _wave_running and to_spawn == 0 and enemies.is_empty() and not player.dead:
@@ -63,6 +66,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("stat_panel"):
 		get_viewport().set_input_as_handled()
 		open_stats()
+	elif event.is_action_pressed("bag"):
+		get_viewport().set_input_as_handled()
+		open_bag()
 	elif event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		open_pause()
@@ -193,6 +199,8 @@ func _on_attack(origin: Vector2, direction: Vector2) -> void:
 		if enemy.hit(damage, direction * 170.0):
 			kills += 1
 			orbs.drop(enemy.position, enemy.xp)
+			if randf() < Items.DROP_CHANCE:
+				drops.drop(enemy.position, Items.roll())
 			enemies.remove_at(i)
 			enemy.queue_free()
 
@@ -202,6 +210,11 @@ func _on_xp(amount: int) -> void:
 	if gained > 0:
 		effects.number(player.position + Vector2(0, -16), "LEVEL UP", UiKit.GOLD)
 		_hud.notice("레벨 업! 스탯 포인트 +%d" % (gained * Balance.POINTS_PER_LEVEL))
+
+
+func _on_item(item: Dictionary) -> void:
+	player.inventory.add(item)
+	_hud.item_toast(item)
 
 
 func _on_stagger() -> void:
@@ -221,6 +234,10 @@ func open_stats() -> StatScreen:
 	var screen := StatScreen.new(player)
 	_open(screen)
 	return screen
+
+
+func open_bag() -> void:
+	_open(BagScreen.new(player.inventory))
 
 
 func open_pause() -> void:

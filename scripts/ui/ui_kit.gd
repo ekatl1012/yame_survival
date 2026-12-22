@@ -1,9 +1,12 @@
 class_name UiKit
 ## 모든 화면이 함께 쓰는 글꼴, 색, 부품. 색은 로고(검정, 금색)와 모닥불에서 가져왔다.
+## 화면 부품은 모두 도트로 그린다. 도트 한 칸은 PX 크기로, 게임 속 도트와 같다.
 
-const MEDIUM := preload("res://assets/fonts/Pretendard-Medium.otf")
-const BOLD := preload("res://assets/fonts/Pretendard-Bold.otf")
-const BLACK := preload("res://assets/fonts/Pretendard-Black.otf")
+const SMALL := preload("res://assets/fonts/Galmuri9.ttf") ## 10의 배수 크기에서 선명
+const REGULAR := preload("res://assets/fonts/Galmuri11.ttf") ## 12의 배수 크기에서 선명
+const BOLD := preload("res://assets/fonts/Galmuri11-Bold.ttf") ## 12의 배수 크기에서 선명
+
+const PX := 3
 
 const NIGHT := Color("0e0b09")
 const COAL := Color("251d18")
@@ -15,82 +18,119 @@ const EMBER := Color("f0843c")
 const HP := Color("e2533a")
 const MP := Color("6fa3c7")
 
-const SLANT := 0.14 ## 로고의 기운 면과 맞춘 버튼 기울기
-
 static var _theme: Theme
+static var _textures := {}
 
 
-static func box(fill: Color, radius := 10, slant := 0.0, line := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = fill
-	b.border_color = line
-	b.set_border_width_all(width)
-	b.set_corner_radius_all(radius)
-	b.skew = Vector2(slant, 0)
-	b.anti_aliasing_size = 0.6
+## 도트 상자. 모서리는 한 칸씩 깎고, 위는 밝게 아래는 어둡게 해서 두께를 준다.
+## raised가 false면 눌린 모양, fill이 투명하면 테두리만 그린다.
+static func box(fill: Color, line := NIGHT, raised := true, pad := Vector2(12, 9), px := PX) -> StyleBoxTexture:
+	var b := StyleBoxTexture.new()
+	b.texture = _box_texture(fill, line, raised, px)
+	b.set_texture_margin_all(5 * px)
+	b.content_margin_left = pad.x
+	b.content_margin_right = pad.x
+	b.content_margin_top = pad.y + (0 if raised else px)
+	b.content_margin_bottom = pad.y + (px if raised else 0)
 	return b
 
 
-static func _pad(b: StyleBoxFlat, x: float, y: float) -> StyleBoxFlat:
-	b.content_margin_left = x
-	b.content_margin_right = x
-	b.content_margin_top = y
-	b.content_margin_bottom = y
-	return b
+static func _box_texture(fill: Color, line: Color, raised: bool, px: int) -> ImageTexture:
+	var key := "%s %s %s %d" % [fill.to_html(), line.to_html(), raised, px]
+	if _textures.has(key):
+		return _textures[key]
+	const N := 13
+	var image := Image.create_empty(N, N, false, Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var dx := mini(x, N - 1 - x)
+			var dy := mini(y, N - 1 - y)
+			var color := fill
+			if dx + dy < 2:
+				color = Color.TRANSPARENT
+			elif dx == 0 or dy == 0 or dx + dy == 2:
+				color = line
+			elif fill.a > 0.0 and raised:
+				if y == 1:
+					color = fill.lightened(0.28)
+				elif y >= N - 3:
+					color = fill.darkened(0.38)
+			elif fill.a > 0.0 and y == 1:
+				color = fill.darkened(0.3)
+			if color.a > 0.0 and color != line:
+				color.a = fill.a
+			image.set_pixel(x, y, color)
+	image.resize(N * px, N * px, Image.INTERPOLATE_NEAREST)
+	_textures[key] = ImageTexture.create_from_image(image)
+	return _textures[key]
+
+
+## 도트 그림을 정수 배로 키운 텍스처
+static func scaled(texture: Texture2D, times: int) -> ImageTexture:
+	var key := "%s x%d" % [texture.resource_path, times]
+	if not _textures.has(key):
+		var image := texture.get_image()
+		image.resize(image.get_width() * times, image.get_height() * times, Image.INTERPOLATE_NEAREST)
+		_textures[key] = ImageTexture.create_from_image(image)
+	return _textures[key]
 
 
 static func theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
-	t.default_font = MEDIUM
-	t.default_font_size = 20
+	t.default_font = REGULAR
+	t.default_font_size = 24
 	t.set_color("font_color", "Label", CREAM)
-	t.set_stylebox("panel", "PanelContainer", _pad(box(COAL, 18), 36, 30))
+	t.set_stylebox("panel", "PanelContainer", panel_box())
 	t.set_font("font", "Button", BOLD)
-	t.set_font_size("font_size", "Button", 22)
+	t.set_font_size("font_size", "Button", 24)
 	_button_styles(t, "Button", ASH, Color("5a4738"), CREAM)
 	t.set_type_variation("PrimaryButton", "Button")
 	_button_styles(t, "PrimaryButton", GOLD, Color("fbeaa0"), NIGHT)
-	t.set_constant("separation", "HSeparator", 14)
+	for small: Array in [["SmallButton", ASH, Color("5a4738"), CREAM], ["SmallPrimaryButton", GOLD, Color("fbeaa0"), NIGHT]]:
+		t.set_type_variation(small[0], "Button")
+		_button_styles(t, small[0], small[1], small[2], small[3], Vector2(7, 5), 2)
+	t.set_constant("separation", "HSeparator", 15)
 	var line := StyleBoxLine.new()
-	line.color = Color(MUTED, 0.25)
-	line.thickness = 2
+	line.color = ASH
+	line.thickness = PX
 	t.set_stylebox("separator", "HSeparator", line)
-	var grabber := box(Color(MUTED, 0.5), 4)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
-		t.set_stylebox(state, "VScrollBar", grabber)
-	t.set_stylebox("scroll", "VScrollBar", _pad(box(Color(NIGHT, 0.5), 4), 4, 0))
-	t.set_stylebox("panel", "TooltipPanel", _pad(box(CREAM, 8), 14, 6))
+		t.set_stylebox(state, "VScrollBar", box(MUTED, NIGHT, true, Vector2(6, 6), 2))
+	t.set_stylebox("scroll", "VScrollBar", box(NIGHT, NIGHT, false, Vector2(7, 0), 2))
+	t.set_stylebox("panel", "TooltipPanel", box(CREAM, NIGHT, true, Vector2(12, 6), 2))
 	t.set_color("font_color", "TooltipLabel", NIGHT)
-	t.set_font("font", "TooltipLabel", BOLD)
-	t.set_font_size("font_size", "TooltipLabel", 18)
+	t.set_font("font", "TooltipLabel", SMALL)
+	t.set_font_size("font_size", "TooltipLabel", 20)
 	_theme = t
 	return t
 
 
-static func _button_styles(t: Theme, type: String, fill: Color, hover: Color, text: Color) -> void:
-	t.set_stylebox("normal", type, _pad(box(fill, 10, SLANT), 26, 12))
-	t.set_stylebox("hover", type, _pad(box(hover, 10, SLANT), 26, 12))
-	t.set_stylebox("pressed", type, _pad(box(EMBER, 10, SLANT), 26, 12))
-	t.set_stylebox("disabled", type, _pad(box(Color(ASH, 0.45), 10, SLANT), 26, 12))
-	var focus := box(Color.TRANSPARENT, 13, SLANT, EMBER, 3)
-	focus.draw_center = false
-	focus.set_expand_margin_all(5)
+static func panel_box(line := Color("6b5443")) -> StyleBoxTexture:
+	return box(COAL, line, true, Vector2(36, 30))
+
+
+static func _button_styles(t: Theme, type: String, fill: Color, hover: Color, text: Color, pad := Vector2(24, 12), px := PX) -> void:
+	t.set_stylebox("normal", type, box(fill, NIGHT, true, pad, px))
+	t.set_stylebox("hover", type, box(hover, NIGHT, true, pad, px))
+	t.set_stylebox("pressed", type, box(EMBER, NIGHT, false, pad, px))
+	t.set_stylebox("disabled", type, box(Color("1c1613"), Color("2c231d"), false, pad, px))
+	var focus := box(Color.TRANSPARENT, CREAM, true, pad, px)
+	focus.set_expand_margin_all(px)
 	t.set_stylebox("focus", type, focus)
 	for state in ["font_color", "font_hover_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_focus_color"]:
 		t.set_color(state, type, text)
 	for state in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color"]:
 		t.set_color(state, type, NIGHT)
-	t.set_color("font_disabled_color", type, Color(MUTED, 0.45))
-	t.set_constant("icon_max_width", type, 24)
-	t.set_constant("h_separation", type, 10)
+	t.set_color("font_disabled_color", type, Color("7d6f5f"))
+	t.set_constant("h_separation", type, 6)
 
 
 ## 화면 전체를 덮는 판으로 만든다. dim이 0보다 크면 뒤를 어둡게 한다.
 static func cover(c: Control, dim := 0.0) -> void:
 	c.theme = theme()
-	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if dim > 0.0:
 		var shade := ColorRect.new()
@@ -118,26 +158,33 @@ static func row(gap := 16, children: Array = []) -> HBoxContainer:
 	return h
 
 
-static func label(text: String, size := 20, color := CREAM, font: Font = null) -> Label:
+## 도트 글꼴은 정해진 배수에서만 또렷하므로 크기를 맞춰 준다. font를 비우면 크기에 맞는 글꼴을 쓴다.
+static func label(text: String, size := 24, color := CREAM, font: Font = null) -> Label:
+	if font == null:
+		font = SMALL if size < 24 else REGULAR
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", snap(size, font))
+	l.add_theme_font_override("font", font)
 	l.add_theme_color_override("font_color", color)
-	if font:
-		l.add_theme_font_override("font", font)
 	return l
 
 
-static func title(text: String, size := 44, color := CREAM) -> Label:
-	var l := label(text, size, color, BLACK)
+static func snap(size: int, font: Font) -> int:
+	var unit := 10 if font == SMALL else 12
+	return maxi(roundi(size / float(unit)), 2) * unit
+
+
+static func title(text: String, size := 48, color := CREAM) -> Label:
+	var l := label(text, size, color, BOLD)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
 
 ## 게임 화면 위에 바로 올라가는 글자는 외곽선을 둘러 배경과 구분한다.
-static func outlined(l: Label, width := 8) -> Label:
+static func outlined(l: Label) -> Label:
 	l.add_theme_color_override("font_outline_color", NIGHT)
-	l.add_theme_constant_override("outline_size", width)
+	l.add_theme_constant_override("outline_size", 12 if l.get_theme_font_size("font_size") >= 36 else 8)
 	return l
 
 
@@ -157,20 +204,18 @@ static func keycap(text: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.add_theme_stylebox_override("panel", _pad(box(CREAM, 6), 9, 1))
-	var l := label(text, 16, NIGHT, BLACK)
+	p.add_theme_stylebox_override("panel", box(CREAM, NIGHT, true, Vector2(7, 1), 2))
+	var l := label(text, 20, NIGHT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.custom_minimum_size.x = 12
 	p.add_child(l)
 	return p
 
 
-static func icon(texture: Texture2D, size: float, color := Color.WHITE) -> TextureRect:
+static func icon(texture: Texture2D, times := PX, color := Color.WHITE) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = texture
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.custom_minimum_size = Vector2(size, size)
+	t.texture = scaled(texture, times)
+	t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.modulate = color
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t

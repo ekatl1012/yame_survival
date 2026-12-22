@@ -10,6 +10,7 @@
 - 이동: WASD 또는 방향키
 - 기본 공격: Space (누르고 있으면 반복)
 - 스탯 분배: C 또는 Tab
+- 가방, 아이템 추출: I
 - 일시정지: Esc
 - Q, E, R: 스킬 칸 (베타에서는 잠김)
 
@@ -19,6 +20,7 @@
 ## 고칠 곳
 - 난이도, 경험치, 흐트러짐 수치: `scripts/core/balance.gd`
 - 능력 카드(임시): `scripts/core/cards.gd`
+- 아이템 등급, 추출 포인트, 드랍 확률: `scripts/core/items.gd`
 - 외형 색 팔레트: `scripts/core/save_data.gd`
 
-글꼴: Pretendard (`assets/fonts/Pretendard_LICENSE.txt`)
+글꼴: Galmuri (`assets/fonts/Galmuri_LICENSE.txt`)

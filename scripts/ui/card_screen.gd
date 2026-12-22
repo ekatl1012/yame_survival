@@ -24,28 +24,26 @@ func _ready() -> void:
 func _card(index: int) -> Button:
 	var card := _cards[index]
 	var b := UiKit.button("", _pick.bind(index))
-	b.custom_minimum_size = Vector2(270, 350)
+	b.custom_minimum_size = Vector2(300, 350)
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_stylebox_override("normal", UiKit.box(UiKit.COAL, 20))
-	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, 20, 0.0, UiKit.GOLD, 4))
-	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, 20, 0.0, UiKit.EMBER, 4))
+	b.add_theme_stylebox_override("normal", UiKit.panel_box())
+	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, UiKit.GOLD))
+	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, UiKit.EMBER, false))
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 14)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var die := DieFace.new(112, [-10, 6, -5][index])
+	var die := DieFace.new()
 	die.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(die)
 	die.roll(index + 1, index * 0.08)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 6
 	v.add_child(gap)
-	v.add_child(UiKit.title(card.name, 28))
-	var text := UiKit.title(card.text, 20, UiKit.GOLD)
-	text.add_theme_font_override("font", UiKit.BOLD)
-	v.add_child(text)
+	v.add_child(UiKit.title(card.name, 36))
+	v.add_child(UiKit.title(card.text, 24, UiKit.GOLD))
 	var cap := UiKit.keycap(str(index + 1))
 	cap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(cap)

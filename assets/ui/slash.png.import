@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bepjp1mbgdo66"
-path="res://.godot/imported/slash.svg-f2ec4b922c422c9a10cbd8ce7fb5ee0b.ctex"
+uid="uid://bb26035adgkqw"
+path="res://.godot/imported/slash.png-b245bdd7abe09baacb7c212e390e78aa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/slash.svg"
-dest_files=["res://.godot/imported/slash.svg-f2ec4b922c422c9a10cbd8ce7fb5ee0b.ctex"]
+source_file="res://assets/ui/slash.png"
+dest_files=["res://.godot/imported/slash.png-b245bdd7abe09baacb7c212e390e78aa.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

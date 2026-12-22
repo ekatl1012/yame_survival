@@ -18,6 +18,7 @@ const KEYS := {
 	"skill_r": [KEY_R],
 	"attack": [KEY_SPACE],
 	"stat_panel": [KEY_C, KEY_TAB],
+	"bag": [KEY_I],
 	"pause": [KEY_ESCAPE],
 }
 

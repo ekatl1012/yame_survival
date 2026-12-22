@@ -33,7 +33,7 @@ func _show_choices() -> void:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 0)
 		cell.add_child(UiKit.title(str(item[1]), 48))
-		cell.add_child(UiKit.title(item[0], 20, UiKit.MUTED))
+		cell.add_child(UiKit.title(item[0], 24, UiKit.MUTED))
 		summary.add_child(cell)
 	v.add_child(summary)
 	var profile := UiKit.button("캐릭터 프로필 보기", _show_profile, 340)

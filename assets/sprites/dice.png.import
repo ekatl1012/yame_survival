@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b037tb8maw5oj"
-path="res://.godot/imported/lock.svg-9526cc3719449e4e0ee61ef762e40393.ctex"
+uid="uid://n138g2plyx4p"
+path="res://.godot/imported/dice.png-a6d99fb7cbff5fac1bb328e1b542bf16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/lock.svg"
-dest_files=["res://.godot/imported/lock.svg-9526cc3719449e4e0ee61ef762e40393.ctex"]
+source_file="res://assets/sprites/dice.png"
+dest_files=["res://.godot/imported/dice.png-a6d99fb7cbff5fac1bb328e1b542bf16.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

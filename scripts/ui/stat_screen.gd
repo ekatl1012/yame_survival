@@ -3,7 +3,7 @@ extends Control
 ## 스탯 포인트 분배 창.
 
 var _player: Player
-var _points := UiKit.title("", 44, UiKit.GOLD)
+var _points := UiKit.title("", 48, UiKit.GOLD)
 var _rows := {}
 
 
@@ -14,7 +14,7 @@ func _init(player: Player) -> void:
 func _ready() -> void:
 	UiKit.cover(self, 0.82)
 	var v := UiKit.centered(self)
-	v.add_child(UiKit.row(20, [UiKit.title("스탯"), _points, UiKit.label("포인트 남음", 22, UiKit.MUTED, UiKit.BOLD)]))
+	v.add_child(UiKit.row(20, [UiKit.title("스탯"), _points, UiKit.label("포인트 남음", 24, UiKit.MUTED)]))
 	var panel := PanelContainer.new()
 	v.add_child(panel)
 	var grid := GridContainer.new()
@@ -23,12 +23,12 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	panel.add_child(grid)
 	for stat in PlayerStats.ORDER:
-		var gauge := Gauge.new(Vector2(220, 18), UiKit.GOLD)
-		var value := UiKit.label("", 24, UiKit.CREAM, UiKit.BLACK)
+		var gauge := Gauge.new(Vector2(180, 18), UiKit.GOLD)
+		var value := UiKit.label("", 24, UiKit.CREAM, UiKit.BOLD)
 		value.custom_minimum_size.x = 48
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var effect := UiKit.label("", 18, UiKit.MUTED)
-		effect.custom_minimum_size.x = 290
+		var effect := UiKit.label("", 20, UiKit.MUTED)
+		effect.custom_minimum_size.x = 330
 		var one := UiKit.button("+1", _invest.bind(stat, 1), 76)
 		var five := UiKit.button("+5", _invest.bind(stat, 5), 76)
 		for c: Control in [UiKit.label(PlayerStats.NAMES[stat], 22, UiKit.CREAM, UiKit.BOLD), gauge, value, effect, one, five]:

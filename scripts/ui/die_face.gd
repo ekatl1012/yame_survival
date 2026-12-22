@@ -1,52 +1,43 @@
 class_name DieFace
 extends Control
-## 주사위 한 면. 눈(1~6)을 보여준다.
+## 도트 주사위 한 면(1~6).
 
-const PIPS := {
-	1: [Vector2(0, 0)],
-	2: [Vector2(-1, -1), Vector2(1, 1)],
-	3: [Vector2(-1, -1), Vector2(0, 0), Vector2(1, 1)],
-	4: [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)],
-	5: [Vector2(-1, -1), Vector2(1, -1), Vector2(0, 0), Vector2(-1, 1), Vector2(1, 1)],
-	6: [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1)],
-}
+const TEXTURE := preload("res://assets/sprites/dice.png")
+const SIDE := 26
+const ZOOM := 4
 
-var pips := 0:
+var pips := 1:
 	set(v):
 		pips = v
 		queue_redraw()
-var fill := UiKit.GOLD
-var ink := UiKit.NIGHT
-var _tilt := 0.0 ## 컨테이너가 rotation을 되돌리므로 기울기는 그릴 때 적용한다.
-var _size_ratio := 1.0
+var _hop := 0.0 ## 바닥에서 떠 있는 높이
+var _angle := 0.0
 
 
-func _init(side: float, tilt_degrees := 0.0) -> void:
-	custom_minimum_size = Vector2(side, side)
-	size = custom_minimum_size
-	_tilt = tilt_degrees
+func _init() -> void:
+	custom_minimum_size = Vector2(SIDE, SIDE) * ZOOM
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## 굴러 들어와 value에서 멈춘다.
+## 튀면서 굴러 들어와 value에서 멈춘다.
 func roll(value: int, delay := 0.0) -> void:
+	const STEPS := 6
 	pips = randi_range(1, 6)
-	var rest := _tilt
-	_size_ratio = 0.0
-	var tween := create_tween().set_parallel()
-	tween.tween_method(func(v): _size_ratio = v; queue_redraw(), 0.0, 1.0, 0.45).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_method(func(v): _tilt = v, rest - 300.0, rest, 0.45).set_delay(delay).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	for i in 5:
-		tween.tween_callback(func(): pips = randi_range(1, 6)).set_delay(delay + i * 0.06)
-	tween.tween_callback(func(): pips = value).set_delay(delay + 0.32)
+	_set_step(0.0)
+	var tween := create_tween()
+	tween.tween_interval(maxf(delay, 0.001))
+	for i in STEPS:
+		tween.tween_callback(func(): pips = value if i == STEPS - 1 else randi_range(1, 6))
+		tween.tween_method(_set_step, i / float(STEPS), (i + 1) / float(STEPS), 0.07)
+
+
+func _set_step(t: float) -> void:
+	_hop = snappedf(absf(sin(t * TAU)) * 60.0 * (1.0 - t), ZOOM)
+	_angle = snappedf((1.0 - t) * TAU, PI / 8.0)
+	queue_redraw()
 
 
 func _draw() -> void:
-	var side := custom_minimum_size.x
-	var middle := custom_minimum_size / 2.0
-	var turn := Transform2D(deg_to_rad(_tilt), Vector2.ONE * _size_ratio, 0.0, middle)
-	draw_set_transform_matrix(turn * Transform2D(0.0, -middle))
-	draw_style_box(UiKit.box(fill, int(side * 0.2)), Rect2(Vector2.ZERO, custom_minimum_size))
-	if pips > 0:
-		for p: Vector2 in PIPS[pips]:
-			draw_circle(Vector2(side, side) / 2.0 + p * side * 0.25, side * 0.09, ink, true, -1.0, true)
+	var half := custom_minimum_size / 2.0
+	draw_set_transform(half - Vector2(0, _hop), _angle)
+	draw_texture_rect_region(TEXTURE, Rect2(-half, custom_minimum_size), Rect2((pips - 1) * SIDE, 0, SIDE, SIDE))

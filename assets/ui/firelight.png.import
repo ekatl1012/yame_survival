@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjgb7a7cb755e"
-path="res://.godot/imported/pause.svg-d9a3b951dfe561fa662bd1688caf1ba2.ctex"
+uid="uid://c4ppde6roboc6"
+path="res://.godot/imported/firelight.png-69959326cee28bb0a35bb575dcbb3768.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/pause.svg"
-dest_files=["res://.godot/imported/pause.svg-d9a3b951dfe561fa662bd1688caf1ba2.ctex"]
+source_file="res://assets/ui/firelight.png"
+dest_files=["res://.godot/imported/firelight.png-69959326cee28bb0a35bb575dcbb3768.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

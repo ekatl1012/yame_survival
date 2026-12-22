@@ -9,7 +9,7 @@ func _ready() -> void:
 	var resume := UiKit.button("계속하기", queue_free, 340, true)
 	v.add_child(resume)
 	v.add_child(UiKit.button("메뉴로 나가기", func(): get_tree().change_scene_to_file("res://scenes/menu.tscn"), 340))
-	v.add_child(UiKit.title("메뉴로 나가면 이번 판은 저장되지 않습니다", 18, UiKit.MUTED))
+	v.add_child(UiKit.label("메뉴로 나가면 이번 판은 저장되지 않습니다", 20, UiKit.MUTED))
 	resume.grab_focus()
 
 

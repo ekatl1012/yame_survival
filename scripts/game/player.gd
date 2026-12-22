@@ -9,6 +9,7 @@ const SHADOW := preload("res://assets/sprites/shadow.png")
 const HURT_COLOR := Color(1.0, 0.45, 0.4)
 
 var stats := PlayerStats.new()
+var inventory := Inventory.new()
 var hp := stats.max_hp()
 var mp := stats.max_mp()
 var facing := Vector2.DOWN

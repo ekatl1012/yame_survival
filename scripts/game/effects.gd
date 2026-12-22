@@ -3,7 +3,7 @@ extends Node2D
 ## 베기 궤적과 피해량 숫자.
 
 const SLASH := preload("res://assets/sprites/slash.png")
-const FONT := preload("res://assets/fonts/Pretendard-Black.otf")
+const FONT := preload("res://assets/fonts/Galmuri11-Bold.ttf")
 const SLASH_TIME := 0.18
 const SLASH_RADIUS := 34.0 ## 그림 속 궤적의 반지름(px)
 const NUMBER_TIME := 0.6
@@ -51,13 +51,13 @@ func _draw() -> void:
 	for n in _numbers:
 		var t: float = n.age / NUMBER_TIME
 		var pop := 1.0 + 0.5 * maxf(1.0 - t * 6.0, 0.0)
-		_draw_text(n.pos + Vector2(0, -18.0 - 14.0 * t), n.text, 32, n.color, pop)
+		_draw_text(n.pos + Vector2(0, -18.0 - 14.0 * t), n.text, 36, n.color, pop)
 	if _counting:
-		_draw_text(player.position + Vector2(0, 13), "%.1f" % player.stagger_left, 26, UiKit.GOLD)
+		_draw_text(player.position + Vector2(0, 13), "%.1f" % player.stagger_left, 24, UiKit.GOLD)
 
 
 ## 카메라가 확대하므로 글자는 크게 그린 뒤 줄여서 선명하게 한다.
 func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 1.0) -> void:
 	draw_set_transform(at, 0.0, Vector2.ONE * pop / Balance.BASE_ZOOM)
-	draw_string_outline(FONT, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, 10, UiKit.NIGHT)
+	draw_string_outline(FONT, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, 12, UiKit.NIGHT)
 	draw_string(FONT, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, color)
