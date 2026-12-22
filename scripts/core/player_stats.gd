@@ -11,43 +11,166 @@ var values := {"vit": START_STAT, "str": START_STAT, "agi": START_STAT, "mag": S
 var level := 1
 var xp := 0
 var points := 0
-var bonus := {"attack": 0.0, "hp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0}
+var bonus := {"attack": 0.0, "hp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0}
+var boost := {} ## 스탯 -> 잠시 더해진 값. 투자한 스탯(values)과 따로 센다.
+var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
+var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
+var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
+var always_top := false ## 격분: 모든 피해 주사위가 최댓값으로 나온다.
+var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
+var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
+var rerolls := 0 ## 아집: 이번 스킬에서 낮게 나온 주사위를 더 굴릴 수 있는 횟수
+var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
 
 
+## 투자한 값에 잠시 더해진 값을 합치고(MAX_STAT까지) 강화로 오른 값을 더한 스탯.
+## 체력과 마력은 최대 HP, MP가 출렁이지 않도록 흐트러져도 그대로 둔다.
+func raw(stat: String) -> float:
+	return minf(values[stat] + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)), MAX_STAT) + enhanced.get(stat, 0)
+
+
+## 실제 계산에 쓰는 스탯. "mag+vit"처럼 이으면 더한 값이다.
+func total(stat: String) -> float:
+	if "+" in stat:
+		var sum := 0.0
+		for part in stat.split("+"):
+			sum += total(part)
+		return sum
+	var value := raw(stat)
+	if diagonal <= 0.0 or _is_sealed(stat):
+		return value
+	return value * (1.0 + diagonal if int(value) % 2 == 0 else 1.0 - diagonal)
+
+
+func _is_sealed(stat: String) -> bool:
+	return sealed and stat not in ["vit", "mag"]
+
+
+## 1부터 스탯까지의 주사위(1d스탯)를 굴린다.
+func roll(stat: String, mult := 1.0) -> int:
+	return randi_range(1, die(stat, mult))
+
+
+## 스탯 주사위의 가장 큰 눈. mult는 아이템으로 높게 계산하는 비율.
+func die(stat: String, mult := 1.0) -> int:
+	return maxi(int(total(stat) * mult), 1)
+
+
 func max_hp() -> float:
-	return values.vit * 10.0 * (1.0 + bonus.hp)
+	return total("vit") * 10.0 * (1.0 + bonus.hp) * (1.0 - worn * 0.01)
 
 
 func max_mp() -> float:
-	return values.mag * 10.0
+	return total("mag") * 10.0
 
 
-func attack() -> float:
-	return values.str * (1.0 + bonus.attack)
+## 계산에 쓰는 스탯의 이름. best는 근력, 민첩, 체력 가운데 가장 높은 것.
+func resolve(stat: String) -> String:
+	if stat != "best":
+		return stat
+	var best := "str"
+	for other in ["agi", "vit"]:
+		if total(other) > total(best):
+			best = other
+	return best
+
+
+## 피해 주사위 count개를 굴린 합. sides는 스탯에서 한 개의 눈이 되는 비율.
+## 다시 굴리거나 최댓값이 나오는 패시브는 여기서만 적용된다.
+func roll_damage(stat: String, count := 1, sides := 1.0) -> int:
+	return throw_damage(count, die(resolve(stat), sides))
+
+
+func throw_damage(count: int, sides: int) -> int:
+	var top := count * sides
+	var sum := top
+	if not always_top:
+		sum = _throw(count, sides)
+		if second_chance and sum * 2 <= top:
+			second_chance = false
+			sum = _throw(count, sides)
+		while rerolls > 0 and worn < Balance.WORN_MAX and sum * 2 <= top + count:
+			rerolls -= 1
+			worn += 1
+			sum = maxi(sum, _throw(count, sides))
+	return roundi(sum * (1.0 + top_bonus)) if sum > top * 0.9 else sum
+
+
+func _throw(count: int, sides: int) -> int:
+	var sum := 0
+	for i in count:
+		sum += randi_range(1, sides)
+	return sum
+
+
+## SPACE 공격이 한 번 맞을 때의 피해를 굴린다. turn은 여러 번 베는 공격에서 몇 번째인지.
+func roll_strike(strike: String, stat_mult := 1.0, turn := 0) -> float:
+	var data: Dictionary = Techs.STRIKES[strike]
+	var dice := roll_damage(data.stat, data.get("count", 1), _part(data, "sides", 1.0, turn) * stat_mult)
+	if strike == "lance":
+		dice = maxi(dice * 3 - roll(data.stat, stat_mult), 1)
+	return (dice + _flat(data, turn)) * strike_mult(strike)
+
+
+## 베기마다 값이 다르면 배열로 적혀 있다.
+func _part(data: Dictionary, key: String, fallback: float, turn: int) -> float:
+	var value: Variant = data.get(key, fallback)
+	return value[mini(turn, value.size() - 1)] if value is Array else value
+
+
+func _flat(data: Dictionary, turn: int) -> float:
+	return total(data.stat) * _part(data, "flat", 0.0, turn) if data.has("flat") else 0.0
+
+
+## roll_strike()로 나올 수 있는 [최소, 최대]
+func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
+	var data: Dictionary = Techs.STRIKES[strike]
+	var count: int = data.get("count", 1)
+	var top := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult) * count
+	if strike == "lance":
+		top = top * 3 - 1
+	var flat := _flat(data, 0)
+	return [(count + flat) * strike_mult(strike), (top + flat) * strike_mult(strike)]
+
+
+## 주사위 눈에 곱하는 값
+func strike_mult(strike: String) -> float:
+	return Techs.STRIKES[strike].mult * (1.0 + bonus.attack if strike == Techs.BASIC else skill_mult())
+
+
+## 모든 스킬 피해에 곱하는 값
+func skill_mult() -> float:
+	return (1.0 + bonus.attack) * skill_damage_mult()
 
 
 func move_speed() -> float:
-	return Balance.BASE_MOVE_SPEED * (1.0 + values.agi * 0.01) * (1.0 + bonus.speed)
+	return Balance.BASE_MOVE_SPEED * (1.0 + total("agi") * 0.01) * (1.0 + bonus.speed)
 
 
 ## 보이는 반지름
 func sight() -> float:
-	return Balance.SIGHT_RADIUS * (1.0 + values.agi * 0.005)
+	return Balance.SIGHT_RADIUS * (1.0 + total("agi") * 0.005)
 
 
-## 스킬이 추가되면 스킬 피해량에 곱한다.
+## 인벤토리 칸 수. 체력 스탯 1마다 1칸
+func bag_size() -> int:
+	return values.vit
+
+
+## 스킬 피해량에 곱한다.
 func skill_damage_mult() -> float:
-	return 1.0 + values.pro * 0.5 / 100.0
+	return 1.0 + total("pro") * 0.5 / 100.0
 
 
-## 스킬이 추가되면 스킬 쿨타임에 곱한다.
+## 스킬 쿨타임에 곱한다.
 func skill_cooldown_mult() -> float:
-	return 1.0 - values.pro * 0.5 / 100.0
+	return 1.0 - minf(total("pro") * 0.5 / 100.0, Balance.PRO_COOLDOWN_MAX)
 
 
-func attack_interval() -> float:
-	return Balance.ATTACK_INTERVAL / (1.0 + bonus.haste)
+func attack_interval(strike: String) -> float:
+	var interval: float = Balance.STRIKE_COOLDOWN[strike] / (1.0 + bonus.haste)
+	return interval if strike == Techs.BASIC else interval * skill_cooldown_mult()
 
 
 func attack_range() -> float:
@@ -76,6 +199,15 @@ func invest(stat: String, amount: int) -> int:
 	values[stat] += n
 	points -= n
 	return n
+
+
+func raise_all(amount: int) -> void:
+	for stat in ORDER:
+		raise(stat, amount)
+
+
+func raise(stat: String, amount: int) -> void:
+	values[stat] = mini(values[stat] + amount, MAX_STAT)
 
 
 func can_invest() -> bool:

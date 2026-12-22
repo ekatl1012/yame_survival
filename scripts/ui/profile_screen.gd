@@ -1,0 +1,466 @@
+class_name ProfileScreen
+extends Control
+## 캐릭터 프로필: 장착 칸과 캐릭터, 스탯, 추출, 인벤토리, 스킬을 한 장의 종이에 모은 창.
+## 멈춘 게임 화면 위에 뜨고, 뒤가 비쳐 보인다.
+
+signal table_requested
+
+const PAPER := preload("res://assets/ui/paper_profile.png")
+const BOOK := preload("res://assets/ui/book.png")
+const FATE := preload("res://assets/ui/fate_die.png")
+const LOCK := preload("res://assets/ui/lock.png")
+const DIE := preload("res://assets/ui/die_small.png")
+const EYE := preload("res://assets/ui/eye.png")
+const EYE_OFF := preload("res://assets/ui/eye_off.png")
+
+const COLUMNS := 9
+const ROWS := 3 ## 한 번에 보이는 줄. 칸이 더 많으면 스크롤한다.
+const CELL := 60
+const GAP := 6
+const SLOT := 50
+
+var _player: Player
+var _inventory: Inventory
+var _extracting := false
+var _enhancing := false ## 강화할 아이템을 고르는 중
+var _picked: Array[Dictionary] = []
+
+var _page: Control ## 프로필 종이. 가방이나 도감을 펼치면 숨긴다.
+var _book_open: BookScreen
+var _view: HeroView
+var _slots := {}
+var _rows := {}
+var _points := UiKit.label("", 20, UiKit.INK)
+var _book: Button
+var _cancel: Button
+var _table: Button
+var _enhance: Button
+var _to_dice: Button
+var _fate := UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
+var _note := PanelContainer.new()
+var _note_text := UiKit.label("", 20)
+var _note_grade := UiKit.label("", 20)
+var _grid := GridContainer.new()
+var _strike: Button
+var _skill_row := UiKit.row(GAP)
+
+
+func _init(player: Player) -> void:
+	_player = player
+	_inventory = player.inventory
+
+
+func _ready() -> void:
+	UiKit.cover(self, 0.3)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.position.y = 54 # 위쪽 HUD를 가리지 않게 내린다.
+	add_child(center)
+	var paper := UiKit.paper(PAPER, Vector2(56, 28))
+	center.add_child(paper)
+	var body := VBoxContainer.new()
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_theme_constant_override("separation", 10)
+	paper.add_child(body)
+
+	var top := UiKit.row(14, [_build_equipment(), _build_stats(), _build_book()])
+	top.alignment = BoxContainer.ALIGNMENT_BEGIN
+	body.add_child(top)
+	_note.add_child(UiKit.row(8, [_note_text, _note_grade]))
+	_note.custom_minimum_size.y = 32
+	body.add_child(_note)
+	body.add_child(_build_bag())
+	body.add_child(_skill_row)
+	_build_skills()
+
+	# 종이 오른쪽 위 모서리의 닫기 버튼
+	var close := UiKit.paper_button("X", queue_free, Vector2(38, 38))
+	close.position = Vector2(PAPER.get_width() * UiKit.PX - 56, 18)
+	close.tooltip_text = "닫기  C"
+	var corner := Control.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.custom_minimum_size = PAPER.get_size() * UiKit.PX
+	corner.add_child(close)
+	center.add_child(corner)
+	var tabs := BookScreen.bookmarks("profile", _open_book)
+	tabs.position = Vector2(PAPER.get_width() * UiKit.PX - 6, 40)
+	corner.add_child(tabs)
+	_page = center
+	_refresh()
+
+
+# --- 만들기 ---
+
+func _build_equipment() -> Control:
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 6)
+	for slot in ["head", "clothes", "shoes", "weapon"]:
+		left.add_child(_equip_slot(slot))
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.COAL, UiKit.INK, false, Vector2(0, 0)))
+	frame.custom_minimum_size = Vector2(144, 218)
+	_view = HeroView.new(SaveData.look, 3, 16)
+	var level := UiKit.label("Lv.%d" % _player.stats.level, 32, UiKit.CREAM, UiKit.BOLD)
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2)
+	_view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(_view)
+	v.add_child(level)
+	frame.add_child(v)
+	var accessory := _equip_slot("accessory")
+	accessory.size_flags_vertical = Control.SIZE_SHRINK_END
+	return UiKit.row(6, [left, frame, accessory])
+
+
+func _equip_slot(slot: String) -> Button:
+	var b := _cell(SLOT)
+	b.pressed.connect(func():
+		if _enhancing:
+			if _inventory.equipment.has(slot):
+				_open_enhance(_inventory.equipment[slot])
+			return
+		if _inventory.equipment.has(slot) and not _inventory.unequip(slot):
+			_say("인벤토리가 가득 차서 뺄 수 없습니다")
+			return
+		_refresh())
+	b.mouse_entered.connect(func():
+		if _inventory.equipment.has(slot):
+			_describe(_inventory.equipment[slot])
+		else:
+			_say("%s 칸" % Items.SLOT_NAMES[slot]))
+	b.mouse_exited.connect(_say_hint)
+	var icon := UiKit.cell_icon(b, Items.SLOT_ICONS[slot])
+	# 눈 버튼: 장착한 채로 외형만 켜고 끈다.
+	var eye := UiKit.paper_button("", func():
+		_inventory.set_shown(slot, slot in _inventory.hidden)
+		_refresh(), Vector2(30, 22))
+	eye.position = Vector2(SLOT - 22, SLOT - 18)
+	b.add_child(eye)
+	_slots[slot] = {"button": b, "icon": icon, "eye": eye}
+	return b
+
+
+func _build_stats() -> Control:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 4)
+	v.add_child(_points)
+	for stat in PlayerStats.ORDER:
+		var name_label := UiKit.label(PlayerStats.NAMES[stat], 24, UiKit.INK)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var value := UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
+		var one := UiKit.paper_button("+1", _invest.bind(stat, 1), Vector2(42, 32))
+		var five := UiKit.paper_button("+5", _invest.bind(stat, 5), Vector2(42, 32))
+		var row := UiKit.row(6, [name_label, value, one, five])
+		# 스탯에 마우스를 올리면 효과를 아래 줄에 보여준다.
+		for c: Control in [row, one, five]:
+			c.mouse_filter = Control.MOUSE_FILTER_STOP
+			c.mouse_entered.connect(func(): _say(_effect(stat)))
+			c.mouse_exited.connect(_say_hint)
+		v.add_child(row)
+		_rows[stat] = {"value": value, "buttons": [one, five]}
+	return v
+
+
+func _build_book() -> Control:
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.add_theme_constant_override("separation", 6)
+	var fate := UiKit.row(6, [UiKit.icon(FATE, 2), _fate])
+	fate.mouse_filter = Control.MOUSE_FILTER_STOP
+	fate.tooltip_text = "운명점"
+	v.add_child(fate)
+	_table = UiKit.paper_button("TABLE", table_requested.emit, Vector2(76, 32))
+	_enhance = UiKit.paper_button("강화", func():
+		_enhancing = true
+		_refresh(), Vector2(76, 32))
+	_cancel = UiKit.paper_button("취소", _set_extracting.bind(false), Vector2(76, 32))
+	_to_dice = UiKit.paper_button("주사위", _extract_to_dice, Vector2(76, 32))
+	for b: Button in [_table, _enhance, _cancel, _to_dice]:
+		v.add_child(b)
+	_book = UiKit.paper_button("추출", _on_book, Vector2(76, 84))
+	_book.icon = UiKit.scaled(BOOK, 3)
+	_book.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_book.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	v.add_child(_book)
+	return v
+
+
+func _build_bag() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, ROWS * CELL + (ROWS - 1) * GAP)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_grid.columns = COLUMNS
+	_grid.add_theme_constant_override("h_separation", GAP)
+	_grid.add_theme_constant_override("v_separation", GAP)
+	scroll.add_child(_grid)
+	return scroll
+
+
+func _build_skills() -> void:
+	for old in _skill_row.get_children():
+		_skill_row.remove_child(old)
+		old.queue_free()
+	for skill: Array in [["Q", "skill_q"], ["E", "skill_e"], ["R", "skill_r"]]:
+		var star := _player.skill_on(skill[1])
+		var b := _skill_cell(skill[0], LOCK if star.is_empty() else Techs.icon(Techs.skill_info(star).picture))
+		b.mouse_entered.connect(_say_skill.bind(skill[0], skill[1]))
+		b.pressed.connect(_pick_skill.bind(skill[1]))
+		_skill_row.add_child(b)
+	_strike = _skill_cell("Space", LOCK)
+	_strike.mouse_entered.connect(_say_strike)
+	_strike.pressed.connect(_pick_skill.bind("attack"))
+	_skill_row.add_child(_strike)
+
+
+## 그 칸에 놓을 스킬을 고르는 창을 띄운다.
+func _pick_skill(key: String) -> void:
+	var picker := SkillPicker.new(_player, key)
+	picker.tree_exited.connect(reload)
+	add_child(picker)
+
+
+func _skill_cell(key: String, icon: Texture2D) -> Button:
+	var b := _cell(54)
+	b.custom_minimum_size.x = 0
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiKit.style_cell(b, UiKit.PAPER_SLOT)
+	var content := UiKit.row(10, [UiKit.keycap(key), UiKit.icon(icon, 2, UiKit.FADED if icon == LOCK else Color.WHITE)])
+	content.name = "Content"
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(content)
+	b.mouse_exited.connect(_say_hint)
+	return b
+
+
+func _say_skill(key: String, action: String) -> void:
+	var star := _player.skill_on(action)
+	if star.is_empty():
+		_say("%s 스킬: 잠김" % key)
+		return
+	var info := Techs.skill_info(star)
+	_say("%s: MP %s" % [info.name, String.num(_player.mp_cost(_player.skill_mp(star)), 1)])
+
+
+func _say_strike() -> void:
+	var strike := _player.techs.strike
+	var s := _player.stats
+	var power := _player.power() * _player.space_power()
+	var bounds := s.strike_range(strike, 1.0 + _player.strike_gear("space_stat"))
+	_say("%s: 피해 %d~%d" % [Techs.STRIKES[strike].name, roundi(bounds[0] * power), roundi(bounds[1] * power)])
+
+
+func _cell(side: int) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(side, side)
+	return b
+
+
+# --- 동작 ---
+
+func _invest(stat: String, amount: int) -> void:
+	_player.change_stats(_player.stats.invest.bind(stat, amount))
+	_refresh()
+	_say(_effect(stat))
+
+
+## 책을 한 번 누르면 고르기 시작하고, 고른 뒤 다시 누르면 운명점으로 추출한다.
+func _on_book() -> void:
+	if _extracting:
+		var rolls := _inventory.extract(_picked)
+		_set_extracting(false)
+		var dice := ExtractDice.new(rolls)
+		dice.landed.connect(func(total: int):
+			_inventory.fate_points += total
+			_refresh())
+		add_child(dice)
+	else:
+		_set_extracting(true)
+
+
+## 고른 아이템을 강화 주사위로 추출한다.
+func _extract_to_dice() -> void:
+	var made := _inventory.make_dice(_picked)
+	_set_extracting(false)
+	add_child(ExtractDice.new(made, ExtractDice.Mode.MAKE))
+
+
+func _open_enhance(item: Dictionary) -> void:
+	_set_extracting(false)
+	var screen := EnhanceScreen.new(_inventory, item)
+	screen.tree_exited.connect(_refresh)
+	add_child(screen)
+
+
+func _set_extracting(on: bool) -> void:
+	_extracting = on
+	_enhancing = false
+	_picked.clear()
+	_refresh()
+
+
+func _on_item(item: Dictionary) -> void:
+	if _enhancing:
+		_open_enhance(item)
+		return
+	if not _extracting:
+		_inventory.equip(item)
+	elif _picked_index(item) >= 0:
+		_picked.remove_at(_picked_index(item))
+	else:
+		_picked.append(item)
+	_refresh()
+
+
+func _picked_index(item: Dictionary) -> int:
+	for i in _picked.size():
+		if is_same(_picked[i], item):
+			return i
+	return -1
+
+
+## 책갈피를 눌러 가방이나 도감을 펼친다. 책을 닫으면 창도 함께 닫힌다.
+func _open_book(tab: String) -> void:
+	if _book_open:
+		_book_open.queue_free()
+		_book_open = null
+	_set_extracting(false)
+	_page.visible = tab == "profile"
+	if tab == "profile":
+		return
+	var book: BookScreen = BagScreen.new(_inventory) if tab == "bag" else CodexScreen.new(true)
+	_book_open = book
+	book.tab_picked.connect(_open_book)
+	book.tree_exited.connect(func():
+		if _book_open == book and is_inside_tree():
+			queue_free())
+	add_child(book)
+
+
+# --- 보여주기 ---
+
+## 이 창 위에 띄운 TABLE에서 테크를 열고 돌아왔을 때 새로 그린다.
+func reload() -> void:
+	_build_skills()
+	_refresh()
+
+
+func _effect(stat: String) -> String:
+	var s := _player.stats
+	var extra: String = " (강화 +%d)" % s.enhanced[stat] if s.enhanced.has(stat) else ""
+	match stat:
+		"vit": return "최대 HP %d, 인벤토리 %d칸%s" % [roundi(s.max_hp()), s.bag_size(), extra]
+		"str": return "기본 공격 피해 %d~%d" % s.strike_range(Techs.BASIC).map(func(v): return roundi(v)) + extra
+		"agi": return "이동속도 +%d%%, 시야 +%.1f%%" % [roundi(s.total("agi")), s.total("agi") * 0.5] + extra
+		"mag": return "최대 MP %d" % roundi(s.max_mp()) + extra
+	return "스킬 피해 +%.1f%%, 쿨타임 -%.1f%%" % [s.total("pro") * 0.5, (1.0 - s.skill_cooldown_mult()) * 100.0] + extra
+
+
+func _refresh() -> void:
+	var s := _player.stats
+	_view.hero.set_equipment(_inventory.equipment, _inventory.hidden)
+	for slot: String in _slots:
+		var parts: Dictionary = _slots[slot]
+		var worn: bool = _inventory.equipment.has(slot)
+		var item: Dictionary = _inventory.equipment.get(slot, {})
+		UiKit.style_cell(parts.button, Items.fill(item) if worn else UiKit.PAPER_SLOT)
+		parts.icon.texture = UiKit.scaled(Items.icon(item) if worn else Items.SLOT_ICONS[slot], 3)
+		parts.icon.modulate = Items.tint(item) if worn else Color(UiKit.FADED, 0.45)
+		parts.button.tooltip_text = Items.describe(item) if worn else ""
+		parts.eye.visible = worn
+		var shown: bool = slot not in _inventory.hidden
+		parts.eye.icon = UiKit.scaled(EYE if shown else EYE_OFF, 2)
+		parts.eye.tooltip_text = "외형 끄기" if shown else "외형 켜기"
+
+	_points.text = "남은 스탯 포인트 %d" % s.points
+	for stat in _rows:
+		var row: Dictionary = _rows[stat]
+		row.value.text = str(roundi(s.raw(stat)))
+		for b: Button in row.buttons:
+			b.disabled = s.points == 0 or s.values[stat] >= PlayerStats.MAX_STAT
+
+	var strike_icon: TextureRect = _strike.get_node("Content").get_child(1)
+	strike_icon.texture = UiKit.scaled(Techs.icon(Techs.STRIKES[_player.techs.strike].picture), 2)
+	strike_icon.modulate = Color.WHITE
+	_fate.text = str(_inventory.fate_points)
+	_book.text = "운명점" if _extracting else "추출"
+	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
+	_table.visible = not _extracting and not _enhancing
+	_enhance.visible = _table.visible
+	_book.visible = not _enhancing
+	_to_dice.visible = _extracting
+	_to_dice.disabled = _picked.is_empty()
+	_cancel.visible = _extracting or _enhancing
+	_fill_bag()
+	_say_hint()
+
+
+func _fill_bag() -> void:
+	var open := _inventory.capacity()
+	var count := maxi(ROWS * COLUMNS, ceili(open / float(COLUMNS)) * COLUMNS)
+	for old in _grid.get_children():
+		_grid.remove_child(old)
+		old.queue_free()
+	for i in count:
+		var b := _cell(CELL)
+		if i < _inventory.items.size():
+			var item := _inventory.items[i]
+			UiKit.style_cell(b, Items.fill(item), UiKit.GOLD if _picked_index(item) >= 0 else UiKit.INK)
+			UiKit.cell_icon(b, Items.icon(item), Items.tint(item))
+			b.tooltip_text = Items.describe(item)
+			b.pressed.connect(_on_item.bind(item))
+			b.mouse_entered.connect(_describe.bind(item))
+			b.mouse_exited.connect(_say_hint)
+		else:
+			b.disabled = true
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			UiKit.style_cell(b, UiKit.PAPER_SLOT)
+			if i >= open: # 아직 열리지 않은 칸
+				b.modulate.a = 0.3
+		_grid.add_child(b)
+
+
+func _say_hint() -> void:
+	if _enhancing:
+		_say("강화할 아이템을 누르세요. 가진 강화 주사위 %d개" % _inventory.dice.reduce(func(sum, count): return sum + count))
+	elif _extracting:
+		if _picked.is_empty():
+			_say("추출할 아이템을 고르세요")
+			return
+		var low := 0
+		var high := 0
+		for item in _picked:
+			low += Items.point_range(item)[0]
+			high += Items.point_range(item)[1]
+		var lost := "강화도 사라짐! " if _picked.any(func(item): return item.has("sockets")) else ""
+		_say("%s강화 주사위 %d개 또는 운명점 %d~%d" % [lost, _picked.size(), low, high])
+	else:
+		_say("인벤토리 %d / %d" % [_inventory.items.size(), _inventory.capacity()])
+
+
+func _say(text: String) -> void:
+	_note_text.text = text
+	_note_grade.text = ""
+	_note.add_theme_stylebox_override("panel", UiKit.box(UiKit.COAL, UiKit.INK, false, Vector2(8, 1), 2))
+
+
+## 이름 옆에 작게 (등급). 배경과 등급 글자는 등급 색을 따른다.
+func _describe(item: Dictionary) -> void:
+	_say(item.name)
+	_note_grade.text = "(%s)" % Items.GRADES[item.grade].name
+	_note_grade.add_theme_color_override("font_color", Items.color(item))
+	if item.has("sockets"):
+		var sockets := Items.sockets(item)
+		_note_text.text += "  강화 %d/%d" % [sockets.size() - sockets.count({}), sockets.size()]
+	_note.add_theme_stylebox_override("panel", UiKit.box(Items.fill(item), UiKit.INK, false, Vector2(8, 1), 2))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("profile") or event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		queue_free()

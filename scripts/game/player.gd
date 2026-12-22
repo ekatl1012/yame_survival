@@ -1,92 +1,462 @@
 class_name Player
-extends Node2D
+extends Fighter
 
-signal died
 signal staggered
-signal attacked(origin: Vector2, direction: Vector2)
+signal castled(ally: Summon)
+signal shattered ## 얼룩진 파편으로 흐트러짐을 막았다.
+signal stood ## 왕관.Q로 버텼다.
+signal guarded ## 왕관.K로 아군이 대신 쓰러졌다.
+signal reflected(amount: float, attacker: Enemy)
 
-const SHADOW := preload("res://assets/sprites/shadow.png")
-const HURT_COLOR := Color(1.0, 0.45, 0.4)
-
-var stats := PlayerStats.new()
-var inventory := Inventory.new()
-var hp := stats.max_hp()
+var inventory := Inventory.new(stats)
+var techs := TechTree.new()
 var mp := stats.max_mp()
-var facing := Vector2.DOWN
-var dead := false
+var office := Office.new(self) ## 피스 사무소
+var terra := Terra.new(self) ## 테라기담 1
+var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
+var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
+var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
+var dimmed_left := 0.0 ## 감춰진 달의 이면으로 시야가 줄어든 시간(초)
+var crescendo := 0 ## 트렌트에게 맞을 때마다 쌓인다.
+var _crescendo_left := 0.0
+var _stagger_after := false ## 기절이 끝나면 흐트러진다.
+var _bleed := 0.0
+var _bleed_left := 0.0
+var _bleed_tick := 0.0
 var stagger_left := 0.0 ## 흐트러짐이 끝날 때까지 남은 시간(초)
-var hero := HeroSprite.new()
 
-var _cooldown := 0.0
-var _invincible := 0.0
+var shards := 0 ## 얼룩진 파편
+var wave_kills := 0 ## 은신: 이번 웨이브에 처치한 적의 수
+var haste_left := 0.0 ## 이 비겁한...!으로 빨라진 시간(초)
 
+var harden := 0 ## 굳음
+var shield := 0.0 ## 보호막이 더 막을 수 있는 피해
+var shield_left := 0.0
+var fastest_enemy := 0.0 ## 시야 안에서 가장 빠른 적의 속도. Game이 매 프레임 채운다.
+var dash_velocity := Vector2.ZERO ## 돌진이나 도약으로 움직이는 속도
+var allies: Array[Summon] = [] ## 필드에 있는 아군. Game과 같은 목록이다.
 
-func _init() -> void:
-	z_index = 1 # 적에게 둘러싸여도 캐릭터가 가려지지 않게 한다.
-	var shadow := Sprite2D.new()
-	shadow.texture = SHADOW
-	add_child(shadow)
-	add_child(hero)
+var skill_strikes := 0 ## 망치.R: 지금까지 쓴 SPACE 스킬의 수
+var rush := 0.0 ## 신발.N: SPACE 스킬을 쓴 뒤 빨라진 비율
+var rush_left := 0.0
+var lit := 0 ## 등대의 등불이 비추는 적의 수. Game이 채운다.
+
+var _stand_ready := true ## 왕관.Q: 이번 10웨이브 묶음에 아직 버틸 수 있다.
+var _dash_left := 0.0
+var _leaping := false ## 도약 중에는 피해를 받지 않는다.
+var _leap_ready := false ## 다음 SPACE 스킬이 강해진다.
+var _castling_used := false
+var _reflect_wait := 0.0
+var _skill_waits := {} ## 스킬 -> 남은 쿨타임(초)
 
 
 func _ready() -> void:
 	hero.set_look(SaveData.look)
+	inventory.changed.connect(func():
+		hero.set_equipment(inventory.equipment, inventory.hidden)
+		# 강화로 최대치가 오르내려도 회복되지는 않는다.
+		hp = minf(hp, stats.max_hp())
+		mp = minf(mp, stats.max_mp()))
 
 
 func _process(delta: float) -> void:
 	if dead:
 		return
-	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if direction != Vector2.ZERO:
-		# 8방향으로 맞춰 공격 방향이 화면에 보이는 방향과 같게 한다.
-		facing = Vector2.from_angle(snappedf(direction.angle(), PI / 4))
-		position += direction * move_speed() * delta
-	hero.animate(facing, direction != Vector2.ZERO, delta, 8.0 * move_speed() / 86.0)
-
-	mp = minf(mp + Balance.MP_REGEN_PER_SEC * delta, stats.max_mp())
-	stagger_left = maxf(stagger_left - delta, 0.0)
+	if _dash_left > 0.0:
+		position += dash_velocity * delta
+		_dash_left -= delta
+	else:
+		dash_velocity = Vector2.ZERO
+		_leaping = false
+	act(delta, move_speed(), strike_interval())
+	if terra.domain_left <= 0.0:
+		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
+	hp = minf(hp, stats.max_hp())
+	if is_staggered():
+		stagger_left = maxf(stagger_left - delta, 0.0)
+		if not is_staggered():
+			office.on_stagger_end()
+	_step_bleed(delta)
+	stats.sealed = is_staggered()
 	hero.set_cracked(is_staggered())
-	_invincible = maxf(_invincible - delta, 0.0)
-	hero.set_tint(HURT_COLOR if _invincible > 0.0 else Color.WHITE)
-	_cooldown = maxf(_cooldown - delta, 0.0)
-	if _cooldown <= 0.0 and Input.is_action_pressed("attack"):
-		_cooldown = stats.attack_interval()
-		attacked.emit(position + Vector2(0, -9), facing)
-
-
-func take_damage(amount: float) -> bool:
-	if dead or _invincible > 0.0:
-		return false
-	var before := hp / stats.max_hp()
-	hp = maxf(hp - amount, 0.0)
-	var after := hp / stats.max_hp()
-	_invincible = Balance.HIT_INVINCIBLE_TIME
-	if hp <= 0.0:
-		dead = true
-		hero.set_tint(Color(0.6, 0.55, 0.6))
-		hero.rotation = PI / 2
-		died.emit()
-	elif Balance.STAGGER_HP_LINES.any(func(line): return before >= line and after < line):
+	hero.set_glow(office.restraint / float(Balance.TRUE_RESTRAINT_MAX) if office.is_true_patience() else 0.0)
+	hero.set_peel(terra.stage)
+	hero.set_ringing(terra.ring_left > 0.0)
+	_reflect_wait = maxf(_reflect_wait - delta, 0.0)
+	haste_left = maxf(haste_left - delta, 0.0)
+	snared_left = maxf(snared_left - delta, 0.0)
+	dimmed_left = maxf(dimmed_left - delta, 0.0)
+	_crescendo_left -= delta
+	if _crescendo_left <= 0.0:
+		crescendo = 0
+	if _stagger_after and stunned <= 0.0:
+		_stagger_after = false
 		stagger()
+	rush_left = maxf(rush_left - delta, 0.0)
+	shield_left = maxf(shield_left - delta, 0.0)
+	if shield_left <= 0.0:
+		shield = 0.0
+	for skill: String in _skill_waits:
+		_skill_waits[skill] = maxf(_skill_waits[skill] - delta, 0.0)
+
+
+func take_damage(amount: float, attacker: Enemy = null) -> bool:
+	if dead or _invincible > 0.0 or _leaping or office.untouchable > 0.0:
+		return false
+	if attacker:
+		amount *= attacker.force()
+	if attacker and office.swan_blocks():
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		reflected.emit(amount, attacker)
+		return true
+	amount *= 1.0 - office.queen_bonus()
+	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard(), Balance.GUARD_MAX))
+	if harden > 0 and not is_staggered():
+		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
+	amount -= terra.deflect(amount, attacker)
+	if attacker and passive("onion") > 0.0 and _reflect_wait <= 0.0 and amount + sure < stats.total("vit"):
+		_reflect_wait = Balance.REFLECT_INTERVAL
+		reflected.emit(amount + sure, attacker)
+		return true
+	office.on_touched(attacker)
+	terra.on_attacked(attacker)
+	var blocked := minf(shield, amount)
+	shield -= blocked
+	blocked += office.block(amount - blocked)
+	blocked += terra.block(amount - blocked, attacker)
+	amount += sure - blocked
+	if amount <= 0.0:
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		return true
+	if passive("harden") > 0.0:
+		harden = mini(harden + 1, Balance.HARDEN_MAX)
+	super(amount, attacker)
+	office.on_hurt()
 	return true
+
+
+## 보스가 건 출혈. amount를 time초에 걸쳐 잃는다. 다시 걸리면 남은 것에 더해진다.
+func add_bleed(amount: float, time: float) -> void:
+	_bleed += amount
+	_bleed_left = time
+
+
+func add_crescendo(amount: int) -> void:
+	crescendo = mini(crescendo + amount, Balance.CRESCENDO_MAX)
+	_crescendo_left = Balance.CRESCENDO_TIME
+
+
+func _burst() -> void:
+	_dash_left = 0.0
+	super()
+
+
+func is_bleeding() -> bool:
+	return _bleed > 0.0
+
+
+func _step_bleed(delta: float) -> void:
+	if _bleed <= 0.0:
+		return
+	_bleed_tick -= delta
+	if _bleed_tick > 0.0:
+		return
+	_bleed_tick = Ills.TICK
+	var share := _bleed / maxf(_bleed_left / Ills.TICK, 1.0)
+	_bleed -= share
+	_bleed_left -= Ills.TICK
+	take_sure_damage(share * (1.0 - passive("stubborn")))
+
+
+func take_sure_damage(amount: float) -> void:
+	if office.untouchable <= 0.0:
+		super(amount)
+
+
+func _lose(amount: float) -> void:
+	if amount >= hp:
+		if office.cheat_death():
+			return
+		if terra.endure():
+			hp = 1.0
+			return
+		if inventory.effect("guardian") > 0.0 and not allies.is_empty():
+			var ally: Summon = allies.pick_random()
+			guarded.emit()
+			ally.take_sure_damage(ally.hp)
+			return
+		if inventory.effect("last_stand") > 0.0 and _stand_ready:
+			_stand_ready = false
+			amount = hp - 1.0
+			stood.emit()
+	var before := hp
+	super(amount)
+	if dead:
+		return
+	if crosses_line(before, hp):
+		stagger()
+	if before >= stats.max_hp() * 0.5 and is_low():
+		office.on_low()
+
+
+## 체력이 흐트러지는 선 아래로 내려가는지
+func crosses_line(before: float, after: float) -> bool:
+	var most := stats.max_hp()
+	return Balance.STAGGER_HP_LINES.any(func(line): return before >= most * line and after < most * line)
+
+
+## 내 스킬로 체력을 잃는다. 이것으로는 쓰러지지 않고, 맞았을 때의 효과도 일어나지 않는다.
+func lose_hp(amount: float) -> void:
+	var before := hp
+	hp = maxf(hp - amount, minf(hp, 1.0))
+	if crosses_line(before, hp):
+		stagger()
+
+
+# --- 테크 ---
+
+## 별을 열고 운명점을 쓴다. 열 수 없으면 false.
+func open_tech(star: Dictionary) -> bool:
+	if not techs.is_reachable(star) or inventory.fate_points < star.cost:
+		return false
+	inventory.fate_points -= star.cost
+	techs.open(star)
+	terra.on_open(star)
+	for stat: String in star.get("gain", {}):
+		change_stats(stats.raise.bind(stat, star.gain[stat]))
+	if star.has("stats"):
+		change_stats(stats.raise_all.bind(star.stats))
+	for effect: String in star.get("bonus", {}):
+		change_stats(func(): stats.bonus[effect] += star.bonus[effect])
+	change_stats(func(): stats.diagonal = techs.passive("diagonal"))
+	return true
+
+
+## 테크 패시브의 값. 흐트러진 동안에는 봉인되어 0이다.
+func passive(effect: String) -> float:
+	return 0.0 if is_staggered() else techs.passive(effect)
+
+
+## 적 하나를 쓰러뜨렸을 때 아이템이 나올 확률
+func drop_chance() -> float:
+	return Items.DROP_CHANCE + stats.bonus.luck + passive("luck")
+
+
+## 지금 나가는 SPACE 공격. 흐트러지면 기본 공격으로 바뀐다.
+func strike() -> String:
+	if is_staggered():
+		return Techs.BASIC
+	if terra.is_countering:
+		return "yap"
+	return "manifest" if terra.holy_left > 0.0 else techs.strike
+
+
+## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
+func skill_on(key: String) -> Dictionary:
+	return terra.active(techs.skill_on(key))
+
+
+## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
+func strike_gear(effect: String) -> float:
+	return 0.0 if strike() == Techs.BASIC else inventory.effect(effect, Techs.STRIKES[strike()].owner)
+
+
+## 장착한 아이템이 Q/E/R 스킬에 주는 효과
+func skill_gear(effect: String, skill: String) -> float:
+	return inventory.effect(effect, Techs.SKILLS[skill].owner)
+
+
+## 지금 SPACE 공격의 쿨타임(초)
+func strike_interval() -> float:
+	var interval := stats.attack_interval(strike())
+	return interval if strike() == Techs.BASIC else interval * (1.0 - passive("cooldown")) * (1.0 - strike_gear("space_cooldown")) * (1.0 - strike_gear("cooldown")) * (1.0 - strike_gear("lantern") * lit)
+
+
+## SPACE 공격 쿨타임이 남은 비율(0~1)
+func strike_wait() -> float:
+	return clampf(_cooldown / strike_interval(), 0.0, 1.0)
+
+
+func skill_wait(skill: String) -> float:
+	return _skill_waits.get(skill, 0.0)
+
+
+func start_cooldown(skill: String) -> void:
+	_skill_waits[skill] = Techs.SKILLS[skill].cooldown * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+
+
+func shorten_cooldown(skill: String, time: float) -> void:
+	_skill_waits[skill] = maxf(skill_wait(skill) - time, 0.0)
+
+
+func reset_cooldown(skill: String) -> void:
+	_skill_waits[skill] = 0.0
+
+
+## 쿨타임이 남은 비율(0~1)
+func skill_wait_ratio(skill: String) -> float:
+	if skill == "sharpen":
+		return terra.sharpen_wait / float(Balance.SHARPEN_HITS)
+	return clampf(skill_wait(skill) / maxf(Techs.SKILLS[skill].cooldown, 0.1), 0.0, 1.0)
+
+
+## 웨이브마다 새로 시작하는 것들
+func start_wave(wave: int) -> void:
+	techs.start_wave()
+	harden = 0
+	office.start_wave(wave)
+	terra.start_wave()
+	slowed = 0.0
+	snared_left = 0.0
+	dimmed_left = 0.0
+	crescendo = 0
+	_bleed = 0.0
+	_castling_used = false
+	if Waves.starts_block(wave):
+		_stand_ready = true
+	if wave % 10 != 0: # 은신: 10의 배수 웨이브에는 앞 웨이브의 처치 수가 이어진다.
+		wave_kills = 0
+
+
+## 웨이브를 마칠 때 오른 스탯의 이름들을 돌려준다.
+func finish_wave(wave: int) -> Array[String]:
+	var raised: Array[String] = []
+	if wave % 10 == 1:
+		if techs.passive("fianchetto") > 0.0:
+			raised.append("agi")
+		if techs.passive("castling") > 0.0:
+			raised.append("str")
+		if techs.passive("fork") > 0.0:
+			raised.append(PlayerStats.ORDER.pick_random())
+		if techs.passive("fury") > 0.0:
+			raised.append("vit")
+		if techs.passive("white_night") > 0.0:
+			raised.append("pro")
+		if techs.passive("sacrifice") > 0.0:
+			raised.append("mag")
+	calm()
+	office.finish_wave()
+	terra.finish_wave()
+	change_stats(func():
+		stats.boost.clear() # 웨이브 동안만 늘어난 스탯은 웨이브와 함께 끝난다.
+		for stat in raised:
+			stats.raise(stat, Balance.FIRST_WAVE_RAISE))
+	return raised
+
+
+## 늘 붙어 있는 SPACE 스킬 피해의 배수
+func space_power() -> float:
+	if strike() == Techs.BASIC:
+		return 1.0
+	return (1.0 + passive("space_power") + office.space_power()) * (1.0 + passive("skill_power")) \
+			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner)
+
+
+## Q/E/R 스킬 피해의 배수
+func key_power(skill: String) -> float:
+	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
+	var from_techs := 0.0 if skill == "stone" else passive("key_power")
+	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) \
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner)
+
+
+## 가하는 모든 피해의 배수
+func power() -> float:
+	return (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus())
+
+
+## SPACE 스킬이 targets마리를 맞힐 때 곱하는 값. 도약, 억누름, 분함으로 얻은 추가 피해는 여기서 쓴다.
+func strike_power(targets: int) -> float:
+	if strike() == Techs.BASIC:
+		return 1.0
+	var power := space_power() * office.spend(targets > 0) * terra.spend_charge(targets > 0)
+	if targets >= 2:
+		power *= 1.0 + passive("fork")
+	if _leap_ready:
+		_leap_ready = false
+		power *= 1.0 + Balance.LEAP_BONUS
+	return power
+
+
+## 자유분방: 무작위 방향으로 도약한다.
+func leap() -> void:
+	dash(Vector2.from_angle(randf() * TAU) * Balance.LEAP_LENGTH, Balance.LEAP_TIME)
+	_leaping = true
+	_leap_ready = true
+
+
+func dash(way: Vector2, time: float) -> void:
+	dash_velocity = way / time
+	_dash_left = time
+
+
+## 지금 그 스킬에 드는 MP(줄이는 패시브를 넣기 전)
+func skill_mp(star: Dictionary) -> float:
+	if star.get("skill") == "stone" and harden >= Balance.HARDEN_MAX:
+		return 0.0
+	if terra.is_reusing(star.get("skill", "")):
+		return Balance.REUSE_MP
+	return Techs.skill_info(star).mp
+
+
+## 적이 쓰러질 때마다 부른다. 아군이 쓰러뜨린 적도 센다.
+func count_kill() -> void:
+	wave_kills += 1
+	office.on_kill()
+	terra.on_kill()
+	if techs.passive("shard") > 0.0:
+		shards = mini(shards + 1, Balance.SHARD_MAX)
+
+
+## MP가 줄어드는 패시브까지 넣은 실제 소모량
+func mp_cost(amount: float) -> float:
+	return amount * (1.0 - passive("mp_cost"))
 
 
 ## 스킬이 MP를 쓸 때 부른다. MP가 모자라면 쓰지 않고 false. 0이 되면 흐트러진다.
 func use_mp(amount: float) -> bool:
+	amount = mp_cost(amount)
 	if amount <= 0.0:
 		return true
 	if mp < amount:
 		return false
 	mp -= amount
+	var refund := amount * passive("leech")
 	if mp <= 0.0:
 		stagger()
+	mp = minf(mp + refund, stats.max_mp())
 	return true
 
 
+# --- 상태 ---
+
 ## 흐트러짐: 이동속도와 시야가 절반이 되고 스킬과 패시브가 봉인된다.
-## 스킬과 패시브를 추가할 때는 is_staggered()가 true이면 발동하지 않게 한다.
+## 스킬을 추가할 때는 is_staggered()가 true이면 발동하지 않게 하고, 패시브는 passive()로 읽는다.
+## 캐슬링으로 아군과 자리를 바꾸거나, 얼룩진 파편을 쓰면 흐트러지지 않는다.
 func stagger() -> void:
+	if stunned > 0.0: # 신경 손상으로 기절한 동안에는 미룬다.
+		_stagger_after = true
+		return
+	if techs.passive("castling") > 0.0 and not _castling_used and not allies.is_empty():
+		_castling_used = true
+		stagger_left = 0.0
+		var ally: Summon = allies.pick_random()
+		var here := position
+		position = ally.position
+		ally.position = here
+		castled.emit(ally)
+		return
+	if techs.passive("shard") > 0.0 and shards >= Balance.SHARD_COST:
+		shards -= Balance.SHARD_COST
+		stagger_left = 0.0
+		mp = minf(mp + stats.max_mp() * Balance.SHARD_MP_RATIO, stats.max_mp())
+		shattered.emit()
+		return
 	stagger_left = Balance.STAGGER_TIME
+	office.on_stagger()
+	terra.on_stagger()
+	stats.sealed = true
 	staggered.emit()
 
 
@@ -95,19 +465,39 @@ func is_staggered() -> bool:
 
 
 func move_speed() -> float:
-	return stats.move_speed() * (Balance.STAGGER_SPEED_MULT if is_staggered() else 1.0)
+	var base := stats.move_speed() * (1.0 + inventory.effect("speed") + (rush if rush_left > 0.0 else 0.0))
+	if is_staggered():
+		return base * Balance.STAGGER_SPEED_MULT
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
+	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
+
+
+## 기본 이동속도에서 늘어난 비율
+func speed_ratio() -> float:
+	return maxf(move_speed() / Balance.BASE_MOVE_SPEED - 1.0, 0.0)
 
 
 func sight() -> float:
-	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0)
+	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0)
 
 
-func heal(amount: float) -> void:
-	hp = minf(hp + amount, stats.max_hp())
+func gain_mp(amount: float) -> void:
+	mp = minf(mp + amount, stats.max_mp())
+
+
+## 나와 소환된 아군이 각자 최대 체력의 ratio만큼 회복한다.
+func heal_all(ratio: float) -> void:
+	if terra.dark_left > 0.0:
+		terra.turned.emit(stats.max_hp() * ratio)
+		return
+	heal(stats.max_hp() * ratio)
+	for ally in allies:
+		ally.heal(ally.stats.max_hp() * ratio)
 
 
 ## 최대 체력이 늘 수 있는 변경을 실행하고, 늘어난 만큼 체력을 회복한다.
 func change_stats(change: Callable) -> void:
 	var before := stats.max_hp()
 	change.call()
-	heal(maxf(stats.max_hp() - before, 0.0))
+	heal(maxf(stats.max_hp() - before, 0.0)) # 줄었을 때도 최대치를 넘지 않게 맞춘다.
+	mp = minf(mp, stats.max_mp())

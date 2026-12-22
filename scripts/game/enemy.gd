@@ -1,59 +1,151 @@
 class_name Enemy
 extends Node2D
-## 모든 몹의 공통 동작: 플레이어를 쫓아와 문다. 몹을 추가할 때는 이 클래스를 상속한다.
+## 모든 몹의 공통 동작. 몹을 추가할 때는 이 클래스를 상속한다.
+## 피해는 직접 주지 않고, danger에 맞을 자리를 예고해서 준다. 몸이 닿기만 해서는 다치지 않는다.
+
+signal noted(text: String) ## 머리 위에 잠깐 띄울 글자
 
 const SHADOW := preload("res://assets/sprites/shadow.png")
-const BITE_RANGE := 17.0
-const BITE_INTERVAL := 0.8
+const OUTLINE := preload("res://scripts/game/outline.gdshader")
 const RADIUS := 11.0
+const BODY_GAP := 15.0 ## 상대와 이보다 가까워지지 않는다.
+const BODY_WIDTH := 0.7 ## 몹은 옆으로 길어서, 좌우로는 더 떨어져야 겹쳐 보이지 않는다.
+const BURST_COLOR := Color(0.9, 1.3, 2.0) ## 소각 폭발로 파랗게 달아오른 몸
+const STUN_COLOR := Color(0.6, 0.65, 0.9)
+## 손가락 혐오증: 소속마다 붙는 추가 피해
+const FINGER_POWER := {"finger": 0.1, "index": 0.3}
+const FRICTION := 700.0 ## 밀려날 때 느려지는 정도
 
 var hp := 1.0
+var max_hp := 1.0
 var damage := 1.0
 var speed := 1.0
 var xp := 1
 var knockback := Vector2.ZERO
+var danger: Danger
+var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리 편에게 밀리지 않는다.
+var always_seen := false ## 시야 밖에서도 보인다.
+var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
+
+var is_boss := false
+var codex: Array[String] = [] ## 처음 보면 도감의 몹에 적을 이름들
+var is_thing := false ## 몹이 아닌 것. 남은 적으로 세지 않는다.
+var faction := "" ## 소속. 손가락이면 finger, 그 가운데 검지면 index
+var ills := Ills.new()
 
 var _sprite := Sprite2D.new()
-var _time := randf() * 4.0
-var _bite := 0.0
 var _flash := 0.0
+var _stun := 0.0 ## 기절이 풀릴 때까지 남은 시간(초)
 
 
-func _init(data: Dictionary, texture: Texture2D) -> void:
+func _init(data: Dictionary, texture: Texture2D, frames: int, shadow_texture := SHADOW) -> void:
 	hp = data.hp
+	max_hp = data.hp
 	damage = data.damage
 	speed = data.speed * randf_range(0.9, 1.1)
 	xp = data.xp
 	var shadow := Sprite2D.new()
-	shadow.texture = SHADOW
+	shadow.texture = shadow_texture
+	shadow.z_index = -1
 	add_child(shadow)
 	_sprite.texture = texture
-	_sprite.hframes = 4
-	_sprite.offset = Vector2(0, -9)
+	_sprite.hframes = frames
 	add_child(_sprite)
 
 
-func chase(player: Player, delta: float) -> void:
-	var to_player := player.position - position
-	var distance := to_player.length()
-	position += knockback * delta
-	knockback = knockback.move_toward(Vector2.ZERO, 700.0 * delta)
-	if distance > BITE_RANGE * 0.9:
-		position += to_player / distance * speed * delta
-	_time += delta * 9.0
-	_sprite.frame = int(_time) % 4
-	if absf(to_player.x) > 2.0:
-		_sprite.flip_h = to_player.x < 0
-	_bite = maxf(_bite - delta, 0.0)
-	if distance < BITE_RANGE and _bite <= 0.0 and player.take_damage(damage):
-		_bite = BITE_INTERVAL
+## 몸 둘레에 밝은 외곽선을 두른다.
+func show_outline() -> void:
+	_sprite.material = ShaderMaterial.new()
+	_sprite.material.shader = OUTLINE
+	_sprite.material.set_shader_parameter("frames", _sprite.hframes)
+
+
+## 매 프레임 target을 상대로 움직인다.
+func chase(_target: Fighter, _delta: float) -> void:
+	pass
+
+
+## 색과 기절 시간을 처리한다. 움직일 수 있으면 true.
+func _tick(delta: float) -> bool:
 	_flash = maxf(_flash - delta, 0.0)
-	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else Color.WHITE
+	_stun = maxf(_stun - delta, 0.0)
+	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else STUN_COLOR if _stun > 0.0 else BURST_COLOR if ills.burst > 0.0 else Color.WHITE
+	return _stun <= 0.0
 
 
-## 쓰러지면 true.
+## 상대와 겹치면 밖으로 밀려난다. 발 위치가 떨어져 있어야 누가 앞인지 보인다.
+func keep_off(target: Fighter) -> void:
+	var gap := (position - target.position) * Vector2(BODY_WIDTH, 1.0)
+	if gap.length() < BODY_GAP:
+		var side := gap.normalized() if gap != Vector2.ZERO else Vector2.RIGHT
+		position = target.position + side * BODY_GAP / Vector2(BODY_WIDTH, 1.0)
+
+
+## 맞는지 확인할 몸의 위치들
+func body() -> Array[Vector2]:
+	return [position + Vector2(0, -7)]
+
+
+## 몸을 이루는 그림들
+func figure() -> Array[Sprite2D]:
+	return [_sprite]
+
+
+## 발에서 머리까지의 높이
+func height() -> float:
+	return _sprite.texture.get_height() / 2.0 - _sprite.offset.y
+
+
+## 실제로 받을 피해
+func reduce(amount: float) -> float:
+	return amount
+
+
+## 이번 공격을 피했는지
+func dodges() -> bool:
+	return false
+
+
+## 받는 피해의 배수. is_magic은 마력을 쓰는 스킬인지
+func resist(_is_magic: bool) -> float:
+	return 1.0
+
+
+## 움직임의 빠르기. 침잠과 진창으로 느려진다.
+func pace() -> float:
+	var slow := 0.0
+	if ills.sink > 0.0:
+		slow = Balance.SINK_SLOW_BOSS if is_boss else Balance.SINK_SLOW
+	if ills.mud > 0.0:
+		slow = maxf(slow, Balance.MUD_SLOW * (0.5 if is_boss else 1.0))
+	if ills.bind > 0:
+		slow = maxf(slow, Balance.BIND_SLOW_BOSS if is_boss else Balance.BIND_SLOW)
+	return 1.0 - slow
+
+
+## 이 적이 주는 피해에 곱하는 값
+func force() -> float:
+	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK)
+
+
+## 공격에 맞는다. 쓰러지면 true.
 func hit(amount: float, push: Vector2) -> bool:
-	hp -= amount
 	knockback = push
 	_flash = 0.09
+	return lose(amount)
+
+
+## 체력만 줄어든다. 출혈처럼 맞은 것이 아닌 피해에 쓴다. 쓰러지면 true.
+func lose(amount: float) -> bool:
+	hp -= amount
 	return hp <= 0.0
+
+
+func stun(time: float) -> void:
+	_stun = maxf(_stun, time)
+	danger.clear(self)
+
+
+## 쓰러져서 사라지기 직전에 부른다.
+func fall() -> void:
+	danger.clear(self)

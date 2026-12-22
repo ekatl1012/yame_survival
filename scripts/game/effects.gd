@@ -1,63 +1,247 @@
 class_name Effects
 extends Node2D
-## 베기 궤적과 피해량 숫자.
+## 공격 궤적, 피해량 숫자, 아군의 이름과 체력.
 
 const SLASH := preload("res://assets/sprites/slash.png")
-const FONT := preload("res://assets/fonts/Galmuri11-Bold.ttf")
+const THRUST := preload("res://assets/sprites/thrust.png")
+const THRUST_LENGTH := 132.0 ## 그림 속 찌르기의 길이(px)
+const SLAM := preload("res://assets/sprites/slam.png")
+const SLAM_RADIUS := 34.0 ## 그림 속 충격파의 반지름(px)
 const SLASH_TIME := 0.18
 const SLASH_RADIUS := 34.0 ## 그림 속 궤적의 반지름(px)
 const NUMBER_TIME := 0.6
+## 스킬마다 따로 그린 연출: [장면 수, 걸리는 시간(초)]. 그림은 assets/effects에 있고 오른쪽을 본다.
+const SHEETS := {
+	"step": [6, 0.32], "whack": [6, 0.28], "whip": [7, 0.36], "clock": [9, 0.45], "cloud": [6, 0.26], "gold": [6, 0.28],
+	"breath": [7, 0.36], "danji": [10, 0.75], "mud": [7, 0.4], "grasp": [8, 0.45], "bond": [8, 0.45],
+	"ground": [7, 0.45], "barrage": [8, 0.4], "harpoon": [5, 0.38], "curtain": [10, 0.7], "cloudcut": [9, 0.55], "crossing": [4, 0.4],
+	"carry_hit": [6, 0.3], "finale": [10, 0.8], "rupture": [6, 0.3], "judgement": [8, 0.5], "salvation": [7, 0.45],
+	"yap": [6, 0.28], "tanu_slam": [7, 0.4], "tanu_heart": [8, 0.48], "unpack1": [7, 0.42], "unpack2": [7, 0.42], "unpack3": [9, 0.6],
+	"scent": [8, 0.5], "bullseye": [9, 0.6], "flame": [7, 0.36], "inferno": [8, 0.5], "wheel": [12, 0.75], "deathfire": [7, 0.4], "burst": [8, 0.5],
+	"ram": [6, 0.32], "harden_up": [8, 0.6], "solid": [9, 0.7], "shard": [5, 0.25],
+	"soul": [6, 0.34], "grip": [8, 0.6], "eclipse": [9, 0.6], "total_eclipse": [10, 0.75], "domain": [8, 0.5],
+	"resonance": [7, 0.34], "sharpen": [7, 0.5], "accel": [6, 0.24], "accel_end": [7, 0.4], "grand": [10, 0.75],
+	"holy": [6, 0.3], "aid": [8, 0.6], "help": [6, 0.32], "smoke": [9, 0.8], "holy_form": [9, 0.7], "manifest": [7, 0.36], "release": [10, 0.8], "dark": [6, 0.36],
+	"refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
+}
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
 
+var summons: Array[Summon] = [] ## 머리 위에 이름과 체력을 보여줄 아군
+
+var enemies: Array[Enemy] = [] ## 머리 위에 상태 이상을 보여줄 적. Game과 같은 목록이다.
+
 var _numbers: Array[Dictionary] = []
-var _counting := false
+var _busy := false ## 지난 프레임에 그린 것이 있다. 마지막에 한 번 지워야 한다.
 
 
 func _init() -> void:
 	z_index = 2
 
 
-func slash(origin: Vector2, direction: Vector2, reach: float) -> void:
-	var s := Sprite2D.new()
-	s.texture = SLASH
-	s.show_behind_parent = true # 피해량 숫자가 항상 궤적 위에 보이게 한다.
-	s.hframes = 4
-	s.position = origin
+## turn은 여러 번 베는 스킬에서 몇 번째 베기인지
+func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gray := false, turn := 0) -> void:
+	var data: Dictionary = Techs.STRIKES[kind]
+	var size := reach / Balance.ATTACK_RANGE # 그림은 data.reach까지 넣은 크기로 그려져 있다.
+	reach *= data.reach
+	if SHEETS.has(kind):
+		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
+		var angle := 0.0 if data.shape == "circle" else direction.angle()
+		play(kind, at, angle, size, gray, turn % 2 == 1)
+		return
+	match data.shape:
+		"line":
+			line(origin, direction, reach * Balance.THRUST_REACH, data.color, gray)
+		"circle":
+			wave(origin + direction * reach * Balance.SLAM_FORWARD, reach * Balance.SLAM_RADIUS, data.color, gray)
+		_:
+			var s := _sprite(SLASH, origin, data.color)
+			s.rotation = direction.angle()
+			s.scale = Vector2.ONE * reach / SLASH_RADIUS
+			_play(s, gray)
+
+
+## 스킬마다 따로 그린 연출. angle은 도는 각도, mirrored는 위아래를 뒤집어 반대로 벤 것처럼 보이게 한다.
+func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	var data: Array = SHEETS[sheet]
+	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, Color.WHITE, data[0])
+	s.rotation = angle
+	s.scale = Vector2.ONE * size
+	s.flip_v = mirrored
+	_play(s, gray, data[1])
+
+
+## 앞으로 날아가는 연출
+func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float) -> void:
+	var data: Array = SHEETS[sheet]
+	var s := _sprite(load("res://assets/effects/%s.png" % sheet), from, Color.WHITE, data[0])
 	s.rotation = direction.angle()
-	s.scale = Vector2.ONE * reach / SLASH_RADIUS
+	s.flip_v = direction.x < 0.0 # 왼쪽으로 날아가도 뒤집혀 보이지 않게 한다.
+	_play(s, false, time)
+	s.create_tween().tween_property(s, "position", from + direction * length, time)
+
+
+## 앞으로 길게 찌르는 궤적
+func line(origin: Vector2, direction: Vector2, length: float, color := Color.WHITE, gray := false) -> void:
+	var s := _sprite(THRUST, origin, color)
+	s.offset.x = THRUST.get_width() / 8.0 # 그림의 왼쪽 끝이 캐릭터에 오게 한다.
+	s.rotation = direction.angle()
+	s.scale = Vector2(length / THRUST_LENGTH, 1.0)
+	_play(s, gray)
+
+
+## 둥글게 퍼지는 충격파
+func wave(center: Vector2, radius: float, color := Color.WHITE, gray := false) -> void:
+	var s := _sprite(SLAM, center, color)
+	s.scale = Vector2.ONE * radius / SLAM_RADIUS
+	_play(s, gray)
+
+
+func _sprite(texture: Texture2D, at: Vector2, color: Color, frames := 4) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = texture
+	s.hframes = frames
+	s.position = at
+	s.modulate = color
+	s.show_behind_parent = true # 피해량 숫자가 항상 궤적 위에 보이게 한다.
+	return s
+
+
+func _play(s: Sprite2D, gray: bool, time := SLASH_TIME) -> void:
+	if gray:
+		s.material = ShaderMaterial.new()
+		s.material.shader = HeroSprite.GRAY
 	add_child(s)
 	var tween := s.create_tween()
-	tween.tween_property(s, "frame", 3, SLASH_TIME)
+	tween.tween_property(s, "frame", s.hframes - 1, time)
 	tween.tween_callback(s.queue_free)
 
 
-func number(at: Vector2, text: String, color: Color) -> void:
-	_numbers.append({"pos": at, "text": text, "color": color, "age": 0.0})
+## 유리가 깨지듯 조각이 흩어진다.
+func shatter(at: Vector2) -> void:
+	var glass := CPUParticles2D.new()
+	glass.position = at
+	glass.texture = preload("res://assets/sprites/glass.png")
+	glass.amount = 36
+	glass.lifetime = 0.9
+	glass.one_shot = true
+	glass.explosiveness = 1.0
+	glass.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	glass.emission_rect_extents = Vector2(70, 24)
+	glass.spread = 180.0
+	glass.initial_velocity_min = 60.0
+	glass.initial_velocity_max = 170.0
+	glass.gravity = Vector2(0, 380)
+	glass.angular_velocity_min = -500.0
+	glass.angular_velocity_max = 500.0
+	glass.scale_amount_min = 1.0
+	glass.scale_amount_max = 2.0
+	glass.finished.connect(glass.queue_free)
+	add_child(glass)
+	glass.emitting = true
+
+
+func number(at: Vector2, text: String, color: Color, time := NUMBER_TIME, font_size := 32) -> void:
+	_numbers.append({"pos": at, "text": text, "color": color, "age": 0.0, "time": time, "size": font_size})
 
 
 func _process(delta: float) -> void:
-	var counting := player.is_staggered() and not player.dead
-	if _numbers.is_empty() and not counting and not _counting:
+	var busy := not _numbers.is_empty() or not summons.is_empty() or _counting() or _guarding() > 0.0 or not enemies.is_empty()
+	if not busy and not _busy:
 		return
-	_counting = counting
+	_busy = busy
 	for n in _numbers:
 		n.age += delta
-	_numbers = _numbers.filter(func(n): return n.age < NUMBER_TIME)
+	_numbers = _numbers.filter(func(n): return n.age < n.time)
 	queue_redraw()
 
 
+## 보호막과 방패가 더 막을 수 있는 피해
+func _guarding() -> float:
+	return player.shield + player.office.despair_shield + player.terra.plate
+
+
+## 흐트러짐 남은 시간을 보여줄 때
+func _counting() -> bool:
+	return player.is_staggered() and not player.dead
+
+
 func _draw() -> void:
+	if _guarding() > 0.0:
+		_draw_shield()
+	for enemy in enemies:
+		_draw_ills(enemy)
+	for ally in summons:
+		_draw_ally(ally)
 	for n in _numbers:
-		var t: float = n.age / NUMBER_TIME
+		var t: float = n.age / n.time
 		var pop := 1.0 + 0.5 * maxf(1.0 - t * 6.0, 0.0)
-		_draw_text(n.pos + Vector2(0, -18.0 - 14.0 * t), n.text, 36, n.color, pop)
-	if _counting:
+		_draw_text(n.pos + Vector2(0, -18.0 - 14.0 * t), n.text, n.size, n.color, pop)
+	if _counting():
 		_draw_text(player.position + Vector2(0, 13), "%.1f" % player.stagger_left, 24, UiKit.GOLD)
+
+
+## 방어: 캐릭터를 감싼 보호막과 남은 양
+func _draw_shield() -> void:
+	draw_set_transform(Vector2.ZERO)
+	var center := player.position.round() + Vector2(0, -11)
+	for i in 40:
+		var at := center + Vector2.from_angle(TAU * i / 40.0) * Vector2(15, 18)
+		draw_rect(Rect2(at.round(), Vector2(1, 1) * (2.0 if i % 5 == 0 else 1.0)), Color("9fd0f0"))
+	_draw_text(center + Vector2(0, -21), str(ceili(_guarding())), 24, Color("9fd0f0"))
+
+
+## 상태 이상: 적의 머리 위에 색이 다른 작은 점으로 보여준다. 죄와 매혹은 쌓인 수만큼 점이 늘어난다.
+func _draw_ills(enemy: Enemy) -> void:
+	if enemy.modulate.a < 0.5:
+		return
+	var ills := enemy.ills
+	var dots: Array[Color] = []
+	if ills.bleed > 0.0:
+		dots.append(Color("e5443a"))
+	if ills.spore > 0.0:
+		dots.append(Color("b8d070"))
+	if ills.rupture > 0.0:
+		dots.append(Color("a874e0"))
+	if ills.sink > 0.0:
+		dots.append(Color("4f8ff0"))
+	if ills.slime > 0.0:
+		dots.append(Color("ff9ac8"))
+	for i in ills.charm:
+		dots.append(Color("f2cf3c"))
+	for i in ills.sin:
+		dots.append(Color("ffffff"))
+	if ills.bind > 0:
+		dots.append(Color("8a6cf0"))
+	for i in ills.crescendo:
+		dots.append(Color("7cd0ff"))
+	for i in ills.decrescendo:
+		dots.append(Color("2c5ca8"))
+	if ills.scorch > 0:
+		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(ills.scorch), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
+	draw_set_transform(Vector2.ZERO)
+	var at := (enemy.position + Vector2(-2.5 * dots.size(), -enemy.height() - 6.0)).round()
+	for i in dots.size():
+		draw_rect(Rect2(at + Vector2(i * 5, 0), Vector2(5, 5)), UiKit.NIGHT)
+		draw_rect(Rect2(at + Vector2(i * 5 + 1, 1), Vector2(3, 3)), dots[i])
+
+
+func _draw_ally(ally: Summon) -> void:
+	var at := ally.position.round() + Vector2(0, -31)
+	_draw_text(at, ally.title, 24, Color("cfe0ff"))
+	draw_set_transform(Vector2.ZERO) # 글자를 그리며 바뀐 좌표를 되돌린다.
+	draw_rect(Rect2(at + Vector2(-9, 2), Vector2(18, 3)), UiKit.NIGHT)
+	draw_rect(Rect2(at + Vector2(-8, 3), Vector2(ceilf(16.0 * ally.hp / ally.stats.max_hp()), 1)), UiKit.HP)
+	var guard := ally.shield + ally.plate
+	if guard > 0.0:
+		draw_rect(Rect2(at + Vector2(-9, 5), Vector2(ceilf(minf(guard / ally.stats.max_hp(), 1.0) * 18.0), 1)), Color("9fd0f0"))
+	if ally.nerve > 0.0:
+		draw_rect(Rect2(at + Vector2(-8, 4), Vector2(ceilf(16.0 * ally.nerve / Balance.NERVE_MAX), 1)), Color("4f86ff"))
 
 
 ## 카메라가 확대하므로 글자는 크게 그린 뒤 줄여서 선명하게 한다.
 func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 1.0) -> void:
+	var font := UiKit.BOLD if font_size >= 32 else UiKit.REGULAR
 	draw_set_transform(at, 0.0, Vector2.ONE * pop / Balance.BASE_ZOOM)
-	draw_string_outline(FONT, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, 12, UiKit.NIGHT)
-	draw_string(FONT, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, color)
+	draw_string_outline(font, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, 12, UiKit.NIGHT)
+	draw_string(font, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, color)

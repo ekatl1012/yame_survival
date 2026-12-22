@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="YAME_SURVIVAL"
-config/version="0.1.0"
+config/version="1.0.0"
 config/update_url="https://github.com/ekatl1012/yame_survival/releases/latest/download"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")

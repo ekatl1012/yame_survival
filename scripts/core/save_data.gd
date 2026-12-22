@@ -8,6 +8,7 @@ const PALETTES := {
 	"eyes": ["3a2a24", "8a5230", "c98a2a", "e8c840", "4f9a4a", "2f9a90", "3f7fd0", "2f4fa0", "8a55c0", "d0588a", "c83a3a", "8f95a3"],
 }
 const DEFAULT_LOOK := {"hair": "6b3f2a", "skin": "f2c9a1", "eyes": "3f7fd0"}
+const NICKNAME_LENGTH := 8
 const KEYS := {
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
@@ -17,13 +18,17 @@ const KEYS := {
 	"skill_e": [KEY_E],
 	"skill_r": [KEY_R],
 	"attack": [KEY_SPACE],
-	"stat_panel": [KEY_C, KEY_TAB],
-	"bag": [KEY_I],
+	"profile": [KEY_C, KEY_I, KEY_TAB],
+	"table": [KEY_T],
 	"pause": [KEY_ESCAPE],
 }
 
 var look: Dictionary = DEFAULT_LOOK.duplicate()
 var records: Array = []
+var nickname := ""
+var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다. 입은 스킨은 look.costume
+var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
+var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 
 
 func _ready() -> void:
@@ -50,6 +55,31 @@ func set_look(part: String, color: String) -> void:
 	save_file()
 
 
+## 새로 얻었으면 true
+func add_skin(id: String) -> bool:
+	if id in skins:
+		return false
+	skins.append(id)
+	save_file()
+	return true
+
+
+## 스킨을 입는다. 빈 문자열이면 기본 모습으로 돌아간다.
+func wear(id: String) -> void:
+	look.costume = id
+	save_file()
+
+
+func set_nickname(text: String) -> void:
+	nickname = text.strip_edges()
+	save_file()
+
+
+## 소환한 아군의 이름. 닉네임을 정하지 않았으면 무기 이름만 쓴다.
+func ally_name(weapon: String) -> String:
+	return weapon if nickname.is_empty() else "%s/%s" % [nickname, weapon]
+
+
 ## 저장에 성공하면 true. 실패하면 목록에도 남기지 않는다.
 func add_record(record: Dictionary) -> bool:
 	records.push_front(record)
@@ -59,12 +89,32 @@ func add_record(record: Dictionary) -> bool:
 	return false
 
 
+## 마주친 것을 도감에 적는다.
+func meet(chapter: String, id: String) -> void:
+	if not has_met(chapter, id):
+		met[chapter].append(id)
+		save_file()
+
+
+func has_met(chapter: String, id: String) -> bool:
+	return id in met[chapter]
+
+
+func add_win(boss: String) -> void:
+	defeated[boss] = wins(boss) + 1
+	save_file()
+
+
+func wins(boss: String) -> int:
+	return int(defeated.get(boss, 0))
+
+
 func save_file() -> bool:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"look": look, "records": records}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "skins": skins, "met": met}, "\t"))
 
 
 func load_file() -> void:
@@ -80,5 +130,19 @@ func load_file() -> void:
 	if saved_look is Dictionary:
 		for part in DEFAULT_LOOK:
 			look[part] = str(saved_look.get(part, DEFAULT_LOOK[part]))
+	if data.get("skins") is Array:
+		skins.assign(data.skins.filter(func(id): return Skins.LIST.has(id)))
+	if saved_look is Dictionary and saved_look.get("costume", "") in skins:
+		look.costume = saved_look.costume
+	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)
+	if data.get("defeated") is Dictionary:
+		defeated = data.defeated
+	if data.get("met") is Dictionary:
+		for chapter: String in met:
+			if data.met.get(chapter) is Array:
+				met[chapter] = data.met[chapter]
+	for boss: String in defeated: # 도감을 나누기 전에 쓰러뜨린 보스
+		if boss not in met.boss:
+			met.boss.append(boss)
 	if data.get("records") is Array:
 		records = data.records.filter(func(r): return r is Dictionary)

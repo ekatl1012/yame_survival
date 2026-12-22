@@ -1,0 +1,84 @@
+class_name Skins
+extends RefCounted
+## 테크 하나의 갈래를 끝까지 열면 얻는 스킨. 얻은 스킨은 SaveData에 남아 죽어도 사라지지 않는다.
+
+const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
+const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
+
+## 갈래의 첫 별 id -> 스킨
+const LIST := {
+	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
+	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
+	"hammer": {"name": "폰(망치)", "sheet": preload("res://assets/sprites/pawn_hammer.png"), "frames": PIECES},
+	"knight": {"name": "나이트", "sheet": preload("res://assets/sprites/piece_knight.png"), "frames": PIECES},
+	"bishop": {"name": "비숍", "sheet": preload("res://assets/sprites/piece_bishop.png"), "frames": PIECES},
+	"rook": {"name": "룩", "sheet": preload("res://assets/sprites/piece_rook.png"), "frames": PIECES},
+	"yami": {"name": "야미", "sheet": preload("res://assets/sprites/boss_yami.png"), "frames": PEOPLE},
+	"argia": {"name": "아르지아", "sheet": preload("res://assets/sprites/boss_argia.png"), "frames": PEOPLE},
+	"eka": {"name": "에카", "sheet": preload("res://assets/sprites/boss_eka.png"), "frames": PEOPLE},
+	"jogam": {"name": "조감", "sheet": preload("res://assets/sprites/boss_jogam.png"), "frames": PEOPLE},
+	"gayeomae": {"name": "가여매", "sheet": preload("res://assets/sprites/boss_gayeomae.png"), "frames": PEOPLE},
+	"ieum": {"name": "이음", "sheet": preload("res://assets/sprites/boss_ieum.png"), "frames": PEOPLE},
+	"tanu": {"name": "타누", "sheet": preload("res://assets/sprites/boss_tanu.png"), "frames": PEOPLE},
+	"arganess": {"name": "아르가네스", "sheet": preload("res://assets/sprites/boss_arganess.png"), "frames": PEOPLE},
+	"ruhen": {"name": "뤼헨", "sheet": preload("res://assets/sprites/boss_ruhen.png"), "frames": PEOPLE},
+	"yukino": {"name": "유키노", "sheet": preload("res://assets/sprites/boss_yukino.png"), "frames": PEOPLE},
+	"taesun": {"name": "오태순", "sheet": preload("res://assets/sprites/boss_taesun.png"), "frames": PEOPLE},
+	"trent": {"name": "트렌트", "sheet": preload("res://assets/sprites/boss_trent.png"), "frames": PEOPLE},
+}
+const FACE := 36 ## 얼굴 그림의 한 변(도트)
+const HEAD := 14 ## 머리의 폭(도트)
+
+static var _faces := {}
+
+
+## 그 별을 새겨서 갈래가 끝까지 열린 스킨들
+static func finished_by(star: Dictionary, techs: TechTree) -> Array[String]:
+	var list: Array[String] = []
+	for id: String in LIST:
+		var branch := branch_of(id)
+		if star.id in branch and branch.all(func(other): return techs.has(other)):
+			list.append(id)
+	return list
+
+
+## 그 별과, 그 아래로만 이어진 별들. 다른 갈래도 함께 열어야 하는 별과 아직 열 수 없는 별은 뺀다.
+static func branch_of(root: String) -> Array[String]:
+	var branch: Array[String] = [root]
+	var count := 0
+	while count < branch.size(): # 더 이어지는 별이 없을 때까지
+		count = branch.size()
+		for tech in Techs.LIST:
+			for star: Dictionary in tech.stars:
+				if star.id not in branch and _continues(star, branch):
+					branch.append(star.id)
+	return branch
+
+
+static func _continues(star: Dictionary, branch: Array[String]) -> bool:
+	return star.has("cost") and not star.has("waits_for") and not star.needs.is_empty() and star.needs.all(func(id): return id in branch)
+
+
+## 서 있는 그림에서 머리 둘레만
+static func face(id: String) -> AtlasTexture:
+	if _faces.has(id):
+		return _faces[id]
+	var sheet: Texture2D = LIST[id].sheet
+	var width: int = sheet.get_width() / LIST[id].frames
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet
+	atlas.region = Rect2((width - FACE) / 2.0, _top(id), FACE, FACE)
+	_faces[id] = atlas
+	return atlas
+
+
+## 서 있는 그림의 키(도트)
+static func height(id: String) -> int:
+	return LIST[id].sheet.get_height() - 3 - _top(id)
+
+
+## 머리끝의 높이. 옆으로 솟은 무기는 치지 않는다.
+static func _top(id: String) -> int:
+	var image: Image = LIST[id].sheet.get_image()
+	var middle: int = image.get_width() / LIST[id].frames / 2
+	return image.get_region(Rect2i(middle - HEAD / 2, 0, HEAD, image.get_height())).get_used_rect().position.y

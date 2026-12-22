@@ -1,47 +1,209 @@
 class_name HeroSprite
 extends Node2D
-## 겹친 도트(몸, 피부, 머리, 눈, 흐트러짐 균열)로 그리는 캐릭터. 원점은 발밑.
+## 겹친 도트(몸, 피부, 머리, 눈, 장비, 흐트러짐 균열)로 그리는 캐릭터. 원점은 발밑.
 
-const LAYERS: Array[String] = ["base", "skin", "hair", "eyes", "cracks"]
+const LAYERS: Array[String] = ["base", "skin", "hair", "eyes", "clothes", "shoes", "accessory", "head", "weapon", "glow", "ringing", "cracks"]
 const TEXTURES := {
 	"base": preload("res://assets/sprites/hero_base.png"),
 	"skin": preload("res://assets/sprites/hero_skin.png"),
 	"hair": preload("res://assets/sprites/hero_hair.png"),
 	"eyes": preload("res://assets/sprites/hero_eyes.png"),
+	"clothes": preload("res://assets/sprites/hero_clothes.png"),
+	"shoes": preload("res://assets/sprites/hero_shoes.png"),
+	"accessory": preload("res://assets/sprites/hero_accessory.png"),
+	"head": preload("res://assets/sprites/hero_head.png"),
+	"weapon": preload("res://assets/sprites/hero_weapon.png"),
+	"glow": preload("res://assets/sprites/worn_patience_glow.png"),
+	"ringing": preload("res://assets/sprites/worn_resonance_lit.png"),
 	"cracks": preload("res://assets/sprites/hero_cracks.png"),
 }
+## 따로 그린 모습이 있는 아이템. 없는 아이템은 칸마다 같은 그림을 등급 색으로 물들인다.
+## 캐릭터보다 큰 그림은 둘레의 여백이 고르게 늘어나 있어 자리를 따로 맞추지 않는다.
+const WORN := {
+	"shard_sword": preload("res://assets/sprites/worn_shard_sword.png"),
+	"shard_spear": preload("res://assets/sprites/worn_shard_spear.png"),
+	"shard_hammer": preload("res://assets/sprites/worn_shard_hammer.png"),
+	"shoes_n": preload("res://assets/sprites/worn_shoes_n.png"),
+	"cape_b": preload("res://assets/sprites/worn_cape_b.png"),
+	"hammer_r": preload("res://assets/sprites/worn_hammer_r.png"),
+	"crown_q": preload("res://assets/sprites/worn_crown_q.png"),
+	"crown_k": preload("res://assets/sprites/worn_crown_k.png"),
+	"hairpin": preload("res://assets/sprites/worn_hairpin.png"),
+	"pocket_watch": preload("res://assets/sprites/worn_pocket_watch.png"),
+	"bond_sword": preload("res://assets/sprites/worn_bond_sword.png"),
+	"patience_sword": preload("res://assets/sprites/worn_patience_sword.png"),
+	"grudge_tattoo": preload("res://assets/sprites/worn_grudge_tattoo.png"),
+	"hell_ticket": preload("res://assets/sprites/worn_hell_ticket.png"),
+	"deer_antler": preload("res://assets/sprites/worn_deer_antler.png"),
+	"steel_pipe": preload("res://assets/sprites/worn_steel_pipe.png"),
+	"arts_amp": preload("res://assets/sprites/worn_arts_amp.png"),
+	"lighthouse": preload("res://assets/sprites/worn_lighthouse.png"),
+	"smoke_bomb": preload("res://assets/sprites/worn_smoke_bomb.png"),
+	"resonance": preload("res://assets/sprites/worn_resonance.png"),
+	"lich_thesis": preload("res://assets/sprites/worn_lich_thesis.png"),
+	"white_staff": preload("res://assets/sprites/worn_white_staff.png"),
+	"dainsleif": preload("res://assets/sprites/worn_dainsleif_0.png"),
+}
+## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
+const PEELED: Array[Texture2D] = [
+	preload("res://assets/sprites/worn_dainsleif_0.png"),
+	preload("res://assets/sprites/worn_dainsleif_1.png"),
+	preload("res://assets/sprites/worn_dainsleif_2.png"),
+	preload("res://assets/sprites/worn_dainsleif_3.png"),
+]
+const BARE := preload("res://assets/sprites/worn_base_bare.png") ## 웃옷을 벗은 몸
+const TATTOO := "grudge_tattoo"
 const ROW_DOWN := 0
 const ROW_SIDE := 1
 const ROW_UP := 2
 
+const GRAY := preload("res://scripts/game/gray.gdshader")
+
+const SKIN := preload("res://scripts/game/skin.gdshader")
+const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
+const CELL_HEIGHT := 42.0
+const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초)
+
+var costume := "" ## 입은 스킨. 기본 모습이면 빈 문자열
+
 var _sprites := {}
+var _layers := Node2D.new()
+var _skin := Sprite2D.new()
+var _strike_left := 0.0
 var _time := 0.0
+var _is_bare := false
 
 
 func _init() -> void:
+	add_child(_layers)
+	_skin.visible = false
+	add_child(_skin)
 	for layer in LAYERS:
 		var s := Sprite2D.new()
 		s.texture = TEXTURES[layer]
 		s.hframes = 4
 		s.vframes = 3
-		s.offset = Vector2(0, -13)
-		add_child(s)
+		s.offset = Vector2(0, -20)
+		_layers.add_child(s)
 		_sprites[layer] = s
 	set_cracked(false)
+	set_glow(0.0)
+	set_ringing(false)
+	set_equipment({})
 
 
 func set_look(look: Dictionary) -> void:
 	for part in SaveData.DEFAULT_LOOK:
 		_sprites[part].modulate = Color.from_string(str(look.get(part, "")), Color(SaveData.DEFAULT_LOOK[part]))
+	if _is_bare:
+		_sprites.clothes.modulate = _sprites.skin.modulate
+	_wear(look.get("costume", ""))
+
+
+## 스킨을 입으면 그림이 통째로 바뀌고, 장비는 보이지 않는다.
+func _wear(id: String) -> void:
+	costume = id if Skins.LIST.has(id) else ""
+	_layers.visible = costume.is_empty()
+	_skin.visible = not _layers.visible
+	if costume.is_empty():
+		return
+	_skin.texture = Skins.LIST[costume].sheet
+	_skin.hframes = Skins.LIST[costume].frames
+	_skin.offset = Vector2(0, 3 - _skin.texture.get_height() / 2.0)
+	_skin.material = ShaderMaterial.new()
+	_skin.material.shader = SKIN
+	_skin.material.set_shader_parameter("frames", _skin.hframes)
+	_skin.material.set_shader_parameter("cracks", SKIN_CRACKS)
+
+
+## 화면(UI)에서 zoom배로 그린다. 스킨은 키가 커서 같은 자리에 들어가도록 덜 키운다.
+func set_zoom(zoom: float) -> void:
+	scale = Vector2.ONE * (zoom if costume.is_empty() else maxf(floorf(zoom * CELL_HEIGHT / Skins.height(costume)), 1.0))
+
+
+## 발에서 머리까지의 높이
+func height() -> float:
+	return 39.0 if costume.is_empty() else float(Skins.height(costume))
+
+
+## 모든 겹을 한 셰이더로 그린다.
+func set_shader(shader: Shader) -> void:
+	for s: Sprite2D in _sprites.values() + [_skin]:
+		s.material = ShaderMaterial.new()
+		s.material.shader = shader
+		s.material.set_shader_parameter("rows", s.vframes)
+
+
+## 공격한 자세를 잠깐 보여준다. 기본 모습에는 그런 그림이 없다.
+func strike() -> void:
+	_strike_left = STRIKE_TIME
+
+
+## equipment는 {칸: 아이템}. hidden에 든 칸은 장착했어도 그리지 않는다.
+func set_equipment(equipment: Dictionary, hidden: Array = []) -> void:
+	for slot in Items.SLOTS:
+		var worn: bool = equipment.has(slot) and slot not in hidden
+		_sprites[slot].visible = worn
+		if not worn:
+			continue
+		var id: String = equipment[slot].get("id", "")
+		if WORN.has(id):
+			_sprites[slot].texture = WORN[id]
+			_sprites[slot].modulate = Color.WHITE
+		else:
+			_sprites[slot].texture = TEXTURES[slot]
+			_sprites[slot].modulate = Items.color(equipment[slot])
+	# 원한 문신: 웃옷 대신 피부색 맨몸과 문신을 그린다.
+	_is_bare = equipment.has("clothes") and "clothes" not in hidden and equipment.clothes.get("id", "") == TATTOO
+	_sprites.base.texture = BARE if _is_bare else TEXTURES.base
+	if _is_bare:
+		_sprites.clothes.modulate = _sprites.skin.modulate
+
+
+## 지괴성도ㅡ페이셰니아: 억누름이 쌓일수록 칼집 틈의 보랏빛이 밝아진다. power는 0~1.
+func set_glow(power: float) -> void:
+	_sprites.glow.visible = power > 0.0 and _sprites.weapon.visible
+	_sprites.glow.modulate.a = power
+
+
+## 공명검이 울릴 때 칼에 난 금이 밝아진다.
+func set_ringing(on: bool) -> void:
+	_sprites.ringing.visible = on and _sprites.weapon.visible and _sprites.weapon.texture == WORN.resonance
+
+
+## 풀린 봉인의 단계만큼 마검ㅡ다인슬레이브의 겉을 벗긴다.
+func set_peel(stage: int) -> void:
+	if _sprites.weapon.texture in PEELED:
+		_sprites.weapon.texture = PEELED[stage]
+
+
+## 소환된 아군이 드는 무기. 그림의 색을 그대로 쓴다.
+func set_weapon(sheet: Texture2D) -> void:
+	_sprites.weapon.texture = sheet
+	_sprites.weapon.modulate = Color.WHITE
+	_sprites.weapon.visible = true
+
+
+## 지금 보이는 겹들. 아래에 깔리는 것부터
+func parts() -> Array:
+	return [_skin] if _skin.visible else _sprites.values()
+
+
+## 색을 빼고 흑백으로 그린다.
+func set_gray() -> void:
+	set_shader(GRAY)
 
 
 ## 흐트러졌을 때 몸에 노란 균열을 보여준다.
 func set_cracked(on: bool) -> void:
 	_sprites.cracks.visible = on
+	if _skin.visible:
+		_skin.material.set_shader_parameter("cracked", on)
 
 
 ## 균열은 물들이지 않아 맞는 동안에도 노란색으로 보인다.
 func set_tint(color: Color) -> void:
+	_skin.self_modulate = color
 	for layer: String in _sprites:
 		if layer != "cracks":
 			_sprites[layer].self_modulate = color
@@ -55,3 +217,20 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	for s: Sprite2D in _sprites.values():
 		s.frame_coords = Vector2i(int(_time) % 4, row)
 		s.flip_h = row == ROW_SIDE and facing.x < 0
+	_strike_left = maxf(_strike_left - delta, 0.0)
+	if _skin.visible:
+		_animate_skin(facing, moving)
+
+
+## 사람은 오른쪽, 체스 기물은 왼쪽을 보는 그림이다. 위나 아래를 볼 때는 보던 쪽을 그대로 본다.
+func _animate_skin(facing: Vector2, moving: bool) -> void:
+	var is_person := _skin.hframes == Skins.PEOPLE
+	var is_step := moving and int(_time) % 2 == 1
+	if absf(facing.x) > 0.01:
+		_skin.flip_h = (facing.x < 0) == is_person
+	_skin.frame = 0
+	if _strike_left > 0.0:
+		_skin.frame = 3 if is_person else 2
+	elif is_step and is_person:
+		_skin.frame = 1
+	_skin.position.y = -1.0 if is_step and not is_person else 0.0

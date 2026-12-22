@@ -1,35 +1,154 @@
 class_name Items
 ## 아이템 등급과 드랍 목록.
 
-## 낮은 등급부터. points는 추출했을 때 얻는 강화 포인트.
+## 낮은 등급부터. points는 추출했을 때 얻는 운명점의 [최소, 최대].
 const GRADES: Array[Dictionary] = [
-	{"name": "일반", "color": Color("5fbf5a"), "points": 1},
-	{"name": "희귀", "color": Color("4f8ff0"), "points": 2},
-	{"name": "고급", "color": Color("a566e8"), "points": 3},
-	{"name": "신화", "color": Color("e5443a"), "points": 5},
-	{"name": "전설", "color": Color("f2cf3c"), "points": 8},
-	{"name": "특이", "color": Color("ffffff"), "points": 12},
+	{"name": "일반", "color": Color("5fbf5a"), "points": [1, 2]},
+	{"name": "희귀", "color": Color("4f8ff0"), "points": [1, 3]},
+	{"name": "고급", "color": Color("a566e8"), "points": [2, 5]},
+	{"name": "신화", "color": Color("e5443a"), "points": [3, 7]},
+	{"name": "전설", "color": Color("f2cf3c"), "points": [5, 9]},
+	{"name": "특이", "color": Color("ffffff"), "points": [10, 12]},
 ]
 
-const DROP_CHANCE := 0.01 ## 적 하나를 쓰러뜨렸을 때 아이템이 나올 확률
+## 강화 주사위의 [면의 수, 더하는 값]. 등급 순서대로
+const ENHANCE_DICE: Array[Array] = [[2, 0], [3, 1], [4, 2], [5, 3], [6, 4], [10, 5]]
+
+## 추출 주사위의 기울기. 0이면 모든 눈이 똑같이 나온다.
+## 0.1이면 가장 작은 눈은 10% 더, 가장 큰 눈은 10% 덜 나온다.
+const POINT_TILT := 0.1
+
+const DROP_CHANCE := 0.01 ## 적 하나를 쓰러뜨렸을 때 아이템이 나올 확률. 여기에 카드와 별의 행운이 더해진다.
 const GRADE_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.0, 0.997, 0.003] ## 나왔을 때의 등급 확률(%). 합계 100
 
-## 보스는 희귀 이상 1개를 반드시 떨어뜨린다. [10웨이브 확률(%), 10웨이브마다 오르는 양]
+## 보스는 희귀 이상을 반드시 떨어뜨린다. [10웨이브 확률(%), 10웨이브마다 오르는 양]
 ## 희귀는 나머지 전부. BOSS_MAX_STEP 단계(100웨이브)부터는 더 오르지 않는다.
 const BOSS_WEIGHTS := {2: [25.0, 1.5], 3: [10.0, 2.0], 4: [1.99, 1.0], 5: [0.01, 0.11]}
 const BOSS_MAX_STEP := 9
+const BOSS_EXTRA_CHANCES: Array[float] = [0.25, 0.01] ## 하나씩 더 나올 확률. 서로 따로 굴린다.
 
-## 임시 목록. 테마 보스 아이템이 정해지면 바꾼다.
-const LIST: Array[String] = ["임시 아이템"]
+## 장착 칸. 순서대로 프로필 창에 나온다.
+const SLOTS: Array[String] = ["head", "clothes", "shoes", "weapon", "accessory"]
+const SLOT_NAMES := {"head": "머리", "clothes": "옷", "shoes": "신발", "weapon": "무기", "accessory": "장신구"}
+const SLOT_ICONS := {
+	"head": preload("res://assets/sprites/item_head.png"),
+	"clothes": preload("res://assets/sprites/item_clothes.png"),
+	"shoes": preload("res://assets/sprites/item_shoes.png"),
+	"weapon": preload("res://assets/sprites/item_weapon.png"),
+	"accessory": preload("res://assets/sprites/item_accessory.png"),
+}
+
+const ICONS := {
+	"shard_sword": preload("res://assets/ui/item_shard_sword.png"),
+	"shard_spear": preload("res://assets/ui/item_shard_spear.png"),
+	"shard_hammer": preload("res://assets/ui/item_shard_hammer.png"),
+	"shoes_n": preload("res://assets/ui/item_shoes_n.png"),
+	"cape_b": preload("res://assets/ui/item_cape_b.png"),
+	"hammer_r": preload("res://assets/ui/item_hammer_r.png"),
+	"crown_q": preload("res://assets/ui/item_crown_q.png"),
+	"crown_k": preload("res://assets/ui/item_crown_k.png"),
+	"hell_ticket": preload("res://assets/ui/item_hell_ticket.png"),
+	"hairpin": preload("res://assets/ui/item_hairpin.png"),
+	"grudge_tattoo": preload("res://assets/ui/item_grudge_tattoo.png"),
+	"bond_sword": preload("res://assets/ui/item_bond_sword.png"),
+	"pocket_watch": preload("res://assets/ui/item_pocket_watch.png"),
+	"patience_sword": preload("res://assets/ui/item_patience_sword.png"),
+	"deer_antler": preload("res://assets/ui/item_deer_antler.png"),
+	"steel_pipe": preload("res://assets/ui/item_steel_pipe.png"),
+	"arts_amp": preload("res://assets/ui/item_arts_amp.png"),
+	"lighthouse": preload("res://assets/ui/item_lighthouse.png"),
+	"smoke_bomb": preload("res://assets/ui/item_smoke_bomb.png"),
+	"resonance": preload("res://assets/ui/item_resonance.png"),
+	"lich_thesis": preload("res://assets/ui/item_lich_thesis.png"),
+	"white_staff": preload("res://assets/ui/item_white_staff.png"),
+	"dainsleif": preload("res://assets/ui/item_dainsleif.png"),
+}
+
+## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
+## effects는 {효과: [값, 주인(owner)의 스킬일 때 대신 쓰는 값]}이고 Inventory.effect()로 읽는다.
+const THEMES := {
+	"chess": [
+		{"id": "shard_sword", "name": "파편::검.P", "slot": "accessory", "owner": "chess", "grade": 0, "effects": {"space_power": [0.05, 0.1]},
+			"text": "SPACE 스킬 공격력 +5%\n체스 조각 스킬이면 대신 +10%"},
+		{"id": "shard_spear", "name": "파편::창.P", "slot": "accessory", "owner": "chess", "grade": 0, "effects": {"space_cooldown": [0.05, 0.1]},
+			"text": "SPACE 스킬 쿨타임 -5%\n체스 조각 스킬이면 대신 -10%"},
+		{"id": "shard_hammer", "name": "파편::망치.P", "slot": "accessory", "owner": "chess", "grade": 0, "effects": {"space_stat": [0.05, 0.1]},
+			"text": "SPACE 스킬의 계수가 되는 스탯을 5% 높게 계산\n체스 조각 스킬이면 대신 10%"},
+		{"id": "shoes_n", "name": "신발.N", "slot": "shoes", "owner": "chess", "grade": 1, "effects": {"speed": [0.08, 0.08], "rush": [0.08, 0.16]},
+			"text": "이동속도 +8%\nSPACE 스킬을 쓰면 1초간 +8% 더\n체스 조각 스킬이면 대신 +16%"},
+		{"id": "cape_b", "name": "망토.B", "slot": "clothes", "owner": "chess", "grade": 2, "effects": {"skill_leech": [0.03, 0.06]},
+			"text": "스킬로 입힌 피해의 3%만큼 체력 회복\n체스 조각 스킬이면 대신 6%"},
+		{"id": "hammer_r", "name": "망치.R", "slot": "weapon", "owner": "chess", "grade": 3, "effects": {"space_power": [0.15, 0.3], "quake": [1.0, 1.0]},
+			"text": "SPACE 스킬 공격력 +15%\n체스 조각 스킬이면 대신 +30%\n5번째 SPACE 스킬마다 둘레 3x3칸에도 같은 피해"},
+		{"id": "crown_q", "name": "왕관.Q", "slot": "head", "owner": "chess", "grade": 4, "effects": {"key_power": [0.2, 0.4], "last_stand": [1.0, 1.0]},
+			"text": "Q/E/R 스킬 공격력 +20%\n체스 조각 스킬이면 대신 +40%\n10웨이브마다 한 번, 체력이 0이 되면 1을 남기고 버티며\n시야 안의 모든 적에게 1d근력 x 10 피해"},
+		{"id": "crown_k", "name": "왕관.K", "slot": "head", "owner": "chess", "grade": 5, "effects": {"space_power": [0.25, 0.5], "key_power": [0.25, 0.5], "summon": [1.0 / 3.0, 1.0 / 3.0], "guardian": [1.0, 1.0]},
+			"text": "모든 스킬 공격력 +25%\n체스 조각 스킬이면 대신 +50%\n소환한 아군의 스탯이 1/3 대신 2/3\n죽을 피해를 받으면 소환한 아군 하나가 대신 쓰러짐"},
+	],
+	"office": [
+		{"id": "hell_ticket", "name": "지옥행 티켓", "slot": "accessory", "owner": "argia", "grade": 0, "effects": {"ticket": [0.03, 0.03]},
+			"text": "흐트러지는 순간 최대 체력의 3% 회복\n아르지아의 지옥행 급행 열차를 열었다면 대신 6%"},
+		{"id": "hairpin", "name": "H사식 비녀", "slot": "head", "owner": "gayeomae", "grade": 1, "effects": {"bleed": [0.08, 0.16]},
+			"text": "스킬에 맞은 적에게 출혈(8%)\n가여매의 스킬이면 대신 16%"},
+		{"id": "grudge_tattoo", "name": "원한 문신", "slot": "clothes", "owner": "ieum", "grade": 2, "effects": {"guard": [0.05, 0.05], "grudge": [0.02, 0.04]},
+			"text": "받는 피해 -5%\n피해를 받을 때마다 5초간 원한 1 획득(최대 5)\n1마다 스킬 피해 +2%, 이음의 스킬이면 대신 +4%"},
+		{"id": "bond_sword", "name": "인연의 검", "slot": "weapon", "owner": "eka", "grade": 3, "effects": {"space_power": [0.15, 0.3], "long_whip": [1.0, 1.0]},
+			"text": "SPACE 스킬 공격력 +15%\n에카의 스킬이면 대신 +30%\n5번째 SPACE 스킬마다 두 배로 길게 뻗어 맞은 적을 끌어당김"},
+		{"id": "pocket_watch", "name": "회중시계", "slot": "accessory", "owner": "jogam", "grade": 4, "effects": {"cooldown": [0.12, 0.25], "slow_time": [1.0, 1.0]},
+			"text": "모든 스킬 쿨타임 -12%\n조감의 스킬이면 대신 -25%\n빨간 영역 안에 서면 2초간 적이 절반 속도로 느려짐(20초에 한 번)"},
+		{"id": "patience_sword", "name": "지괴성도ㅡ페이셰니아", "slot": "weapon", "owner": "yami", "grade": 5, "effects": {"space_power": [0.15, 0.3], "true_patience": [1.0, 1.0]},
+			"text": "SPACE 스킬 공격력 +15%\n야미의 스킬이면 대신 +30%\n야미의 별 지괴성도ㅡ페이셰니아를 열면 진가가 깨어남:\n억누름이 1초에 2씩, 최대 10까지 쌓이고 1마다 이동속도 +2%\n억누름 10에서 쓴 SPACE 스킬은 사거리 3배"},
+	],
+	"terra": [
+		{"id": "deer_antler", "name": "결연한 사슴의 뿔", "slot": "head", "owner": "ruhen", "grade": 0, "effects": {"horn": [0.01, 0.02]},
+			"text": "SPACE 스킬이 맞으면 최대 체력의 1%만큼 방패 획득(5%까지)\n뤼헨의 스킬이면 대신 2%, 10%까지"},
+		{"id": "steel_pipe", "name": "쇠파이프", "slot": "weapon", "owner": "tanu", "grade": 0, "effects": {"space_power": [0.04, 0.08], "seal_start": [1.0, 1.0]},
+			"text": "SPACE 스킬 공격력 +4%\n타누의 스킬이면 대신 +8%\n웨이브를 피의 봉인 9로 시작"},
+		{"id": "arts_amp", "name": "명흔 오리지늄 아츠 증폭기", "slot": "accessory", "owner": "arganess", "grade": 1, "effects": {"mag_dice": [0.05, 0.1], "slow_mp": [0.5, 0.5]},
+			"text": "마력을 쓰는 스킬의 피해 주사위 값에 마력의 5%를 더함\n아르가네스의 스킬이면 대신 10%\nMP 자연 회복 절반"},
+		{"id": "lighthouse", "name": "등대의 등불", "slot": "accessory", "owner": "arganess", "grade": 1, "effects": {"lantern": [0.005, 0.01]},
+			"text": "시야 안의 적 하나마다 스킬 쿨타임 -0.5%(최대 5%)\n아르가네스의 스킬이면 대신 -1%(최대 10%)"},
+		{"id": "smoke_bomb", "name": "연막탄", "slot": "accessory", "owner": "taesun", "grade": 1, "effects": {"bomb": [0.08, 0.16]},
+			"text": "E 스킬을 쓰면 3초 동안 가하는 피해 +8%\n오태순의 스킬이면 대신 +16%, 연막이 7초 동안 이어짐\n성검을 열었다면 연막을 쓸 때 성광 3 획득"},
+		{"id": "resonance", "name": "공명검", "slot": "weapon", "owner": "trent", "grade": 2, "effects": {"ring": [0.1, 0.2]},
+			"text": "SPACE 스킬이 맞으면 0.5초 뒤 칼이 울려 준 피해의 10%를 한 번 더 줌\n트렌트의 스킬이면 대신 20%\n그때 크레센도가 3인 적은 둘레 3x3칸의 적에게도 울림"},
+		{"id": "lich_thesis", "name": "리치의 논문", "slot": "accessory", "owner": "yukino", "grade": 3, "effects": {"key_power": [0.15, 0.3], "mana_kill": [2.0, 2.0], "thesis": [1.0, 1.0]},
+			"text": "Q/E/R 스킬 공격력 +15%\n유키노의 스킬이면 대신 +30%\n스킬로 적을 쓰러뜨릴 때마다 MP 2 회복\n유키노의 영혼이 10으로 시작해 15까지 쌓임\n월식과 개기 월식에 드는 월광 -1"},
+		{"id": "white_staff", "name": "고귀한 백색 스태프", "slot": "weapon", "owner": "arganess", "grade": 4, "effects": {"key_power": [0.2, 0.4], "blue_blast": [1.0, 1.0], "scorch_more": [0.0, 0.5]},
+			"text": "Q/E/R 스킬 공격력 +20%\n아르가네스의 스킬이면 대신 +40%, 소각 손상 1.5배\n스킬로 쓰러뜨린 적이 푸른 불꽃으로 터져 둘레 3x3칸에 1d마력 피해\n소각 폭발이 시작되면 둘레 3x3칸의 적에게 소각 손상 30"},
+		{"id": "dainsleif", "name": "마검ㅡ다인슬레이브", "slot": "weapon", "owner": "tanu", "grade": 5, "effects": {"space_power": [0.25, 0.5], "key_power": [0.25, 0.5], "skill_leech": [0.03, 0.06], "true_blade": [1.0, 1.0]},
+			"text": "모든 스킬 공격력 +25%, 스킬로 입힌 피해의 3%만큼 체력 회복\n타누의 스킬이면 대신 +50%, 6%\n타누의 별 피어오르는 전투의 향기를 열면 진가가 깨어남:\n봉인이 2씩 줄고, 봉인을 풀 때마다 하나씩 더해짐\n1단계: 타누 스킬의 범위 +30%\n2단계: 자해로 잃은 체력의 5배를 맞은 적에게 확정 피해로 줌\n다인슬레이브: 적을 쓰러뜨릴 때마다 불스아이네요!!!!의 쿨타임 -1초,\n웨이브마다 한 번 죽을 피해를 받으면 체력 1로 5초 동안 버팀\n버티는 동안 적을 쓰러뜨리면 최대 체력의 30% 회복"},
+	],
+}
 
 
-static func roll() -> Dictionary:
-	return {"name": LIST.pick_random(), "grade": _pick_grade(GRADE_WEIGHTS)}
+## 모든 테마의 아이템
+static func all() -> Array:
+	return THEMES.values().reduce(func(list, items): return list + items, [])
 
 
-## 보스를 처치했을 때 나오는 아이템. 보스를 추가할 때 부른다.
-static func roll_boss(wave: int) -> Dictionary:
-	return {"name": LIST.pick_random(), "grade": _pick_grade(boss_weights(wave))}
+static func theme_of(id: String) -> String:
+	for theme: String in THEMES:
+		if THEMES[theme].any(func(item): return item.id == id):
+			return theme
+	return ""
+
+
+static func roll(theme: String) -> Dictionary:
+	return _make(theme, _pick_grade(GRADE_WEIGHTS))
+
+
+## 보스를 처치했을 때 나오는 아이템들. 1개는 반드시, 나머지는 확률로 더 나온다.
+static func roll_boss(theme: String, wave: int) -> Array[Dictionary]:
+	var items: Array[Dictionary] = [_make(theme, _pick_grade(boss_weights(wave)))]
+	for chance in BOSS_EXTRA_CHANCES:
+		if randf() < chance:
+			items.append(_make(theme, _pick_grade(boss_weights(wave))))
+	return items
+
+
+static func _make(theme: String, grade: int) -> Dictionary:
+	return THEMES[theme].filter(func(item): return item.grade == grade).pick_random().duplicate()
 
 
 static func boss_weights(wave: int) -> Array[float]:
@@ -53,9 +172,84 @@ static func _pick_grade(weights: Array[float]) -> int:
 	return weights.find(weights.max()) # 소수점 오차로 끝까지 온 경우
 
 
+static func title(item: Dictionary) -> String:
+	return "%s (%s)" % [item.name, GRADES[item.grade].name]
+
+
+## 아이템 칸의 배경색
+static func fill(item: Dictionary) -> Color:
+	return UiKit.NIGHT.lerp(color(item), 0.35)
+
+
+static func icon(item: Dictionary) -> Texture2D:
+	return ICONS.get(item.get("id", ""), SLOT_ICONS[item.slot])
+
+
 static func color(item: Dictionary) -> Color:
 	return GRADES[item.grade].color
 
 
-static func points(item: Dictionary) -> int:
+## 그림에 입히는 색. 따로 그린 그림은 제 색을 그대로 쓴다.
+static func tint(item: Dictionary) -> Color:
+	return Color.WHITE if ICONS.has(item.get("id", "")) else color(item)
+
+
+static func point_range(item: Dictionary) -> Array:
 	return GRADES[item.grade].points
+
+
+## 강화 주사위를 끼울 수 있는 칸의 수
+static func socket_count(item: Dictionary) -> int:
+	return item.grade + 1
+
+
+## 끼운 강화들. [{grade, stat, value}]이고 빈 칸은 빈 사전. 강화한 적이 없으면 모두 빈 칸
+static func sockets(item: Dictionary) -> Array:
+	if item.has("sockets"):
+		return item.sockets
+	var empty := []
+	empty.resize(socket_count(item))
+	empty.fill({})
+	return empty
+
+
+## 강화로 오른 스탯. 스탯 -> 값
+static func enhanced(item: Dictionary) -> Dictionary:
+	var gains := {}
+	for socket: Dictionary in sockets(item):
+		if not socket.is_empty():
+			gains[socket.stat] = gains.get(socket.stat, 0) + socket.value
+	return gains
+
+
+## "체력 +5, 민첩 +3". 강화하지 않았으면 빈 글
+static func enhanced_text(item: Dictionary) -> String:
+	var gains := enhanced(item)
+	return ", ".join(PlayerStats.ORDER.filter(func(stat): return gains.has(stat)).map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], gains[stat]]))
+
+
+## 효과 설명과 강화
+static func describe(item: Dictionary) -> String:
+	var gains := enhanced_text(item)
+	return item.get("text", "") + ("\n강화: " + gains if gains else "")
+
+
+static func enhance_range(grade: int) -> Array[int]:
+	return [1 + ENHANCE_DICE[grade][1], ENHANCE_DICE[grade][0] + ENHANCE_DICE[grade][1]]
+
+
+static func roll_enhance(grade: int) -> int:
+	var bounds := enhance_range(grade)
+	return randi_range(bounds[0], bounds[1])
+
+
+## 추출 주사위를 굴려 얻을 운명점을 정한다.
+static func roll_points(item: Dictionary) -> int:
+	var low: int = point_range(item)[0]
+	var high: int = point_range(item)[1]
+	var pick := randf() * (high - low + 1)
+	for value in range(low, high):
+		pick -= 1.0 + POINT_TILT * (low + high - 2 * value) / float(high - low)
+		if pick < 0.0:
+			return value
+	return high

@@ -1,0 +1,420 @@
+class_name TableScreen
+extends Control
+## TABLE: 스킬 테크 화면. 은하수 한가운데 떠 있는 영혼에 별(테크)들이 빛으로 이어진다.
+## 테크를 누르면 갈래가 별자리로 펼쳐지고, 그 별을 누르면 운명점을 써서 영혼에 새긴다.
+
+const SKY := preload("res://assets/ui/sky.png")
+const GLOW := preload("res://assets/ui/glow.png")
+const STAR_BIG := preload("res://assets/ui/star_big.png")
+const STAR_SMALL := preload("res://assets/ui/star_small.png")
+const FATE := preload("res://assets/ui/fate_die.png")
+const SOUL := preload("res://scripts/ui/soul.gdshader")
+
+const PX := float(UiKit.PX)
+const CENTER := Vector2(640, 372)
+const ORBIT := Vector2(420, 208)
+const ROOT_AT := Vector2(640, 540) ## 별자리의 뿌리가 처음에 놓이는 화면 위치
+const VIEW := Rect2(120, 150, 1040, 390) ## 끌어도 별들이 이 안에는 걸쳐 있게 한다.
+const PAN_SPEED := 720.0
+const LIGHT := Color("dfe6ff")
+const DIM := Color("8f97d8")
+const WHEEL_STEP := 90.0
+const NOTE_LINE := 28.0
+const WHEEL := {
+	MOUSE_BUTTON_WHEEL_UP: Vector2(0, 1), MOUSE_BUTTON_WHEEL_DOWN: Vector2(0, -1),
+	MOUSE_BUTTON_WHEEL_LEFT: Vector2(1, 0), MOUSE_BUTTON_WHEEL_RIGHT: Vector2(-1, 0),
+}
+const TWINKLES := 70
+const WISPS := 26
+const BURST_TIME := 0.7 ## 별을 새길 때 빛이 퍼지는 시간
+
+var _player: Player
+var _soul := Node2D.new()
+var _stars: Array[Dictionary] = [] ## {pos, links, big, phase, star}
+var _mark := Sprite2D.new() ## 빛이 닿으면 영혼의 가슴에 새겨지는 별
+var _hovered := -1
+var _thread := 0.0 ## 가리킨 별에서 빛이 흘러간 정도(0~1)
+var _time := 0.0
+var _pan := Vector2.ZERO ## 별자리를 옮겨 놓은 거리
+var _reach := Rect2() ## 지금 별자리의 별들이 놓인 범위
+var _bars: Array[ColorRect] = [] ## 글자 뒤를 가려 주는 위아래 띠
+var _open_tech := -1 ## 펼쳐 놓은 테크. 없으면 -1
+var _nodes := Control.new()
+var _title := UiKit.title("TABLE", 48, LIGHT)
+var _head := UiKit.label("", 24, LIGHT) ## 가리킨 별의 이름과 상태
+var _note := UiKit.label("", 24, DIM)
+var _points: Label
+var _burst_at := Vector2.ZERO
+var _burst := 1.0 ## 새기는 빛이 퍼진 정도(0~1)
+var _back: Button
+var _twinkles: Array[Vector3] = [] ## 위치와 깜박이는 때
+var _wisps: Array[Vector3] = []
+
+
+func _init(player: Player) -> void:
+	_player = player
+
+
+func _ready() -> void:
+	UiKit.cover(self)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	for i in TWINKLES:
+		_twinkles.append(Vector3(randf() * 1280.0, randf() * 720.0, randf() * TAU))
+	for i in WISPS:
+		_wisps.append(Vector3(randf_range(-150.0, 150.0), randf(), randf() * TAU))
+
+	var hero := HeroSprite.new()
+	hero.set_look(SaveData.look)
+	hero.set_zoom(4.0)
+	hero.position = Vector2(0, 78)
+	hero.set_shader(SOUL)
+	_soul.add_child(hero)
+	_mark.texture = STAR_SMALL
+	_mark.scale = Vector2.ONE * PX
+	_mark.position = Vector2(0, 21)
+	_mark.modulate = Color(UiKit.GOLD, 0.0)
+	_soul.add_child(_mark)
+	add_child(_soul)
+	add_child(_nodes)
+	_nodes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_nodes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	for rect: Rect2 in [Rect2(0, 0, 1280, 84), Rect2(0, 612, 1280, 108)]:
+		var bar := ColorRect.new()
+		bar.color = Color("0b0e28", 0.82)
+		_place(bar, rect)
+		_bars.append(bar)
+	_place(_title, Rect2(0, 20, 1280, 60))
+	for l: Label in [_head, _note]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_head, Rect2(0, 620, 1280, 30))
+	_place(_note, Rect2(0, 652, 1280, 60))
+	_points = UiKit.label("", 32, LIGHT, UiKit.BOLD)
+	var points := UiKit.row(8, [UiKit.icon(FATE, 2), _points])
+	points.alignment = BoxContainer.ALIGNMENT_BEGIN
+	points.mouse_filter = Control.MOUSE_FILTER_STOP
+	points.tooltip_text = "운명점"
+	_place(points, Rect2(36, 26, 90, 40))
+	_back = _sky_button("뒤로", _go_back, Vector2(100, 44))
+	_place(_back, Rect2(1144, 26, 100, 44))
+	_show_all()
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.35)
+
+
+func _place(c: Control, rect: Rect2) -> void:
+	c.position = rect.position
+	c.size = rect.size
+	add_child(c)
+
+
+func _sky_button(text: String, action: Callable, min_size: Vector2) -> Button:
+	var b := UiKit.button(text, action)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = min_size
+	b.add_theme_font_override("font", UiKit.REGULAR)
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_color_override("font_color", LIGHT)
+	b.add_theme_color_override("font_hover_color", UiKit.CREAM)
+	b.add_theme_stylebox_override("normal", UiKit.box(Color("1c1c4c"), DIM, false, Vector2(8, 4), 2))
+	for state in ["hover", "pressed"]:
+		b.add_theme_stylebox_override(state, UiKit.box(Color("41327d"), LIGHT, false, Vector2(8, 4), 2))
+	return b
+
+
+# --- 별 배치 ---
+
+func _clear() -> void:
+	for old in _nodes.get_children():
+		_nodes.remove_child(old)
+		old.queue_free()
+	_stars.clear()
+	_hovered = -1
+	_reach = Rect2()
+	_move_to(Vector2.ZERO)
+	_describe()
+
+
+## 영혼 둘레에 모든 테크를 별로 띄운다.
+func _show_all() -> void:
+	_clear()
+	_open_tech = -1
+	_points.text = str(_player.inventory.fate_points)
+	_title.text = "TABLE"
+	_soul.visible = true
+	for bar in _bars:
+		bar.visible = false
+	var count := Techs.LIST.size()
+	for i in count:
+		var angle := -PI / 2 + TAU * (i + 0.5) / count
+		_add_star(CENTER + Vector2.from_angle(angle) * ORBIT, [CENTER], Techs.LIST[i].name, true, _show_tech.bind(i))
+
+
+## 고른 테크의 갈래를 별자리로 펼친다.
+func _show_tech(index: int) -> void:
+	var tech := Techs.LIST[index]
+	_open_tech = index
+	_clear()
+	_title.text = tech.name
+	_soul.visible = false
+	if tech.stars.is_empty():
+		_add_star(CENTER, [], tech.name, true)
+		_describe()
+		return
+	for bar in _bars:
+		bar.visible = true
+	var places := {}
+	for star: Dictionary in tech.stars:
+		places[star.id] = star.pos
+	for star: Dictionary in tech.stars:
+		var text: String = star.name + (" (%d)" % star.cost if star.has("cost") else "")
+		_add_star(star.pos, star.needs.map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
+		_reach = _reach.expand(star.pos)
+	_move_to(ROOT_AT)
+
+
+## 별자리를 옮긴다. 별들이 화면 밖으로 다 나가지는 않게 한다.
+func _move_to(pan: Vector2) -> void:
+	if _reach.has_area():
+		pan.x = clampf(pan.x, VIEW.end.x - _reach.end.x, VIEW.position.x - _reach.position.x)
+		pan.y = clampf(pan.y, VIEW.end.y - _reach.end.y, maxf(VIEW.position.y - _reach.position.y, VIEW.end.y - _reach.end.y))
+	_pan = pan.round()
+	_nodes.position = _pan
+
+
+## 빈 하늘을 끌거나 휠을 굴려 별자리를 옮긴다. Shift를 누르고 굴리면 옆으로 간다.
+func _gui_input(event: InputEvent) -> void:
+	if _open_tech < 0:
+		return
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_move_to(_pan + event.relative)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in WHEEL:
+		var way: Vector2 = WHEEL[event.button_index]
+		var before := _pan
+		_move_to(_pan + (Vector2(way.y, 0) if event.shift_pressed else way) * WHEEL_STEP)
+		if _pan == before and not event.shift_pressed: # 위아래로 더 갈 곳이 없으면 옆으로 넘긴다.
+			_move_to(_pan + Vector2(way.y, 0) * WHEEL_STEP)
+
+
+func _add_star(at: Vector2, links: Array, text: String, big: bool, action := Callable(), star := {}) -> void:
+	var index := _stars.size()
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.size = Vector2(108, 82) if not big else Vector2(190, 98)
+	b.position = at - Vector2(b.size.x / 2.0, 34 if not big else 40)
+	b.mouse_entered.connect(func():
+		_hovered = index
+		_thread = 0.0
+		_describe())
+	b.mouse_exited.connect(func():
+		if _hovered == index:
+			_hovered = -1
+			_describe())
+	if action.is_valid():
+		b.pressed.connect(action)
+	_nodes.add_child(b)
+	var l := UiKit.outlined(UiKit.title(text, 32 if big else 24, LIGHT))
+	if not big:
+		l.add_theme_font_override("font", UiKit.REGULAR)
+		l.add_theme_font_size_override("font_size", 24)
+	l.add_theme_color_override("font_outline_color", Color("0b0e28"))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = Vector2(400, 36)
+	l.position = at + Vector2(-200, 26 if big else 14)
+	_nodes.add_child(l)
+	_stars.append({"pos": at, "links": links, "big": big, "phase": randf() * TAU, "star": star})
+
+
+# --- 테크 열기 ---
+
+## 열 수 있는 별은 새기고, 이미 새긴 SPACE 별은 그 공격으로 바꾼다.
+func _press_star(star: Dictionary) -> void:
+	if _player.open_tech(star):
+		_points.text = str(_player.inventory.fate_points)
+		_burst_at = star.pos
+		_burst = 0.0
+		for id in Skins.finished_by(star, _player.techs):
+			if SaveData.add_skin(id):
+				add_child(SkinCard.new(id))
+	elif _player.techs.is_open(star):
+		_player.techs.switch(star)
+	_describe()
+
+
+## 가리킨 별의 이름, 상태, 설명을 아래에 보여준다.
+func _describe() -> void:
+	_head.text = ""
+	_note.text = ""
+	_fit_note()
+	if _open_tech < 0:
+		if _hovered >= 0:
+			_head.text = "눌러서 펼치기"
+		return
+	if Techs.LIST[_open_tech].stars.is_empty():
+		_head.text = "아직 별자리가 그려지지 않았습니다"
+		return
+	if _hovered < 0:
+		_note.text = "하늘을 끌거나 이동 키를 누르면 별자리가 움직입니다"
+		return
+	var star: Dictionary = _stars[_hovered].star
+	_head.text = "%s: %s" % [star.name, _status(star)]
+	_note.text = UiKit.wrap(Techs.describe(star), 1160.0)
+	_fit_note()
+
+
+## 설명이 길면 아래 띠를 위로 넓힌다.
+func _fit_note() -> void:
+	var up := maxi(_note.text.count("\n") - 1, 0) * NOTE_LINE
+	_bars[1].position.y = 612.0 - up
+	_bars[1].size.y = 108.0 + up
+	_head.position.y = 620.0 - up
+	_note.position.y = 652.0 - up
+
+
+func _status(star: Dictionary) -> String:
+	if not star.has("cost"):
+		return "아직 정해지지 않았습니다"
+	if star.has("waits_for"):
+		return "%s를 기다리는 별입니다" % star.waits_for
+	if _player.techs.is_open(star):
+		if not star.has("space") and not star.has("key"):
+			return "각인됨"
+		if _player.techs.is_chosen(star):
+			return "사용 중"
+		return "각인됨, 눌러서 사용" if _player.techs.can_switch(star) else "각인됨, 다음 웨이브에 바꿀 수 있음"
+	if not _player.techs.is_reachable(star):
+		return "이어진 별을 먼저 새겨야 합니다"
+	if _player.inventory.fate_points < star.cost:
+		return "운명점 %d 필요" % star.cost
+	return "눌러서 새기기, 운명점 %d" % star.cost
+
+
+# --- 그리기 ---
+
+func _process(delta: float) -> void:
+	_time += delta
+	_thread = minf(_thread + delta * 1.8, 1.0)
+	_burst = minf(_burst + delta / BURST_TIME, 1.0)
+	_soul.position = CENTER + Vector2(0, snappedf(sin(_time * 1.3) * 7.0, PX))
+	var engraved := _hovered >= 0 and _thread >= 1.0
+	_mark.modulate.a = move_toward(_mark.modulate.a, 1.0 if engraved else 0.0, delta * 3.0)
+	if _open_tech >= 0 and _reach.has_area():
+		_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_texture_rect(SKY, Rect2(Vector2.ZERO, SKY.get_size() * PX), false)
+	for t in _twinkles:
+		var shine := sin(_time * 1.7 + t.z)
+		if shine > 0.35:
+			_dot(Vector2(t.x, t.y), Color(LIGHT, shine * 0.8))
+			if shine > 0.93:
+				for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+					_dot(Vector2(t.x, t.y) + side * PX, Color(LIGHT, 0.4))
+	_draw_shooting_star()
+	if _open_tech < 0:
+		_draw_soul_light()
+	draw_set_transform(_pan)
+	for i in _stars.size():
+		for link: Vector2 in _stars[i].links:
+			_draw_thread(_stars[i], link, i == _hovered)
+	for i in _stars.size():
+		_draw_star(_stars[i], i == _hovered)
+	if _burst < 1.0:
+		_draw_burst()
+
+
+func _dot(at: Vector2, color: Color) -> void:
+	draw_rect(Rect2(at.snappedf(PX), Vector2.ONE * PX), color)
+
+
+func _draw_shooting_star() -> void:
+	var t := fmod(_time, 6.0) / 0.7
+	if t < 1.0:
+		var turn := floorf(_time / 6.0)
+		var head := Vector2(fmod(turn * 397.0, 900.0) + 200.0 + 340.0 * t, 60.0 + fmod(turn * 131.0, 180.0) + 150.0 * t)
+		for i in 16:
+			_dot(head - Vector2(9.0, 4.0) * i * 0.8, Color(LIGHT, (1.0 - i / 16.0) * (1.0 - t)))
+
+
+## 영혼 뒤의 빛과, 영혼에서 피어오르는 빛 알갱이
+func _draw_soul_light() -> void:
+	var pulse := 1.0 + 0.05 * sin(_time * 1.3)
+	var glow := Vector2(384, 432) * pulse
+	draw_texture_rect(GLOW, Rect2(CENTER - glow / 2.0, glow), false, Color(0.5, 0.52, 1.0, 0.5))
+	for w in _wisps:
+		var rise := fmod(w.y + _time * 0.11, 1.0)
+		var at := CENTER + Vector2(w.x * (1.0 - rise * 0.5) + sin(_time + w.z) * 9.0, 110.0 - rise * 260.0)
+		_dot(at, Color(LIGHT, sin(rise * PI) * 0.75))
+
+
+## 별과 이어진 곳 사이의 빛줄기. 가리키면 별에서 빛이 흘러 새겨진다.
+func _draw_thread(star: Dictionary, to: Vector2, hovered: bool) -> void:
+	var from: Vector2 = star.pos
+	var length := from.distance_to(to)
+	var engraved := _is_engraved(star)
+	var toward := (to - from) / length
+	# 별과 영혼, 글자를 가리지 않게 양 끝을 비운다.
+	var end := length - (72.0 if _open_tech < 0 else 24.0)
+	var at := 28.0
+	while at < end:
+		var part := at / end
+		var lit := engraved or hovered and part <= _thread
+		var color := Color(LIGHT, 0.5 + 0.25 * sin(_time * 2.0 - part * 9.0))
+		if lit:
+			color = Color(UiKit.GOLD, 0.95)
+		_dot(from + toward * at, color)
+		at += PX * (1.0 if lit else 2.0)
+
+
+func _is_engraved(star: Dictionary) -> bool:
+	return not star.star.is_empty() and _player.techs.is_open(star.star)
+
+
+## 별을 새기는 순간 사방으로 퍼지는 빛
+func _draw_burst() -> void:
+	var fade := 1.0 - _burst
+	var glow := Vector2.ONE * (120.0 + 260.0 * _burst)
+	draw_texture_rect(GLOW, Rect2(_burst_at - glow / 2.0, glow), false, Color(UiKit.GOLD, fade))
+	for i in 24:
+		var far := (150.0 if i % 2 == 0 else 95.0) * sqrt(_burst)
+		_dot(_burst_at + Vector2.from_angle(TAU * i / 24.0) * far, Color(UiKit.CREAM, fade))
+
+
+func _draw_star(star: Dictionary, hovered: bool) -> void:
+	var texture: Texture2D = STAR_BIG if star.big else STAR_SMALL
+	var shine := 0.5 + 0.5 * sin(_time * 1.6 + star.phase)
+	var color := DIM.lerp(LIGHT, 0.35 + 0.4 * shine)
+	if hovered or _is_engraved(star):
+		color = UiKit.GOLD
+	elif not star.star.is_empty() and not _player.techs.is_reachable(star.star):
+		color = DIM.darkened(0.25) # 아직 열 수 없는 별은 흐리다.
+	var glow := Vector2.ONE * (144.0 if star.big else 84.0) * (1.25 if hovered else 1.0)
+	draw_texture_rect(GLOW, Rect2(star.pos - glow / 2.0, glow), false, Color(color, 0.32 + 0.16 * shine))
+	var side := texture.get_size() * PX
+	draw_texture_rect(texture, Rect2((star.pos - side / 2.0).snappedf(PX), side), false, color)
+
+
+# --- 닫기 ---
+
+func _go_back() -> void:
+	if _open_tech >= 0:
+		_show_all()
+	else:
+		queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		_go_back()
+	elif event.is_action_pressed("table"):
+		get_viewport().set_input_as_handled()
+		queue_free()
+	elif event is InputEventKey:
+		get_viewport().set_input_as_handled() # 뒤에 열려 있는 프로필 창이 반응하지 않게 한다.

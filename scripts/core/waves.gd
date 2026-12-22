@@ -1,0 +1,118 @@
+class_name Waves
+## 웨이브마다 무엇이 나오는지. 배경과 몹은 그 10웨이브 묶음의 테마를 따라간다.
+
+const DOG := "dog"
+const PREDATOR := "predator_deep"
+const BLOCK := 10 ## 보스가 나오는 간격
+
+## 웨이브 끝자리별로 들개 몫을 어떤 몹에 몇 % 나눠 주는지
+const CHESS_MIX := {
+	1: {"sword": 100},
+	2: {"sword": 60, "spear": 40},
+	3: {"sword": 40, "spear": 30, "hammer": 30},
+	4: {"sword": 35, "spear": 25, "hammer": 20, "knight": 20},
+	5: {"sword": 25, "spear": 25, "hammer": 20, "knight": 30},
+	6: {"sword": 25, "spear": 20, "hammer": 20, "knight": 20, "bishop": 15},
+	7: {"sword": 20, "spear": 20, "hammer": 15, "knight": 20, "bishop": 25},
+	8: {"sword": 20, "spear": 15, "hammer": 15, "knight": 15, "bishop": 20, "rook": 15},
+	9: {"sword": 15, "spear": 15, "hammer": 15, "knight": 15, "bishop": 20, "rook": 20},
+}
+
+const SEABORN_MIX := {
+	1: {"predator": 100},
+	2: {"predator": 70, "spewer": 30},
+	3: {"predator": 50, "spewer": 25, "founder": 25},
+	4: {"predator": 40, "spewer": 25, "founder": 35},
+	5: {"predator": 30, "spewer": 20, "founder": 25, "swirler": 25},
+	6: {"predator": 25, "spewer": 20, "founder": 25, "swirler": 30},
+	7: {"predator": 25, "spewer": 15, "founder": 20, "swirler": 15, "guide": 25},
+	8: {"predator": 20, "spewer": 15, "founder": 15, "swirler": 15, "guide": 20, "reaper": 15},
+	9: {"predator": 15, "spewer": 15, "founder": 15, "swirler": 15, "guide": 20, "reaper": 20},
+}
+## 이 웨이브까지의 시테러 비율(%). 심해, 부영양, 퇴행
+const SEABORN_GRADES := {10: [100, 0, 0], 20: [70, 30, 0], INF: [40, 35, 25]}
+
+## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
+const THEMES := {
+	"chess": {"name": "체스 조각", "ground": preload("res://assets/sprites/chessboard.png"), "mix": CHESS_MIX, "bosses": ["queen"]},
+	"office": {"name": "피스 사무소", "ground": preload("res://assets/sprites/city.png"), "mix": CHESS_MIX,
+		"bosses": ["eka+ieum", "jogam+yami", "argia+gayeomae"]},
+	"terra": {"name": "테라기담 1", "ground": preload("res://assets/sprites/shore.png"), "mix": SEABORN_MIX,
+		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
+}
+
+
+static func is_boss(wave: int) -> bool:
+	return wave % BLOCK == 0
+
+
+## 새 묶음이 시작되는 웨이브(1, 11, 21...)
+static func starts_block(wave: int) -> bool:
+	return wave % BLOCK == 1
+
+
+static func pick_theme() -> String:
+	return THEMES.keys().pick_random()
+
+
+static func pick_boss(theme: String) -> String:
+	return THEMES[theme].bosses.pick_random()
+
+
+## 그 웨이브에 나올 몹의 종류를 나오는 순서대로. 남는 몫은 들개로 채운다.
+static func roster(theme: String, wave: int) -> Array[String]:
+	var kinds: Array[String] = []
+	if is_boss(wave):
+		return kinds
+	if theme == "terra":
+		kinds = _seaborn(wave)
+	else:
+		kinds = _pieces(THEMES[theme].mix[wave % BLOCK], Balance.enemy_count(wave))
+	kinds.shuffle()
+	return kinds
+
+
+static func _pieces(mix: Dictionary, dogs: int) -> Array[String]:
+	var kinds: Array[String] = []
+	var left := dogs
+	for kind: String in mix:
+		var worth: int = Balance.PIECES[kind].worth
+		var count := maxi(int(dogs * mix[kind] / 100.0 / worth), 1)
+		left -= count * worth
+		for i in count:
+			kinds.append(kind)
+	for i in maxi(left, 0):
+		kinds.append(DOG)
+	return kinds
+
+
+## 계열마다 제 몫을 다 쓸 때까지 한 마리씩 단계를 뽑는다. 남는 몫은 심해의 포식자로 채운다.
+static func _seaborn(wave: int) -> Array[String]:
+	var kinds: Array[String] = []
+	var mix: Dictionary = SEABORN_MIX[wave % BLOCK]
+	var dogs := Balance.enemy_count(wave)
+	var left := dogs
+	for family: String in mix:
+		var share: float = dogs * mix[family] / 100.0
+		while true:
+			var grade := _grade(wave)
+			var worth: int = Balance.SEABORN[family][grade].worth
+			share -= worth
+			if share < 0.0 and family in kinds.map(func(kind): return kind.get_slice("_", 0)):
+				break
+			left -= worth
+			kinds.append("%s_%s" % [family, Seaborn.GRADES[grade]])
+	for i in maxi(left, 0):
+		kinds.append(PREDATOR)
+	return kinds
+
+
+static func _grade(wave: int) -> int:
+	var roll := randf() * 100.0
+	for last in SEABORN_GRADES:
+		if wave <= last:
+			for grade in 3:
+				roll -= SEABORN_GRADES[last][grade]
+				if roll < 0.0:
+					return grade
+	return 0

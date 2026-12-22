@@ -3,10 +3,11 @@ extends Control
 ## 도트 막대. show_loss가 true면 줄어들 때 방금 잃은 만큼이 잠깐 밝게 남는다.
 
 const PX := float(UiKit.PX)
+const MARK := Color("ffe14a")
 const LOST := Color("f7c2a0")
 
 var ratio := 0.0
-var marks: Array[float] = [] ## 노란 선을 그을 위치(0~1)
+var mark := 0.0 ## 막대 안에 노란 선을 긋는 자리(0~1). 0이면 긋지 않는다.
 var _trail := 0.0
 var _show_loss := false
 var _color: Color
@@ -36,19 +37,17 @@ func _draw() -> void:
 	draw_rect(Rect2(-PX, 0, full.x + PX * 2, full.y), UiKit.NIGHT)
 	draw_rect(Rect2(0, -PX, full.x, full.y + PX * 2), UiKit.NIGHT)
 	draw_rect(Rect2(Vector2.ZERO, full), UiKit.ASH)
-	_draw_fill(_trail, LOST)
-	_draw_fill(ratio, _color)
-	for mark in marks:
-		var x := snappedf(full.x * mark, PX)
-		draw_rect(Rect2(x - PX, 0, PX * 3, full.y), UiKit.NIGHT)
-		draw_rect(Rect2(x, -PX, PX, full.y + PX * 2), UiKit.GOLD)
+	_draw_fill(0.0, _trail, LOST)
+	_draw_fill(0.0, ratio, _color)
+	if mark > 0.0:
+		draw_rect(Rect2(snappedf(full.x * mark, PX), 0, PX, full.y), MARK)
 
 
-func _draw_fill(amount: float, color: Color) -> void:
-	var width := snappedf(custom_minimum_size.x * amount, PX)
-	if amount > 0.0:
+func _draw_fill(from: float, to: float, color: Color) -> void:
+	var left := snappedf(custom_minimum_size.x * from, PX)
+	var width := snappedf(custom_minimum_size.x * to, PX) - left
+	if to > from:
 		width = maxf(width, PX)
 	var height := custom_minimum_size.y
-	draw_rect(Rect2(0, 0, width, height), color)
-	draw_rect(Rect2(0, 0, width, PX), color.lightened(0.35))
-	draw_rect(Rect2(0, height - PX, width, PX), color.darkened(0.3))
+	draw_rect(Rect2(left, 0, width, height), color)
+	draw_rect(Rect2(left, height - PX, width, PX), color.darkened(0.25))

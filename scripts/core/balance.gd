@@ -3,16 +3,228 @@ class_name Balance
 
 # --- 플레이어 ---
 const BASE_MOVE_SPEED := 78.0
-const ATTACK_INTERVAL := 0.5
+const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
+	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
+	"yap": 2.0, "flame": 2.0, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
+const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
+const THRUST_HALF_WIDTH := 11.0
+const SLAM_FORWARD := 0.55 ## 내려찍기의 중심이 앞으로 나간 거리(공격 범위의 배수)
+const SLAM_RADIUS := 0.8 ## 내려찍기의 반지름(공격 범위의 배수)
+const COWARD_SPEED_TIME := 2.0 ## 이 비겁한...!을 쓴 뒤 빨라지는 시간(초)
+const COWARD_SPEED_MULT := 1.1
+const SPLIT_AGILITY := 10 ## 좌우로 갈라 내려찍기를 쓴 웨이브 동안 오르는 민첩. 웨이브마다 한 번만 오른다.
+const SPLIT_ANGLE := 45.0 ## 앞에서 좌우로 갈라지는 각도(도)
+const SPLIT_REACH := 0.95 ## 갈라진 두 충격의 중심까지 거리(공격 범위의 배수)
+const SPLIT_RADIUS := 1.0 ## 두 충격 각각의 반지름(공격 범위의 배수)
+const SPLIT_KNOCKBACK := 420.0
+const FIRST_WAVE_RAISE := 25 ## 피앙게토, 캐슬링, 포크: 1의 자리가 1인 웨이브를 마칠 때마다 오르는 스탯
+const FIANCHETTO_CHANCE := 0.1
+const FIANCHETTO_DELAY := 0.25 ## SPACE 스킬이 다시 나가기까지의 시간(초)
+const HARDEN_MAX := 5 ## 굳음
+const HARDEN_MIN_DAMAGE := 1.0 ## 굳음으로 줄어도 이만큼은 받는다.
+const BEAT_FORWARD := 0.6 ## 쳐죽임의 중심이 앞으로 나간 거리(공격 범위의 배수)
+const BEAT_RADIUS := 0.75
+const STONE_RADIUS := 2.0 ## 스톤 클러스트 스트라이크의 반지름(공격 범위의 배수)
+const STONE_STUN := 1.0
+const SHIELD_TIME := 3.0
+const MARCH_LEAD := 1.2 ## 기마 행진: 가장 빠른 적보다 이만큼 빠르게 움직인다.
+const PIERCE_REACH := 48.0 ## 돌진의 관통이 닿는 거리와 각도(도)
+const PIERCE_HALF_ANGLE := 40.0
+const LEAP_CHANCE := 0.2 ## 자유분방
+const LEAP_TIME := 0.22
+const LEAP_LENGTH := 48.0
+const LEAP_BONUS := 0.5 ## 도약한 다음 SPACE 스킬의 추가 피해
+const TRAVEL_LENGTH := 2.4 ## 트레블 오브 나이트가 돌진하는 거리(공격 범위의 배수)
+const TRAVEL_TIME := 0.2
+const TRAVEL_MISS_RATIO := 0.5 ## 빗나갔을 때 대신 나가는 스피어 바이 스피어의 피해 비율
+const SHARD_MAX := 99
+const SHARD_COST := 30
+const SHARD_MP_RATIO := 0.2
+const REFLECT_INTERVAL := 1.0 ## 양파상이 다시 발동하기까지의 시간(초)
 const SIGHT_RADIUS := 100.0 ## 민첩 0일 때 보이는 반지름
 const PICKUP_RANGE := 46.0
 const HIT_INVINCIBLE_TIME := 0.35
 const BASE_ZOOM := 3.0
 const MP_REGEN_PER_SEC := 1.0
 const WAVE_HEAL_RATIO := 0.3
+const WAVE_FATE_POINTS := 2 ## 웨이브를 클리어할 때마다 얻는 운명점
 const POINTS_PER_LEVEL := 5
+
+# --- 피스 사무소 ---
+const GUARD_MAX := 0.6 ## 받는 피해 감소를 모두 더한 값의 상한
+const ALAS_MAX := 0.2 ## 알라스 공방 무기
+const ILL_TIME := 3.0 ## 출혈, 포자, 침잠이 이어지는 시간(초)
+const SINK_SLOW := 0.2 ## 침잠: 느려지는 비율
+const SINK_SLOW_BOSS := 0.1
+const HIT_GAP := 0.12 ## 여러 번 베는 스킬에서 다음 베기까지의 시간(초)
+const AROUND_RADIUS := 1.7 ## "주변"을 치는 스킬의 반지름(공격 범위의 배수)
+const RESTRAINT_MAX := 5 ## 억누름
+const RESTRAINT_GUARD := 0.03
+const RESTRAINT_POWER := 0.5
+const TRUE_RESTRAINT_MAX := 10 ## 아이템 지괴성도ㅡ페이셰니아가 있을 때의 억누름
+const TRUE_RESTRAINT_RATE := 2.0
+const TRUE_RESTRAINT_SPEED := 0.02
+const TRUE_RESTRAINT_REACH := 3.0
+const GALAXY_EVERY := 5.0 ## 은하수의 아이
+const GALAXY_MP := 3.0
+const ANGER_MAX := 10 ## 분함
+const FURY_ANGER := 5 ## 격분이 일어나는 분함
+const FURY_TIME := 3.0
+const FURY_WAIT := 10.0
+const DESPAIR_POWER := 0.1 ## 절망의 기사: 보호막이 깨진 뒤의 추가 피해
+const TICKET_MAX := 4
+const TICKET_HEAL := 0.1
+const TICKET_BIG_HEAL := 0.2
+const BLACK_HEART_TIME := 5.0 ## 검게 물든 마음
+const BLACK_HEART_POWER := 0.4
+const BLACK_HEART_GUARD := 0.2
+const EKA_GUARD := 0.05
+const EKA_LOW_GUARD := 0.15 ## 체력이 절반 아래일 때
+const SECOND_CHANCE_WAIT := 5.0
+const SWAN_SIDES := 6 ## 흑조의 꿈
+const BLUE_STAR_MAX := 5
+const CORPSE_MAX := 300
+const CORPSE_STEP := 100 ## 시체가 이만큼 모일 때마다 강해진다. 회복에 쓰는 양도 같다.
+const CORPSE_POWER := 0.1
+const CORPSE_SPEED := 0.03
+const CORPSE_HEAL := 0.3
+const OLD_LADY_STUN := 3.0
+const OLD_LADY_STUN_BOSS := 1.0
+const WATCH_TIME := 1.0
+const WATCH_WAIT := 3.0
+const SLIME_TIME := 5.0
+const FAITH := 12.0 ## 백야
+const ADVENT_POWER := 0.2
+const ADVENT_GUARD := 0.1
+const REFRACTION_EVERY := 5.0
+const REFRACTION_RADIUS := 80.0
+const SIN_MAX := 5
+const SIN_MAX_APOCALYPSE := 3
+const SIN_RATIO := 0.2 ## 죄가 터질 때 최대 체력에서 깎는 비율
+const SIN_RATIO_BOSS := 0.02
+const WOLF_BLEED := 0.5
+const WOLF_SPEED := 0.1
+const WOLF_HEAL := 0.02
+const RED_THREAD_R := 2.0 ## 운명의 붉은 실: R 스킬에는 이만큼 곱한 값이 붙는다.
+const EGGS := 3
+const EGG_TIME := 1.0
+const CHARM_MAX := 4
+const CHARM_BIND := 2.0
+const MOVEMENTS := 4 ## 악장
+const FLAME_MAX := 10
+const REVENGE_MAX := 10
+const SACRIFICE_POWER := 0.1
+const SACRIFICE_TAKEN := 0.05
+const TOUCH_WAIT := 1.0
+const DANJI_REACH := 2.2 ## 단지가 닿는 거리(공격 범위의 배수)
+const DANJI_WEAK_TIME := 5.0
+const DANJI_WEAK := 0.3
+const MUD_TIME := 2.0
+const MUD_SLOW := 0.5
+const GRASP_REACH := 3.0
+const PULL_GAP := 24.0 ## 끌려온 적이 멈추는 거리
+const BOND_REACH := 2.8
+const BOND_HALF_WIDTH := 20.0
+const HARPOON_TIME := 0.18
+const HARPOON_SINK := 0.3
+const CURTAIN_TIME := 0.6
+const CLOUDCUT_REACH := 2.6
+const CLOUDCUT_HALF_WIDTH := 24.0
+const CROSSING_REACH := 4.0
+const CROSSING_SPEED := 340.0
+const CARRY_SHOTS := 3
+const BOLT_SPEED := 420.0
+const GRUDGE_TIME := 5.0 ## 원한 문신
+const GRUDGE_MAX := 5
+const LONG_WHIP_EVERY := 5 ## 인연의 검
+const LONG_WHIP_REACH := 2.0
+const SLOW_TIME := 2.0 ## 회중시계
+const SLOW_TIME_WAIT := 20.0
+const SLOW_TIME_RATE := 0.5
+const OFFICE_ALLY_STEP := 0.1 ## 퀸전: 연 사람이 둘째부터 한 명 늘 때마다 주고받는 피해가 바뀌는 비율
+
+# --- 테라기담 1 ---
+## 수치는 모두 시험 전의 안이라 여기서 바꾼다. 스킬의 주사위 배수는 [주사위 수, 곱하는 값]
+const TANU_DICE := {"tanu_slam": [2, 3.0], "tanu_heart": [2, 3.5], "unpack1": [2, 4.0], "unpack2": [2, 5.0], "unpack3": [3, 4.0],
+	"scent": [3, 3.0], "bullseye": [4, 3.6]} ## 불스아이는 피해 20% 증가를 넣은 값
+const SEAL := 10 ## 피의 봉인
+const SEAL_LINES: Array[int] = [7, 4, 0] ## 봉인을 푸는 스킬을 쓸 수 있는 수치
+const STAGE_POWER: Array[float] = [0.0, 0.2, 0.4, 0.7] ## 봉인 해제 단계마다의 타누 스킬 피해 증가
+const STAGE_COST: Array[float] = [0.0, 0.01, 0.02, 0.03] ## 타누 스킬을 쓸 때 잃는 최대 체력의 비율
+const REUSE_MP := 30.0 ## 이미 푼 봉인의 스킬을 다시 쓸 때
+const DAINSLEIF_TIME := 5.0 ## 이 시간 동안 피해를 주지 못하면 체력을 잃는다.
+const DAINSLEIF_COST := 0.2
+const REROLLS := 3 ## 아집
+const WORN_MAX := 30 ## 아집으로 줄어드는 최대 체력(%)
+const COUNTER_WAIT := 5.0 ## 피로 물들은 마검
+const BULLSEYE_REACH := 3.4
+const SCORCH_MAX := 99 ## 소각 손상
+const SCORCH_STEP := 30 ## 이만큼 쌓일 때마다 피해가 늘어난다.
+const SCORCH_POWER := 0.1
+const BURST_TIME := 5.0 ## 소각 폭발
+const BURST_DAMAGE := 3.0 ## 마력의 배수
+const BURN_RATIO := 0.3 ## 화상
+const BURN_MAX := 2.0 ## 화상의 한도, 마력의 배수
+const WHEEL_DAMAGE: Array[float] = [0.03, 0.25, 2.5, 5.0]
+const WHEEL_SCORCH: Array[int] = [0, 5, 50, 99]
+const DEATHFIRE_SHOTS := 3
+const PLATE_MAX := 0.3 ## 방패의 한도, 최대 체력의 비율
+const TAUNT_TIME := 3.0
+const RAM_REST := 1.0 ## 맞을 때마다 줄어드는 들이받기의 쿨타임
+const STAND_WAIT := 3.0
+const LEGACY_TIME := 10.0 ## 가호를 받은 아군이 쓰러진 뒤
+const SOLO_COUNTERS := 4
+const SOULS_START := 5
+const SOULS_MAX := 10
+const MOON_MAX := 10
+const ECLIPSE_MOON := 5
+const TOTAL_ECLIPSE_MOON := 7
+const ECLIPSE_TARGETS := 5
+const TOTAL_ECLIPSE_TARGETS := 3
+const GRIP_TARGETS := 5
+const BIND := 3 ## 그림자 속박
+const BIND_TICK := 3.0
+const BIND_SLOW := 0.5
+const BIND_SLOW_BOSS := 0.2
+const DOMAIN_TIME := 4.5 ## 감춰진 달의 이면
+const DOMAIN_BEAT := 1.5
+const DOMAIN_ALLY_POWER := 0.2
+const SHARPEN_HITS := 5 ## 공격강화 a를 다시 쓰기까지 맞혀야 하는 SPACE 스킬의 수
+const CRESCENDO_MAX := 3
+const CRESCENDO_POWER := 0.1
+const CRESCENDO_TIME := 6.0 ## 보스 트렌트가 쌓은 크레센도가 사라지기까지
+const SNARE_SPEED_MULT := 0.5 ## 보스 유키노의 그림자의 권능
+const DIM_SIGHT_MULT := 0.7
+const DECRESCENDO := 3 ## 데크레센도를 거는 방법과 효과는 은숙님이 정하기 전의 임시안
+const DECRESCENDO_WEAK := 0.05
+const DUAL_EVERY := 5.0 ## 이중인격
+const DUAL_SIDES := 28
+const DUAL_TIME := 5.0
+const DEVOTION_EVERY := 10.0 ## 희생적인 힐
+const LIGHT_GAIN := 3 ## 성광
+const LIGHT_MAX := 40
+const LIGHT_NEED := 20
+const AID_TIME := 5.0 ## 성검의 빛ㅡ아군
+const AID_POWER := 0.2
+const AID_COST := 0.1
+const SMOKE_TIME := 5.0
+const SMOKE_POWER := 0.5
+const HOLY_TIME := 15.0 ## 성검현현
+const HOLY_LAST := 5.0 ## 성검개방을 쓸 수 있는 마지막 시간
+
+const HORN_FILL := 5.0 ## 결연한 사슴의 뿔: 한 번에 얻는 방패의 몇 배까지 쌓이는지
+const LANTERN_MAX := 10 ## 등대의 등불이 세는 적의 수
+const BOMB_TIME := 3.0 ## 연막탄
+const BOMB_SMOKE_TIME := 7.0
+const RING_DELAY := 0.5 ## 공명검
+const THESIS_SOULS := 5 ## 리치의 논문으로 늘어나는 영혼의 시작값과 한도
+const STAFF_SCORCH := 30 ## 고귀한 백색 스태프: 소각 폭발이 옮기는 소각 손상
+const BLADE_REACH := 1.3 ## 마검ㅡ다인슬레이브의 진가
+const BLADE_PAYBACK := 5.0
+const BLADE_ENDURE := 5.0
+const BLADE_HEAL := 0.3
 
 # --- 흐트러짐 ---
 const STAGGER_TIME := 5.0
@@ -23,6 +235,66 @@ const STAGGER_SIGHT_MULT := 0.5
 # --- 웨이브 ---
 const SPAWN_DURATION := 12.0 ## 한 웨이브의 적이 모두 등장하는 데 걸리는 시간(초)
 const MAX_ALIVE := 70
+
+const RUSH_TIME := 1.0 ## 신발.N으로 더 빨라지는 시간(초)
+const QUAKE_EVERY := 5 ## 망치.R: 이 횟수째 SPACE 스킬마다 둘레를 친다.
+const LAST_STAND_MULT := 10 ## 왕관.Q: 버틸 때 주는 피해, 1d근력의 배수
+const BOSS_FATE_POINTS := 5 ## 보스를 쓰러뜨리면 더 얻는 운명점
+
+# --- 몹 ---
+const BITE_RANGE := 17.0
+const BITE_WARNING := 0.5 ## 들개가 물 자리를 예고하는 시간(초)
+const BITE_RADIUS := 13.0
+const BITE_INTERVAL := 1.3 ## 예고를 시작한 뒤 다시 물기까지의 시간(초)
+## 체스 몹. hp는 들개의 배수, worth는 들개 몇 마리 몫인지, interval은 행동 간격(초), stun_cut은 기절이 줄어드는 비율
+const PIECES := {
+	"sword": {"hp": 1.5, "worth": 2, "interval": 0.8, "stun_cut": 0.2},
+	"spear": {"hp": 1.2, "worth": 2, "interval": 0.9, "stun_cut": 0.2},
+	"hammer": {"hp": 2.0, "worth": 2, "interval": 1.1, "stun_cut": 0.2},
+	"knight": {"hp": 4.0, "worth": 5, "interval": 1.5, "stun_cut": 0.3},
+	"bishop": {"hp": 3.5, "worth": 5, "interval": 2.4, "stun_cut": 0.4},
+	"rook": {"hp": 9.0, "worth": 10, "interval": 3.0, "stun_cut": 0.4},
+}
+## 시테러. hp와 damage는 들개의 배수, nerve는 신경 손상, worth는 들개 몇 마리 몫인지.
+## 계열마다 [심해, 부영양, 퇴행]
+const SEABORN := {
+	"predator": [{"hp": 0.6, "damage": 1.0, "nerve": 8, "worth": 1}, {"hp": 0.75, "damage": 1.2, "nerve": 10, "worth": 2}, {"hp": 0.7, "damage": 1.0, "nerve": 12, "worth": 2}],
+	"spewer": [{"hp": 1.2, "damage": 1.5, "nerve": 6, "worth": 2}, {"hp": 1.5, "damage": 1.8, "nerve": 8, "worth": 3}, {"hp": 1.2, "damage": 1.5, "nerve": 10, "worth": 3}],
+	"founder": [{"hp": 3.0, "damage": 2.0, "nerve": 20, "worth": 4}, {"hp": 3.9, "damage": 2.4, "nerve": 25, "worth": 5}, {"hp": 3.0, "damage": 2.0, "nerve": 40, "worth": 5}],
+	"swirler": [{"hp": 4.5, "damage": 0.4, "nerve": 5, "worth": 5}, {"hp": 6.3, "damage": 0.5, "nerve": 6, "worth": 7}, {"hp": 4.5, "damage": 0.4, "nerve": 10, "worth": 6}],
+	"guide": [{"hp": 9.0, "damage": 2.5, "nerve": 15, "worth": 10}, {"hp": 11.5, "damage": 2.8, "nerve": 18, "worth": 13}, {"hp": 9.0, "damage": 2.5, "nerve": 20, "worth": 12}],
+	"reaper": [{"hp": 8.0, "damage": 1.0, "nerve": 5, "worth": 10}, {"hp": 10.0, "damage": 1.3, "nerve": 5, "worth": 13}, {"hp": 8.0, "damage": 1.0, "nerve": 10, "worth": 12}],
+}
+## 계열마다 같은 값. interval은 예고를 넣은 행동 간격(초), speed는 들개의 배수
+const SEABORN_FAMILY := {
+	"predator": {"interval": 1.3, "speed": 1.0, "stun_cut": 0.0},
+	"spewer": {"interval": 2.2, "speed": 0.4, "stun_cut": 0.0},
+	"founder": {"interval": 2.4, "speed": 0.9, "stun_cut": 0.2},
+	"swirler": {"interval": 1.0, "speed": 0.75, "stun_cut": 0.5},
+	"guide": {"interval": 3.0, "speed": 0.6, "stun_cut": 0.4},
+	"reaper": {"interval": 1.8, "speed": 1.15, "stun_cut": 0.2},
+}
+const NERVE_MAX := 100.0 ## 신경 손상
+const NERVE_BURST := 0.25 ## 터질 때 잃는 최대 체력의 비율
+const NERVE_STUN := 1.5
+const NERVE_REST := 5.0 ## 터진 뒤 쌓이지 않는 시간(초)
+const NERVE_QUIET := 5.0 ## 이만큼 쌓이지 않으면 줄어든다.
+const NERVE_FADE := 10.0
+const NERVE_BLOCKED := 0.5 ## 다 막은 공격이 쌓는 비율
+const STAIN_MAX := 12 ## 명흔
+const STAIN_WARNING := 0.8
+const STAIN_TIME := 8.0
+const STAIN_RADIUS := 20.0
+const STAIN_DAMAGE := 0.2 ## 들개 피해의 배수
+const STAIN_NERVE := 5.0
+const REAPER_STACKS := 10.0 ## 열초자가 맞힐 때마다 강해지는 횟수
+const REAPER_QUIET := 3.5
+const REAPER_FADE := 2.0
+const REMAINS_TIME := 6.0 ## 퇴행 시테러의 유해
+const EAT_TIME := 1.5
+const EAT_HEAL := 0.3
+const PIECE_DAMAGE := 2.0 ## 체스 몹의 공격력(들개 피해의 배수)
+const KNIGHT_SURE_RATIO := 0.1 ## 나이트의 피해에서 보호막과 피해 감소를 무시하는 비율
 
 
 ## 레벨 L에서 다음 레벨까지 필요한 경험치
@@ -38,8 +310,40 @@ static func enemy_count(wave: int) -> int:
 static func dog_stats(wave: int) -> Dictionary:
 	var n := wave - 1
 	return {
-		"hp": 18.0 * pow(1.13, n),
-		"damage": 6.0 * pow(1.09, n),
+		"hp": 4.0 * pow(1.13, n),
+		"damage": 2.5 * pow(1.09, n),
 		"speed": 54.0 * minf(1.0 + 0.015 * n, 1.6),
 		"xp": 1 + int(n / 2.0),
 	}
+
+
+static func piece_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	var piece: Dictionary = PIECES[kind]
+	stats.hp *= piece.hp
+	stats.damage *= PIECE_DAMAGE
+	stats.xp *= piece.worth
+	return stats.merged(piece)
+
+
+## grade는 심해 0, 부영양 1, 퇴행 2
+static func seaborn_stats(family: String, grade: int, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	var data: Dictionary = SEABORN[family][grade]
+	stats.hp *= data.hp
+	stats.damage *= data.damage
+	stats.speed *= SEABORN_FAMILY[family].speed
+	stats.xp *= data.worth
+	stats.nerve = data.nerve
+	return stats
+
+
+## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다.
+static func boss_stats(wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	var step := clampf(wave / 10.0 - 1.0, 0.0, 9.0)
+	stats.hp *= 20.0 + 5.0 * step
+	stats.damage *= 2.5 * (1.0 + 0.1 * step)
+	return stats
+
+const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있다.

@@ -1,0 +1,134 @@
+class_name Fighter
+extends Node2D
+## 같은 입력으로 움직이고 공격하는 우리 편: 플레이어와 소환된 아군.
+
+signal died
+signal attacked(fighter: Fighter)
+signal shocked(fighter: Fighter) ## 신경 손상이 터졌다.
+
+const SHADOW := preload("res://assets/sprites/fighter_shadow.png")
+const HURT_COLOR := Color(1.0, 0.45, 0.4)
+const STUN_COLOR := Color(0.5, 0.62, 1.0)
+
+var stats := PlayerStats.new()
+var hp := stats.max_hp()
+var facing := Vector2.DOWN
+var dead := false
+var hero := HeroSprite.new()
+
+var nerve := 0.0 ## 신경 손상
+var stunned := 0.0 ## 신경 손상으로 기절한 시간(초)
+
+var _nerve_rest := 0.0 ## 터진 뒤 다시 쌓이기 시작할 때까지
+var _nerve_quiet := 0.0 ## 줄어들기 시작할 때까지
+var _cooldown := 0.0
+var _invincible := 0.0
+
+
+func _init() -> void:
+	var shadow := Sprite2D.new()
+	shadow.texture = SHADOW
+	shadow.z_index = -1 # 앞에 선 몹의 그림자가 캐릭터를 덮지 않게 한다.
+	add_child(shadow)
+	add_child(hero)
+
+
+## 이동과 공격 입력을 처리한다. speed는 이동 속도, interval은 공격 쿨타임.
+func act(delta: float, speed: float, interval: float) -> void:
+	_step_nerve(delta)
+	if stunned > 0.0:
+		hero.animate(facing, false, delta, 0.0)
+		_invincible = maxf(_invincible - delta, 0.0)
+		hero.set_tint(STUN_COLOR)
+		return
+	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if direction != Vector2.ZERO:
+		# 8방향으로 맞춰 공격 방향이 화면에 보이는 방향과 같게 한다.
+		facing = Vector2.from_angle(snappedf(direction.angle(), PI / 4))
+		position += direction * speed * delta
+	hero.animate(facing, direction != Vector2.ZERO, delta, 8.0 * speed / 86.0)
+	_invincible = maxf(_invincible - delta, 0.0)
+	hero.set_tint(HURT_COLOR if _invincible > 0.0 else Color.WHITE)
+	_cooldown = maxf(_cooldown - delta, 0.0)
+	if _cooldown <= 0.0 and Input.is_action_pressed("attack"):
+		_cooldown = interval
+		hero.strike()
+		attacked.emit(self)
+
+
+## 맞았으면 true. attacker는 피해를 준 몹.
+func take_damage(amount: float, _attacker: Enemy = null) -> bool:
+	if dead or _invincible > 0.0:
+		return false
+	_invincible = Balance.HIT_INVINCIBLE_TIME
+	_lose(amount)
+	return true
+
+
+## 보호막이나 피해 감소로 막을 수 없는 피해
+func take_sure_damage(amount: float) -> void:
+	if not dead:
+		_lose(amount)
+
+
+## 바닥이나 둘레에서 조금씩 들어오는 피해. 맞은 뒤의 짧은 무적과 상관없이 들어오고, 무적을 만들지도 않는다.
+func seep(amount: float, attacker: Enemy = null) -> bool:
+	var before := _invincible
+	_invincible = 0.0
+	var landed := take_damage(amount, attacker)
+	_invincible = before
+	return landed
+
+
+## 신경 손상을 쌓는다. 가득 차면 터진다.
+func add_nerve(amount: float) -> void:
+	if dead or _nerve_rest > 0.0:
+		return
+	nerve = minf(nerve + amount, Balance.NERVE_MAX)
+	_nerve_quiet = Balance.NERVE_QUIET
+	if nerve >= Balance.NERVE_MAX:
+		_burst()
+
+
+func calm() -> void:
+	nerve = 0.0
+	stunned = 0.0
+
+
+func _burst() -> void:
+	nerve = 0.0
+	_nerve_rest = Balance.NERVE_REST
+	stunned = Balance.NERVE_STUN
+	shocked.emit(self)
+	take_sure_damage(stats.max_hp() * Balance.NERVE_BURST)
+
+
+func _step_nerve(delta: float) -> void:
+	stunned = maxf(stunned - delta, 0.0)
+	_nerve_rest = maxf(_nerve_rest - delta, 0.0)
+	_nerve_quiet = maxf(_nerve_quiet - delta, 0.0)
+	if _nerve_quiet <= 0.0:
+		nerve = maxf(nerve - Balance.NERVE_FADE * delta, 0.0)
+
+
+## 체력이 절반 아래인지
+func is_low() -> bool:
+	return hp < stats.max_hp() * 0.5
+
+
+func heal(amount: float) -> void:
+	hp = minf(hp + amount, stats.max_hp())
+
+
+func _lose(amount: float) -> void:
+	hp = maxf(hp - amount, 0.0)
+	if hp <= 0.0:
+		dead = true
+		hero.set_tint(Color(0.6, 0.55, 0.6))
+		hero.rotation = PI / 2
+		died.emit()
+
+
+## 남은 공격 쿨타임을 줄인다.
+func rest_strike(time: float) -> void:
+	_cooldown = maxf(_cooldown - time, 0.0)

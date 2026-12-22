@@ -3,7 +3,9 @@ extends Node2D
 ## 메인 메뉴: 캐릭터 전적 보기 / 플레이 / 커스터마이징
 
 const SCENE_ZOOM := 7.0
+const HERO_ZOOM := 5.0
 const LOGO := preload("res://assets/ui/logo_pixel.png")
+const TITLE := preload("res://assets/ui/title_pixel.png")
 const PART_NAMES := {"hair": "머리색", "skin": "피부색", "eyes": "눈동자색"}
 
 var _ui := Control.new()
@@ -21,10 +23,8 @@ func _ready() -> void:
 	_camp.position = Vector2(960, 590)
 	add_child(_camp)
 	_camp.add_child(Campfire.new(SCENE_ZOOM))
-	_hero.scale = Vector2.ONE * SCENE_ZOOM
 	_hero.position = Vector2(-190, 6)
 	_camp.add_child(_hero)
-	_hero.set_look(SaveData.look)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	UiKit.cover(_ui)
@@ -48,30 +48,32 @@ func _new_page(dim := 0.86) -> Control:
 
 func _show_main() -> void:
 	_hero.set_look(SaveData.look)
+	_hero.set_zoom(HERO_ZOOM)
 	var page := _new_page(0.0)
 	var logo := UiKit.icon(LOGO, 3)
 	logo.position = Vector2(84, 62)
 	page.add_child(logo)
-	var name_top := UiKit.label("YAME", 120, UiKit.CREAM, UiKit.BOLD)
-	name_top.position = Vector2(284, 84)
-	page.add_child(name_top)
-	var name_bottom := UiKit.label("SURVIVAL", 60, UiKit.GOLD, UiKit.BOLD)
-	name_bottom.position = Vector2(288, 222)
-	page.add_child(name_bottom)
+	var title := UiKit.icon(TITLE, 3)
+	title.position = Vector2(284, 104)
+	page.add_child(title)
 
 	var v := VBoxContainer.new()
-	v.position = Vector2(100, 376)
-	v.add_theme_constant_override("separation", 16)
+	v.position = Vector2(100, 350)
+	v.add_theme_constant_override("separation", 14)
 	page.add_child(v)
 	var play := UiKit.button("플레이", func(): get_tree().change_scene_to_file("res://scenes/game.tscn"), 360, true)
 	play.custom_minimum_size.y = 76
-	play.add_theme_font_size_override("font_size", 36)
+	play.add_theme_font_size_override("font_size", 48)
 	v.add_child(play)
+	v.add_child(UiKit.row(14, [
+		UiKit.button("튜토리얼", func(): _ui.add_child(TutorialScreen.new()), 173),
+		UiKit.button("도감", func(): _ui.add_child(CodexScreen.new()), 173),
+	]))
 	v.add_child(UiKit.button("캐릭터 전적 보기", _show_records, 360))
 	v.add_child(UiKit.button("커스터마이징", _show_customize, 360))
 	play.grab_focus()
 
-	var version := UiKit.label("BETA " + Updater.current_version(), 20, UiKit.MUTED)
+	var version := UiKit.label("v" + Updater.current_version(), 20, UiKit.MUTED)
 	version.position = Vector2(100, 672)
 	page.add_child(version)
 
@@ -81,7 +83,7 @@ func _show_customize() -> void:
 	v.add_child(UiKit.title("커스터마이징"))
 	var panel := PanelContainer.new()
 	v.add_child(panel)
-	var view := HeroView.new(SaveData.look, 11)
+	var view := HeroView.new(SaveData.look, 7)
 	var turn := UiKit.button("돌려 보기", func():
 		view.facing = {Vector2.DOWN: Vector2.RIGHT, Vector2.RIGHT: Vector2.UP, Vector2.UP: Vector2.LEFT, Vector2.LEFT: Vector2.DOWN}[view.facing], 200)
 	turn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -89,10 +91,30 @@ func _show_customize() -> void:
 	left.add_theme_constant_override("separation", 16)
 	left.add_child(view)
 	left.add_child(turn)
+	left.add_child(_nickname_field())
 	var colors := VBoxContainer.new()
 	colors.alignment = BoxContainer.ALIGNMENT_CENTER
-	colors.add_theme_constant_override("separation", 14)
-	panel.add_child(UiKit.row(48, [left, colors]))
+	colors.add_theme_constant_override("separation", 8)
+	var skins := SkinPicker.new()
+	skins.picked.connect(func(): view.set_look(SaveData.look))
+	var tabs := UiKit.row(12)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(440, 444)
+	right.add_theme_constant_override("separation", 14)
+	for child: Control in [tabs, colors, skins]:
+		right.add_child(child)
+	var open_tab := func(tab: Control):
+		colors.visible = tab == colors
+		skins.visible = tab == skins
+		for i in 2:
+			tabs.get_child(i).theme_type_variation = "PrimaryButton" if tab == [colors, skins][i] else ""
+	tabs.add_child(UiKit.button("색", open_tab.bind(colors), 220))
+	tabs.add_child(UiKit.button("스킨", open_tab.bind(skins), 220))
+	for tab in tabs.get_children():
+		tab.custom_minimum_size.y = 44
+		tab.add_theme_font_size_override("font_size", 24)
+	open_tab.call(colors)
+	panel.add_child(UiKit.row(48, [left, right]))
 	for part in PART_NAMES:
 		colors.add_child(UiKit.label(PART_NAMES[part], 22, UiKit.CREAM, UiKit.BOLD))
 		var palette := GridContainer.new()
@@ -109,11 +131,23 @@ func _show_customize() -> void:
 	back.grab_focus()
 
 
+func _nickname_field() -> Control:
+	var field := LineEdit.new()
+	field.text = SaveData.nickname
+	field.placeholder_text = "닉네임"
+	field.max_length = SaveData.NICKNAME_LENGTH
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.custom_minimum_size = Vector2(230, 52)
+	field.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	field.text_changed.connect(SaveData.set_nickname)
+	return field
+
+
 func _swatch(part: String, color: String, group: ButtonGroup, view: HeroView) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
-	b.custom_minimum_size = Vector2(60, 42)
+	b.custom_minimum_size = Vector2(60, 36)
 	b.button_pressed = SaveData.look[part] == color
 	var fill := Color(color)
 	b.add_theme_stylebox_override("normal", UiKit.box(fill))
@@ -122,7 +156,8 @@ func _swatch(part: String, color: String, group: ButtonGroup, view: HeroView) ->
 		b.add_theme_stylebox_override(state, UiKit.box(fill, UiKit.CREAM, false))
 	b.pressed.connect(func():
 		SaveData.set_look(part, color)
-		view.hero.set_look(SaveData.look))
+		SaveData.wear("") # 스킨을 입은 채로는 색이 보이지 않는다.
+		view.set_look(SaveData.look))
 	return b
 
 
@@ -148,7 +183,7 @@ func _show_records() -> void:
 		list.add_theme_constant_override("separation", 14)
 		margin.add_child(list)
 		var holder := VBoxContainer.new()
-		holder.custom_minimum_size = Vector2(760, 400)
+		holder.custom_minimum_size = Vector2(768, 408)
 		v.add_child(UiKit.row(20, [scroll, holder]))
 		var show_record := func(index: int):
 			for old in holder.get_children():
@@ -158,6 +193,7 @@ func _show_records() -> void:
 		for i in SaveData.records.size():
 			var r: Dictionary = SaveData.records[i]
 			var b := UiKit.button("WAVE %d   레벨 %d\n%s" % [int(r.get("wave", 1)), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
+			b.add_theme_font_override("font", UiKit.REGULAR)
 			b.add_theme_font_size_override("font_size", 24)
 			b.toggle_mode = true
 			b.button_group = group

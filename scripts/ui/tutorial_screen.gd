@@ -1,0 +1,46 @@
+class_name TutorialScreen
+extends BookScreen
+## 튜토리얼: 왼쪽 쪽은 조작 키, 오른쪽 쪽은 게임 방법.
+
+const KEYS := [
+	[["W", "A", "S", "D"], "이동 (방향키도 됩니다)"],
+	[["Space"], "공격. 누르고 있으면 반복"],
+	[["Q", "E", "R"], "스킬. TABLE에서 열면 생김"],
+	[["C"], "프로필, 가방, 도감"],
+	[["T"], "TABLE (스킬 테크)"],
+	[["Esc"], "일시정지, 창 닫기"],
+]
+const RULES := [
+	["빨간 영역을 피하세요", "적의 공격은 모두 떨어질 자리가 먼저 붉어집니다."],
+	["웨이브", "적을 모두 쓰러뜨리면 다음 웨이브로 넘어갑니다. 10웨이브마다 보스가 나옵니다."],
+	["성장", "레벨이 오르면 프로필에서 스탯을 올리고, 웨이브를 넘길 때마다 받는 운명점으로 TABLE의 별을 엽니다."],
+	["흐트러짐", "체력이 70%, 40%, 10% 아래로 내려가거나 MP가 0이 되면 5초간 느려지고 스킬을 쓸 수 없습니다."],
+	["아이템", "프로필에서 장착하거나, 추출해서 운명점이나 강화 주사위로 바꿉니다."],
+	["죽으면 처음부터", "레벨, 아이템, 운명점, 테크가 모두 사라집니다. 도감과 스킨은 남습니다."],
+]
+
+
+func _fill() -> void:
+	write(self)
+
+
+## 책의 두 쪽을 조작과 게임 방법으로 채운다. 도감의 조작 갈래에서도 쓴다.
+static func write(book: BookScreen) -> void:
+	var left := book.left
+	book._heading(left, "조작")
+	left.add_theme_constant_override("separation", 14)
+	for line: Array in KEYS:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 2)
+		var caps := UiKit.row(6, line[0].map(UiKit.keycap))
+		caps.alignment = BoxContainer.ALIGNMENT_BEGIN
+		v.add_child(caps)
+		v.add_child(book._text(line[1]))
+		left.add_child(v)
+	book._heading(book.right, "게임 방법")
+	var rules := VBoxContainer.new()
+	rules.add_theme_constant_override("separation", 6)
+	for rule: Array in RULES:
+		rules.add_child(book._text(rule[0], UiKit.INK, UiKit.BOLD))
+		rules.add_child(book._text(rule[1]))
+	book._scroll(book.right, rules)

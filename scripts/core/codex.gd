@@ -1,0 +1,261 @@
+class_name Codex
+## 도감에 실리는 몹, 보스와 기믹, 상태 이상의 설명. 한 번이라도 쓰러뜨린 보스만 펼쳐 볼 수 있다. mate는 늘 함께 나오는 사람.
+
+const BOSSES := [
+	{"id": "queen", "name": "퀸", "theme": "chess", "sheet": preload("res://assets/sprites/queen.png"), "frames": 2, "notes": [
+		["기물 4개", "처음에는 옥좌에 앉아 몹만 내보냅니다. 나온 몹을 모두 쓰러뜨리면 기물이 하나 줄어듭니다."],
+		["대국", "기물이 남아 있는 동안 스킬 칸이 봉인됩니다. 기물이 줄수록 봉인도 하나씩 풀립니다."],
+		["내려온 퀸", "기물이 다 떨어지면 판으로 내려와 10초간 흐트러집니다. 가장 크게 때릴 기회입니다."],
+		["퀸의 길", "그 뒤로는 체스의 퀸처럼 곧은 길을 따라 움직입니다. 길은 먼저 붉어집니다."],
+		["판 뒤집기", "검은 칸, 흰 칸이 차례로 터지고, 마지막에는 안전한 네 칸만 빼고 판 전체가 터집니다. 마지막 폭발에 맞으면 다음 웨이브를 흐트러진 채 시작합니다."],
+	]},
+	{"id": "yami", "name": "야미", "mate": "조감", "theme": "office", "sheet": preload("res://assets/sprites/boss_yami.png"), "frames": 5, "notes": [
+		["지괴성도ㅡ페이셰니아", "12초마다 칼을 넣고 4초간 참습니다. 그동안 때린 만큼 발도의 줄이 늘어나 최대 5줄이 됩니다. 이때는 공격을 멈추세요."],
+		["단지", "플레이어를 지나는 긴 줄이 그어집니다. 가장 아픈 기술입니다."],
+		["2막", "발도가 두 줄부터 시작합니다."],
+	]},
+	{"id": "argia", "name": "아르지아", "mate": "가여매", "theme": "office", "sheet": preload("res://assets/sprites/boss_argia.png"), "frames": 5, "notes": [
+		["분함", "공격이 빗나갈 때마다 분함이 하나 쌓입니다. 5가 되면 다음 공격의 범위와 피해가 1.5배가 됩니다."],
+		["지침", "크게 터뜨린 뒤에는 3초간 지쳐서 피해를 30% 더 받습니다. 이때 몰아치세요."],
+		["진창", "바닥에 5초간 진창이 남습니다. 밟으면 느려집니다."],
+		["지옥행 급행 열차", "15초마다 가로 한 줄을 통째로 지나갑니다. 2막에는 두 줄입니다."],
+	]},
+	{"id": "eka", "name": "에카", "mate": "이음", "theme": "office", "sheet": preload("res://assets/sprites/boss_eka.png"), "frames": 5, "notes": [
+		["인연의 검", "12초마다 푸른 실이 플레이어에게 이어집니다. 1초간 따라오다 멈추면, 그 줄을 벗어나세요."],
+		["알고서도 붙잡는", "맞으면 에카 앞으로 끌려갑니다."],
+		["엘리야의 오빠들", "체력이 75%, 50%, 25%가 될 때 백조 여섯 마리가 한 줄씩 차례로 지나갑니다."],
+		["2막", "베였을 때 피가 더 오래 흐릅니다."],
+	]},
+	{"id": "jogam", "name": "조감", "mate": "야미", "theme": "office", "sheet": preload("res://assets/sprites/boss_jogam.png"), "frames": 5, "notes": [
+		["땅다지기", "고리 세 개가 안에서 밖으로 퍼집니다. 고리와 고리 사이로 들어가면 맞지 않습니다."],
+		["작살내기", "서 있는 자리를 세 번 찍습니다. 멈추지 말고 계속 움직이세요."],
+		["백야", "2막에는 무대 가운데에 큰 시계가 뜨고, 시곗바늘이 한 바퀴 돕니다. 바늘과 같은 방향으로 돌며 피하세요."],
+	]},
+	{"id": "gayeomae", "name": "가여매", "mate": "아르지아", "theme": "office", "sheet": preload("res://assets/sprites/boss_gayeomae.png"), "frames": 5, "notes": [
+		["심판", "맞을 때마다 죄가 하나 쌓입니다. 3이 되면 최대 체력의 15%를 잃습니다. 8초간 맞지 않으면 하나 줄어듭니다."],
+		["구름장막", "구름이 3초간 시야를 가립니다. 구름 밑의 붉은 영역은 보이지 않습니다."],
+		["종말새", "체력이 0이 되면 깨져가는 알 세 개를 남깁니다. 알을 모두 깨야 쓰러집니다."],
+	]},
+	{"id": "ieum", "name": "이음", "mate": "에카", "theme": "office", "sheet": preload("res://assets/sprites/boss_ieum.png"), "frames": 5, "notes": [
+		["고요한 오케스트라", "8초마다 악장이 넘어갑니다. 1악장은 세로줄, 2악장은 가로줄, 3악장은 원이 번갈아 붉어집니다."],
+		["피날레", "4악장에는 안전한 원 하나만 남기고 무대 전체가 붉어집니다. 원은 늘 가까운 곳에 생깁니다."],
+		["마탄", "조준선이 1초간 따라오다 멈춥니다. 멈춘 뒤에 비키세요."],
+		["2막", "악장이 6초마다 넘어갑니다."],
+	]},
+	{"id": "ruhen", "name": "뤼헨", "mate": "아르가네스", "theme": "terra", "sheet": preload("res://assets/sprites/boss_ruhen.png"), "frames": 5, "notes": [
+		["대신 막기", "살아 있는 동안 아르가네스가 받을 피해의 절반을 대신 받습니다."],
+		["단단해지기", "보호막을 두릅니다. 5초 안에 깨면 2초간 기절하고, 못 깨면 둘레로 충격파가 퍼집니다."],
+		["들이받기", "방패를 세우고 돌진합니다. 맞으면 밀려납니다."],
+		["합동기: 불길 돌파", "뤼헨이 세 번 돌진하고, 지나간 길이 4초간 파랗게 불탑니다. 불길을 건너지 마세요."],
+		["혼자 남으면", "보호막이 두 배가 되고, 들이받기를 두 번 잇습니다."],
+	]},
+	{"id": "arganess", "name": "아르가네스", "mate": "뤼헨", "theme": "terra", "sheet": preload("res://assets/sprites/boss_arganess.png"), "frames": 5, "notes": [
+		["업화 작열", "서 있던 자리를 따라 다섯 번 터집니다. 계속 움직이세요."],
+		["운명의 수레바퀴", "1에서 4까지 나온 숫자만큼 원이 커지고 아파집니다."],
+		["합동기: 불길 돌파", "뤼헨이 세 번 돌진하고, 지나간 길이 4초간 파랗게 불탑니다. 불길을 건너지 마세요."],
+		["혼자 남으면", "플레임이 한 번에 세 갈래로 나갑니다."],
+	]},
+	{"id": "tanu", "name": "타누", "mate": "오태순", "theme": "terra", "sheet": preload("res://assets/sprites/boss_tanu.png"), "frames": 5, "notes": [
+		["봉인 해제", "체력이 70%, 40%, 10% 아래로 내려갈 때마다 피해가 10%씩 늘어납니다."],
+		["자해", "기술을 쓸 때마다 자기 체력을 1% 잃습니다."],
+		["진심 내려찍기!!", "내려찍은 뒤 바깥 고리가 한 번 더 터집니다."],
+		["불스아이네요!!!!", "봉인이 모두 풀리면 쓰는 가늘고 아주 아픈 직선입니다."],
+		["합동기: 내가 돕겠다냥", "타누가 내려찍은 자리를 오태순이 X자로 벱니다. 세 번 되풀이하니 한쪽으로 크게 도세요."],
+		["혼자 남으면", "봉인이 모두 풀리고, 기술마다 잃는 체력이 2%가 됩니다."],
+	]},
+	{"id": "taesun", "name": "오태순", "mate": "타누", "theme": "terra", "sheet": preload("res://assets/sprites/boss_taesun.png"), "frames": 5, "notes": [
+		["연막", "연기 속으로 사라졌다 1.5초 뒤 다른 자리에 나타납니다. 다음 공격이 50% 더 아픕니다."],
+		["성검의 빛", "2초간 빛나며 타누에게 보호막을 줍니다. 그동안 세 번 맞히면 막을 수 있습니다."],
+		["합동기: 내가 돕겠다냥", "타누가 내려찍은 자리를 오태순이 X자로 벱니다. 세 번 되풀이하니 한쪽으로 크게 도세요."],
+		["혼자 남으면", "X자 베기를 두 번 잇고, 12초마다 무대 전체를 치는 성검개방을 씁니다. 오태순의 둘레만 안전합니다."],
+	]},
+	{"id": "yukino", "name": "유키노", "mate": "트렌트", "theme": "terra", "sheet": preload("res://assets/sprites/boss_yukino.png"), "frames": 5, "notes": [
+		["그림자의 권능", "발밑에서 검은 손이 솟습니다. 맞으면 2초간 이동속도가 절반이 됩니다."],
+		["감춰진 달의 이면", "6초간 시야가 줄고, 2초마다 달빛이 여섯 자리에 떨어집니다."],
+		["합동기: 월식의 대단원", "바깥이 먼저 터지고 이어서 가운데가 터집니다. 가운데에 있다가 바깥으로 나가세요."],
+		["혼자 남으면", "영혼을 다섯 줄기로 쏘고, 달빛을 더 자주 부릅니다."],
+	]},
+	{"id": "trent", "name": "트렌트", "mate": "유키노", "theme": "terra", "sheet": preload("res://assets/sprites/boss_trent.png"), "frames": 5, "notes": [
+		["크레센도", "맞을 때마다 하나씩 3까지 쌓이고, 하나마다 트렌트에게 받는 피해가 10% 늘어납니다. 6초간 맞지 않으면 사라집니다."],
+		["아첼레란도", "다섯 번 점점 빠르게 벱니다. 맞힌 만큼 트렌트가 체력을 회복합니다."],
+		["합동기: 월식의 대단원", "바깥이 먼저 터지고 이어서 가운데가 터집니다. 가운데에 있다가 바깥으로 나가세요."],
+		["혼자 남으면", "크레센도가 한 번에 2씩 쌓입니다."],
+	]},
+]
+
+## 몹. 시야 안에 들어오면 도감에 적힌다. 시테러는 계열로 묶고, 본 단계만 GRADES의 설명을 붙인다.
+const MOBS := [
+	{"id": "dog", "name": "들개", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/dog.png"), "frames": 4, "notes": [
+		["물기", "가까이 쫓아와 멈춰 선 뒤, 붉어진 자리를 뭅니다."],
+		["약점", "붉어진 동안 때려서 밀어내면 물지 못합니다."],
+	]},
+	{"id": "sword", "name": "폰: 검", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": 3, "notes": [
+		["움직임", "앞뒤나 옆으로 한 칸씩 곧게 걷습니다."],
+		["베기", "앞쪽 대각선 두 칸을 벱니다. 바로 앞 칸은 비어 있습니다."],
+		["버티기", "공격을 준비하는 동안에는 밀려나지 않습니다."],
+	]},
+	{"id": "spear", "name": "폰: 창", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": 3, "notes": [
+		["움직임", "앞뒤나 옆으로 한 칸씩 곧게 걷습니다."],
+		["찌르기", "곧은 앞 두 칸을 찌릅니다. 대각선으로 비키세요."],
+		["버티기", "공격을 준비하는 동안에는 밀려나지 않습니다."],
+	]},
+	{"id": "hammer", "name": "폰: 망치", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/pawn_hammer.png"), "frames": 3, "notes": [
+		["움직임", "앞뒤나 옆으로 한 칸씩 곧게 걷습니다."],
+		["내려찍기", "대각선 앞을 십자 모양으로 넓게 찍습니다. 느리지만 폰 가운데 가장 아픕니다."],
+		["버티기", "공격을 준비하는 동안에는 밀려나지 않습니다."],
+	]},
+	{"id": "knight", "name": "나이트", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/piece_knight.png"), "frames": 3, "notes": [
+		["도약", "체스의 나이트처럼 L자로 뛰어내리며 칩니다. 내가 빠를수록 더 자주 뜁니다."],
+		["창", "곧은 앞 두 칸을 찌릅니다. 뛰어내린 것이 빗나가도 창으로 한 번 더 찌르지만 피해는 절반입니다."],
+		["뚫는 공격", "피해의 일부는 보호막과 피해 감소로 막을 수 없습니다."],
+	]},
+	{"id": "bishop", "name": "비숍", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/piece_bishop.png"), "frames": 3, "notes": [
+		["숨기", "가만히 있을 때는 흐릿하게 숨어 있습니다."],
+		["미끄러지며 베기", "대각선으로 세 칸까지 미끄러지며 벱니다."],
+		["X자 내려찍기", "8초마다 선 자리에서 X자로 두 칸씩 내려찍습니다."],
+		["회복", "입힌 피해의 절반만큼 체력을 회복합니다."],
+		["전개", "나온 지 10초가 지나면 피해가 25% 늘어납니다. 먼저 쓰러뜨리세요."],
+	]},
+	{"id": "rook", "name": "룩", "theme": "체스 조각, 피스 사무소", "sheet": preload("res://assets/sprites/piece_rook.png"), "frames": 3, "notes": [
+		["단단한 몸", "받는 피해가 20% 줄어듭니다."],
+		["돌진", "앞뒤나 옆으로 네 칸까지 돌진합니다. 가까이 있으면 십자 모양으로 내려칩니다."],
+		["굳음", "맞을 때마다 하나씩 쌓이고, 5가 되면 둘레 전체를 크게 내려칩니다."],
+		["캐슬링", "체력이 30% 아래인 기물과 한 번 자리를 바꿉니다."],
+		["보호막", "내게 보호막이 있으면 큰 내려치기 말고는 다치지 않습니다."],
+	]},
+	{"id": "predator", "name": "포식자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_predator_deep.png"), "frames": 4, "notes": [
+		["찌르기", "짧고 빠르게 앞을 찌릅니다. 밀려나면 찌르지 못합니다."],
+		["회피", "공격의 절반을 피합니다. 느려지거나 묶이거나 기절하면 피하지 못합니다."],
+		["명흔", "명흔 위에서는 30% 빨라집니다."],
+	]},
+	{"id": "spewer", "name": "분출자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_spewer_deep.png"), "frames": 4, "notes": [
+		["가시", "멀리서 가시 세 줄기를 부채처럼 쏩니다."],
+		["명흔", "명흔을 밟고 있으면 훨씬 먼 곳에서도 발밑을 노립니다."],
+	]},
+	{"id": "founder", "name": "정초자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_founder_deep.png"), "frames": 4, "notes": [
+		["내려치기", "바로 앞을 둥글게 내려칩니다."],
+		["단단한 껍질", "마력 스킬로 받는 피해가 30% 줄어듭니다."],
+		["명흔", "죽은 자리에 명흔을 남깁니다. 기절한 채 죽으면 남기지 못합니다."],
+	]},
+	{"id": "swirler", "name": "소용자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_swirler_deep.png"), "frames": 4, "notes": [
+		["소용돌이", "둘레의 붉은 원 안에 있으면 1초마다 다칩니다. 기절하면 원이 사라집니다."],
+		["명흔", "명흔 위에서는 신경 손상을 두 배로 쌓습니다."],
+	]},
+	{"id": "guide", "name": "인도자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_guide_deep.png"), "frames": 4, "notes": [
+		["휩쓸기", "앞을 부채꼴로 넓게 휩씁니다."],
+		["절반 아래", "체력이 절반 아래로 내려가면 받는 피해가 절반이 되고, 지나간 자리에 명흔을 흘립니다."],
+	]},
+	{"id": "reaper", "name": "열초자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_reaper_deep.png"), "frames": 4, "notes": [
+		["긴 찌르기", "멀리까지 가늘게 찌릅니다. 가까이 붙으면 두 배로 아픈 부채꼴로 벱니다."],
+		["쌓이는 힘", "맞힐 때마다 피해가 늘어납니다(최대 10번). 3.5초 동안 맞지 않으면 줄어듭니다."],
+		["명흔", "명흔 위에서는 흐릿해지고 받는 피해가 30% 줄어듭니다."],
+	]},
+]
+
+## 시테러의 단계
+const GRADES := {
+	"deep": ["심해", "가장 먼저 만나는 기본 단계입니다."],
+	"eutrophic": ["부영양", "체력이 더 많고 공격이 더 아픕니다."],
+	"regressed": ["퇴행", "신경 손상을 더 많이 쌓고, 죽으면 유해를 남깁니다. 다른 시테러가 먹으면 체력을 회복하고 강해져 파랗게 빛납니다. 유해는 세 번 맞히면 부서집니다."],
+}
+
+## 상태 이상. color는 적의 머리 위에 뜨는 점의 색이고, 점이 없는 것에는 적지 않는다. 전투에서 한 번이라도 걸리거나 걸면 도감에 적힌다.
+const ILLS := [
+	{"id": "stagger", "name": "흐트러짐", "icon": preload("res://assets/ui/ill_stagger.png"), "on": "나",
+		"text": "체력이 70%, 40%, 10% 아래로 내려가거나 MP가 0이 되면 5초 동안 이어집니다. 이동속도와 시야가 절반이 되고, 스킬과 패시브를 쓸 수 없습니다."},
+	{"id": "nerve", "name": "신경 손상", "icon": preload("res://assets/ui/ill_nerve.png"), "on": "나와 아군",
+		"text": "시테러의 공격과 명흔 위에서 쌓입니다. 최대치가 되면 최대 체력의 25%를 막을 수 없는 피해로 잃고 1.5초 동안 기절합니다. 5초 동안 쌓이지 않으면 줄어듭니다."},
+	{"id": "bleed", "name": "출혈", "icon": preload("res://assets/ui/ill_bleed.png"), "color": Color("e5443a"), "on": "나와 적",
+		"text": "받은 피해의 일부가 3초에 걸쳐 나뉘어 한 번 더 들어옵니다. 다시 걸리면 남은 피해에 더해집니다."},
+	{"id": "rupture", "name": "파열", "icon": preload("res://assets/ui/ill_rupture.png"), "color": Color("a874e0"), "on": "적",
+		"text": "준 피해의 일부가 저장되었다가, 다음에 맞을 때 한꺼번에 터집니다."},
+	{"id": "spore", "name": "포자", "icon": preload("res://assets/ui/ill_spore.png"), "color": Color("b8d070"), "on": "적",
+		"text": "파열이 변한 것입니다. 저장한 피해를 3초에 걸쳐 1.5배로 입히고, 그 적이 죽으면 남은 피해가 가장 가까운 적에게 옮겨 갑니다."},
+	{"id": "sink", "name": "침잠", "icon": preload("res://assets/ui/ill_sink.png"), "color": Color("4f8ff0"), "on": "적",
+		"text": "3초 동안 움직임이 20% 느려집니다. 보스는 10%만 느려집니다."},
+	{"id": "slime", "name": "점액", "icon": preload("res://assets/ui/ill_slime.png"), "color": Color("ff9ac8"), "on": "적",
+		"text": "5초 동안 받는 피해가 10% 늘어납니다."},
+	{"id": "mud", "name": "진창", "icon": preload("res://assets/ui/ill_mud.png"), "on": "나와 적",
+		"text": "발이 빠져 움직임이 느려집니다. 적은 2초 동안 절반, 보스는 4분의 1만큼 느려집니다. 보스가 남긴 진창에서는 벗어날 때까지 내가 느려집니다."},
+	{"id": "weak", "name": "단지", "icon": preload("res://assets/ui/ill_weak.png"), "on": "적",
+		"text": "5초 동안 주는 피해가 30% 줄어듭니다."},
+	{"id": "charm", "name": "매혹", "icon": preload("res://assets/ui/ill_charm.png"), "color": Color("f2cf3c"), "on": "적",
+		"text": "4가 되면 구원이 발동해 피해를 받고 2초 동안 묶입니다. 보스는 묶이지 않습니다."},
+	{"id": "sin", "name": "죄", "icon": preload("res://assets/ui/count_sin.png"), "color": Color("ffffff"), "on": "적",
+		"text": "5가 되면 심판이 내려 최대 체력의 20%를 잃습니다. 보스는 2%를 잃습니다."},
+	{"id": "scorch", "name": "소각 손상", "icon": preload("res://assets/ui/ill_scorch.png"), "on": "적",
+		"text": "머리 위에 숫자로 쌓입니다. 30마다 아르가네스의 불꽃에 받는 피해가 10% 늘고, 99가 되면 소각 폭발이 일어납니다."},
+	{"id": "burst", "name": "소각 폭발", "icon": preload("res://assets/ui/ill_burst.png"), "on": "적",
+		"text": "큰 피해를 받고 5초 동안 이어집니다. 그동안은 소각 손상 대신 화상이 걸리고, 끝나면 소각 손상이 사라집니다."},
+	{"id": "burn", "name": "화상", "icon": preload("res://assets/ui/ill_burn.png"), "on": "적",
+		"text": "소각 폭발 중에 준 피해의 일부가 3초에 걸쳐 나뉘어 들어갑니다."},
+	{"id": "taunt", "name": "도발", "icon": preload("res://assets/ui/ill_taunt.png"), "on": "적",
+		"text": "3초 동안 소환된 아군 대신 나만 노립니다."},
+	{"id": "bind", "name": "그림자 속박", "icon": preload("res://assets/ui/ill_bind.png"), "color": Color("8a6cf0"), "on": "적",
+		"text": "움직임이 절반으로 느려집니다. 보스는 20%만 느려집니다. 3초마다 1씩 줄어 0이 되면 풀립니다."},
+	{"id": "snare", "name": "그림자의 권능", "icon": preload("res://assets/ui/ill_snare.png"), "on": "나",
+		"text": "그림자에 발이 묶여 잠시 이동속도가 절반이 됩니다."},
+	{"id": "dim", "name": "감춰진 달의 이면", "icon": preload("res://assets/ui/ill_dim.png"), "on": "나",
+		"text": "달이 가려져 잠시 시야가 30% 줄어듭니다."},
+	{"id": "crescendo", "name": "크레센도", "icon": preload("res://assets/ui/ill_crescendo.png"), "color": Color("7cd0ff"), "on": "나와 적",
+		"text": "트렌트의 공격에 맞을 때마다 1씩, 3까지 쌓입니다. 적은 1마다 트렌트의 스킬로 받는 피해가 10% 늘어납니다. 내게 쌓인 것은 6초 동안 맞지 않으면 사라집니다."},
+	{"id": "decrescendo", "name": "데크레센도", "icon": preload("res://assets/ui/ill_decrescendo.png"), "color": Color("2c5ca8"), "on": "적",
+		"text": "1마다 주는 피해가 5% 줄어듭니다."},
+]
+
+
+## 테크나 아이템으로 내게 쌓이는 것. 쓸 수 있게 되면 도감의 상태 이상에 함께 적힌다.
+const POWERS := [
+	{"id": "shard", "name": "얼룩진 파편", "icon": preload("res://assets/ui/shard.png"), "on": "나",
+		"text": "적을 처치할 때마다 1 얻습니다(최대 99). 흐트러질 때 30을 써서 바로 벗어나고 MP를 20% 회복합니다."},
+	{"id": "harden", "name": "굳음", "icon": preload("res://assets/ui/harden.png"), "on": "나",
+		"text": "피해를 받을 때마다 1 얻습니다(최대 5). 1마다 받는 피해가 1 줄고, 5면 스톤 클러스트 스트라이크를 MP 없이 씁니다."},
+	{"id": "restraint", "name": "억누름", "icon": preload("res://assets/ui/count_restraint.png"), "on": "나",
+		"text": "SPACE 스킬을 쓸 수 있는데도 참으면 1초마다 1 얻습니다(최대 5). 1마다 받는 피해가 3% 줄고, 다음 SPACE 스킬 피해가 50% 늘어납니다."},
+	{"id": "anger", "name": "분함", "icon": preload("res://assets/ui/count_anger.png"), "on": "나",
+		"text": "피해를 받거나 SPACE 스킬이 빗나가면 1 얻습니다(최대 10). SPACE 스킬이 맞으면 모두 쓰고, 1마다 그 피해가 10% 늘어납니다."},
+	{"id": "train", "name": "티켓", "icon": preload("res://assets/ui/count_ticket.png"), "on": "나",
+		"text": "웨이브가 끝날 때 1~2장 얻습니다(최대 4). 흐트러지는 순간 모두 써서, 1~2장이면 체력을 10%, 3~4장이면 체력과 MP를 20% 회복합니다."},
+	{"id": "blue_star", "name": "푸른 별", "icon": preload("res://assets/ui/count_blue_star.png"), "on": "나",
+		"text": "SPACE 스킬이 맞을 때마다 1 얻습니다(최대 5). 1마다 가하는 피해가 3% 늘고, 피해를 받으면 모두 사라집니다."},
+	{"id": "corpses", "name": "부패해가는 시체", "icon": preload("res://assets/ui/count_corpses.png"), "on": "나",
+		"text": "적을 처치할 때마다 1 얻습니다(최대 300). 100마다 가하는 피해가 10%, 이동속도가 3% 늘어납니다. 웨이브마다 한 번, 체력이 절반 아래로 내려가면 100을 써서 체력을 30% 회복합니다."},
+	{"id": "white_night", "name": "신앙", "icon": preload("res://assets/ui/count_faith.png"), "on": "나",
+		"text": "12를 가지고 웨이브를 시작해 1초마다 1씩 줄어듭니다. 0이 되면 웨이브 끝까지 강림하여, 가하는 피해가 20% 늘고 받는 피해가 10% 줄어듭니다."},
+	{"id": "apocalypse", "name": "깨져가는 알", "icon": preload("res://assets/ui/count_egg.png"), "on": "나",
+		"text": "1의 자리가 1인 웨이브를 시작할 때 3개가 됩니다. 죽을 피해를 받으면 하나 깨지고, 체력 1로 버티며 1초 동안 다치지 않습니다."},
+	{"id": "orchestra", "name": "악장", "icon": preload("res://assets/ui/count_movement.png"), "on": "나",
+		"text": "스킬을 쓸 때마다 1 얻습니다. 4가 되면 피날레로 시야 안의 모든 적에게 피해를 주고 0이 됩니다."},
+	{"id": "bullet", "name": "흑염", "icon": preload("res://assets/ui/count_flame.png"), "on": "나",
+		"text": "마탄을 쏠 때마다 1 얻습니다(최대 10). 1마다 마탄 피해가 5% 늘고, 웨이브마다 사라집니다."},
+	{"id": "revenge", "name": "앙갚음", "icon": preload("res://assets/ui/count_revenge.png"), "on": "나",
+		"text": "나나 소환된 아군이 피해를 받으면 1 얻습니다(최대 10). 1마다 가하는 피해가 2% 늘고, 웨이브마다 사라집니다."},
+	{"id": "grudge", "name": "원한", "icon": preload("res://assets/ui/count_grudge.png"), "on": "나",
+		"text": "피해를 받을 때마다 1 얻고(최대 5) 5초 동안 남습니다. 1마다 스킬 피해가 2%, 이음의 스킬이면 4% 늘어납니다."},
+	{"id": "seal", "name": "피의 봉인", "icon": preload("res://assets/ui/count_seal.png"), "on": "나",
+		"text": "10으로 웨이브를 시작해 스킬이 적을 맞힐 때마다 1씩 줄어듭니다. 줄어들수록 타누의 봉인을 풀 수 있습니다."},
+	{"id": "plate", "name": "방패", "icon": preload("res://assets/ui/count_plate.png"), "on": "나",
+		"text": "체력보다 먼저 닳습니다. 웨이브가 끝나면 사라집니다."},
+	{"id": "souls", "name": "영혼", "icon": preload("res://assets/ui/count_soul.png"), "on": "나",
+		"text": "적을 처치할 때마다 1 얻습니다(최대 10). 유키노의 스킬이 영혼을 써서 더 강해집니다."},
+	{"id": "moon", "name": "월광", "icon": preload("res://assets/ui/count_moon.png"), "on": "나",
+		"text": "SPACE, Q, R 스킬이 적을 맞힐 때마다 1 얻습니다(최대 10). 유키노의 E 스킬을 쓰는 데 들어갑니다."},
+	{"id": "light", "name": "성광", "icon": preload("res://assets/ui/count_light.png"), "on": "나",
+		"text": "스킬로 회복이나 보호막을 줄 때마다 3 얻습니다(최대 40). 20이 되면 성검현현을 쓸 수 있습니다."},
+]
+
+
+## 지금 그 상태 이상에 걸려 있는지
+static func has_ill(id: String, player: Player, enemies: Array[Enemy]) -> bool:
+	for power: Dictionary in POWERS:
+		if power.id == id:
+			return player.techs.passive(id) > 0.0 or player.inventory.effect(id) > 0.0
+	match id:
+		"stagger": return player.is_staggered()
+		"nerve": return player.nerve > 0.0
+		"snare": return player.snared_left > 0.0
+		"dim": return player.dimmed_left > 0.0
+		"bleed": if player.is_bleeding(): return true
+		"mud": if player.slowed > 0.0: return true
+		"crescendo": if player.crescendo > 0: return true
+	return enemies.any(func(enemy): return enemy.ills.get(id) > 0)

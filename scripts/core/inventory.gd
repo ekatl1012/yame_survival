@@ -1,24 +1,126 @@
 class_name Inventory
 extends RefCounted
-## 이번 판에서 얻은 아이템과 강화 포인트.
+## 이번 판에서 얻은 아이템, 장착한 아이템, 운명점, 강화 주사위.
+
+signal changed
 
 var items: Array[Dictionary] = []
-var enhance_points := 0
+var equipment := {} ## 칸 -> 장착한 아이템
+var hidden: Array[String] = [] ## 외형 보기를 끈 칸
+var fate_points := 0
+var dice: Array[int] = [0, 0, 0, 0, 0, 0] ## 등급마다 가진 강화 주사위의 수
+
+var _stats: PlayerStats
+
+
+func _init(stats: PlayerStats) -> void:
+	_stats = stats
+
+
+## 장착한 아이템들의 효과를 더한 값. owner는 효과를 받는 스킬의 갈래로, 아이템의 주인과 같으면 더 센 값을 쓴다.
+func effect(name: String, owner := "") -> float:
+	var total := 0.0
+	for item: Dictionary in equipment.values():
+		if item.get("effects", {}).has(name):
+			total += item.effects[name][1 if item.owner == owner else 0]
+	return total
+
+
+func capacity() -> int:
+	return _stats.bag_size()
+
+
+func is_full() -> bool:
+	return items.size() >= capacity()
 
 
 func add(item: Dictionary) -> void:
 	items.append(item)
+	changed.emit()
 
 
-## 고른 아이템을 갈아 강화 포인트로 바꾸고, 얻은 포인트를 돌려준다.
-func extract(picked: Array[Dictionary]) -> int:
-	var gained := 0
+## 인벤토리의 아이템을 맞는 칸에 장착한다. 이미 장착한 것이 있으면 자리를 맞바꾼다.
+func equip(item: Dictionary) -> void:
+	var index := _find(item)
+	if index < 0:
+		return
+	if equipment.has(item.slot):
+		items[index] = equipment[item.slot]
+	else:
+		items.remove_at(index)
+	equipment[item.slot] = item
+	_apply_enhance()
+	changed.emit()
+
+
+## 장착을 풀어 인벤토리로 옮긴다. 자리가 없으면 그대로 두고 false.
+func unequip(slot: String) -> bool:
+	if not equipment.has(slot) or is_full():
+		return false
+	items.append(equipment[slot])
+	equipment.erase(slot)
+	_apply_enhance()
+	changed.emit()
+	return true
+
+
+func set_shown(slot: String, shown: bool) -> void:
+	hidden.erase(slot)
+	if not shown:
+		hidden.append(slot)
+	changed.emit()
+
+
+## 고른 아이템을 갈아 주사위로 굴리고 [{item, points}]를 돌려준다.
+## 포인트는 주사위가 멈춘 뒤에 부르는 쪽에서 fate_points에 더한다.
+func extract(picked: Array[Dictionary]) -> Array[Dictionary]:
+	var rolls: Array[Dictionary] = []
 	for item in picked:
-		# 내용이 같은 다른 아이템이 지워지지 않도록 같은 물건인지로 찾는다.
-		for i in items.size():
-			if is_same(items[i], item):
-				gained += Items.points(item)
-				items.remove_at(i)
-				break
-	enhance_points += gained
-	return gained
+		var index := _find(item)
+		if index >= 0:
+			items.remove_at(index)
+			rolls.append({"item": item, "points": Items.roll_points(item)})
+	changed.emit()
+	return rolls
+
+
+## 고른 아이템을 갈아 하나마다 같은 등급의 강화 주사위를 만든다. 갈린 것을 [{item}]으로 돌려준다.
+func make_dice(picked: Array[Dictionary]) -> Array[Dictionary]:
+	var made: Array[Dictionary] = []
+	for item in picked:
+		var index := _find(item)
+		if index >= 0:
+			items.remove_at(index)
+			dice[item.grade] += 1
+			made.append({"item": item})
+	changed.emit()
+	return made
+
+
+## 강화 주사위를 굴려 아이템의 칸에 끼운다. 이미 찬 칸이면 전의 강화는 사라진다.
+func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
+	dice[grade] -= 1
+	var gain := {"grade": grade, "stat": PlayerStats.ORDER.pick_random(), "value": Items.roll_enhance(grade)}
+	var sockets := Items.sockets(item)
+	sockets[socket] = gain
+	item.sockets = sockets
+	_apply_enhance()
+	changed.emit()
+	return gain
+
+
+## 장착한 아이템의 강화만 스탯에 더한다.
+func _apply_enhance() -> void:
+	_stats.enhanced.clear()
+	for item: Dictionary in equipment.values():
+		var gains := Items.enhanced(item)
+		for stat: String in gains:
+			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + gains[stat]
+
+
+## 내용이 같은 다른 아이템과 헷갈리지 않도록 같은 물건인지로 찾는다.
+func _find(item: Dictionary) -> int:
+	for i in items.size():
+		if is_same(items[i], item):
+			return i
+	return -1

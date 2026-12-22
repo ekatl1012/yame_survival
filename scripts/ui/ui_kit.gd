@@ -2,9 +2,9 @@ class_name UiKit
 ## 모든 화면이 함께 쓰는 글꼴, 색, 부품. 색은 로고(검정, 금색)와 모닥불에서 가져왔다.
 ## 화면 부품은 모두 도트로 그린다. 도트 한 칸은 PX 크기로, 게임 속 도트와 같다.
 
-const SMALL := preload("res://assets/fonts/Galmuri9.ttf") ## 10의 배수 크기에서 선명
-const REGULAR := preload("res://assets/fonts/Galmuri11.ttf") ## 12의 배수 크기에서 선명
-const BOLD := preload("res://assets/fonts/Galmuri11-Bold.ttf") ## 12의 배수 크기에서 선명
+## 굵은 고딕(Gothic A1)을 도트로 바꾼 글꼴
+const REGULAR := preload("res://assets/fonts/YameHeadlineDot12.ttf") ## 본문. 12의 배수 크기에서 선명
+const BOLD := preload("res://assets/fonts/YameHeadlineDot16.ttf") ## 제목, 버튼. 16의 배수 크기에서 선명
 
 const PX := 3
 
@@ -17,12 +17,16 @@ const GOLD := Color("efd875")
 const EMBER := Color("f0843c")
 const HP := Color("e2533a")
 const MP := Color("6fa3c7")
+## 낡은 종이 위에 쓰는 색
+const INK := Color("3b2616")
+const FADED := Color("7a5a3a")
+const PAPER_SLOT := Color("c09c64")
 
 static var _theme: Theme
 static var _textures := {}
 
 
-## 도트 상자. 모서리는 한 칸씩 깎고, 위는 밝게 아래는 어둡게 해서 두께를 준다.
+## 도트 상자. 모서리는 한 칸씩 깎고, 아래를 어둡게 해서 두께를 준다.
 ## raised가 false면 눌린 모양, fill이 투명하면 테두리만 그린다.
 static func box(fill: Color, line := NIGHT, raised := true, pad := Vector2(12, 9), px := PX) -> StyleBoxTexture:
 	var b := StyleBoxTexture.new()
@@ -51,10 +55,8 @@ static func _box_texture(fill: Color, line: Color, raised: bool, px: int) -> Ima
 			elif dx == 0 or dy == 0 or dx + dy == 2:
 				color = line
 			elif fill.a > 0.0 and raised:
-				if y == 1:
-					color = fill.lightened(0.28)
-				elif y >= N - 3:
-					color = fill.darkened(0.38)
+				if y == N - 2:
+					color = fill.darkened(0.3)
 			elif fill.a > 0.0 and y == 1:
 				color = fill.darkened(0.3)
 			if color.a > 0.0 and color != line:
@@ -67,7 +69,7 @@ static func _box_texture(fill: Color, line: Color, raised: bool, px: int) -> Ima
 
 ## 도트 그림을 정수 배로 키운 텍스처
 static func scaled(texture: Texture2D, times: int) -> ImageTexture:
-	var key := "%s x%d" % [texture.resource_path, times]
+	var key := "%s x%d" % [texture.resource_path if texture.resource_path else str(texture.get_instance_id()), times]
 	if not _textures.has(key):
 		var image := texture.get_image()
 		image.resize(image.get_width() * times, image.get_height() * times, Image.INTERPOLATE_NEAREST)
@@ -84,13 +86,24 @@ static func theme() -> Theme:
 	t.set_color("font_color", "Label", CREAM)
 	t.set_stylebox("panel", "PanelContainer", panel_box())
 	t.set_font("font", "Button", BOLD)
-	t.set_font_size("font_size", "Button", 24)
+	t.set_font_size("font_size", "Button", 32)
 	_button_styles(t, "Button", ASH, Color("5a4738"), CREAM)
 	t.set_type_variation("PrimaryButton", "Button")
 	_button_styles(t, "PrimaryButton", GOLD, Color("fbeaa0"), NIGHT)
 	for small: Array in [["SmallButton", ASH, Color("5a4738"), CREAM], ["SmallPrimaryButton", GOLD, Color("fbeaa0"), NIGHT]]:
 		t.set_type_variation(small[0], "Button")
 		_button_styles(t, small[0], small[1], small[2], small[3], Vector2(7, 5), 2)
+	t.set_type_variation("PaperButton", "Button")
+	_button_styles(t, "PaperButton", FADED, INK, CREAM, Vector2(7, 5), 2)
+	t.set_color("font_disabled_color", "PaperButton", FADED)
+	t.set_stylebox("disabled", "PaperButton", box(PAPER_SLOT, FADED, false, Vector2(7, 5), 2))
+	t.set_font_size("font_size", "LineEdit", 24)
+	t.set_color("font_color", "LineEdit", CREAM)
+	t.set_color("font_placeholder_color", "LineEdit", Color("7d6f5f"))
+	t.set_color("caret_color", "LineEdit", GOLD)
+	t.set_constant("caret_width", "LineEdit", PX)
+	t.set_stylebox("normal", "LineEdit", box(NIGHT, Color("6b5443"), false, Vector2(12, 6)))
+	t.set_stylebox("focus", "LineEdit", box(Color.TRANSPARENT, GOLD, false, Vector2(12, 6)))
 	t.set_constant("separation", "HSeparator", 15)
 	var line := StyleBoxLine.new()
 	line.color = ASH
@@ -101,8 +114,8 @@ static func theme() -> Theme:
 	t.set_stylebox("scroll", "VScrollBar", box(NIGHT, NIGHT, false, Vector2(7, 0), 2))
 	t.set_stylebox("panel", "TooltipPanel", box(CREAM, NIGHT, true, Vector2(12, 6), 2))
 	t.set_color("font_color", "TooltipLabel", NIGHT)
-	t.set_font("font", "TooltipLabel", SMALL)
-	t.set_font_size("font_size", "TooltipLabel", 20)
+	t.set_font("font", "TooltipLabel", REGULAR)
+	t.set_font_size("font_size", "TooltipLabel", 24)
 	_theme = t
 	return t
 
@@ -116,9 +129,7 @@ static func _button_styles(t: Theme, type: String, fill: Color, hover: Color, te
 	t.set_stylebox("hover", type, box(hover, NIGHT, true, pad, px))
 	t.set_stylebox("pressed", type, box(EMBER, NIGHT, false, pad, px))
 	t.set_stylebox("disabled", type, box(Color("1c1613"), Color("2c231d"), false, pad, px))
-	var focus := box(Color.TRANSPARENT, CREAM, true, pad, px)
-	focus.set_expand_margin_all(px)
-	t.set_stylebox("focus", type, focus)
+	t.set_stylebox("focus", type, box(hover, NIGHT, true, pad, px))
 	for state in ["font_color", "font_hover_color", "font_focus_color", "icon_normal_color", "icon_hover_color", "icon_focus_color"]:
 		t.set_color(state, type, text)
 	for state in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color"]:
@@ -158,10 +169,8 @@ static func row(gap := 16, children: Array = []) -> HBoxContainer:
 	return h
 
 
-## 도트 글꼴은 정해진 배수에서만 또렷하므로 크기를 맞춰 준다. font를 비우면 크기에 맞는 글꼴을 쓴다.
-static func label(text: String, size := 24, color := CREAM, font: Font = null) -> Label:
-	if font == null:
-		font = SMALL if size < 24 else REGULAR
+## 도트 글꼴은 정해진 배수에서만 또렷하므로 크기를 맞춰 준다. font를 비우면 본문 글꼴을 쓴다.
+static func label(text: String, size := 24, color := CREAM, font: Font = REGULAR) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", snap(size, font))
@@ -171,7 +180,7 @@ static func label(text: String, size := 24, color := CREAM, font: Font = null) -
 
 
 static func snap(size: int, font: Font) -> int:
-	var unit := 10 if font == SMALL else 12
+	var unit := 16 if font == BOLD else 12
 	return maxi(roundi(size / float(unit)), 2) * unit
 
 
@@ -200,6 +209,32 @@ static func button(text: String, action: Callable, width := 0, primary := false)
 
 
 ## 키 이름표. 어떤 키를 누르면 되는지 버튼 옆에 붙인다.
+static func paper_button(text: String, action: Callable, min_size: Vector2) -> Button:
+	var b := button(text, action)
+	b.theme_type_variation = "PaperButton"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = min_size
+	b.add_theme_font_override("font", REGULAR)
+	b.add_theme_font_size_override("font_size", 24)
+	return b
+
+
+## 아이템 칸의 배경. 고른 칸처럼 테두리 색을 바꾸면 굵게 그린다.
+static func style_cell(b: Button, fill: Color, line := INK) -> void:
+	var px := 2 if line == INK else 4
+	for state in ["normal", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, box(fill, line, false, Vector2.ZERO, px))
+	b.add_theme_stylebox_override("hover", box(fill.lightened(0.12), line, false, Vector2.ZERO, px))
+
+
+## 칸 한가운데에 그림을 놓는다.
+static func cell_icon(b: Button, texture: Texture2D, color := Color.WHITE, times := PX) -> TextureRect:
+	var t := icon(texture, times, color)
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(t)
+	return t
+
+
 static func keycap(text: String) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -209,6 +244,20 @@ static func keycap(text: String) -> PanelContainer:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.custom_minimum_size.x = 12
 	p.add_child(l)
+	return p
+
+
+## 낡은 종이 한 장. 그림 크기(3배) 그대로 쓴다.
+static func paper(texture: Texture2D, pad: Vector2) -> PanelContainer:
+	var p := PanelContainer.new()
+	var b := StyleBoxTexture.new()
+	b.texture = scaled(texture, PX)
+	b.content_margin_left = pad.x
+	b.content_margin_right = pad.x
+	b.content_margin_top = pad.y
+	b.content_margin_bottom = pad.y
+	p.add_theme_stylebox_override("panel", b)
+	p.custom_minimum_size = texture.get_size() * PX
 	return p
 
 
@@ -223,3 +272,19 @@ static func icon(texture: Texture2D, times := PX, color := Color.WHITE) -> Textu
 
 static func clock(seconds: int) -> String:
 	return "%02d:%02d" % [int(seconds / 60.0), seconds % 60]
+
+
+## 글을 width에 맞춰 띄어쓰기에서만 줄을 바꾼다. 엔진의 자동 줄바꿈은 한글 낱말을 가운데에서 자른다.
+static func wrap(text: String, width: float, size := 24, font: Font = REGULAR) -> String:
+	var lines: PackedStringArray = []
+	for paragraph in text.split("\n"):
+		var line := ""
+		for word in paragraph.split(" "):
+			var longer := word if line.is_empty() else line + " " + word
+			if not line.is_empty() and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+				lines.append(line)
+				line = word
+			else:
+				line = longer
+		lines.append(line)
+	return "\n".join(lines)

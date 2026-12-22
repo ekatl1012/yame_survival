@@ -1,0 +1,87 @@
+class_name Danger
+extends RefCounted
+## 적의 공격 예고. 맞을 자리가 먼저 붉어지고, 시간이 다 되면 그 안에 있는 우리 편이 맞는다.
+## 적이 주는 모든 피해는 여기를 거친다.
+
+const FLASH_TIME := 0.12
+
+var zones: Array[Dictionary] = [] ## {owner, cells, center, radius, shape, safe, left, total, land}
+var moving: Array[Dictionary] = [] ## 움직이는 자리 {shape, center, radius, warned}. shape이 null이면 원. 닿았는지는 만든 쪽이 확인한다. warned면 아직 예고일 뿐이다.
+var flashes: Array[Dictionary] = [] ## 방금 떨어진 공격
+
+
+## 체스판의 칸들을 예고한다. 때가 되면 land(맞은 우리 편 목록)를 부른다. safe는 안전하다고 알려 줄 칸.
+func warn(owner: Enemy, cells: Array[Vector2i], time: float, land: Callable, safe: Array[Vector2i] = []) -> void:
+	zones.append({"owner": owner, "cells": cells, "center": Vector2.ZERO, "radius": 0.0, "shape": null, "safe": safe, "left": time, "total": time, "land": land})
+
+
+func warn_circle(owner: Enemy, center: Vector2, radius: float, time: float, land: Callable) -> void:
+	zones.append({"owner": owner, "cells": [] as Array[Vector2i], "center": center, "radius": radius, "shape": null, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land})
+
+
+func warn_shape(owner: Enemy, shape: DangerShape, time: float, land: Callable) -> void:
+	zones.append({"owner": owner, "cells": [] as Array[Vector2i], "center": Vector2.ZERO, "radius": 0.0, "shape": shape, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land})
+
+
+## 움직이는 자리를 올려 둔다. 돌려받은 것의 shape을 바꿔 움직인다.
+func add_moving(shape: DangerShape) -> Dictionary:
+	var hand := {"shape": shape, "warned": true}
+	moving.append(hand)
+	return hand
+
+
+func add_moving_circle(center: Vector2, radius: float) -> Dictionary:
+	var hand := {"shape": null, "center": center, "radius": radius, "warned": true}
+	moving.append(hand)
+	return hand
+
+
+func remove_moving(hand: Dictionary) -> void:
+	moving.erase(hand)
+
+
+## 예고하거나 방금 떨어진 공격이 있는지
+func is_busy() -> bool:
+	return not zones.is_empty() or not moving.is_empty() or not flashes.is_empty()
+
+
+## 플레이어가 지금 적의 붉은 영역 안에 있는지
+func threatens(at: Vector2) -> bool:
+	return zones.any(func(zone): return covers(zone, at)) or moving.any(func(hand): return hand.shape.has(at) if hand.shape else hand.center.distance_to(at) <= hand.radius)
+
+
+## 그 적의 예고를 거둔다. 쓰러지거나 기절하거나 밀려나면 공격도 사라진다.
+func clear(owner: Enemy) -> void:
+	zones = zones.filter(func(zone): return zone.owner != owner)
+
+
+## 그 적의 공격이 떨어지기까지 남은 시간. 예고한 것이 없으면 0.
+func left(owner: Enemy) -> float:
+	for zone in zones:
+		if zone.owner == owner:
+			return maxf(zone.left, 0.001)
+	return 0.0
+
+
+func step(delta: float, fighters: Array[Fighter]) -> void:
+	for flash in flashes:
+		flash.left -= delta
+	flashes = flashes.filter(func(flash): return flash.left > 0.0)
+	for zone in zones:
+		zone.left -= delta
+	for zone in zones.filter(func(z): return z.left <= 0.0):
+		if zone not in zones: # 앞선 공격의 결과로 거둬졌다.
+			continue
+		zones.erase(zone)
+		var flash: Dictionary = zone.duplicate()
+		flash.left = FLASH_TIME
+		flashes.append(flash)
+		zone.land.call(fighters.filter(func(fighter): return not fighter.dead and covers(zone, fighter.position)))
+
+
+static func covers(zone: Dictionary, at: Vector2) -> bool:
+	if zone.shape:
+		return zone.shape.has(at)
+	if zone.radius > 0.0:
+		return zone.center.distance_to(at) <= zone.radius
+	return Board.cell_of(at) in zone.cells

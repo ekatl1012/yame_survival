@@ -1,0 +1,86 @@
+class_name SkillCard
+extends Button
+## 스킬을 쓰는 장면이 그려진 카드. 위에 MP와 이름, 아래에 피해와 쿨타임이 있다.
+
+const LOCK := preload("res://assets/ui/lock.png")
+const SIZE := Vector2(258, 306)
+const BAND := 42.0
+## 카드 테두리와 이름 띠의 색
+const COLORS := {
+	"basic": Color("f59a34"), "cleave": Color("f2cf5c"), "thrust": Color("7cc4ea"), "slam": Color("ecae68"),
+	"coward": Color("b58cf0"), "jab": Color("e0905a"), "lance": Color("7cc4ea"),
+	"sword": Color("cac8d0"), "spear": Color("cac8d0"), "hammer": Color("cac8d0"),
+	"split": Color("b58cf0"), "beat": Color("ff6a50"), "stone": Color("dcc496"), "guard": Color("7cc4ea"), "travel": Color("6cd8b8"),
+	"step": Color("a98ae0"), "breath": Color("a98ae0"), "danji": Color("a98ae0"),
+	"whack": Color("e5584a"), "mud": Color("e5584a"),
+	"whip": Color("cfdbe8"), "grasp": Color("cfdbe8"), "bond": Color("cfdbe8"),
+	"clock": Color("f0e4c4"), "ground": Color("f0e4c4"), "harpoon": Color("f0e4c4"),
+	"cloud": Color("f2b8a8"), "curtain": Color("f2b8a8"), "cloudcut": Color("f2b8a8"),
+	"gold": Color("f2c23c"), "crossing": Color("f2c23c"), "carry": Color("f2c23c"),
+	"yap": Color("e0504a"), "tanu_slam": Color("e0504a"), "tanu_heart": Color("e0504a"), "unpack1": Color("e0504a"),
+	"flame": Color("6c9cf4"), "inferno": Color("6c9cf4"), "wheel": Color("6c9cf4"), "deathfire": Color("6c9cf4"),
+	"ram": Color("d0b484"), "harden_up": Color("d0b484"), "solid": Color("d0b484"),
+	"soul": Color("a48cf0"), "grip": Color("a48cf0"), "eclipse": Color("a48cf0"), "domain": Color("a48cf0"),
+	"resonance": Color("7cb4e8"), "sharpen": Color("7cb4e8"), "accel": Color("7cb4e8"), "grand": Color("7cb4e8"),
+	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
+}
+
+var star: Dictionary
+
+
+func _init(player: Player, new_star: Dictionary) -> void:
+	star = new_star
+	var info := Techs.skill_info(star)
+	var open := player.techs.is_open(star)
+	var color: Color = COLORS[info.picture]
+	custom_minimum_size = SIZE
+	size = SIZE
+	focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		add_theme_stylebox_override(state, UiKit.box(UiKit.NIGHT, color, false, Vector2.ZERO))
+
+	var band := ColorRect.new()
+	band.color = color
+	_put(band, Rect2(9, 12, SIZE.x - 18, BAND - 6))
+	var name_label := UiKit.label(info.name, 24, UiKit.NIGHT)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.clip_text = true
+	_put(name_label, Rect2(12, 12, SIZE.x - 24, BAND - 6))
+
+	var picture := UiKit.icon(Techs.art(info.picture), 3, Color.WHITE if open else Color(0.3, 0.28, 0.3))
+	_put(picture, Rect2((SIZE.x - 192) / 2, 54, 192, 144))
+	if not open:
+		_put(UiKit.icon(LOCK, 4, UiKit.CREAM), Rect2((SIZE.x - 192) / 2, 54, 192, 144))
+
+	var lines: Array[String] = []
+	if star.has("space"):
+		var bounds := player.stats.strike_range(star.space)
+		lines.append("피해 %d~%d" % [roundi(bounds[0]), roundi(bounds[1])])
+		lines.append("쿨타임 %s초" % _short(Balance.STRIKE_COOLDOWN[star.space]))
+	elif star.has("skill"):
+		lines.append("MP %s" % _short(info.mp))
+		lines.append(Techs.rest(info))
+	else:
+		lines.append("MP %s" % _short(info.mp))
+		lines.append("웨이브마다 한 번")
+	for i in lines.size():
+		var line := UiKit.label(lines[i], 24, color if i == 0 else UiKit.CREAM)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_put(line, Rect2(12, 206 + i * 32, SIZE.x - 24, 30))
+	if player.techs.is_chosen(star):
+		var used := UiKit.label("사용 중", 24, UiKit.GOLD)
+		used.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_put(used, Rect2(12, 268, SIZE.x - 24, 30))
+
+
+func _put(c: Control, rect: Rect2) -> void:
+	c.position = rect.position
+	c.custom_minimum_size = rect.size
+	c.size = rect.size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+
+
+static func _short(value: float) -> String:
+	return String.num(value, 1).trim_suffix(".0")

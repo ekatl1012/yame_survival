@@ -1,0 +1,91 @@
+class_name Ills
+extends RefCounted
+## 몹 하나에 걸린 상태 이상.
+
+const TICK := 0.5 ## 출혈과 포자의 피해가 들어가는 간격(초)
+
+var bleed := 0.0 ## 앞으로 더 입힐 피해
+var spore := 0.0
+var rupture := 0.0 ## 다음에 맞을 때 한꺼번에 들어갈 피해
+var sink := 0.0 ## 아래는 모두 남은 시간(초)
+var slime := 0.0
+var mud := 0.0
+var weak := 0.0
+var sin := 0 ## 죄
+var charm := 0 ## 매혹
+var scorch := 0 ## 소각 손상
+var burst := 0.0 ## 소각 폭발이 끝날 때까지
+var burn := 0.0 ## 화상: 앞으로 더 입힐 피해
+var bind := 0 ## 그림자 속박
+var crescendo := 0
+var decrescendo := 0
+var taunt := 0.0 ## 도발: 플레이어만 노린다.
+var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
+var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
+
+var _bleed_left := 0.0
+var _spore_left := 0.0
+var _burn_left := 0.0
+var _bind_wait := 0.0
+var _tick := TICK
+
+
+func add_bleed(amount: float) -> void:
+	bleed += amount
+	_bleed_left = Balance.ILL_TIME
+
+
+func add_spore(amount: float) -> void:
+	spore += amount
+	_spore_left = Balance.ILL_TIME
+
+
+func add_burn(amount: float) -> void:
+	burn += amount
+	_burn_left = Balance.ILL_TIME
+
+
+func add_bind(amount: int) -> void:
+	bind = amount
+	_bind_wait = Balance.BIND_TICK
+
+
+## 시간을 보내고, 이번에 들어갈 피해를 돌려준다.
+func step(delta: float) -> float:
+	sink = maxf(sink - delta * haste, 0.0)
+	slime = maxf(slime - delta, 0.0)
+	mud = maxf(mud - delta * haste, 0.0)
+	weak = maxf(weak - delta, 0.0)
+	touch_wait = maxf(touch_wait - delta, 0.0)
+	taunt = maxf(taunt - delta, 0.0)
+	if burst > 0.0:
+		burst = maxf(burst - delta, 0.0)
+		if burst <= 0.0:
+			scorch = 0
+	if bind > 0:
+		_bind_wait -= delta * haste
+		if _bind_wait <= 0.0:
+			_bind_wait += Balance.BIND_TICK
+			bind -= 1
+	if bleed <= 0.0 and spore <= 0.0 and burn <= 0.0:
+		_tick = TICK
+		return 0.0
+	_tick -= delta
+	if _tick > 0.0:
+		return 0.0
+	_tick += TICK
+	var from_bleed := _share(bleed, _bleed_left)
+	var from_spore := _share(spore, _spore_left)
+	var from_burn := _share(burn, _burn_left)
+	bleed -= from_bleed
+	burn -= from_burn
+	_burn_left -= TICK
+	spore -= from_spore
+	_bleed_left -= TICK
+	_spore_left -= TICK
+	return from_bleed + from_spore + from_burn
+
+
+## 남은 시간 동안 고르게 나눈 이번 몫
+func _share(amount: float, left: float) -> float:
+	return amount / maxf(left / TICK, 1.0)
