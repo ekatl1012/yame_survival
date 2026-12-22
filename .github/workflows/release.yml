@@ -1,0 +1,70 @@
+# main에 올리면 윈도우용 게임을 만들어 릴리스로 배포한다.
+# 게임은 켜질 때 가장 최근 릴리스를 확인해 스스로 업데이트한다.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+env:
+  GODOT: 4.8-stable
+  VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@CHECKOUT
+
+      - uses: actions/cache@CACHE
+        id: cache
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}
+
+      - name: 고도와 윈도우 템플릿 받기
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd "$RUNNER_TEMP"
+          base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          curl -fsSL --retry 3 -o editor.zip "$base/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fsSL --retry 3 -o templates.tpz "$base/Godot_v${GODOT}_export_templates.tpz"
+          unzip -q editor.zip && mv "Godot_v${GODOT}_linux.x86_64" ~/godot/godot
+          unzip -qj templates.tpz templates/version.txt templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe -d ~/godot/templates
+
+      - name: 게임 만들기
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates build
+          ln -s ~/godot/templates ~/.local/share/godot/export_templates/"${GODOT/-/.}"
+          sed -i "s/^config\/version=.*/config\/version=\"$VERSION\"/" project.godot
+          ~/godot/godot --headless --path . --export-release Windows build/YAME_SURVIVAL.exe
+          test -s build/YAME_SURVIVAL.exe && test -s build/YAME_SURVIVAL.pck
+
+      - name: 켜지는지 확인
+        run: |
+          cd "$RUNNER_TEMP"
+          for scene in boot game; do
+            timeout 60 ~/godot/godot --headless --main-pack "$GITHUB_WORKSPACE/build/YAME_SURVIVAL.pck" --quit-after 300 "res://scenes/$scene.tscn" 2>&1 | tee run.log
+            if grep -q "ERROR" run.log; then exit 1; fi
+          done
+
+      - name: 배포
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build
+          engine="${GODOT%-stable}"; [[ "$engine" == *.*.* ]] || engine="$engine.0"
+          printf '{"version":"%s","engine":"%s","size":%s,"sha256":"%s"}\n' "$VERSION" "$engine" \
+            "$(stat -c %s YAME_SURVIVAL.pck)" "$(sha256sum YAME_SURVIVAL.pck | cut -d' ' -f1)" > version.json
+          zip -9 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck
+          gh release create "v$VERSION" YAME_SURVIVAL.zip YAME_SURVIVAL.pck version.json \
+            --target "$GITHUB_SHA" --title "YAME_SURVIVAL $VERSION" --generate-notes
