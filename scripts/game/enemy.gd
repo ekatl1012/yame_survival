@@ -120,6 +120,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.MUD_SLOW * (0.5 if is_boss else 1.0))
 	if ills.deep_sink > 0.0:
 		slow = maxf(slow, Balance.DEEP_SINK_BOSS if is_boss else Balance.DEEP_SINK)
+	if ills.heel > 0.0:
+		slow = maxf(slow, ills.heel_slow)
 	if ills.new_moon > 0.0:
 		slow = maxf(slow, Balance.NEW_MOON_SLOW_BOSS if is_boss else Balance.NEW_MOON_SLOW)
 	if ills.bind > 0:

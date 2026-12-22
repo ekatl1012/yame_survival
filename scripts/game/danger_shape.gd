@@ -39,6 +39,14 @@ static func outside(rect: Rect2, center: Vector2, radius: float) -> DangerShape:
 	return _make([border, _circle(center, radius)], [border, far])
 
 
+## 이미 있는 윤곽선 그대로. center에서부터 차오른다.
+static func traced(outline: Array[PackedVector2Array], center: Vector2) -> DangerShape:
+	var from: Array[PackedVector2Array] = []
+	for points in outline:
+		from.append(_repeat(center, points.size()))
+	return _make(outline, from)
+
+
 static func _make(outline: Array[PackedVector2Array], from: Array[PackedVector2Array], kind := "other") -> DangerShape:
 	var shape := DangerShape.new()
 	shape.kind = kind

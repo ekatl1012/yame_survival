@@ -150,7 +150,7 @@ func owner_power(owner: String) -> float:
 
 ## 아군이 가하는 피해의 배수
 func ally_power(ally: Summon) -> float:
-	return 1.0 + (Balance.DOMAIN_ALLY_POWER if domain_left > 0.0 else 0.0) + (Balance.AID_POWER if ally.aid_left > 0.0 else 0.0)
+	return 1.0 + _p.inventory.effect("brooch") + (Balance.DOMAIN_ALLY_POWER if domain_left > 0.0 else 0.0) + (Balance.AID_POWER if ally.aid_left > 0.0 else 0.0)
 
 
 # --- 바뀌는 스킬 ---

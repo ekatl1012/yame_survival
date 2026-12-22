@@ -62,6 +62,17 @@ const ICONS := {
 	"lich_thesis": preload("res://assets/ui/item_lich_thesis.png"),
 	"white_staff": preload("res://assets/ui/item_white_staff.png"),
 	"dainsleif": preload("res://assets/ui/item_dainsleif.png"),
+	"flower_brooch": preload("res://assets/ui/item_flower_brooch.png"),
+	"last_match": preload("res://assets/ui/item_last_match.png"),
+	"jade_rings": preload("res://assets/ui/item_jade_rings.png"),
+	"debut_shoes": preload("res://assets/ui/item_debut_shoes.png"),
+	"jade_pin": preload("res://assets/ui/item_jade_pin.png"),
+	"jade_tassel": preload("res://assets/ui/item_jade_tassel.png"),
+	"jade_shawl": preload("res://assets/ui/item_jade_shawl.png"),
+	"burnt_heart": preload("res://assets/ui/item_burnt_heart.png"),
+	"heaven_blade": preload("res://assets/ui/item_heaven_blade.png"),
+	"kynee_eye": preload("res://assets/ui/item_kynee_eye.png"),
+	"matchbox": preload("res://assets/ui/item_matchbox.png"),
 }
 
 ## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
@@ -119,7 +130,33 @@ const THEMES := {
 		{"id": "dainsleif", "name": "마검ㅡ다인슬레이브", "slot": "weapon", "owner": "tanu", "grade": 5, "effects": {"space_power": [0.25, 0.5], "key_power": [0.25, 0.5], "skill_leech": [0.03, 0.06], "true_blade": [1.0, 1.0]},
 			"text": "모든 스킬 공격력 +25%, 스킬로 입힌 피해의 3%만큼 체력 회복\n타누의 스킬이면 대신 +50%, 6%\n타누의 별 피어오르는 전투의 향기를 열면 진가가 깨어남:\n봉인이 2씩 줄고, 봉인을 풀 때마다 하나씩 더해짐\n1단계: 타누 스킬의 범위 +30%\n2단계: 자해로 잃은 체력의 5배를 맞은 적에게 확정 피해로 줌\n다인슬레이브: 적을 쓰러뜨릴 때마다 불스아이네요!!!!의 쿨타임 -1초,\n웨이브마다 한 번 죽을 피해를 받으면 체력 1로 5초 동안 버팀\n버티는 동안 적을 쓰러뜨리면 최대 체력의 30% 회복"},
 	],
+	"china": [
+		{"id": "flower_brooch", "name": "42 :: 숭배자의 꽃 브로치", "slot": "accessory", "owner": "unru", "grade": 0, "effects": {"brooch": [0.1, 0.1]},
+			"text": "소환된 아군이 주는 피해 +10%\n아군의 머리 위에 스탯이 보임"},
+		{"id": "last_match", "name": "하나 뿐인 성냥개비", "slot": "accessory", "owner": "unru", "grade": 0, "effects": {"match": [1.0, 1.0]},
+			"text": "흐트러질 때 바로 벗어남\n한 번 쓰면 이어져가는 성냥갑으로 바뀌고 효과가 사라짐"},
+		{"id": "jade_rings", "name": "옥가락지 한 쌍", "slot": "accessory", "owner": "unru", "grade": 1, "effects": {"shared_heal": [0.5, 0.5]},
+			"text": "내가 체력을 회복하면 소환된 아군도 그 절반만큼 회복"},
+		{"id": "jade_tassel", "name": "천이성도의 검수", "slot": "accessory", "owner": "unru", "grade": 1, "effects": {"space_power": [0.1, 0.2], "tassel": [0.3, 0.3]},
+			"text": "SPACE 스킬 공격력 +10%\n공운루의 스킬이면 대신 +20%\n무기 천이성도와 함께 장착하면 반격 간격이 1초에서 0.7초로 줄어듦"},
+		{"id": "debut_shoes", "name": "42 :: 화려한 데뷔의 신발", "slot": "shoes", "owner": "unru", "grade": 2, "effects": {"heel": [0.25, 0.35]},
+			"text": "스킬에 맞은 적의 이동속도 -25%(3초, 보스는 -10%)\n공운루의 스킬이면 대신 -35%(보스는 -15%)\n다른 느려짐과 더해지지 않고 가장 큰 것만 적용"},
+		{"id": "jade_pin", "name": "운루의 비녀", "slot": "head", "owner": "unru", "grade": 2, "effects": {"key_cooldown": [0.08, 0.16]},
+			"text": "Q/E/R 스킬 쿨타임 -8%\n공운루의 스킬이면 대신 -16%"},
+		{"id": "jade_shawl", "name": "운루의 숄", "slot": "clothes", "owner": "unru", "grade": 3, "effects": {"speed": [0.1, 0.1], "shawl": [1.0, 1.0]},
+			"text": "이동속도 +10%\n빨간 영역에서 벗어나 회피하면 1초 동안 이동속도 +30%, 받는 피해 -15%"},
+		{"id": "burnt_heart", "name": "불의 탄 마음", "slot": "accessory", "owner": "unru", "grade": 3, "effects": {"ember": [0.1, 0.1]},
+			"text": "준 피해의 10%만큼 화상(3초)"},
+		{"id": "heaven_blade", "name": "천이성도", "slot": "weapon", "owner": "unru", "grade": 4, "effects": {"space_power": [0.15, 0.15], "heaven_stack": [0.3, 0.3]},
+			"text": "SPACE 스킬 공격력 +15%\n공운루의 별 천이성도를 열면 진가가 깨어남:\n회피할 때마다 반격 피해가 1.3배씩 곱해짐(10번까지)\n피해를 받거나 웨이브가 끝나면 처음부터"},
+		{"id": "kynee_eye", "name": "퀴네에", "slot": "head", "owner": "unru", "grade": 5, "effects": {"ambush": [3.0, 3.0]},
+			"text": "웨이브를 시작할 때 3초 동안 은신\n공운루의 별 퀴네에를 열면 진가가 깨어남:\n은신 중 회피할 때마다 은신이 0.5초 늘어나고,\n은신이 끝난 뒤 5초 안에 쓰는 첫 스킬의 피해가 2배씩 곱해짐(4번까지)"},
+	],
 }
+
+
+## 하나 뿐인 성냥개비를 쓰고 나면 남는 것. 아무 효과가 없다.
+const MATCHBOX := {"id": "matchbox", "name": "이어져가는 성냥갑", "effects": {}, "text": "성냥개비가 타 버리고 남은 성냥갑\n더는 효과가 없음"}
 
 
 ## 모든 테마의 아이템

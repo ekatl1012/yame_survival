@@ -91,7 +91,7 @@ const LIST: Array[Dictionary] = [
 			"text": "5초마다 나와 소환된 아군이 최대 체력의 2%를 회복하고, 나는 MP를 3 회복합니다."},
 		{"id": "crack", "name": "불완전한 공간의 갈라짐", "needs": ["patience"], "cost": 6, "pos": Vector2(990, -581), "passive": {"skill_power": 0.1, "ignore_reduce": 1.0},
 			"text": "스킬 피해가 10% 늘어납니다. 적의 받는 피해 감소를 무시합니다."},
-		{"id": "finger_hate", "name": "손가락 혐오증", "needs": ["patience"], "cost": 4, "pos": Vector2(1275, -635), "passive": {"finger_hate": 1.0}, "waits_for": "도시 유람기 2의 손가락 테크",
+		{"id": "finger_hate", "name": "손가락 혐오증", "needs": ["patience"], "cost": 4, "pos": Vector2(1275, -635), "passive": {"finger_hate": 1.0},
 			"text": "손가락 소속 적에게 가하는 피해가 10% 늘어납니다. 검지 소속이면 대신 30% 늘어납니다."},
 		{"id": "step", "name": "딛어베기", "needs": ["yami"], "cost": 5, "pos": Vector2(1440, -250), "space": "step"},
 		{"id": "breath", "name": "[Q] 숨골라 가르기", "needs": ["step"], "cost": 6, "pos": Vector2(1565, -345), "key": "skill_q", "skill": "breath"},

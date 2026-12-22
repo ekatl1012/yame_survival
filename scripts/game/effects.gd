@@ -11,6 +11,7 @@ const SLASH_TIME := 0.18
 const SLASH_RADIUS := 34.0 ## 그림 속 궤적의 반지름(px)
 const NUMBER_TIME := 0.6
 ## 스킬마다 따로 그린 연출: [장면 수, 걸리는 시간(초)]. 그림은 assets/effects에 있고 오른쪽을 본다.
+const BEHIND := -3 ## 캐릭터보다 아래, 바닥의 장식보다 위
 const SHEETS := {
 	"step": [6, 0.32], "whack": [6, 0.28], "whip": [7, 0.36], "clock": [9, 0.45], "cloud": [6, 0.26], "gold": [6, 0.28],
 	"breath": [7, 0.36], "danji": [10, 0.75], "mud": [7, 0.4], "grasp": [8, 0.45], "bond": [8, 0.45],
@@ -22,7 +23,7 @@ const SHEETS := {
 	"soul": [6, 0.34], "grip": [8, 0.6], "eclipse": [9, 0.6], "total_eclipse": [10, 0.75], "domain": [8, 0.5],
 	"resonance": [7, 0.34], "sharpen": [7, 0.5], "accel": [6, 0.24], "accel_end": [7, 0.4], "grand": [10, 0.75],
 	"holy": [6, 0.3], "aid": [8, 0.6], "help": [6, 0.32], "smoke": [9, 0.8], "holy_form": [9, 0.7], "manifest": [7, 0.36], "release": [10, 0.8], "dark": [6, 0.36],
-	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.6], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
+	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.75], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
 	"refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -31,6 +32,8 @@ var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
 var summons: Array[Summon] = [] ## 머리 위에 이름과 체력을 보여줄 아군
 
 var enemies: Array[Enemy] = [] ## 머리 위에 상태 이상을 보여줄 적. Game과 같은 목록이다.
+
+var mimic: Mimic ## 그린 연출을 지켜보는 것
 
 var _numbers: Array[Dictionary] = []
 var _busy := false ## 지난 프레임에 그린 것이 있다. 마지막에 한 번 지워야 한다.
@@ -72,6 +75,35 @@ func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, 
 	_play(s, gray, data[1])
 
 
+## 캐릭터의 뒤에 그리는 연출
+## is_reversed면 거꾸로 되감는다.
+func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false) -> void:
+	var data: Array = SHEETS[sheet]
+	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, Color.WHITE, data[0])
+	s.scale = Vector2.ONE * size
+	s.z_index = BEHIND
+	if not is_reversed:
+		_play(s, false, data[1])
+		return
+	add_child(s)
+	s.frame = s.hframes - 1
+	var tween := s.create_tween()
+	tween.tween_property(s, "frame", 0, data[1])
+	tween.tween_callback(s.queue_free)
+
+
+## 베낀 연출(Mimic.draw)을 from에서 turn 방향으로 되풀이한다.
+func echo(look: Dictionary, from: Vector2, turn: float, shader: Shader) -> void:
+	var s := _sprite(look.texture, from + look.at.rotated(turn), Color.WHITE, look.frames)
+	s.offset = look.offset
+	s.scale = look.scale
+	s.flip_v = look.flip
+	s.rotation = 0.0 if is_nan(look.turn) else turn + look.turn
+	s.material = ShaderMaterial.new()
+	s.material.shader = shader
+	_play(s, false, look.time)
+
+
 ## 앞으로 날아가는 연출
 func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float) -> void:
 	var data: Array = SHEETS[sheet]
@@ -109,6 +141,7 @@ func _sprite(texture: Texture2D, at: Vector2, color: Color, frames := 4) -> Spri
 
 
 func _play(s: Sprite2D, gray: bool, time := SLASH_TIME) -> void:
+	mimic.draw(s, time)
 	if gray:
 		s.material = ShaderMaterial.new()
 		s.material.shader = HeroSprite.GRAY
@@ -230,6 +263,8 @@ func _draw_ills(enemy: Enemy) -> void:
 func _draw_ally(ally: Summon) -> void:
 	var at := ally.position.round() + Vector2(0, -31)
 	_draw_text(at, ally.title, 24, Color("cfe0ff"))
+	if player.inventory.effect("brooch") > 0.0:
+		_draw_text(at + Vector2(0, -9), " ".join(PlayerStats.ORDER.map(func(stat): return "%s%d" % [PlayerStats.NAMES[stat].left(1), int(ally.stats.total(stat))])), 24, UiKit.CREAM)
 	draw_set_transform(Vector2.ZERO) # 글자를 그리며 바뀐 좌표를 되돌린다.
 	draw_rect(Rect2(at + Vector2(-9, 2), Vector2(18, 3)), UiKit.NIGHT)
 	draw_rect(Rect2(at + Vector2(-8, 3), Vector2(ceilf(16.0 * ally.hp / ally.stats.max_hp()), 1)), UiKit.HP)

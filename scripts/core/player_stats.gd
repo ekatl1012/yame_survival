@@ -37,6 +37,27 @@ func raw(stat: String) -> float:
 	return base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0)
 
 
+## 흐트러졌더라도 별, 효과, 강화를 모두 더한 스탯. 최종 프로필에 적는다.
+func full() -> Dictionary:
+	var list := {}
+	for stat in ORDER:
+		list[stat] = roundi(base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0))
+	return list
+
+
+## 스탯과 카드로 정해진 능력을 한 줄씩 적은 글
+func summary() -> Array[String]:
+	var was_sealed := sealed
+	sealed = false
+	var lines: Array[String] = [
+		"최대 HP %d, 최대 MP %d" % [roundi(max_hp()), roundi(max_mp())],
+		"스킬 피해 +%d%%, 쿨타임 -%d%%" % [roundi((skill_mult() - 1.0) * 100.0), roundi((1.0 - skill_cooldown_mult()) * 100.0)],
+		"이동속도 +%d%%, MP 회복 +%d%%" % [roundi((move_speed() / Balance.BASE_MOVE_SPEED - 1.0) * 100.0), roundi((mp_gain_mult() - 1.0) * 100.0)],
+	]
+	sealed = was_sealed
+	return lines
+
+
 func add_boost(stat: String, amount: float) -> void:
 	boost[stat] = boost.get(stat, 0.0) + amount
 

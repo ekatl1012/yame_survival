@@ -43,6 +43,15 @@ const WORN := {
 	"lich_thesis": preload("res://assets/sprites/worn_lich_thesis.png"),
 	"white_staff": preload("res://assets/sprites/worn_white_staff.png"),
 	"dainsleif": preload("res://assets/sprites/worn_dainsleif_0.png"),
+	"flower_brooch": preload("res://assets/sprites/worn_flower_brooch.png"),
+	"last_match": preload("res://assets/sprites/worn_last_match.png"),
+	"jade_rings": preload("res://assets/sprites/worn_jade_rings.png"),
+	"debut_shoes": preload("res://assets/sprites/worn_debut_shoes.png"),
+	"jade_pin": preload("res://assets/sprites/worn_jade_pin.png"),
+	"jade_tassel": preload("res://assets/sprites/worn_jade_tassel.png"),
+	"jade_shawl": preload("res://assets/sprites/worn_jade_shawl.png"),
+	"heaven_blade": preload("res://assets/sprites/worn_heaven_blade.png"),
+	"matchbox": preload("res://assets/sprites/worn_matchbox.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [
@@ -53,6 +62,11 @@ const PEELED: Array[Texture2D] = [
 ]
 const BARE := preload("res://assets/sprites/worn_base_bare.png") ## 웃옷을 벗은 몸
 const TATTOO := "grudge_tattoo"
+const EYE := "kynee_eye" ## 퀴네에는 쓰지 않고, 머리 뒤에 눈이 떠다닌다.
+const EYE_SHEET := preload("res://assets/sprites/worn_kynee_eye.png")
+const EYE_HEIGHT := 42.0 ## 발에서 눈까지
+const EMBER := "burnt_heart" ## 불의 탄 마음은 들지 않고, 둘레에 붉은 불티가 튄다.
+const TASSEL := "jade_tassel" ## 검수는 무기가 있으면 무기에 매달린다.
 const ROW_DOWN := 0
 const ROW_SIDE := 1
 const ROW_UP := 2
@@ -62,6 +76,7 @@ const GRAY := preload("res://scripts/game/gray.gdshader")
 const SKIN := preload("res://scripts/game/skin.gdshader")
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
 const CELL_HEIGHT := 42.0
+const WIDEST := 360.0 ## 화면(UI)에서 스킨 한 칸이 이보다 넓어지지 않는다.
 const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초)
 
 var costume := "" ## 입은 스킨. 기본 모습이면 빈 문자열
@@ -71,10 +86,18 @@ var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
 var _time := 0.0
+var _eye := Sprite2D.new()
+var _embers := Embers.new()
+var _tassel := HangingTassel.new()
+var _drift := 0.0
 var _is_bare := false
 
 
 func _init() -> void:
+	_eye.texture = EYE_SHEET
+	_eye.hframes = 4
+	_eye.visible = false
+	add_child(_eye)
 	add_child(_layers)
 	_skin.visible = false
 	add_child(_skin)
@@ -86,6 +109,9 @@ func _init() -> void:
 		s.offset = Vector2(0, -20)
 		_layers.add_child(s)
 		_sprites[layer] = s
+	_layers.add_child(_tassel)
+	_embers.visible = false
+	add_child(_embers)
 	set_cracked(false)
 	set_glow(0.0)
 	set_ringing(false)
@@ -116,9 +142,13 @@ func _wear(id: String) -> void:
 	_skin.material.set_shader_parameter("cracks", SKIN_CRACKS)
 
 
-## 화면(UI)에서 zoom배로 그린다. 스킨은 키가 커서 같은 자리에 들어가도록 덜 키운다.
+## 화면(UI)에서 zoom배로 그린다. 스킨은 키가 크고 무기가 길어서 같은 자리에 들어가도록 덜 키운다.
 func set_zoom(zoom: float) -> void:
-	scale = Vector2.ONE * (zoom if costume.is_empty() else maxf(floorf(zoom * CELL_HEIGHT / Skins.height(costume)), 1.0))
+	if costume.is_empty():
+		scale = Vector2.ONE * zoom
+		return
+	var wide := _skin.texture.get_width() / float(_skin.hframes)
+	scale = Vector2.ONE * maxf(floorf(minf(zoom * CELL_HEIGHT / Skins.height(costume), WIDEST / wide)), 1.0)
 
 
 ## 발에서 머리까지의 높이
@@ -153,6 +183,15 @@ func set_equipment(equipment: Dictionary, hidden: Array = []) -> void:
 		else:
 			_sprites[slot].texture = TEXTURES[slot]
 			_sprites[slot].modulate = Items.color(equipment[slot])
+	_eye.visible = equipment.has("head") and "head" not in hidden and equipment.head.get("id", "") == EYE
+	if _eye.visible:
+		_sprites.head.visible = false
+	_eye.position.y = -EYE_HEIGHT
+	var trinket: String = equipment.accessory.get("id", "") if _sprites.accessory.visible else ""
+	_embers.visible = trinket == EMBER
+	_tassel.visible = trinket == TASSEL and _sprites.weapon.visible
+	if _embers.visible or _tassel.visible:
+		_sprites.accessory.visible = false
 	# 원한 문신: 웃옷 대신 피부색 맨몸과 문신을 그린다.
 	_is_bare = equipment.has("clothes") and "clothes" not in hidden and equipment.clothes.get("id", "") == TATTOO
 	_sprites.base.texture = BARE if _is_bare else TEXTURES.base
@@ -207,9 +246,12 @@ func set_tint(color: Color) -> void:
 	for layer: String in _sprites:
 		if layer != "cracks":
 			_sprites[layer].self_modulate = color
+	_tassel.self_modulate = color
 
 
 func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
+	_float_eye(delta)
+	_embers.step(delta)
 	_time = _time + delta * rate if moving else 0.0
 	var row := ROW_SIDE
 	if absf(facing.y) > absf(facing.x) + 0.01:
@@ -217,9 +259,18 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	for s: Sprite2D in _sprites.values():
 		s.frame_coords = Vector2i(int(_time) % 4, row)
 		s.flip_h = row == ROW_SIDE and facing.x < 0
+	if _tassel.visible:
+		_tassel.follow(_sprites.weapon)
 	_strike_left = maxf(_strike_left - delta, 0.0)
 	if _skin.visible:
 		_animate_skin(facing, moving)
+
+
+## 천천히 오르내리며 떠다닌다.
+func _float_eye(delta: float) -> void:
+	_drift += delta
+	_eye.frame = int(_drift * 2.5) % _eye.hframes
+	_eye.position = Vector2(roundf(sin(_drift * 0.9) * 2.0), -EYE_HEIGHT + roundf(sin(_drift * 1.7) * 2.5))
 
 
 ## 사람은 오른쪽, 체스 기물은 왼쪽을 보는 그림이다. 위나 아래를 볼 때는 보던 쪽을 그대로 본다.

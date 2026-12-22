@@ -26,6 +26,14 @@ func effect(name: String, owner := "") -> float:
 	return total
 
 
+## 하나 뿐인 성냥개비를 태운다. 같은 물건이 성냥갑으로 바뀌고 강화는 남는다.
+func burn_match() -> void:
+	for item: Dictionary in equipment.values():
+		if item.get("effects", {}).has("match"):
+			item.merge(Items.MATCHBOX, true)
+	changed.emit()
+
+
 func capacity() -> int:
 	return _stats.bag_size()
 

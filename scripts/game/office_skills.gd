@@ -151,6 +151,7 @@ func _cast_crossing() -> void:
 	var origin := _middle()
 	var speed := Balance.CROSSING_SPEED
 	_game.effects.fly("crossing", origin, direction, length, length / speed)
+	_game.mimic.mark(func(at: Vector2): return _game.in_line(at - origin, direction, length, 18.0))
 	var hit: Array[Enemy] = []
 	var gone := 0.0
 	while gone < length:

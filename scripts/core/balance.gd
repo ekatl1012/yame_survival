@@ -56,6 +56,16 @@ const POINTS_PER_LEVEL := 5
 # --- 피스 사무소 ---
 const GUARD_MAX := 0.6 ## 받는 피해 감소를 모두 더한 값의 상한
 const ALAS_MAX := 0.2 ## 알라스 공방 무기
+const HEEL_BOSS := 0.4 ## 데뷔의 신발: 보스는 이 비율만큼만 느려진다. 공운루의 스킬이면 HEEL_BOSS_OWNER
+const HEEL_BOSS_OWNER := 0.15 / 0.35
+const SHAWL_TIME := 1.0
+const SHAWL_SPEED := 0.3
+const SHAWL_GUARD := 0.15
+const STACK_WAIT := 0.5 ## 천이성도와 퀴네에 아이템에 쌓이는 회피는 이 간격(초)마다 한 번만 센다.
+const HEAVEN_STACKS := 10
+const AMBUSH_STACKS := 4
+const AMBUSH_TIME := 5.0
+const AMBUSH_HIDE := 0.5
 const ILL_TIME := 3.0 ## 출혈, 포자, 침잠이 이어지는 시간(초)
 const SINK_SLOW := 0.2 ## 침잠: 느려지는 비율
 const SINK_SLOW_BOSS := 0.1
@@ -258,6 +268,15 @@ const PIECES := {
 	"bishop": {"hp": 3.5, "worth": 5, "interval": 2.4, "stun_cut": 0.4},
 	"rook": {"hp": 9.0, "worth": 10, "interval": 3.0, "stun_cut": 0.4},
 }
+## 차이나타운의 몹. hp, damage, speed는 들개의 배수, worth는 들개 몇 마리 몫인지
+const ALLEY := {
+	"rat": {"hp": 1.0, "damage": 1.0, "speed": 1.1, "worth": 1},
+	"dart": {"hp": 0.9, "damage": 1.2, "speed": 0.9, "worth": 2},
+	"lamp": {"hp": 0.8, "damage": 1.8, "speed": 0.7, "worth": 2},
+	"jiangshi": {"hp": 3.0, "damage": 2.0, "speed": 0.8, "worth": 4},
+	"lion": {"hp": 8.0, "damage": 2.0, "speed": 1.0, "worth": 10},
+	"chief": {"hp": 7.0, "damage": 2.5, "speed": 0.9, "worth": 10},
+}
 ## 시테러. hp와 damage는 들개의 배수, nerve는 신경 손상, worth는 들개 몇 마리 몫인지.
 ## 계열마다 [심해, 부영양, 퇴행]
 const SEABORN := {
@@ -360,6 +379,14 @@ static func piece_stats(kind: String, wave: int) -> Dictionary:
 	stats.damage *= PIECE_DAMAGE
 	stats.xp *= piece.worth
 	return stats.merged(piece)
+
+
+static func alley_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= ALLEY[kind][stat]
+	stats.xp *= ALLEY[kind].worth
+	return stats
 
 
 ## grade는 심해 0, 부영양 1, 퇴행 2

@@ -10,6 +10,8 @@ var rupture := 0.0 ## 다음에 맞을 때 한꺼번에 들어갈 피해
 var sink := 0.0 ## 아래는 모두 남은 시간(초)
 var deep_sink := 0.0 ## 우렁각시의 침잠. 다른 침잠에 덮이지 않는다.
 var new_moon := 0.0 ## 삭월
+var heel := 0.0 ## 데뷔의 신발
+var heel_slow := 0.0 ## 데뷔의 신발로 느려진 비율
 var slime := 0.0
 var mud := 0.0
 var weak := 0.0
@@ -18,6 +20,7 @@ var charm := 0 ## 매혹
 var scorch := 0 ## 소각 손상
 var burst := 0.0 ## 소각 폭발이 끝날 때까지
 var burn := 0.0 ## 화상: 앞으로 더 입힐 피해
+var is_ember := false ## 불의 탄 마음으로 걸린 화상. 불씨의 색이 다르다.
 var bind := 0 ## 그림자 속박
 var crescendo := 0
 var decrescendo := 0
@@ -42,7 +45,8 @@ func add_spore(amount: float) -> void:
 	_spore_left = Balance.ILL_TIME
 
 
-func add_burn(amount: float) -> void:
+func add_burn(amount: float, from_ember := false) -> void:
+	is_ember = from_ember
 	burn += amount
 	_burn_left = Balance.ILL_TIME
 
@@ -57,6 +61,7 @@ func step(delta: float) -> float:
 	sink = maxf(sink - delta * haste, 0.0)
 	deep_sink = maxf(deep_sink - delta * haste, 0.0)
 	new_moon = maxf(new_moon - delta, 0.0)
+	heel = maxf(heel - delta * haste, 0.0)
 	slime = maxf(slime - delta, 0.0)
 	mud = maxf(mud - delta * haste, 0.0)
 	weak = maxf(weak - delta, 0.0)

@@ -20,6 +20,7 @@ const BOSS_ICONS := {
 	"plate": preload("res://assets/ui/count_plate.png"),
 	"seal": preload("res://assets/ui/count_seal.png"),
 	"light": preload("res://assets/ui/count_light.png"),
+	"eye": preload("res://assets/ui/worst_eye.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -42,6 +43,8 @@ const COUNTERS := {
 	"moon": ["월광", preload("res://assets/ui/count_moon.png")],
 	"light": ["성광", preload("res://assets/ui/count_light.png")],
 	"reaper": ["공운루ㅡ영혼", preload("res://assets/ui/count_reaper.png")],
+	"heaven_stack": ["천이성도", preload("res://assets/ui/item_heaven_blade.png")],
+	"ambush": ["퀴네에", preload("res://assets/ui/item_kynee_eye.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -238,6 +241,17 @@ func _fade(labels: Array, hold: float) -> Tween:
 	return tween
 
 
+## 쌓여 있는 효과를 "이름 값"으로 적은 글. 최종 프로필에 적는다.
+func powers() -> Array[String]:
+	var lines: Array[String] = []
+	for id: String in COUNTERS:
+		if _game.player.techs.passive(id) > 0.0 or _game.player.inventory.effect(id) > 0.0:
+			var count := _count(id)
+			if count not in ["", "0", "-", "x1", "x1.0"]:
+				lines.append("%s %s" % [COUNTERS[id][0], count])
+	return lines
+
+
 func _count(id: String) -> String:
 	var office := _game.player.office
 	var terra := _game.player.terra
@@ -254,6 +268,8 @@ func _count(id: String) -> String:
 		"souls": return str(terra.souls)
 		"moon": return str(terra.moon)
 		"reaper": return str(_game.player.unru.souls)
+		"heaven_stack": return "x%.1f" % _game.player.unru.counter_power()
+		"ambush": return "x%d" % int(pow(2.0, _game.player.unru.ambush))
 		"bloom_ego": return _game.player.unru.moon_text()
 		"light": return str(terra.light) + ("  %d초" % ceili(terra.holy_left) if terra.holy_left > 0.0 else "")
 	return str(office.get(id))

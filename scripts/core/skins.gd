@@ -25,6 +25,7 @@ const LIST := {
 	"yukino": {"name": "유키노", "sheet": preload("res://assets/sprites/boss_yukino.png"), "frames": PEOPLE},
 	"taesun": {"name": "오태순", "sheet": preload("res://assets/sprites/boss_taesun.png"), "frames": PEOPLE},
 	"trent": {"name": "트렌트", "sheet": preload("res://assets/sprites/boss_trent.png"), "frames": PEOPLE},
+	"unru": {"name": "공운루", "sheet": preload("res://assets/sprites/boss_unru.png"), "frames": PEOPLE},
 }
 const FACE := 36 ## 얼굴 그림의 한 변(도트)
 const HEAD := 14 ## 머리의 폭(도트)

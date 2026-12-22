@@ -2,8 +2,10 @@ class_name Player
 extends Fighter
 
 signal staggered
+signal hurt(ratio: float) ## 피해로 체력을 잃었다. 최대 체력에서 차지하는 비율
 signal castled(ally: Summon)
 signal shattered ## 얼룩진 파편으로 흐트러짐을 막았다.
+signal matched ## 하나 뿐인 성냥개비로 흐트러짐을 막았다.
 signal stood ## 왕관.Q로 버텼다.
 signal guarded ## 왕관.K로 아군이 대신 쓰러졌다.
 signal reflected(amount: float, attacker: Enemy)
@@ -123,7 +125,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard(), Balance.GUARD_MAX))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard(), Balance.GUARD_MAX))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -217,6 +219,9 @@ func _lose(amount: float) -> void:
 			stood.emit()
 	var before := hp
 	super(amount)
+	if hp < before:
+		hurt.emit((before - hp) / stats.max_hp())
+		unru.on_hurt()
 	if dead:
 		return
 	if crosses_line(before, hp):
@@ -308,7 +313,7 @@ func skill_wait(skill: String) -> float:
 
 
 func start_cooldown(skill: String) -> void:
-	_skill_waits[skill] = Techs.SKILLS[skill].cooldown * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+	_skill_waits[skill] = Techs.SKILLS[skill].cooldown * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
 
 
 func shorten_cooldown(skill: String, time: float) -> void:
@@ -483,6 +488,11 @@ func stagger() -> void:
 		restore_mp(Balance.SHARD_MP_RATIO)
 		shattered.emit()
 		return
+	if inventory.effect("match") > 0.0:
+		inventory.burn_match()
+		stagger_left = 0.0
+		matched.emit()
+		return
 	stagger_left = Balance.STAGGER_TIME
 	office.on_stagger()
 	terra.on_stagger()
@@ -498,6 +508,7 @@ func move_speed() -> float:
 	var base := stats.move_speed() * (1.0 + inventory.effect("speed") + (rush if rush_left > 0.0 else 0.0))
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
+	base *= 1.0 + unru.shawl_speed()
 	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
@@ -521,6 +532,16 @@ func restore_mp(ratio: float) -> void:
 	mp = minf(mp + stats.max_mp() * ratio, stats.max_mp())
 
 
+## 옥가락지: 내가 회복한 만큼의 절반을 아군도 회복한다.
+func heal(amount: float) -> void:
+	var before := hp
+	super(amount)
+	var share := (hp - before) * inventory.effect("shared_heal")
+	if share > 0.0:
+		for ally in allies:
+			ally.heal(share)
+
+
 ## 나와 소환된 아군이 각자 최대 체력의 ratio만큼 회복한다.
 func heal_all(ratio: float) -> void:
 	if terra.dark_left > 0.0:
@@ -535,5 +556,6 @@ func heal_all(ratio: float) -> void:
 func change_stats(change: Callable) -> void:
 	var before := stats.max_hp()
 	change.call()
-	heal(maxf(stats.max_hp() - before, 0.0)) # 줄었을 때도 최대치를 넘지 않게 맞춘다.
+	super.heal(maxf(stats.max_hp() - before, 0.0)) # 아군과 나누는 회복이 아니다.
+	# 줄었을 때도 최대치를 넘지 않게 맞춘다.
 	mp = minf(mp, stats.max_mp())

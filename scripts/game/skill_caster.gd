@@ -30,7 +30,9 @@ func cast(skill: String) -> void:
 
 ## 멈춰 있던 시간만큼 기다린다. 그사이 판이 끝났으면 false.
 func _wait(time: float) -> bool:
+	var move := _game.mimic.current()
 	await _game.get_tree().create_timer(time, false).timeout
+	_game.mimic.resume(move)
 	return is_inside_tree() and not _player.dead
 
 
@@ -53,7 +55,7 @@ func _in_front(length: float, half_width: float) -> Array[Enemy]:
 
 
 func _seen() -> Array[Enemy]:
-	return _in_circle(_player.position, _player.sight())
+	return _game.targets_in(func(at: Vector2): return at.distance_to(_player.position) <= _player.sight() + Enemy.RADIUS, false)
 
 
 func _nearest(list: Array[Enemy]) -> Enemy:

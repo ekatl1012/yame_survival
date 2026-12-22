@@ -81,6 +81,15 @@ const BOSSES := [
 		["합동기: 월식의 대단원", "바깥이 먼저 터지고 이어서 가운데가 터집니다. 가운데에 있다가 바깥으로 나가세요."],
 		["혼자 남으면", "크레센도가 한 번에 2씩 쌓입니다."],
 	]},
+	{"id": "unru", "name": "공운루", "theme": "china", "sheet": preload("res://assets/sprites/boss_unru.png"), "frames": 5, "notes": [
+		["공격 복사", "SPACE, Q, E, R 공격이 빗나가면 그 공격을 베껴 싸움이 끝날 때까지 똑같이 씁니다. 확실히 맞을 때만 공격하세요."],
+		["빠른 걸음", "아주 빠르게 둘레를 돕니다. 공격한 뒤 1초 동안 멈출 때가 때릴 기회입니다."],
+		["우렁각시", "발밑에 원이 뜹니다. 맞으면 3초 동안 느려집니다."],
+		["천이성도", "1.5초 동안 검을 비스듬히 세웁니다. 이때 때리면 흘려내고 그 공격을 베낍니다."],
+		["퀴네에", "5초 동안 완전히 사라져 다치지 않습니다. 공격 예고는 그대로 보입니다."],
+		["개화 E.G.O. 삭망", "체력이 절반 아래면 시작합니다. 5초마다 망월에는 더 아프고, 삭월에는 내 시야가 줄며 공격이 잦아집니다."],
+		["시지프 :: 실존", "처음 쓰러질 때 체력 1로 버티고 큰 원을 터뜨립니다. 맞으면 체력을 10% 되찾으니 멀리 벗어나세요."],
+	]},
 ]
 
 ## 몹. 시야 안에 들어오면 도감에 적힌다. 시테러는 계열로 묶고, 본 단계만 GRADES의 설명을 붙인다.
@@ -150,6 +159,25 @@ const MOBS := [
 		["쌓이는 힘", "맞힐 때마다 피해가 늘어납니다(최대 10번). 3.5초 동안 맞지 않으면 줄어듭니다."],
 		["명흔", "명흔 위에서는 흐릿해지고 받는 피해가 30% 줄어듭니다."],
 	]},
+	{"id": "rat", "name": "도시 쥐", "theme": "차이나타운", "sheet": preload("res://assets/sprites/fin_rat.png"), "frames": 4, "notes": [
+		["주먹", "짧은 직선으로 주먹을 내지릅니다. 밀려나면 내지르지 못합니다."],
+	]},
+	{"id": "dart", "name": "비도꾼", "theme": "차이나타운", "sheet": preload("res://assets/sprites/fin_dart.png"), "frames": 4, "notes": [
+		["비도", "거리를 두고 길고 가는 직선으로 단도를 던집니다. 다가가면 물러납니다."],
+	]},
+	{"id": "lamp", "name": "뒤틀림", "theme": "차이나타운", "sheet": preload("res://assets/sprites/fin_lamp.png"), "frames": 4, "notes": [
+		["등롱", "천천히 떠서 다가와 둥글게 터지고 사라집니다. 터지기 전에 쓰러뜨리거나 기절시키면 터지지 않습니다."],
+	]},
+	{"id": "jiangshi", "name": "뒤틀림", "theme": "차이나타운", "sheet": preload("res://assets/sprites/fin_jiangshi.png"), "frames": 4, "notes": [
+		["강시", "뛰어올라 내가 서 있던 자리에 떨어집니다. 밀쳐지지 않습니다."],
+	]},
+	{"id": "lion", "name": "뒤틀림", "theme": "차이나타운", "sheet": preload("res://assets/sprites/fin_lion.png"), "frames": 4, "notes": [
+		["사자탈", "긴 직선으로 돌진합니다. 빗나가면 1.5초 동안 어지러워합니다. 이때가 때릴 기회입니다."],
+	]},
+	{"id": "chief", "name": "도시 쥐 우두머리", "theme": "차이나타운", "sheet": preload("res://assets/sprites/fin_chief.png"), "frames": 4, "notes": [
+		["언월도", "앞을 넓게 벤 뒤 둘레를 고리 모양으로 한 번 더 벱니다. 바로 곁이나 멀리 떨어진 곳은 안전합니다."],
+		["다그치기", "가까이 있는 도시 쥐와 비도꾼이 20% 빨라집니다."],
+	]},
 ]
 
 ## 시테러의 단계
@@ -188,7 +216,7 @@ const ILLS := [
 	{"id": "burst", "name": "소각 폭발", "icon": preload("res://assets/ui/ill_burst.png"), "on": "적",
 		"text": "큰 피해를 받고 5초 동안 이어집니다. 그동안은 소각 손상 대신 화상이 걸리고, 끝나면 소각 손상이 사라집니다."},
 	{"id": "burn", "name": "화상", "icon": preload("res://assets/ui/ill_burn.png"), "on": "적",
-		"text": "소각 폭발 중에 준 피해의 일부가 3초에 걸쳐 나뉘어 들어갑니다."},
+		"text": "소각 폭발 중이거나 불의 탄 마음을 장착했을 때, 준 피해의 일부가 3초에 걸쳐 나뉘어 들어갑니다."},
 	{"id": "taunt", "name": "도발", "icon": preload("res://assets/ui/ill_taunt.png"), "on": "적",
 		"text": "3초 동안 소환된 아군 대신 나만 노립니다."},
 	{"id": "bind", "name": "그림자 속박", "icon": preload("res://assets/ui/ill_bind.png"), "color": Color("8a6cf0"), "on": "적",
@@ -244,6 +272,10 @@ const POWERS := [
 		"text": "스킬로 회복이나 보호막을 줄 때마다 3 얻습니다(최대 40). 20이 되면 성검현현을 쓸 수 있습니다."},
 	{"id": "reaper", "name": "공운루ㅡ영혼", "icon": preload("res://assets/ui/count_reaper.png"), "on": "나",
 		"text": "적을 처치할 때마다 1 얻고, 1마다 숙련이 1 늘어납니다. 웨이브가 끝나면 사라지지만 10의 배수 웨이브에는 이어집니다."},
+	{"id": "heaven_stack", "name": "천이성도", "icon": preload("res://assets/ui/item_heaven_blade.png"), "on": "나",
+		"text": "공운루의 별 천이성도를 열고 무기 천이성도를 장착하면, 회피할 때마다 반격 피해가 1.3배씩 곱해집니다(10번까지). 피해를 받거나 웨이브가 끝나면 사라집니다."},
+	{"id": "ambush", "name": "퀴네에", "icon": preload("res://assets/ui/item_kynee_eye.png"), "on": "나",
+		"text": "공운루의 별 퀴네에를 열고 퀴네에를 장착하면, 은신 중에 회피할 때마다 2배씩 곱해집니다(4번까지). 은신이 끝난 뒤 5초 안에 쓰는 첫 스킬의 피해에 곱해집니다."},
 	{"id": "bloom_ego", "name": "망월, 삭월", "icon": preload("res://assets/ui/count_syzygy.png"), "on": "나",
 		"text": "개화한 동안 5초마다 번갈아 옵니다. 망월에는 주는 피해가 크게 늘고, 삭월에는 적이 느려지며 적이 많으면 쿨타임이 빨리 찹니다."},
 ]

@@ -26,12 +26,15 @@ const WHEEL := {
 }
 const TWINKLES := 70
 const WISPS := 26
+const MAP_SIZE := Vector2(150, 78) ## 첫 화면에서 테크 옆에 그리는 작은 별자리의 크기
+const MAP_GAP := Vector2(118, 82) ## 테크의 별에서 작은 별자리 가운데까지
 const BURST_TIME := 0.7 ## 별을 새길 때 빛이 퍼지는 시간
 
 var _player: Player
 var _soul := Node2D.new()
 var _stars: Array[Dictionary] = [] ## {pos, links, big, phase, star}
 var _mark := Sprite2D.new() ## 빛이 닿으면 영혼의 가슴에 새겨지는 별
+var _maps: Array[Dictionary] = [] ## 첫 화면의 작은 별자리들
 var _hovered := -1
 var _thread := 0.0 ## 가리킨 별에서 빛이 흘러간 정도(0~1)
 var _time := 0.0
@@ -130,6 +133,7 @@ func _clear() -> void:
 		_nodes.remove_child(old)
 		old.queue_free()
 	_stars.clear()
+	_maps.clear()
 	_hovered = -1
 	_reach = Rect2()
 	_move_to(Vector2.ZERO)
@@ -149,6 +153,31 @@ func _show_all() -> void:
 	for i in count:
 		var angle := -PI / 2 + TAU * (i + 0.5) / count
 		_add_star(CENTER + Vector2.from_angle(angle) * ORBIT, [CENTER], Techs.LIST[i].name, true, _show_tech.bind(i))
+		_maps.append(_small_map(Techs.LIST[i], _stars[i].pos))
+
+
+## 이미 새긴 별만 모아 만든 작은 별자리. {dots: 별들의 자리, threads: [자리, 자리]}
+func _small_map(tech: Dictionary, at: Vector2) -> Dictionary:
+	var map := {"dots": [], "threads": []}
+	var engraved: Array = tech.stars.filter(_player.techs.is_open)
+	if engraved.is_empty():
+		return map
+	var whole := Rect2(engraved[0].pos, Vector2.ZERO)
+	for star: Dictionary in engraved:
+		whole = whole.expand(star.pos)
+	var zoom := minf(minf(MAP_SIZE.x / maxf(whole.size.x, 1.0), MAP_SIZE.y / maxf(whole.size.y, 1.0)), 0.3)
+	# 영혼에서 먼 쪽에 놓는다. 위아래의 별은 위나 아래로, 양옆의 별은 옆으로 비켜난다.
+	var out := at - CENTER
+	var middle := at + (Vector2(signf(out.x) * MAP_GAP.x, 0) if absf(out.y) < 60.0 else Vector2(0, -MAP_GAP.y if out.y < 0.0 else MAP_GAP.y + 24.0))
+	var places := {}
+	for star: Dictionary in engraved:
+		places[star.id] = middle + (star.pos - whole.get_center()) * zoom
+	map.dots = places.values()
+	for star: Dictionary in engraved:
+		for id: String in star.needs:
+			if places.has(id):
+				map.threads.append([places[star.id], places[id]])
+	return map
 
 
 ## 고른 테크의 갈래를 별자리로 펼친다.
@@ -252,7 +281,11 @@ func _describe() -> void:
 	_fit_note()
 	if _open_tech < 0:
 		if _hovered >= 0:
-			_head.text = "눌러서 펼치기"
+			var count: int = _maps[_hovered].dots.size()
+			_head.text = "눌러서 펼치기" if count == 0 else "각인한 별 %d개" % count
+			_note.text = "" if count == 0 else "눌러서 펼치기"
+			_head.position.y = 88.0 # 아래에 놓인 작은 별자리를 가리지 않게 제목 밑에 적는다.
+			_note.position.y = 118.0
 		return
 	if Techs.LIST[_open_tech].stars.is_empty():
 		_head.text = "아직 별자리가 그려지지 않았습니다"
@@ -325,6 +358,8 @@ func _draw() -> void:
 			_draw_thread(_stars[i], link, i == _hovered)
 	for i in _stars.size():
 		_draw_star(_stars[i], i == _hovered)
+	for map in _maps:
+		_draw_map(map)
 	if _burst < 1.0:
 		_draw_burst()
 
@@ -372,7 +407,24 @@ func _draw_thread(star: Dictionary, to: Vector2, hovered: bool) -> void:
 		at += PX * (1.0 if lit else 2.0)
 
 
+func _draw_map(map: Dictionary) -> void:
+	for ends: Array in map.threads:
+		var length: float = ends[0].distance_to(ends[1])
+		for step in range(0, int(length), 5):
+			_dot(ends[0].lerp(ends[1], step / length), Color(UiKit.GOLD, 0.45))
+	for i in map.dots.size():
+		var at: Vector2 = map.dots[i]
+		var shine := 0.5 + 0.5 * sin(_time * 1.6 + i * 1.7)
+		draw_texture_rect(GLOW, Rect2(at - Vector2.ONE * 15.0, Vector2.ONE * 30.0), false, Color(UiKit.GOLD, 0.25 + 0.2 * shine))
+		_dot(at, UiKit.CREAM)
+		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			_dot(at + side * PX, UiKit.GOLD)
+
+
+## 새긴 별인지. 첫 화면에서는 별을 하나라도 새긴 테크인지
 func _is_engraved(star: Dictionary) -> bool:
+	if _open_tech < 0:
+		return not _maps[_stars.find(star)].dots.is_empty()
 	return not star.star.is_empty() and _player.techs.is_open(star.star)
 
 

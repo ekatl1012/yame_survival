@@ -20,6 +20,8 @@ var hidden_left := 0.0
 var is_blooming := false
 var is_full := true ## 망월이면 true, 삭월이면 false
 var worst: Enemy ## 가장 악한 자
+var heaven_stack := 0 ## 천이성도 아이템: 회피할 때마다 반격이 곱해진다.
+var ambush := 0 ## 퀴네에 아이템: 은신 중에 회피한 횟수
 var glance := "" ## 마지막으로 회피한 공격의 모양
 var mastered: Array[String] = []
 
@@ -30,6 +32,9 @@ var _counter_wait := 0.0
 var _turn_left := 0.0
 var _has_endured := false
 var _is_outnumbered := false
+var _stack_wait := 0.0
+var _ambush_left := 0.0 ## 은신이 끝난 뒤 첫 스킬이 강해지는 시간
+var _shawl_left := 0.0
 
 
 func _init(player: Player) -> void:
@@ -38,6 +43,14 @@ func _init(player: Player) -> void:
 
 ## seen은 시야 안의 적, enemies는 필드의 모든 적
 func step(delta: float, seen: Array, enemies: Array[Enemy]) -> void:
+	_stack_wait -= delta
+	_shawl_left = maxf(_shawl_left - delta, 0.0)
+	if hidden_left > 0.0:
+		_ambush_left = Balance.AMBUSH_TIME
+	else:
+		_ambush_left -= delta
+		if _ambush_left <= 0.0:
+			ambush = 0
 	hidden_left = maxf(hidden_left - delta, 0.0)
 	_counter_wait = maxf(_counter_wait - delta, 0.0)
 	worst = _find_worst(enemies) if _p.passive("amita") > 0.0 else null
@@ -77,22 +90,64 @@ func finish_wave() -> void:
 	_dodges.clear()
 	hidden_left = 0.0
 	_is_lifted = false
+	heaven_stack = 0
+	ambush = 0
 
 
 # --- 회피 ---
 
 ## shape는 빠져나온 자리의 모양. 숨은 채 몸으로 흘린 공격이면 빈 문자열.
 func on_evade(attacker: Enemy, shape: String) -> void:
+	if _p.inventory.effect("shawl") > 0.0:
+		_shawl_left = Balance.SHAWL_TIME
 	if not _p.techs.has("unru") or _p.is_staggered():
 		return
 	evaded.emit()
+	_stack()
 	if _p.passive("requiem") > 0.0:
 		_is_lifted = true
 	if shape != "":
 		_remember(shape)
 	if _p.passive("heaven") > 0.0 and _counter_wait <= 0.0:
-		_counter_wait = Balance.HEAVEN_WAIT
+		_counter_wait = Balance.HEAVEN_WAIT - (_p.inventory.effect("tassel") if _p.inventory.effect("heaven_stack") > 0.0 else 0.0)
 		countered.emit(attacker)
+
+
+## 천이성도와 퀴네에 아이템: 같은 이름의 별을 열었다면 회피가 쌓인다.
+func _stack() -> void:
+	if _stack_wait > 0.0:
+		return
+	_stack_wait = Balance.STACK_WAIT
+	if has_true_heaven():
+		heaven_stack = mini(heaven_stack + 1, Balance.HEAVEN_STACKS)
+	if has_true_kynee() and hidden_left > 0.0:
+		hidden_left += Balance.AMBUSH_HIDE
+		ambush = mini(ambush + 1, Balance.AMBUSH_STACKS)
+
+
+func has_true_heaven() -> bool:
+	return _p.inventory.effect("heaven_stack") > 0.0 and _p.techs.passive("heaven") > 0.0
+
+
+func has_true_kynee() -> bool:
+	return _p.inventory.effect("ambush") > 0.0 and _p.techs.has("kynee")
+
+
+func on_hurt() -> void:
+	heaven_stack = 0
+
+
+## 반격에 곱하는 값
+func counter_power() -> float:
+	return pow(1.0 + _p.inventory.effect("heaven_stack"), heaven_stack)
+
+
+func shawl_speed() -> float:
+	return Balance.SHAWL_SPEED if _shawl_left > 0.0 else 0.0
+
+
+func shawl_guard() -> float:
+	return Balance.SHAWL_GUARD if _shawl_left > 0.0 else 0.0
 
 
 func _remember(shape: String) -> void:
@@ -145,6 +200,10 @@ func _find_worst(enemies: Array[Enemy]) -> Enemy:
 func on_cast(skill := "") -> void:
 	cast_power = 1.0 + (Balance.OMEN_DODGE if _is_lifted else 0.0)
 	_is_lifted = false
+	if ambush > 0 and hidden_left <= 0.0 and skill not in ["kynee", "syzygy"]:
+		cast_power *= pow(2.0, ambush)
+		noted.emit("퀴네에 x%d" % int(pow(2.0, ambush)))
+		ambush = 0
 	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner == "unru":
 		used.append(skill)
 

@@ -1,0 +1,138 @@
+class_name Alley
+extends Node2D
+## 차이나타운 테마의 비 온 뒤 밤 골목: 등롱을 매단 기둥, 간판, 노점, 돌사자, 물웅덩이의 파문. 모두 장식이라 길을 막지 않는다.
+## 끝없는 골목에서는 BLOCK 크기마다 같은 자리에 되풀이되고, 보스전에서는 무대 위쪽에 가게들이 늘어선다.
+
+enum Prop { POST, GOLD_LAMP, JADE_LAMP, SIGN, STALL, JARS, LION }
+
+const BLOCK := 384.0
+const PROPS := preload("res://assets/sprites/china_props.png")
+const CELL := Vector2(64, 80)
+const WALL := preload("res://assets/sprites/china_wall.png")
+## 한 구역에 놓인 것들. [그림 번호, 발의 위치]
+const LAYOUT := [[Prop.STALL, Vector2(300, 84)], [Prop.SIGN, Vector2(250, 88)], [Prop.LION, Vector2(48, 250)], [Prop.JARS, Vector2(338, 262)], [Prop.JARS, Vector2(130, 60)], [Prop.SIGN, Vector2(200, 356)]]
+## 등롱 줄을 맨 두 기둥의 발
+const STRINGS := [[Vector2(40, 140), Vector2(180, 140)], [Vector2(230, 212), Vector2(370, 212)], [Vector2(80, 340), Vector2(170, 340)]]
+const LAMP_GAP := 28.0
+const POST_TOP := 62.0
+const SAG := 9.0
+const GOLD := Color("e0aa48")
+const JADE := Color("58c0ac")
+const ROPE := Color("181210")
+const VIEW := Vector2(300, 230)
+const DROPS := 12 ## 처마에서 떨어진 물방울이 그리는 파문의 수
+const EDGE_POSTS: Array[float] = [0.06, 0.3, 0.7, 0.94]
+
+var _area := Rect2()
+var _time := 0.0
+var _center := Vector2.ZERO
+
+
+func _init() -> void:
+	z_index = -4
+	visible = false
+
+
+func show_street(on: bool, area: Rect2) -> void:
+	visible = on
+	_area = area
+
+
+func follow(center: Vector2, delta: float) -> void:
+	if not visible:
+		return
+	_center = center
+	_time += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	_draw_ripples()
+	if _area.has_area():
+		_draw_shops()
+		return
+	var first := (_center / BLOCK).floor()
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var corner := (first + Vector2(x, y)) * BLOCK
+			for prop: Array in LAYOUT:
+				if prop[0] == Prop.STALL:
+					_draw_pool(corner + prop[1] + Vector2(18, 2), GOLD)
+				_draw_prop(prop[0], corner + prop[1])
+			for ends: Array in STRINGS:
+				_draw_string(corner + ends[0], corner + ends[1])
+
+
+func _is_far(at: Vector2) -> bool:
+	return absf(at.x - _center.x) > VIEW.x or absf(at.y - _center.y) > VIEW.y
+
+
+## at은 발의 위치
+func _draw_prop(kind: Prop, at: Vector2) -> void:
+	if not _is_far(at):
+		draw_texture_rect_region(PROPS, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
+
+
+## 두 기둥 사이에 늘어진 줄과, 거기 매달려 살랑이는 등롱
+func _draw_string(from: Vector2, to: Vector2) -> void:
+	if _is_far((from + to) / 2.0):
+		return
+	var length := to.x - from.x
+	var count := int(length / LAMP_GAP) - 1
+	for i in count:
+		_draw_pool(from + Vector2(length * (i + 1) / (count + 1), 4), _lamp_color(i))
+	_draw_prop(Prop.POST, from)
+	_draw_prop(Prop.POST, to)
+	var top := from - Vector2(0, POST_TOP)
+	for x in range(0, int(length), 2):
+		draw_rect(Rect2((top + Vector2(x, _sag(x / length))).round(), Vector2(2, 1)), ROPE)
+	for i in count:
+		var t := (i + 1.0) / (count + 1)
+		var sway := roundf(sin(_time * 1.3 + i * 1.1 + from.x) * 1.4)
+		var hook := top + Vector2(length * t + sway, _sag(t))
+		var kind := Prop.GOLD_LAMP if _lamp_color(i) == GOLD else Prop.JADE_LAMP
+		draw_texture_rect_region(PROPS, Rect2((hook - Vector2(CELL.x / 2.0, 2)).round(), Vector2(CELL.x, 34)), Rect2(Vector2(kind * CELL.x, 0), Vector2(CELL.x, 34)))
+
+
+func _sag(t: float) -> float:
+	return SAG * 4.0 * t * (1.0 - t)
+
+
+func _lamp_color(i: int) -> Color:
+	return GOLD if i % 3 != 1 else JADE
+
+
+## 젖은 바닥에 비친 등롱의 빛
+func _draw_pool(at: Vector2, color: Color) -> void:
+	var flicker := 1.0 + 0.12 * sin(_time * 2.1 + at.x)
+	for ring in [[22.0, 0.07], [14.0, 0.09], [7.0, 0.13]]:
+		var radius: float = ring[0]
+		for y in range(-int(radius * 0.5), int(radius * 0.5) + 1, 2):
+			var half := roundf(sqrt(maxf(radius * radius - y * y * 4.0, 0.0)) / 2.0) * 2.0
+			draw_rect(Rect2((at + Vector2(-half, y)).round(), Vector2(half * 2.0, 2)), Color(color, ring[1] * flicker))
+
+
+## 처마 끝의 물방울이 떨어져 번지는 파문. 자리는 바닥에 붙어 있다.
+func _draw_ripples() -> void:
+	for i in DROPS:
+		var beat := _time * 0.7 + i * 0.37
+		var turn := floorf(beat)
+		var t := beat - turn
+		var spot := Vector2(fposmod(sin(turn * 12.9 + i * 78.2) * 4375.5, 1.0), fposmod(sin(turn * 39.3 + i * 11.1) * 2351.7, 1.0)) * Vector2(420, 260)
+		var at := (_center / 60.0).floor() * 60.0 - Vector2(210, 130) + spot
+		var wide := roundf(2.0 + t * 9.0)
+		var tint := Color(0.62, 0.86, 0.82, 0.4 * (1.0 - t))
+		for side in [-1.0, 1.0]:
+			draw_rect(Rect2((at + Vector2(side * wide, -1)).round(), Vector2(1, 2)), tint)
+			draw_rect(Rect2((at + Vector2(-wide * 0.6, side * roundf(wide * 0.45))).round(), Vector2(roundf(wide * 1.2), 1)), tint)
+
+
+## 보스전: 위쪽에 가게가 늘어서고, 무대 끝을 따라 등롱 줄이 걸린다.
+func _draw_shops() -> void:
+	var size := WALL.get_size()
+	var width := _area.size.x + 192.0
+	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
+	for x in range(0, int(_area.size.x), 32):
+		_draw_pool(_area.position + Vector2(x + 16, 6), _lamp_color(int(x / 32.0)))
+	for x in EDGE_POSTS:
+		_draw_prop(Prop.LION if x < 0.1 or x > 0.9 else Prop.JARS, _area.position + Vector2(_area.size.x * x, 8))

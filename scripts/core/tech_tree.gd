@@ -18,6 +18,11 @@ func has(id: String) -> bool:
 	return _opened.has(id)
 
 
+## 연 별의 id를 연 순서대로
+func opened() -> Array:
+	return _opened.keys()
+
+
 func star(id: String) -> Dictionary:
 	return _opened[id]
 

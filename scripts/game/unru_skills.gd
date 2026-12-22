@@ -41,7 +41,7 @@ func _on_countered(attacker: Enemy) -> void:
 	var way := _player.position.direction_to(attacker.position)
 	_game.effects.play("heaven", _middle(), way.angle())
 	_game.effects.play("heaven_hit", attacker.position + Vector2(0, -9), way.angle())
-	_game.counter_hit(attacker, _player.stats.roll_strike(strike) * Balance.COUNTER_POWER, way * 90.0)
+	_game.counter_hit(attacker, _player.stats.roll_strike(strike) * Balance.COUNTER_POWER * _player.unru.counter_power(), way * 90.0)
 
 
 ## 그림리퍼: 쓰러진 적의 혼불이 나에게 빨려 든다.
@@ -70,7 +70,7 @@ func _cast_kynee() -> void:
 func hide_player(time: float) -> void:
 	decoy.position = _player.position
 	_player.unru.hidden_left = time
-	_game.effects.play("kynee", _player.position + Vector2(0, -20))
+	_game.effects.play_behind("kynee", _player.position + Vector2(0, -HeroSprite.EYE_HEIGHT))
 
 
 ## 흘겨본 감각: 피했던 공격의 모양을 되살린다.

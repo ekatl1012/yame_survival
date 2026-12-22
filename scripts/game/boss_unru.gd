@@ -1,0 +1,333 @@
+class_name BossUnru
+extends OfficeBoss
+## 공운루: 아주 빠르게 돌아다니고, 빗나간 플레이어의 공격을 베껴서 되돌려 쓴다. 공격한 뒤에만 잠깐 멈춘다.
+
+signal vanished ## 퀴네에: 완전히 사라진다. 다시 나타날 때까지 맞지 않는다.
+signal returned
+
+const HP := 0.75 ## 사라지고 흘려내는 시간이 길어 다른 보스보다 낮다.
+const DAMAGE := 0.6
+const JADE := Color("8fe6e0")
+const JADE_SHADER := preload("res://scripts/game/jade.gdshader")
+const SPEED := 2.0 ## 플레이어의 평소 이동속도의 배수
+const MIN_SPEED := 3.0 ## 아무리 느려도 들개의 이만큼은 된다.
+const LUNGE := 520.0
+const REST := 1.0 ## 공격한 뒤 멈추는 시간(초)
+const REST_BLOOM := 0.6
+const COPY_CHANCE := 0.55
+const COPY_WARNING := 0.75
+const PARRY_TIME := 1.5
+const VANISH_TIME := 5.0
+const VANISH_WAIT := 20.0
+const VANISH_STRIKE := 1.3 ## 사라진 동안 베는 간격(초)
+const MOON_TIME := 5.0
+const FULL_MOON_POWER := 1.3
+const NEW_MOON_PACE := 1.4
+const LAST_WARNING := 2.0
+const LAST_RADIUS := 112.0
+const LAST_HEAL := 0.1
+
+var copies: Array[Dictionary] = []
+
+var _rest := 0.0
+var _parry := 0.0
+var _vanish := 0.0
+var _vanish_wait := 9.0
+var _vanish_strike := 0.0
+var _moon := 0.0 ## 달이 바뀔 때까지. 개화하기 전에는 0
+var _is_full := true
+var _is_last := false ## 실존으로 버티는 중
+var _has_endured := false
+var _around := 1.0 ## 플레이어를 도는 방향
+var _turn_wait := 0.0
+var _sign := Sprite2D.new() ## 머리 위에 뜨는, 베낀 스킬의 그림
+var _sign_left := 0.0
+var _next_copy := 0
+
+
+func _init(kind: String, wave: int) -> void:
+	super(kind, wave)
+	max_hp *= HP
+	hp = max_hp
+	damage *= DAMAGE
+	faction = "finger"
+	keep = 74.0
+	skill_interval = 1.9
+	_skills = [_galla, _snail, _heaven]
+	_sign.scale = Vector2.ONE * 0.75
+	_sign.position = Vector2(0, -98)
+	_sign.visible = false
+	add_child(_sign)
+
+
+func status() -> String:
+	return "%d" % copies.size() if not copies.is_empty() else ""
+
+
+func status_icon() -> String:
+	return "eye"
+
+
+func is_vanished() -> bool:
+	return _vanish > 0.0
+
+
+func step(delta: float, alone: bool) -> void:
+	super(delta, alone)
+	if is_able() and _strike <= 0.0 and _parry > 0.0:
+		_sprite.frame = Pose.READY
+	if _moon > 0.0 or _parry > 0.0:
+		queue_redraw()
+
+
+func _walk_speed() -> float:
+	return maxf(_player.stats.move_speed() * SPEED, speed * MIN_SPEED)
+
+
+## 멈춰 서지 않고 플레이어의 둘레를 돈다.
+func _walk(delta: float) -> bool:
+	if _rest > 0.0:
+		return false
+	_turn_wait -= delta
+	if _turn_wait <= 0.0:
+		_turn_wait = randf_range(0.5, 1.2)
+		_around = -_around
+	var out := _player.position.direction_to(position)
+	var goal := _player.position + out.rotated(_around * 0.9) * keep
+	var inner := _area.grow(-22)
+	if not inner.has_point(goal): # 벽에 막히면 반대로 돈다.
+		goal = _player.position + out.rotated(-_around * 0.9) * keep
+	position = position.move_toward(goal, _walk_speed() * pace() * delta).clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
+	return true
+
+
+func _passive_step(delta: float) -> void:
+	_rest = maxf(_rest - delta, 0.0)
+	_sign_left -= delta
+	_sign.visible = _sign_left > 0.0
+	if _moon > 0.0:
+		_step_moon(delta)
+	if _parry > 0.0:
+		_parry = maxf(_parry - delta, 0.0)
+		_busy = maxf(_busy, 0.05)
+		queue_redraw()
+	if _vanish > 0.0:
+		_step_vanish(delta)
+	else:
+		_vanish_wait -= delta
+
+
+func _use_gimmick() -> bool:
+	if _vanish_wait <= 0.0:
+		_kynee()
+		return true
+	return false
+
+
+func _use_skill() -> void:
+	if _vanish_wait > 0.0 and not copies.is_empty() and randf() < COPY_CHANCE:
+		_replay(copies[_next_copy % copies.size()])
+		_next_copy += 1
+		return
+	super()
+
+
+func _on_land(_hit_player: bool) -> void:
+	if not is_vanished():
+		_rest = REST_BLOOM if _moon > 0.0 else REST
+
+
+func _against(_fighter: Fighter) -> float:
+	return FULL_MOON_POWER if _moon > 0.0 and _is_full else 1.0
+
+
+func pace() -> float:
+	return super() * (NEW_MOON_PACE if _moon > 0.0 and not _is_full else 1.0)
+
+
+# --- 베끼기 ---
+
+## 빗나간 공격을 베낀다. 눈이 번쩍이고 머리 위에 그 스킬이 뜬다.
+func learn(move: Dictionary) -> void:
+	copies.append(move)
+	_next_copy = copies.size() - 1 # 방금 베낀 것부터 보여 준다.
+	if is_vanished():
+		return
+	_effects.play("glance", position + Vector2(0, -46))
+	_show_sign(move)
+	noted.emit("복사: " + move.title)
+
+
+func _show_sign(move: Dictionary) -> void:
+	if move.icon != "":
+		_sign.texture = load(move.icon)
+		_sign_left = 1.4
+
+
+## 베낀 공격이 닿는 거리까지 파고들어 똑같이 쓴다.
+func _replay(move: Dictionary) -> void:
+	noted.emit(move.title)
+	_show_sign(move)
+	_close_in(move.stand, func():
+		var from := position
+		var turn := _aim().angle()
+		for hit in move.hits:
+			var outline: Array[PackedVector2Array] = []
+			for points: PackedVector2Array in hit.outline:
+				outline.append(Transform2D(turn, from) * points)
+			_after(hit.age, func(): _warn(DangerShape.traced(outline, from), COPY_WARNING, move.ratio))
+		for look in move.looks:
+			_after(COPY_WARNING + look.age, func(): _effects.echo(look, from, turn, JADE_SHADER)))
+
+
+## 플레이어에게서 gap만큼 떨어진 곳으로 순식간에 다가간 뒤 부른다.
+func _close_in(gap: float, action: Callable) -> void:
+	var goal := (_player.position - _aim() * gap).clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
+	_dash(goal, LUNGE)
+	_after(position.distance_to(goal) / LUNGE + 0.02, action)
+
+
+# --- 기술 ---
+
+func _galla() -> void:
+	noted.emit("갈라베기")
+	_close_in(46.0, _slash.bind(0.55, 2.4))
+
+
+func _slash(time: float, ratio: float) -> void:
+	var from := position
+	var way := _aim()
+	_warn(DangerShape.arc(from, way, 86.0, deg_to_rad(55)), time, ratio, func(): _effects.play("galla", from + CHEST, way.angle(), 1.75))
+
+
+func _snail() -> void:
+	noted.emit("우렁각시")
+	var at := _player.position
+	_warn_circle(at, 36.0, 0.9, 2.0, func(): _effects.play("snail", at + Vector2(0, -8), 0.0, 0.8), func(fighter: Fighter):
+		if fighter == _player:
+			_player.snared_left = 3.0)
+
+
+## 천이성도: 검을 비스듬히 세우고 기다린다. 이때 맞은 공격은 흘려내고 베낀다.
+func _heaven() -> void:
+	noted.emit("천이성도")
+	_parry = PARRY_TIME
+
+
+func dodges() -> bool:
+	return _parry > 0.0 or _is_last
+
+
+# --- 퀴네에 ---
+
+func _kynee() -> void:
+	noted.emit("퀴네에")
+	_effects.play_behind("kynee", position + Vector2(0, -58), 1.25)
+	_vanish = VANISH_TIME
+	_vanish_strike = 0.9
+	_set_shown(false)
+	vanished.emit()
+
+
+## 사라진 동안에는 플레이어의 곁을 따라다니며 벤다. 예고는 그대로 보인다.
+func _step_vanish(delta: float) -> void:
+	_vanish -= delta
+	_busy = maxf(_busy, 0.05)
+	if _vanish <= 0.0:
+		_appear()
+		_slash(0.6, 2.4)
+		return
+	_vanish_strike -= delta
+	if _vanish_strike <= 0.0 and _vanish > 0.9:
+		_vanish_strike = VANISH_STRIKE
+		position = _beside()
+		_slash(0.8, 2.0)
+
+
+func _beside() -> Vector2:
+	var inner := _area.grow(-24)
+	return (_player.position + Vector2.from_angle(randf() * TAU) * 46.0).clamp(inner.position, inner.end)
+
+
+func _appear() -> void:
+	_vanish = 0.0
+	_vanish_wait = VANISH_WAIT
+	if not visible:
+		position = _beside()
+		_set_shown(true)
+		_effects.play_behind("kynee", position + Vector2(0, -58), 1.25, true)
+		returned.emit()
+
+
+func _set_shown(on: bool) -> void:
+	visible = on
+
+
+# --- 개화와 실존 ---
+
+func _on_second() -> void:
+	noted.emit("개화 E.G.O. 삭망")
+	_effects.play("syzygy", position + Vector2(0, -62))
+	_is_full = true
+	_moon = MOON_TIME
+	skill_interval = 1.4
+
+
+func _step_moon(delta: float) -> void:
+	_moon -= delta
+	if _moon > 0.0:
+		return
+	_moon = MOON_TIME
+	_is_full = not _is_full
+	noted.emit("망월" if _is_full else "삭월")
+	if not _is_full:
+		_player.dimmed_left = MOON_TIME
+
+
+func hit(amount: float, push: Vector2) -> bool:
+	return false if is_vanished() else super(amount, push)
+
+
+## 처음 쓰러질 때 체력 1로 버티고, 둘레를 크게 친다. 맞히면 체력을 되찾는다.
+func lose(amount: float) -> bool:
+	if is_vanished() or _is_last:
+		return false
+	if amount < hp or _has_endured:
+		return super(amount)
+	_has_endured = true
+	second = true
+	_is_last = true
+	hp = 1.0
+	_stop()
+	_stagger = 0.0
+	if _moon <= 0.0:
+		_on_second()
+	noted.emit("시지프 :: 실존")
+	var at := position
+	_warn_circle(at, LAST_RADIUS, LAST_WARNING, 3.0, func():
+		_effects.play("existence", at + CHEST, 0.0, LAST_RADIUS / 60.0)
+		_is_last = false
+		_rest = 2.0
+		_wait = 2.0, func(fighter: Fighter):
+			if fighter == _player:
+				hp = maxf(hp, max_hp * LAST_HEAL))
+	return false
+
+
+func _stop() -> void:
+	super()
+	_parry = 0.0
+	if is_vanished():
+		_appear()
+
+
+func _draw() -> void:
+	if _parry > 0.0: # 흘려내는 동안 앞에 뜨는 빛의 결
+		var side := -1.0 if _sprite.flip_h else 1.0
+		for i in 26:
+			var t := i / 25.0
+			var at := Vector2(side * (16.0 + sin(t * PI) * 5.0), lerpf(-44.0, -2.0, t))
+			draw_rect(Rect2(at.round(), Vector2(2, 2)), Color.WHITE if int(i + _time * 30.0) % 7 < 2 else JADE)
+	if _moon > 0.0:
+		var moon := preload("res://assets/ui/moon_full.png") if _is_full else preload("res://assets/ui/moon_new.png")
+		draw_texture(moon, Vector2(-moon.get_width() / 2.0 + 18.0, -78.0).round())
