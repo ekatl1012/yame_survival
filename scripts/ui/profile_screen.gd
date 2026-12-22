@@ -7,7 +7,7 @@ signal table_requested
 
 const PAPER := preload("res://assets/ui/paper_profile.png")
 const BOOK := preload("res://assets/ui/book.png")
-const FATE := preload("res://assets/ui/fate_die.png")
+const FATE := preload("res://assets/ui/fate_die_small.png")
 const LOCK := preload("res://assets/ui/lock.png")
 const DIE := preload("res://assets/ui/die_small.png")
 const EYE := preload("res://assets/ui/eye.png")
@@ -169,7 +169,7 @@ func _build_book() -> Control:
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_END
 	v.add_theme_constant_override("separation", 6)
-	var fate := UiKit.row(6, [UiKit.icon(FATE, 2), _fate])
+	var fate := UiKit.row(4, [UiKit.icon(FATE, 2), _fate])
 	fate.mouse_filter = Control.MOUSE_FILTER_STOP
 	fate.tooltip_text = "운명점"
 	v.add_child(fate)

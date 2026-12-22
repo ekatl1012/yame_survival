@@ -92,7 +92,7 @@ func setup(game: Game) -> void:
 	var top := UiKit.row(24, [_level, fate])
 	top.alignment = BoxContainer.ALIGNMENT_BEGIN
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(top, Rect2(32, 18, 300, 38))
+	_place(top, Rect2(32, 11, 300, 52))
 	_place(_hp, Rect2(33, 66, 300, 24))
 	_place(_nerve, Rect2(33, 92, 300, 4))
 	_place(_mp, Rect2(33, 99, 240, 18))
