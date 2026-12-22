@@ -185,7 +185,37 @@ const LIST: Array[Dictionary] = [
 		{"id": "crossing", "name": "[E] 베어가르기", "needs": ["gold"], "cost": 6, "pos": Vector2(5415, -345), "key": "skill_e", "skill": "crossing"},
 		{"id": "carry", "name": "[R] 이어감", "needs": ["gold"], "cost": 8, "pos": Vector2(5415, -430), "key": "skill_r", "skill": "carry"},
 	]},
-	{"name": "도시 유람기 2", "stars": []},
+	{"name": "도시 유람기 2", "stars": [
+		{"id": "city2", "name": "도시 유람기 2", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "bonus": {"speed": 0.05},
+			"text": "이동속도가 5% 늘어납니다."},
+		{"id": "finger", "name": "손가락", "needs": ["city2"], "cost": 2, "pos": Vector2(0, -110), "big": true, "stats": 1,
+			"text": "모든 스탯이 1 증가합니다."},
+		{"id": "soji", "name": "소지", "needs": ["finger"], "cost": 3, "pos": Vector2(0, -220), "big": true, "gain": {"pro": 5},
+			"text": "숙련이 5 증가합니다."},
+		{"id": "unru", "name": "공운루", "needs": ["soji"], "cost": 4, "pos": Vector2(0, -330), "big": true, "gain": {"agi": 10},
+			"text": "민첩이 10 증가합니다."},
+		{"id": "reaper", "name": "Skul :: 그림리퍼", "needs": ["unru"], "cost": 4, "pos": Vector2(-320, -420), "passive": {"reaper": 1.0},
+			"text": "적을 처치할 때마다 공운루ㅡ영혼을 1 얻고, 1마다 숙련이 1 늘어납니다. 웨이브가 끝나면 0이 됩니다.\n10의 배수 웨이브에는 앞 웨이브의 영혼이 이어집니다."},
+		{"id": "undefined", "name": "시지프 :: 미정의, 부정의", "needs": ["reaper"], "cost": 6, "pos": Vector2(-250, -540), "passive": {"undefined": 1.0},
+			"text": "출혈, 진창, 그림자의 권능, 감춰진 달의 이면, 크레센도에 걸리지 않습니다.\n신경 손상은 절반만 쌓입니다. 흐트러짐은 막지 못합니다."},
+		{"id": "amita", "name": "전두엽 :: 아미타", "needs": ["reaper"], "cost": 4, "pos": Vector2(-660, -540), "passive": {"amita": 1.0},
+			"text": "최대 체력이 가장 많은 적을 \"가장 악한 자\"로 표시하고, 시야 밖이면 방향을 알려 줍니다.\n그 적에게 주는 피해가 15% 늘고, 그 적 쪽으로 움직일 때 이동속도가 10% 늘어납니다."},
+		{"id": "requiem", "name": "문명 :: 장엄제", "needs": ["reaper"], "cost": 6, "pos": Vector2(-480, -480), "passive": {"requiem": 0.1},
+			"text": "피해 주사위가 기댓값의 115% 이상이면 그 피해가 10% 늘어납니다.\n회피에 성공하면 다음 스킬 피해가 5% 늘어납니다(겹치지 않음)."},
+		{"id": "galla", "name": "갈라베기", "needs": ["unru"], "cost": 5, "pos": Vector2(300, -420), "space": "galla"},
+		{"id": "heaven", "name": "천이성도", "needs": ["galla"], "cost": 6, "pos": Vector2(330, -540), "passive": {"heaven": 1.0},
+			"text": "적의 빨간 영역 안에 있다가 공격이 떨어지기 전에 빠져나오면 회피에 성공합니다.\n회피하면 그 적에게 지금 쓰는 SPACE 스킬의 절반 피해로 반격합니다. 1초에 한 번."},
+		{"id": "hyeonga", "name": "현가불철", "needs": ["galla"], "cost": 4, "pos": Vector2(110, -510), "passive": {"hyeonga": 3.0},
+			"text": "SPACE 스킬이 적을 맞히면 MP를 3 회복합니다. 개화한 동안에는 대신 최대 MP의 3%를 회복합니다."},
+		{"id": "snail", "name": "[Q] 소망 :: 우렁각시", "needs": ["galla"], "cost": 6, "pos": Vector2(640, -500), "key": "skill_q", "skill": "snail"},
+		{"id": "kynee", "name": "[Q] 퀴네에", "needs": ["heaven"], "cost": 6, "pos": Vector2(290, -650), "key": "skill_q", "skill": "kynee"},
+		{"id": "glance", "name": "[E] 흘겨본 감각", "needs": ["heaven"], "cost": 8, "pos": Vector2(480, -620), "key": "skill_e", "skill": "glance"},
+		{"id": "monster", "name": "[E] 소망 :: 고독의 괴물", "needs": ["snail"], "cost": 8, "pos": Vector2(760, -600), "key": "skill_e", "skill": "monster"},
+		{"id": "syzygy", "name": "[R] 개화 E.G.O. 삭망", "needs": ["hyeonga"], "cost": 10, "pos": Vector2(70, -620), "key": "skill_r", "skill": "syzygy", "passive": {"bloom_ego": 1.0},
+			"quote": "어두운 달은 눈을 가리며, 밝은 달은 눈을 띄우리라"},
+		{"id": "existence", "name": "시지프 :: 실존", "needs": ["syzygy", "undefined"], "cost": 8, "pos": Vector2(-90, -720), "key": "skill_r", "skill": "existence", "follows": "syzygy",
+			"quote": "외부에서 이유를 찾지 마라. 그 자체로 살아가는 것이다."},
+	]},
 	{"name": "테라기담 1", "stars": [
 		{"id": "terra", "name": "테라기담 1", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "passive": {"cooldown": 0.05},
 			"text": "스킬 쿨타임이 5% 줄어듭니다."},
@@ -247,7 +277,7 @@ const LIST: Array[Dictionary] = [
 		{"id": "sword_talent", "name": "검술 재능", "needs": ["taesun"], "cost": 4, "pos": Vector2(1140, -250), "passive": {"skill_power": 0.1},
 			"text": "스킬 피해가 10% 늘어납니다. 단검을 장착하면 적용되지 않습니다."},
 		{"id": "devotion", "name": "희생적인 힐", "needs": ["taesun"], "cost": 6, "pos": Vector2(1370, -250), "passive": {"devotion": 1.0},
-			"text": "10초마다 다친 아군이 있으면 1d5를 굴려 내 최대 체력의 그 값(%)만큼 체력을 잃고,\n그 1d14배를 아군들에게 나눠 회복합니다. 내 체력이 절반 아래면 1d5는 5가 됩니다."},
+			"text": "10초마다 나나 아군이 다쳐 있으면 내 최대 체력의 1d5%(체력이 절반 아래면 5%)를 잃고, 1초 뒤 그 2~4배를 회복합니다.\n다친 아군에게는 그 1d14배를 나눠 회복합니다. 이 자해로는 흐트러지거나 쓰러지지 않습니다."},
 		{"id": "holy", "name": "성검의 빛", "needs": ["taesun"], "cost": 5, "pos": Vector2(1660, -250), "space": "holy"},
 		{"id": "aid", "name": "[Q] 성검의 빛ㅡ아군", "needs": ["holy"], "cost": 6, "pos": Vector2(1530, -355), "key": "skill_q", "skill": "aid"},
 		{"id": "smoke", "name": "[E] 연막", "needs": ["holy"], "cost": 6, "pos": Vector2(1820, -355), "key": "skill_e", "skill": "smoke"},
@@ -285,7 +315,7 @@ const BASIC := "basic"
 ## owner는 그 스킬이 속한 갈래(주인이 같은 아이템의 효과가 달라진다).
 ## count는 주사위 수, sides는 스탯에서 주사위 한 개의 눈이 되는 비율, hits는 베는 횟수. stat의 best는 근력, 민첩, 체력 가운데 가장 높은 것.
 ## bleed와 rupture는 입힌 피해에서 출혈과 파열이 되는 비율, sink는 침잠, push는 밀쳐내는 힘.
-## 여러 번 베는 공격은 sides와 flat(스탯에서 그대로 더하는 비율)을 베기마다의 배열로 적을 수 있다. scorch는 소각 손상, taunt는 도발.
+## 여러 번 베는 공격은 sides와 flat(스탯에서 그대로 더하는 비율)을 베기마다의 배열로 적을 수 있다. scorch는 소각 손상, taunt는 도발. bonus는 mult를 곱하기 전에 더하는 값.
 ## shape는 arc(부채꼴), line(찌르기), circle(앞쪽 원)이고 reach는 공격 범위의 배수.
 const STRIKES := {
 	"basic": {"name": "기본 공격", "stat": "str", "mult": 1.0, "dice": "1d근력", "shape": "arc", "reach": 1.0, "color": Color.WHITE, "picture": "basic"},
@@ -319,6 +349,7 @@ const STRIKES := {
 	"resonance": {"name": "공명검", "owner": "trent", "stat": "str+pro", "sides": 0.5, "mult": 1.5, "dice": "1d((근력+숙련)/2) x 1.5", "shape": "arc", "reach": 1.1, "color": Color("8cc8ff"), "picture": "resonance"},
 	"holy": {"name": "성검의 빛", "owner": "taesun", "stat": "mag", "mult": 1.5, "dice": "1d마력 x 1.5", "shape": "arc", "reach": 1.0, "color": Color("ffe08a"), "picture": "holy"},
 	"manifest": {"name": "성검발현", "owner": "taesun", "stat": "mag", "sides": [0.5, 0.6], "flat": [0.5, 0.4], "hits": 2, "mult": 1.5, "dice": "마력/2 + 1d(마력/2)", "shape": "arc", "reach": 1.3, "color": Color("fff6d0"), "picture": "holy_form"},
+	"galla": {"name": "갈라베기", "owner": "unru", "stat": "str+pro", "sides": 0.5, "bonus": 2.0, "mult": 1.5, "dice": "1d((근력+숙련)/2) x 1.5 + 3", "shape": "arc", "reach": 1.0, "color": Color("dff4f8"), "picture": "galla"},
 }
 
 ## 소환이 아닌 Q, E, R 스킬
@@ -401,6 +432,18 @@ const SKILLS := {
 		"text": "성광이 20 이상일 때 씁니다. 15초 동안 SPACE가 두 번 베는 성검발현으로 바뀌고, 준 피해의 절반만큼\n체력 비율이 가장 낮은 아군을 회복합니다. 끝나면 성광이 0이 됩니다."},
 	"release": {"name": "성검개방", "owner": "taesun", "mp": 0.0, "cooldown": 0.0, "picture": "release",
 		"text": "성검현현의 마지막 5초에 R이 이 스킬로 바뀝니다(한 번). 시야 안의 모든 적에게 마력 x (성광/10) + 1d(마력 x 2)\n피해를 주고, 준 피해의 절반만큼 나를 뺀 모든 아군을 회복합니다."},
+	"snail": {"name": "소망 :: 우렁각시", "owner": "unru", "mp": 30.0, "cooldown": 8.0, "picture": "snail", "sink": true,
+		"text": "앞쪽 원 안에 1d숙련 x 2 + 10 피해를 줍니다. 침잠을 걸고, 이 침잠은 느려짐이 두 배(40%, 보스 20%)입니다."},
+	"kynee": {"name": "퀴네에", "owner": "unru", "mp": 40.0, "cooldown": 15.0, "picture": "kynee",
+		"text": "2초 동안 완벽하게 숨습니다. 적이 나를 노리지 못하고, 닿은 공격은 모두 회피합니다."},
+	"glance": {"name": "흘겨본 감각", "owner": "unru", "mp": 30.0, "cooldown": 8.0, "picture": "glance", "rupture": 0.3,
+		"text": "마지막으로 회피한 공격과 같은 모양으로 1d민첩 x 3 피해를 줍니다. 파열(30%). 기억은 웨이브가 끝나면 사라집니다.\n같은 모양을 3번 더 회피하면 숙달되어 이번 판 동안 남고, 파열이 50%로 늘어납니다."},
+	"monster": {"name": "소망 :: 고독의 괴물", "owner": "unru", "mp": 40.0, "cooldown": 0.0, "once": true, "picture": "monster",
+		"text": "앞쪽 원 안에 2d체력 + 15 피해를 주고, 준 피해만큼 체력을 회복합니다(최대 체력의 30%까지).\n웨이브가 끝날 때까지 주사위 값의 20%만큼 근력과 민첩이 늘어납니다."},
+	"syzygy": {"name": "개화 E.G.O. 삭망", "owner": "unru", "mp": 0.0, "cooldown": 0.0, "once": true, "picture": "syzygy",
+		"text": "체력, 근력, 민첩이 30 늘고, 5초마다 최대 MP의 20 - 1d(숙련/10)%를 잃습니다. MP가 0이 되면 풀립니다.\n망월: 주는 피해 +50%, 공격 중이 아닌 적에게는 +75%. 5초마다 삭월과 번갈아 옵니다.\n삭월: 적이 20%(보스 10%) 느려지고, 적이 우리 편보다 적지 않으면 쿨타임이 25% 빨리 찹니다."},
+	"existence": {"name": "시지프 :: 실존", "owner": "unru", "mp": 0.0, "cooldown": 0.0, "once": true, "picture": "existence",
+		"text": "체력이 10% 이하면 R이 이 스킬로 바뀌고, 흐트러져도 쓸 수 있습니다. 주변에 1d숙련 x 1.5 + 1d마력 + 10 피해를 주고\n준 피해만큼 회복합니다(최대 체력의 50%까지). 쓰지 않은 웨이브에는 죽을 피해를 한 번 체력 1로 버팁니다."},
 }
 
 

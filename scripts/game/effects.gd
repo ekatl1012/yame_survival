@@ -22,6 +22,7 @@ const SHEETS := {
 	"soul": [6, 0.34], "grip": [8, 0.6], "eclipse": [9, 0.6], "total_eclipse": [10, 0.75], "domain": [8, 0.5],
 	"resonance": [7, 0.34], "sharpen": [7, 0.5], "accel": [6, 0.24], "accel_end": [7, 0.4], "grand": [10, 0.75],
 	"holy": [6, 0.3], "aid": [8, 0.6], "help": [6, 0.32], "smoke": [9, 0.8], "holy_form": [9, 0.7], "manifest": [7, 0.36], "release": [10, 0.8], "dark": [6, 0.36],
+	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.6], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
 	"refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 

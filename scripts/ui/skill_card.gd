@@ -22,6 +22,7 @@ const COLORS := {
 	"ram": Color("d0b484"), "harden_up": Color("d0b484"), "solid": Color("d0b484"),
 	"soul": Color("a48cf0"), "grip": Color("a48cf0"), "eclipse": Color("a48cf0"), "domain": Color("a48cf0"),
 	"resonance": Color("7cb4e8"), "sharpen": Color("7cb4e8"), "accel": Color("7cb4e8"), "grand": Color("7cb4e8"),
+	"galla": Color("8fe6e0"), "snail": Color("8fe6e0"), "kynee": Color("8fe6e0"), "glance": Color("8fe6e0"), "monster": Color("8fe6e0"), "syzygy": Color("8fe6e0"), "existence": Color("d4dce2"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
 }
 

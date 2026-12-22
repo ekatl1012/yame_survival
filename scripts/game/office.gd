@@ -66,6 +66,7 @@ func step(delta: float, in_danger: bool) -> void:
 		_chance_wait = Balance.SECOND_CHANCE_WAIT
 	_p.stats.always_top = fury_left > 0.0 and not _p.is_staggered()
 	_p.stats.top_bonus = _p.passive("true_heart")
+	_p.stats.omen_bonus = _p.passive("requiem")
 	if _p.passive("galaxy") > 0.0:
 		_galaxy_wait -= delta
 		if _galaxy_wait <= 0.0:
@@ -373,7 +374,7 @@ func on_stagger() -> void:
 	var ratio := Balance.TICKET_HEAL if tickets <= 2 else Balance.TICKET_BIG_HEAL
 	_p.heal(_p.stats.max_hp() * ratio)
 	if tickets > 2:
-		_p.gain_mp(_p.stats.max_mp() * ratio)
+		_p.restore_mp(ratio)
 	noted.emit("티켓 %d장" % tickets)
 	tickets = 0
 

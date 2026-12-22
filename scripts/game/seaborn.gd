@@ -251,9 +251,9 @@ func dodges() -> bool:
 		return false
 	var miss := 1.0
 	if family == "predator":
-		miss -= 0.6 if grade == 1 else 0.5
+		miss -= Balance.DODGE[grade]
 	if ate == "predator":
-		miss *= 0.7
+		miss *= 1.0 - Balance.DODGE_ATE
 	return randf() >= miss
 
 

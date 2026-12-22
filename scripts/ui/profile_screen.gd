@@ -357,7 +357,7 @@ func _effect(stat: String) -> String:
 		"vit": return "최대 HP %d, 인벤토리 %d칸%s" % [roundi(s.max_hp()), s.bag_size(), extra]
 		"str": return "기본 공격 피해 %d~%d" % s.strike_range(Techs.BASIC).map(func(v): return roundi(v)) + extra
 		"agi": return "이동속도 +%d%%, 시야 +%.1f%%" % [roundi(s.total("agi")), s.total("agi") * 0.5] + extra
-		"mag": return "최대 MP %d" % roundi(s.max_mp()) + extra
+		"mag": return "최대 MP %d, MP 회복 +%d%%" % [roundi(s.max_mp()), roundi((s.mp_gain_mult() - 1.0) * 100.0)] + extra
 	return "스킬 피해 +%.1f%%, 쿨타임 -%.1f%%" % [s.total("pro") * 0.5, (1.0 - s.skill_cooldown_mult()) * 100.0] + extra
 
 

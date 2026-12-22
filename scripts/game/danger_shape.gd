@@ -5,6 +5,8 @@ extends RefCounted
 const STEPS := 12 ## 안쪽이 차오르는 그림을 몇 단계로 끊어 그릴지
 const CIRCLE_POINTS := 40
 
+var kind := "other" ## arc, line. 나머지는 other
+
 var _outline: Array[PackedVector2Array] = []
 var _seed: Array[PackedVector2Array] = [] ## 차오르기 시작할 때의 윤곽선. _outline과 점의 수가 같다.
 var _rows := {} ## 단계 -> 그 단계를 채우는 가로줄들
@@ -15,13 +17,13 @@ static func arc(center: Vector2, direction: Vector2, radius: float, half_angle: 
 	var points := PackedVector2Array([center])
 	for i in 17:
 		points.append(center + direction.rotated(half_angle * (i / 8.0 - 1.0)) * radius)
-	return _make([points], [_repeat(center, points.size())])
+	return _make([points], [_repeat(center, points.size())], "arc")
 
 
 ## 두 점을 잇는 띠
 static func line(from: Vector2, to: Vector2, half_width: float) -> DangerShape:
 	var side := from.direction_to(to).orthogonal() * half_width
-	return _make([PackedVector2Array([from + side, to + side, to - side, from - side])], [PackedVector2Array([from, to, to, from])])
+	return _make([PackedVector2Array([from + side, to + side, to - side, from - side])], [PackedVector2Array([from, to, to, from])], "line")
 
 
 static func ring(center: Vector2, inner: float, outer: float) -> DangerShape:
@@ -37,8 +39,9 @@ static func outside(rect: Rect2, center: Vector2, radius: float) -> DangerShape:
 	return _make([border, _circle(center, radius)], [border, far])
 
 
-static func _make(outline: Array[PackedVector2Array], from: Array[PackedVector2Array]) -> DangerShape:
+static func _make(outline: Array[PackedVector2Array], from: Array[PackedVector2Array], kind := "other") -> DangerShape:
 	var shape := DangerShape.new()
+	shape.kind = kind
 	shape._outline = outline
 	shape._seed = from
 	return shape

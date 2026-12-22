@@ -118,6 +118,10 @@ func pace() -> float:
 		slow = Balance.SINK_SLOW_BOSS if is_boss else Balance.SINK_SLOW
 	if ills.mud > 0.0:
 		slow = maxf(slow, Balance.MUD_SLOW * (0.5 if is_boss else 1.0))
+	if ills.deep_sink > 0.0:
+		slow = maxf(slow, Balance.DEEP_SINK_BOSS if is_boss else Balance.DEEP_SINK)
+	if ills.new_moon > 0.0:
+		slow = maxf(slow, Balance.NEW_MOON_SLOW_BOSS if is_boss else Balance.NEW_MOON_SLOW)
 	if ills.bind > 0:
 		slow = maxf(slow, Balance.BIND_SLOW_BOSS if is_boss else Balance.BIND_SLOW)
 	return 1.0 - slow
@@ -144,6 +148,11 @@ func lose(amount: float) -> bool:
 func stun(time: float) -> void:
 	_stun = maxf(_stun, time)
 	danger.clear(self)
+
+
+## 공격을 준비하고 있는지
+func is_winding() -> bool:
+	return danger.left(self) > 0.0
 
 
 ## 쓰러져서 사라지기 직전에 부른다.

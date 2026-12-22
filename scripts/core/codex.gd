@@ -125,7 +125,7 @@ const MOBS := [
 	]},
 	{"id": "predator", "name": "포식자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_predator_deep.png"), "frames": 4, "notes": [
 		["찌르기", "짧고 빠르게 앞을 찌릅니다. 밀려나면 찌르지 못합니다."],
-		["회피", "공격의 절반을 피합니다. 느려지거나 묶이거나 기절하면 피하지 못합니다."],
+		["회피", "가끔 공격을 피합니다. 느려지거나 묶이거나 기절하면 피하지 못합니다."],
 		["명흔", "명흔 위에서는 30% 빨라집니다."],
 	]},
 	{"id": "spewer", "name": "분출자", "theme": "테라기담 1", "sheet": preload("res://assets/sprites/sea_spewer_deep.png"), "frames": 4, "notes": [
@@ -242,6 +242,10 @@ const POWERS := [
 		"text": "SPACE, Q, R 스킬이 적을 맞힐 때마다 1 얻습니다(최대 10). 유키노의 E 스킬을 쓰는 데 들어갑니다."},
 	{"id": "light", "name": "성광", "icon": preload("res://assets/ui/count_light.png"), "on": "나",
 		"text": "스킬로 회복이나 보호막을 줄 때마다 3 얻습니다(최대 40). 20이 되면 성검현현을 쓸 수 있습니다."},
+	{"id": "reaper", "name": "공운루ㅡ영혼", "icon": preload("res://assets/ui/count_reaper.png"), "on": "나",
+		"text": "적을 처치할 때마다 1 얻고, 1마다 숙련이 1 늘어납니다. 웨이브가 끝나면 사라지지만 10의 배수 웨이브에는 이어집니다."},
+	{"id": "bloom_ego", "name": "망월, 삭월", "icon": preload("res://assets/ui/count_syzygy.png"), "on": "나",
+		"text": "개화한 동안 5초마다 번갈아 옵니다. 망월에는 주는 피해가 크게 늘고, 삭월에는 적이 느려지며 적이 많으면 쿨타임이 빨리 찹니다."},
 ]
 
 

@@ -8,7 +8,7 @@ const SIN_MAX := 3
 const SIN_RATIO := 0.15
 const SIN_FADE := 8.0
 const EGGS := 3
-const EGG_HP := 0.05
+const EGG_HP := 0.025
 const CLOUD_TIME := 3.0
 
 var is_waiting := false ## 체력이 0이 되어 알이 깨지기를 기다린다. 이때는 맞지 않는다.

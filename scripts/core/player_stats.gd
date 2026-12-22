@@ -12,22 +12,33 @@ var level := 1
 var xp := 0
 var points := 0
 var bonus := {"attack": 0.0, "hp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0}
-var boost := {} ## 스탯 -> 잠시 더해진 값. 투자한 스탯(values)과 따로 센다.
+var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
+var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
 var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
 var always_top := false ## 격분: 모든 피해 주사위가 최댓값으로 나온다.
 var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
 var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
+var omen_bonus := 0.0 ## 문명 :: 장엄제: 기댓값보다 높게 나온 주사위의 추가 피해
 var rerolls := 0 ## 아집: 이번 스킬에서 낮게 나온 주사위를 더 굴릴 수 있는 횟수
 var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
 
 
-## 투자한 값에 잠시 더해진 값을 합치고(MAX_STAT까지) 강화로 오른 값을 더한 스탯.
+## 투자한 값과 별로 영구히 오른 값
+func base(stat: String) -> int:
+	return values[stat] + granted.get(stat, 0)
+
+
+## base()에 잠시 더해진 값과 강화로 오른 값을 더한 스탯.
 ## 체력과 마력은 최대 HP, MP가 출렁이지 않도록 흐트러져도 그대로 둔다.
 func raw(stat: String) -> float:
-	return minf(values[stat] + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)), MAX_STAT) + enhanced.get(stat, 0)
+	return base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0)
+
+
+func add_boost(stat: String, amount: float) -> void:
+	boost[stat] = boost.get(stat, 0.0) + amount
 
 
 ## 실제 계산에 쓰는 스탯. "mag+vit"처럼 이으면 더한 값이다.
@@ -65,6 +76,11 @@ func max_mp() -> float:
 	return total("mag") * 10.0
 
 
+## MP가 회복되는 모든 양에 곱한다.
+func mp_gain_mult() -> float:
+	return 1.0 + total("mag") * Balance.MAG_MP_GAIN
+
+
 ## 계산에 쓰는 스탯의 이름. best는 근력, 민첩, 체력 가운데 가장 높은 것.
 func resolve(stat: String) -> String:
 	if stat != "best":
@@ -94,7 +110,10 @@ func throw_damage(count: int, sides: int) -> int:
 			rerolls -= 1
 			worn += 1
 			sum = maxi(sum, _throw(count, sides))
-	return roundi(sum * (1.0 + top_bonus)) if sum > top * 0.9 else sum
+	var mult := 1.0 + top_bonus if sum > top * 0.9 else 1.0
+	if omen_bonus > 0.0 and sum >= (top + count) / 2.0 * Balance.OMEN_LINE:
+		mult *= 1.0 + omen_bonus
+	return roundi(sum * mult)
 
 
 func _throw(count: int, sides: int) -> int:
@@ -110,7 +129,7 @@ func roll_strike(strike: String, stat_mult := 1.0, turn := 0) -> float:
 	var dice := roll_damage(data.stat, data.get("count", 1), _part(data, "sides", 1.0, turn) * stat_mult)
 	if strike == "lance":
 		dice = maxi(dice * 3 - roll(data.stat, stat_mult), 1)
-	return (dice + _flat(data, turn)) * strike_mult(strike)
+	return (dice + _flat(data, turn) + data.get("bonus", 0.0)) * strike_mult(strike)
 
 
 ## 베기마다 값이 다르면 배열로 적혀 있다.
@@ -130,7 +149,7 @@ func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 	var top := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult) * count
 	if strike == "lance":
 		top = top * 3 - 1
-	var flat := _flat(data, 0)
+	var flat: float = _flat(data, 0) + data.get("bonus", 0.0)
 	return [(count + flat) * strike_mult(strike), (top + flat) * strike_mult(strike)]
 
 
@@ -155,7 +174,7 @@ func sight() -> float:
 
 ## 인벤토리 칸 수. 체력 스탯 1마다 1칸
 func bag_size() -> int:
-	return values.vit
+	return base("vit")
 
 
 ## 스킬 피해량에 곱한다.
@@ -207,7 +226,7 @@ func raise_all(amount: int) -> void:
 
 
 func raise(stat: String, amount: int) -> void:
-	values[stat] = mini(values[stat] + amount, MAX_STAT)
+	granted[stat] = granted.get(stat, 0) + amount
 
 
 func can_invest() -> bool:

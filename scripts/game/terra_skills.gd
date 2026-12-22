@@ -16,6 +16,7 @@ func _init(game: Game) -> void:
 	terra.plate_broken.connect(_on_plate_broken, CONNECT_DEFERRED)
 	terra.solo_broken.connect(_on_solo_broken, CONNECT_DEFERRED)
 	terra.turned.connect(_on_turned, CONNECT_DEFERRED)
+	terra.bled.connect(_on_bled)
 	terra.devoted.connect(_on_devoted)
 
 
@@ -447,10 +448,18 @@ func help(enemy: Enemy) -> void:
 	_game.extra_hit(enemy, magic * 0.8 + randi_range(1, maxi(int(magic * 0.6), 1)), SURE_COLOR)
 
 
-func _on_devoted(targets: Array[Fighter]) -> void:
+## 붉은 빛이 몸에서 빠져나간다.
+func _on_bled() -> void:
+	_game.effects.wave(_middle(), 22.0, Color("e0403c"))
 	_game.note("희생적인 힐")
+
+
+## 더 큰 금빛으로 돌아온다.
+func _on_devoted(targets: Array[Fighter]) -> void:
+	_game.effects.wave(_middle(), 40.0, Color("ffe08a"))
 	for target in targets:
-		_shoot("light", target, func(_target, _way): pass)
+		if target != _player:
+			_shoot("light", target, func(_target, _way): pass)
 
 
 ## 이중인격: 시야 안의 나, 아군, 적 가운데 하나가 맞는다.

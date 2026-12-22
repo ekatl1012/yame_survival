@@ -14,12 +14,12 @@ const SHEETS := {
 	"tanu": preload("res://assets/sprites/boss_tanu.png"), "taesun": preload("res://assets/sprites/boss_taesun.png"),
 	"yukino": preload("res://assets/sprites/boss_yukino.png"), "trent": preload("res://assets/sprites/boss_trent.png"),
 }
-const WALK_SPEED := 46.0
+const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
 const CHEST := Vector2(0, -14)
 
 var second := false ## 2막
-var skill_interval := 2.5
+var skill_interval := 2.0
 var stagger_time := 5.0
 var keep := 62.0 ## 플레이어와 이만큼 떨어져 선다.
 var duo: Duo ## 함께 싸우는 사람들. Duo가 채운다.
@@ -97,7 +97,7 @@ func step(delta: float, _alone: bool) -> void:
 	var casting := is_casting()
 	in_gimmick = in_gimmick and casting
 	var walking := false
-	if not casting:
+	if not casting and not _player.is_hidden():
 		_wait -= delta * pace()
 		if _wait <= 0.0 and duo and duo.holds(self):
 			_wait = 0.1
@@ -141,6 +141,10 @@ func is_casting() -> bool:
 ## 흐트러지거나 기절하지 않아 움직일 수 있는지
 func is_able() -> bool:
 	return _stagger <= 0.0 and _stun <= 0.0
+
+
+func is_winding() -> bool:
+	return is_casting()
 
 
 # --- 둘이 함께 싸울 때 ---

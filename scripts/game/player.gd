@@ -13,6 +13,7 @@ var techs := TechTree.new()
 var mp := stats.max_mp()
 var office := Office.new(self) ## 피스 사무소
 var terra := Terra.new(self) ## 테라기담 1
+var unru := Unru.new(self) ## 도시 유람기 2의 공운루
 var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
@@ -72,6 +73,10 @@ func _process(delta: float) -> void:
 	if terra.domain_left <= 0.0:
 		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
+	if passive("undefined") > 0.0:
+		slowed = 0.0
+		snared_left = 0.0
+		dimmed_left = 0.0
 	if is_staggered():
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		if not is_staggered():
@@ -96,12 +101,19 @@ func _process(delta: float) -> void:
 	shield_left = maxf(shield_left - delta, 0.0)
 	if shield_left <= 0.0:
 		shield = 0.0
+	var rest := delta * (1.0 + unru.haste())
+	rest_strike(rest - delta)
 	for skill: String in _skill_waits:
-		_skill_waits[skill] = maxf(_skill_waits[skill] - delta, 0.0)
+		_skill_waits[skill] = maxf(_skill_waits[skill] - rest, 0.0)
+	hero.modulate.a = 0.3 if is_hidden() else 1.0
 
 
 func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if dead or _invincible > 0.0 or _leaping or office.untouchable > 0.0:
+		return false
+	if is_hidden():
+		if attacker:
+			unru.on_evade(attacker, "")
 		return false
 	if attacker:
 		amount *= attacker.force()
@@ -138,13 +150,26 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 
 ## 보스가 건 출혈. amount를 time초에 걸쳐 잃는다. 다시 걸리면 남은 것에 더해진다.
 func add_bleed(amount: float, time: float) -> void:
+	if passive("undefined") > 0.0:
+		return
 	_bleed += amount
 	_bleed_left = time
 
 
 func add_crescendo(amount: int) -> void:
+	if passive("undefined") > 0.0:
+		return
 	crescendo = mini(crescendo + amount, Balance.CRESCENDO_MAX)
 	_crescendo_left = Balance.CRESCENDO_TIME
+
+
+func add_nerve(amount: float) -> void:
+	super(amount * (Balance.NERVE_CALM if passive("undefined") > 0.0 else 1.0))
+
+
+## 퀴네에로 숨어서 적이 노리거나 맞힐 수 없는지
+func is_hidden() -> bool:
+	return unru.hidden_left > 0.0
 
 
 func _burst() -> void:
@@ -176,7 +201,7 @@ func take_sure_damage(amount: float) -> void:
 
 func _lose(amount: float) -> void:
 	if amount >= hp:
-		if office.cheat_death():
+		if office.cheat_death() or unru.endure():
 			return
 		if terra.endure():
 			hp = 1.0
@@ -254,7 +279,7 @@ func strike() -> String:
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
 func skill_on(key: String) -> Dictionary:
-	return terra.active(techs.skill_on(key))
+	return unru.active(terra.active(techs.skill_on(key)))
 
 
 ## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
@@ -298,6 +323,8 @@ func reset_cooldown(skill: String) -> void:
 func skill_wait_ratio(skill: String) -> float:
 	if skill == "sharpen":
 		return terra.sharpen_wait / float(Balance.SHARPEN_HITS)
+	if skill in unru.used:
+		return 1.0
 	return clampf(skill_wait(skill) / maxf(Techs.SKILLS[skill].cooldown, 0.1), 0.0, 1.0)
 
 
@@ -307,6 +334,7 @@ func start_wave(wave: int) -> void:
 	harden = 0
 	office.start_wave(wave)
 	terra.start_wave()
+	unru.start_wave(wave)
 	slowed = 0.0
 	snared_left = 0.0
 	dimmed_left = 0.0
@@ -338,6 +366,7 @@ func finish_wave(wave: int) -> Array[String]:
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
+	unru.finish_wave()
 	change_stats(func():
 		stats.boost.clear() # 웨이브 동안만 늘어난 스탯은 웨이브와 함께 끝난다.
 		for stat in raised:
@@ -350,7 +379,7 @@ func space_power() -> float:
 	if strike() == Techs.BASIC:
 		return 1.0
 	return (1.0 + passive("space_power") + office.space_power()) * (1.0 + passive("skill_power")) \
-			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner)
+			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * unru.cast_power
 
 
 ## Q/E/R 스킬 피해의 배수
@@ -358,7 +387,7 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner)
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner) * unru.cast_power
 
 
 ## 가하는 모든 피해의 배수
@@ -405,6 +434,7 @@ func count_kill() -> void:
 	wave_kills += 1
 	office.on_kill()
 	terra.on_kill()
+	unru.on_kill()
 	if techs.passive("shard") > 0.0:
 		shards = mini(shards + 1, Balance.SHARD_MAX)
 
@@ -450,7 +480,7 @@ func stagger() -> void:
 	if techs.passive("shard") > 0.0 and shards >= Balance.SHARD_COST:
 		shards -= Balance.SHARD_COST
 		stagger_left = 0.0
-		mp = minf(mp + stats.max_mp() * Balance.SHARD_MP_RATIO, stats.max_mp())
+		restore_mp(Balance.SHARD_MP_RATIO)
 		shattered.emit()
 		return
 	stagger_left = Balance.STAGGER_TIME
@@ -468,7 +498,7 @@ func move_speed() -> float:
 	var base := stats.move_speed() * (1.0 + inventory.effect("speed") + (rush if rush_left > 0.0 else 0.0))
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 
@@ -481,8 +511,14 @@ func sight() -> float:
 	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0)
 
 
+## 정해진 양을 회복한다. 마력이 높을수록 많이 회복한다.
 func gain_mp(amount: float) -> void:
-	mp = minf(mp + amount, stats.max_mp())
+	mp = minf(mp + amount * stats.mp_gain_mult(), stats.max_mp())
+
+
+## 최대 MP의 비율로 회복한다. 비율로 적힌 회복은 마력으로 더 늘지 않는다.
+func restore_mp(ratio: float) -> void:
+	mp = minf(mp + stats.max_mp() * ratio, stats.max_mp())
 
 
 ## 나와 소환된 아군이 각자 최대 체력의 ratio만큼 회복한다.

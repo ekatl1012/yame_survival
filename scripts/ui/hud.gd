@@ -41,6 +41,8 @@ const COUNTERS := {
 	"souls": ["영혼", preload("res://assets/ui/count_soul.png")],
 	"moon": ["월광", preload("res://assets/ui/count_moon.png")],
 	"light": ["성광", preload("res://assets/ui/count_light.png")],
+	"reaper": ["공운루ㅡ영혼", preload("res://assets/ui/count_reaper.png")],
+	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
 const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
@@ -251,6 +253,8 @@ func _count(id: String) -> String:
 		"plate": return str(ceili(terra.plate))
 		"souls": return str(terra.souls)
 		"moon": return str(terra.moon)
+		"reaper": return str(_game.player.unru.souls)
+		"bloom_ego": return _game.player.unru.moon_text()
 		"light": return str(terra.light) + ("  %d초" % ceili(terra.holy_left) if terra.holy_left > 0.0 else "")
 	return str(office.get(id))
 

@@ -22,6 +22,7 @@ var stains := Stains.new(danger)
 
 var skills: OfficeSkills
 var terra_skills: TerraSkills
+var unru_skills: UnruSkills
 
 var _ground := Ground.new()
 var _actors := Node2D.new()
@@ -64,7 +65,8 @@ func _ready() -> void:
 	_camera.ignore_rotation = false
 	skills = OfficeSkills.new(self)
 	terra_skills = TerraSkills.new(self)
-	for node: Node in [_ground, _city, _shore, stains, orbs, drops, _actors, skills, terra_skills, effects, _hud, _screens]:
+	unru_skills = UnruSkills.new(self)
+	for node: Node in [_ground, _city, _shore, stains, orbs, drops, _actors, skills, terra_skills, unru_skills, effects, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -105,6 +107,7 @@ func _process(delta: float) -> void:
 	player.terra.sees_crescendo = seen.any(terra_skills.is_crescendo)
 	player.terra.sees_grand = seen.any(terra_skills.is_grand)
 	player.terra.step(delta, not seen.is_empty())
+	player.unru.step(delta, seen, enemies)
 	player.lit = mini(seen.size(), Balance.LANTERN_MAX)
 	_step_ills(delta)
 	_spawn(delta)
@@ -294,7 +297,7 @@ func _move_enemies(delta: float) -> void:
 		enemies.erase(thing)
 		thing.queue_free()
 	for enemy in enemies:
-		enemy.chase(player if enemy.ills.taunt > 0.0 else _nearest_fighter(enemy.position), delta)
+		enemy.chase(player if enemy.ills.taunt > 0.0 and not player.is_hidden() else _nearest_fighter(enemy.position), delta)
 		if player.dead:
 			return
 		if boss == null and enemy.position.distance_to(player.position) > limit:
@@ -321,7 +324,7 @@ func _move_enemies(delta: float) -> void:
 
 
 func _nearest_fighter(at: Vector2) -> Fighter:
-	var nearest: Fighter = player
+	var nearest: Fighter = unru_skills.decoy if player.is_hidden() else player # 숨으면 숨은 자리를 뒤쫓는다.
 	for ally in summons:
 		if ally.position.distance_squared_to(at) < nearest.position.distance_squared_to(at):
 			nearest = ally
@@ -589,6 +592,8 @@ func swing(fighter: Fighter) -> void:
 	var hits: int = data.get("hits", 1)
 	if fighter == player:
 		player.terra.on_cast(data.get("owner", ""), is_skill)
+		if is_skill:
+			player.unru.on_cast()
 		if strike == "soul":
 			hits += player.terra.spend_souls(data.sides.size() - 1)
 		if data.has("step"):
@@ -649,6 +654,7 @@ func swing(fighter: Fighter) -> void:
 		if i == 0 and fighter == player and is_skill:
 			if not targets.is_empty():
 				player.office.on_space_hit()
+				player.unru.on_space_hit()
 				player.terra.add_horn(player.strike_gear("horn"))
 			skills.fire_bullet()
 
@@ -711,7 +717,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	if _is_dodged(enemy):
 		return false
 	var leech: float = player.passive("leech") + blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy))
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
@@ -881,6 +887,7 @@ func _defeat(enemy: Enemy) -> void:
 		return
 	kills += 1
 	player.count_kill()
+	unru_skills.draw_soul(enemy.position)
 	var at := _shore.to_land(enemy.position) # 바다에 빠진 것은 물가로 떠밀려 온다.
 	orbs.drop(at, enemy.xp)
 	if randf() < player.drop_chance():
@@ -938,9 +945,11 @@ func cast_block(star: Dictionary) -> String:
 			return "이번 웨이브에는 더 소환할 수 없습니다"
 	elif player.skill_wait(star.skill) > 0.0:
 		return "쿨타임 %.1f초" % player.skill_wait(star.skill)
-	if player.is_staggered():
+	if player.is_staggered() and star.get("skill") != "existence": # 실존만은 흐트러져도 쓴다.
 		return "흐트러져서 스킬을 쓸 수 없습니다"
 	var reason := player.terra.cast_block(star.get("skill", ""))
+	if reason.is_empty():
+		reason = player.unru.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
 		return "MP가 모자랍니다"
 	return reason
@@ -969,6 +978,7 @@ func use_skill(star: Dictionary) -> void:
 	player.start_cooldown(star.skill)
 	terra_skills.unseal(star.skill)
 	player.terra.on_cast(owner, star.key != "skill_e", star.skill == "bullseye")
+	player.unru.on_cast(star.skill)
 	if star.key == "skill_e":
 		player.terra.throw_bomb(player.skill_gear("bomb", star.skill))
 	match star.skill:
@@ -977,7 +987,7 @@ func use_skill(star: Dictionary) -> void:
 		"stone": _stone()
 		"guard": _guard()
 		"travel": _travel()
-		_: (terra_skills if owner in Terra.PEOPLE else skills).cast(star.skill)
+		_: (unru_skills if owner == "unru" else terra_skills if owner in Terra.PEOPLE else skills).cast(star.skill)
 	player.use_mp(mp) # 0이 되어 흐트러지더라도 때린 뒤에 흐트러진다.
 
 
@@ -985,6 +995,14 @@ func use_skill(star: Dictionary) -> void:
 ## extra는 이번에만 함께 걸리는 것들.
 func skill_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
 	return _player_hit(enemy, _skill_damage(skill, dice), push, _blow(Techs.SKILLS[skill]).merged(extra, true))
+
+
+## 천이성도의 반격. 스킬로 세지 않지만 SPACE 스킬에 붙는 피해 증가는 받는다. damage는 굴린 피해.
+func counter_hit(enemy: Enemy, damage: float, push: Vector2) -> void:
+	var power := player.unru.cast_power # 다음 스킬에 쓸 배수는 반격에 곱하지 않는다.
+	player.unru.cast_power = 1.0
+	_player_hit(enemy, damage * player.space_power(), push)
+	player.unru.cast_power = power
 
 
 func _skill_damage(skill: String, dice: float) -> float:
@@ -1006,7 +1024,7 @@ func _split() -> void:
 		skill_hit("split", enemy, s.roll_damage("mag") + s.roll_damage("agi") * 2, player.facing * Balance.SPLIT_KNOCKBACK)
 	if not _split_used:
 		_split_used = true
-		s.boost["agi"] = s.boost.get("agi", 0.0) + Balance.SPLIT_AGILITY
+		s.add_boost("agi", Balance.SPLIT_AGILITY)
 
 
 ## 쳐죽임: 바로 앞을 세게 친다. 쓰러뜨리면 다시 쓸 수 있다.
@@ -1076,7 +1094,7 @@ func _on_ally_death(ally: Summon) -> void:
 	if player.techs.passive("crowd") > 0.0:
 		player.change_stats(func():
 			for stat in PlayerStats.ORDER:
-				player.stats.boost[stat] = player.stats.boost.get(stat, 0.0) + ally.stats.values[stat])
+				player.stats.add_boost(stat, ally.stats.values[stat]))
 		note("집단 행동")
 
 
@@ -1175,7 +1193,7 @@ func make_record() -> Dictionary:
 		"level": s.level,
 		"kills": kills,
 		"time": int(elapsed),
-		"stats": s.values.duplicate(),
+		"stats": PlayerStats.ORDER.reduce(func(list, stat): list[stat] = s.base(stat); return list, {}),
 		"cards": s.cards.duplicate(),
 		"look": SaveData.look.duplicate(),
 		"equipment": player.inventory.equipment.duplicate(true),

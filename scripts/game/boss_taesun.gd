@@ -7,7 +7,7 @@ const HIDE_TIME := 1.5
 const AMBUSH := 1.5 ## 연막 다음 공격의 배수
 const SHINE_TIME := 2.0
 const SHINE_HITS := 3
-const AID := 0.08
+const AID := 0.04
 const RELEASE_INTERVAL := 12.0
 const SAFE_RADIUS := 42.0
 

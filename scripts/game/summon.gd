@@ -21,7 +21,7 @@ func _init(master: Player, summon: String) -> void:
 	var data: Dictionary = Techs.SUMMONS[kind]
 	title = SaveData.ally_name(data.name)
 	for stat in PlayerStats.ORDER:
-		stats.values[stat] = master.stats.values[stat] * (Techs.SUMMON_STAT_RATIO + master.inventory.effect("summon"))
+		stats.values[stat] = master.stats.base(stat) * (Techs.SUMMON_STAT_RATIO + master.inventory.effect("summon"))
 	hp = stats.max_hp()
 	facing = master.facing
 	position = master.position + data.offset

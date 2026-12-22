@@ -9,7 +9,8 @@ signal countered(attacker: Enemy) ## 피로 물들은 마검
 signal plate_broken(attacker: Enemy) ## 가호를 받은 아군의 방패를 적이 깼다.
 signal solo_broken(attacker: Enemy) ## 아군 없이 두른 부숴지지 않는 방패가 깨졌다.
 signal turned(amount: float) ## 이중인격: 회복이 공격으로 바뀐다.
-signal devoted(targets: Array[Fighter]) ## 희생적인 힐이 날아간다.
+signal bled ## 희생적인 힐로 체력을 잃었다.
+signal devoted(targets: Array[Fighter]) ## 희생적인 힐이 돌아온다.
 
 const PEOPLE: Array[String] = ["tanu", "arganess", "ruhen", "yukino", "trent", "taesun"]
 const UNSEALS: Array[String] = ["unpack1", "unpack2", "unpack3"]
@@ -53,6 +54,8 @@ var _seal_ready := false ## 이번 스킬이 아직 봉인을 줄이지 않았�
 var _moon_ready := false ## 이번 공격이 아직 월광을 얻지 않았다.
 var _dual_wait := Balance.DUAL_EVERY
 var _devotion_wait := Balance.DEVOTION_EVERY
+var _devotion_left := 0.0 ## 잃은 체력이 회복으로 돌아오기까지
+var _devoted_cost := 0.0
 
 
 func _init(player: Player) -> void:
@@ -107,7 +110,7 @@ func start_wave() -> void:
 		souls = _souls(Balance.SOULS_START)
 	var strength := _p.techs.passive("wyvern")
 	if strength > 0.0:
-		_p.stats.boost["str"] = _p.stats.boost.get("str", 0.0) + strength
+		_p.stats.add_boost("str", strength)
 	blessed = null
 	bless()
 
@@ -123,6 +126,7 @@ func finish_wave() -> void:
 	_p.stats.worn = 0
 	_legacy.clear() # 웨이브 동안 늘어난 스탯은 Player가 함께 지운다.
 	_legacy_left = 0.0
+	_devotion_left = 0.0
 
 
 # --- 붙는 값 ---
@@ -376,7 +380,7 @@ func _end_legacy() -> void:
 
 func _add_legacy(sign: float) -> void:
 	for stat: String in _legacy:
-		_p.stats.boost[stat] = _p.stats.boost.get(stat, 0.0) + _legacy[stat] * sign
+		_p.stats.add_boost(stat, _legacy[stat] * sign)
 
 
 func on_stagger() -> void:
@@ -438,23 +442,39 @@ func _step_taesun(delta: float) -> void:
 		_devotion_wait = maxf(_devotion_wait - delta, 0.0)
 		if _devotion_wait <= 0.0 and _devote():
 			_devotion_wait = Balance.DEVOTION_EVERY
+	if _devotion_left > 0.0:
+		_devotion_left -= delta
+		if _devotion_left <= 0.0:
+			_finish_devotion()
 
 
-## 희생적인 힐. 흐트러지거나 쓰러질 만큼 잃게 되면 쓰지 않는다.
+## 희생적인 힐. 체력을 잃고, 잠시 뒤 나는 더 크게, 아군은 나누어 회복한다. 이 자해로는 흐트러지지 않는다.
 func _devote() -> bool:
-	var hurt: Array[Fighter] = []
-	for ally in _p.allies:
-		if ally.hp < ally.stats.max_hp():
-			hurt.append(ally)
-	if hurt.is_empty():
+	if _p.hp >= _p.stats.max_hp() and _hurt_allies().is_empty():
 		return false
 	var cost := (5 if _p.is_low() else randi_range(1, 5)) * 0.01 * _p.stats.max_hp()
-	if cost >= _p.hp or _p.crosses_line(_p.hp, _p.hp - cost):
-		return false
-	_p.lose_hp(cost)
-	devoted.emit(hurt)
-	give_heal(hurt, cost * randi_range(1, 14) / hurt.size())
+	_p.hp = maxf(_p.hp - cost, minf(_p.hp, 1.0))
+	_devoted_cost = cost
+	_devotion_left = Balance.DEVOTION_REST
+	bled.emit()
 	return true
+
+
+func _finish_devotion() -> void:
+	var hurt := _hurt_allies()
+	var targets: Array[Fighter] = [_p]
+	devoted.emit(targets + hurt)
+	var before := light
+	give_heal(targets, _devoted_cost * (randi_range(1, Balance.DEVOTION_SIDES) + 1))
+	if not hurt.is_empty():
+		light = before # 성광은 한 번만 얻는다.
+		give_heal(hurt, _devoted_cost * randi_range(1, 14) / hurt.size())
+
+
+func _hurt_allies() -> Array[Fighter]:
+	var hurt: Array[Fighter] = []
+	hurt.assign(_p.allies.filter(func(ally): return ally.hp < ally.stats.max_hp()))
+	return hurt
 
 
 ## 회복이나 보호막을 받을 우리 편: 체력 비율이 가장 낮은 아군. 아군이 없으면 나

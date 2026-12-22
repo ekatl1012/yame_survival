@@ -21,6 +21,8 @@ const CHILDREN := [
 ]
 const CALL_DELAY := 1.6 ## 기물이 줄고 다음 몹이 나오기까지의 시간(초)
 const STUN_TIME := 10.0
+const HP := 0.8 ## 기물 네 무리를 먼저 쓰러뜨려야 해서 다른 보스보다 낮다.
+const DAMAGE := 0.6 ## 최대 체력에 비례하는 공격이 따로 있어 다른 보스보다 낮다.
 const MOVE_INTERVAL := 2.0
 const MOVE_WARNING := 0.8
 const MOVE_LENGTH := 5
@@ -57,6 +59,9 @@ var _time := 0.0
 func _init(wave: int, board: Board, player: Player, call_children: Callable) -> void:
 	super(wave, preload("res://assets/sprites/queen.png"), 2, preload("res://assets/sprites/queen_shadow.png"))
 	title = "퀸"
+	max_hp *= HP
+	hp = max_hp
+	damage *= DAMAGE
 	_board = board
 	_player = player
 	_call = call_children
@@ -83,7 +88,7 @@ func step(delta: float, alone: bool) -> void:
 			if _move > 0.0:
 				_move = maxf(_move - delta, 0.0)
 				position = _from.lerp(_to, 1.0 - _move / MOVE_TIME)
-			elif can_act and danger.left(self) <= 0.0:
+			elif can_act and danger.left(self) <= 0.0 and not _player.is_hidden():
 				_duel()
 	_sprite.frame = 1 if act == Act.STUNNED or act == Act.FLIP else 0
 	# 뒤에 선 플레이어가 가려지지 않게 비쳐 보인다.

@@ -5,7 +5,7 @@ class_name Balance
 const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
-	"yap": 2.0, "flame": 2.0, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5} ## SPACE 공격마다의 쿨타임(초)
+	"yap": 2.0, "flame": 2.0, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -48,6 +48,7 @@ const PICKUP_RANGE := 46.0
 const HIT_INVINCIBLE_TIME := 0.35
 const BASE_ZOOM := 3.0
 const MP_REGEN_PER_SEC := 1.0
+const MAG_MP_GAIN := 0.1 ## 마력 1마다 늘어나는 MP 회복량
 const WAVE_HEAL_RATIO := 0.3
 const WAVE_FATE_POINTS := 2 ## 웨이브를 클리어할 때마다 얻는 운명점
 const POINTS_PER_LEVEL := 5
@@ -203,6 +204,8 @@ const DUAL_EVERY := 5.0 ## 이중인격
 const DUAL_SIDES := 28
 const DUAL_TIME := 5.0
 const DEVOTION_EVERY := 10.0 ## 희생적인 힐
+const DEVOTION_REST := 1.0 ## 잃은 체력이 회복으로 돌아오기까지
+const DEVOTION_SIDES := 3 ## 나는 잃은 체력의 1d3 + 1배를 회복한다.
 const LIGHT_GAIN := 3 ## 성광
 const LIGHT_MAX := 40
 const LIGHT_NEED := 20
@@ -274,6 +277,8 @@ const SEABORN_FAMILY := {
 	"guide": {"interval": 3.0, "speed": 0.6, "stun_cut": 0.4},
 	"reaper": {"interval": 1.8, "speed": 1.15, "stun_cut": 0.2},
 }
+const DODGE: Array[float] = [0.15, 0.2, 0.15] ## 포식자가 공격을 피할 확률(심해, 부영양, 퇴행)
+const DODGE_ATE := 0.1 ## 포식자의 유해를 먹은 시테러에게 더해지는 회피
 const NERVE_MAX := 100.0 ## 신경 손상
 const NERVE_BURST := 0.25 ## 터질 때 잃는 최대 체력의 비율
 const NERVE_STUN := 1.5
@@ -290,6 +295,37 @@ const STAIN_NERVE := 5.0
 const REAPER_STACKS := 10.0 ## 열초자가 맞힐 때마다 강해지는 횟수
 const REAPER_QUIET := 3.5
 const REAPER_FADE := 2.0
+# --- 공운루 ---
+const OMEN_LINE := 1.15 ## 장엄제: 주사위가 기댓값의 이 배수를 넘으면 피해가 늘어난다.
+const OMEN_DODGE := 0.05 ## 장엄제: 회피한 뒤 다음 스킬에 붙는 피해
+const NERVE_CALM := 0.5 ## 미정의, 부정의: 쌓이는 신경 손상의 배수
+const WORST_POWER := 0.15 ## 아미타: 가장 악한 자에게 주는 피해
+const WORST_SPEED := 0.1
+const COUNTER_POWER := 0.5 ## 천이성도: SPACE 스킬 피해의 배수
+const HEAVEN_WAIT := 1.0 ## 천이성도가 다시 반격하기까지
+const BLOOM_MP_BACK := 0.03 ## 현가불철: 개화한 동안 되찾는 최대 MP의 비율
+const DEEP_SINK := 0.4 ## 우렁각시의 침잠
+const DEEP_SINK_BOSS := 0.2
+const HIDE_TIME := 2.0 ## 퀴네에
+const GLANCE_RUPTURE := 0.3 ## 흘겨본 감각
+const GLANCE_MASTER_RUPTURE := 0.5
+const GLANCE_MASTER := 4 ## 같은 모양을 이만큼 회피하면 숙달
+const MONSTER_FLAT := 15 ## 고독의 괴물
+const MONSTER_HEAL := 0.3
+const MONSTER_RAISE := 0.2
+const BLOOM_RAISE := 30.0 ## 개화 E.G.O. 삭망
+const BLOOM_TURN := 5.0
+const BLOOM_COST := 20 ## 5초마다 잃는 최대 MP(%). 여기서 1d(숙련/10)을 뺀다.
+const FULL_MOON_POWER := 0.5
+const FULL_MOON_OPEN_POWER := 0.75 ## 공격을 준비하지 않는 적에게
+const NEW_MOON_SLOW := 0.2
+const NEW_MOON_SLOW_BOSS := 0.1
+const NEW_MOON_HASTE := 0.25
+const EXIST_LINE := 0.1 ## 실존을 쓸 수 있는 체력의 비율
+const EXIST_HEAL := 0.5
+const EXIST_FLAT := 10
+const EXIST_TIME := 1.0 ## 실존으로 버틴 뒤 피해를 받지 않는 시간
+const EXIST_RADIUS := 1.9 ## 공격 범위의 배수
 const REMAINS_TIME := 6.0 ## 퇴행 시테러의 유해
 const EAT_TIME := 1.5
 const EAT_HEAL := 0.3
@@ -342,8 +378,8 @@ static func seaborn_stats(family: String, grade: int, wave: int) -> Dictionary:
 static func boss_stats(wave: int) -> Dictionary:
 	var stats := dog_stats(wave)
 	var step := clampf(wave / 10.0 - 1.0, 0.0, 9.0)
-	stats.hp *= 20.0 + 5.0 * step
-	stats.damage *= 2.5 * (1.0 + 0.1 * step)
+	stats.hp *= 40.0 + 10.0 * step
+	stats.damage *= 4.5 * (1.0 + 0.1 * step)
 	return stats
 
 const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있다.

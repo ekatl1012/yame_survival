@@ -2,7 +2,7 @@ class_name BossRuhen
 extends TerraBoss
 ## 뤼헨: 방패를 세우고 버티며, 아르가네스가 받을 피해를 나누어 받는다.
 
-const PLATE := 0.06
+const PLATE := 0.03
 const PLATE_TIME := 5.0
 const BROKEN_STUN := 2.0
 const RAM_WARNING := 0.9

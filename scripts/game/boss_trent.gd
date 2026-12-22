@@ -4,7 +4,7 @@ extends TerraBoss
 
 const CRESCENDO_POWER := 0.1
 const CUTS: Array[float] = [0.9, 0.8, 0.7, 0.6, 0.5] ## 아첼레란도의 예고가 짧아지는 순서
-const CUT_HEAL := 0.01
+const CUT_HEAL := 0.005
 const COLOR := Color("7cd0ff")
 
 

@@ -4,7 +4,7 @@ extends RefCounted
 
 const HP := 0.6 ## 두 명일 때 한 명의 체력(보스 한 명의 배수)
 const DAMAGE := 0.8
-const INTERVAL := 3.5
+const INTERVAL := 2.7
 const STAGGER := 3.0
 const JOINT_INTERVAL := 15.0
 const MAX_WARNINGS := 2
