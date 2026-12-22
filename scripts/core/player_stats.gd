@@ -2,7 +2,7 @@ class_name PlayerStats
 extends RefCounted
 ## 한 판 동안의 레벨, 스탯, 카드 효과.
 
-const MAX_STAT := 100
+const MAX_STAT := 100 ## 투자할 수 있는 최대치. 시련의 보상으로 오른다.
 const START_STAT := 10
 const ORDER: Array[String] = ["vit", "str", "agi", "mag", "pro"]
 const NAMES := {"vit": "체력", "str": "근력", "agi": "민첩", "mag": "마력", "pro": "숙련"}
@@ -11,11 +11,15 @@ var values := {"vit": START_STAT, "str": START_STAT, "agi": START_STAT, "mag": S
 var level := 1
 var xp := 0
 var points := 0
-var bonus := {"attack": 0.0, "hp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0}
+var bonus := {
+	"attack": 0.0, "hp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0,
+	"edge": 0.0, "spark": 0.0, "warmth": 0.0, "opening": 0.0, "brink": 0.0, "pact": 0.0, "reap": 0.0,
+} ## 카드로 얻은 값
 var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
+var is_mine := false ## 플레이어 자신의 스탯. 시련의 주사위 보상은 아군에게는 붙지 않는다.
 var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
 var always_top := false ## 격분: 모든 피해 주사위가 최댓값으로 나온다.
 var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
@@ -81,7 +85,12 @@ func _is_sealed(stat: String) -> bool:
 
 ## 1부터 스탯까지의 주사위(1d스탯)를 굴린다.
 func roll(stat: String, mult := 1.0) -> int:
-	return randi_range(1, die(stat, mult))
+	return other_die(die(stat, mult))
+
+
+## 피해가 아닌 주사위를 굴린다.
+func other_die(sides: int) -> int:
+	return randi_range(Trials.other_low(sides) if is_mine else 1, sides)
 
 
 ## 스탯 주사위의 가장 큰 눈. mult는 아이템으로 높게 계산하는 비율.
@@ -90,7 +99,7 @@ func die(stat: String, mult := 1.0) -> int:
 
 
 func max_hp() -> float:
-	return total("vit") * 10.0 * (1.0 + bonus.hp) * (1.0 - worn * 0.01)
+	return total("vit") * 10.0 * (1.0 + bonus.hp) * pow(1.0 - Balance.PACT_COST, bonus.pact) * (1.0 - worn * 0.01)
 
 
 func max_mp() -> float:
@@ -119,6 +128,15 @@ func roll_damage(stat: String, count := 1, sides := 1.0) -> int:
 	return throw_damage(count, die(resolve(stat), sides))
 
 
+## 다시 굴리는 패시브가 붙지 않는 피해 주사위 하나
+func plain_damage(stat: String) -> int:
+	return throw_plain(die(stat))
+
+
+func throw_plain(sides: int) -> int:
+	return _throw(1, sides)
+
+
 func throw_damage(count: int, sides: int) -> int:
 	var top := count * sides
 	var sum := top
@@ -140,8 +158,18 @@ func throw_damage(count: int, sides: int) -> int:
 func _throw(count: int, sides: int) -> int:
 	var sum := 0
 	for i in count:
-		sum += randi_range(1, sides)
+		sum += randi_range(low_face(sides), sides)
 	return sum
+
+
+## 피해 주사위의 가장 작은 눈. 무거운 주사위와 자격의 시련으로 커진다.
+func low_face(sides: int) -> int:
+	return Trials.low_face(int(bonus.edge) + (int(Trials.bonus("damage_low")) if is_mine else 0), sides)
+
+
+## 투자할 수 있는 최대치
+func cap(stat: String) -> int:
+	return MAX_STAT + int(Trials.bonus(stat))
 
 
 ## SPACE 공격이 한 번 맞을 때의 피해를 굴린다. turn은 여러 번 베는 공격에서 몇 번째인지.
@@ -149,7 +177,7 @@ func roll_strike(strike: String, stat_mult := 1.0, turn := 0) -> float:
 	var data: Dictionary = Techs.STRIKES[strike]
 	var dice := roll_damage(data.stat, data.get("count", 1), _part(data, "sides", 1.0, turn) * stat_mult)
 	if strike == "lance":
-		dice = maxi(dice * 3 - roll(data.stat, stat_mult), 1)
+		dice = maxi(dice * 3 - randi_range(1, die(data.stat, stat_mult)), 1)
 	return (dice + _flat(data, turn) + data.get("bonus", 0.0)) * strike_mult(strike)
 
 
@@ -167,11 +195,14 @@ func _flat(data: Dictionary, turn: int) -> float:
 func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 	var data: Dictionary = Techs.STRIKES[strike]
 	var count: int = data.get("count", 1)
-	var top := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult) * count
+	var sides := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult)
+	var low := low_face(sides) * count
+	var top := sides * count
 	if strike == "lance":
+		low = maxi(low * 3 - die(data.stat, stat_mult), 1)
 		top = top * 3 - 1
 	var flat: float = _flat(data, 0) + data.get("bonus", 0.0)
-	return [(count + flat) * strike_mult(strike), (top + flat) * strike_mult(strike)]
+	return [(low + flat) * strike_mult(strike), (top + flat) * strike_mult(strike)]
 
 
 ## 주사위 눈에 곱하는 값
@@ -235,7 +266,7 @@ func add_xp(amount: int) -> int:
 
 ## 실제로 투자된 포인트 수를 돌려준다.
 func invest(stat: String, amount: int) -> int:
-	var n := mini(amount, mini(points, MAX_STAT - values[stat]))
+	var n := mini(amount, mini(points, cap(stat) - values[stat]))
 	values[stat] += n
 	points -= n
 	return n
@@ -251,9 +282,12 @@ func raise(stat: String, amount: int) -> void:
 
 
 func can_invest() -> bool:
-	return points > 0 and values.values().any(func(v): return v < MAX_STAT)
+	return points > 0 and ORDER.any(func(stat): return values[stat] < cap(stat))
 
 
 func add_card(card: Dictionary) -> void:
-	bonus[card.stat] += card.amount
+	for key: String in card.get("gains", {}):
+		bonus[key] += card.gains[key]
+	if card.has("face"):
+		raise(card.stat, card.face)
 	cards[card.id] = cards.get(card.id, 0) + 1

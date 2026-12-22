@@ -312,7 +312,7 @@ func deflect(amount: float, attacker: Enemy) -> float:
 		_p.rest_strike(Balance.RAM_REST)
 	if not is_hard:
 		return 0.0
-	var cut := minf(randi_range(1, maxi(int(_p.stats.total("vit") / 3.0), 1)), amount)
+	var cut := minf(_p.stats.other_die(maxi(int(_p.stats.total("vit") / 3.0), 1)), amount)
 	if attacker and cut > 0.0:
 		_p.reflected.emit(cut, attacker)
 		add_plate(cut * _p.passive("wall"))
@@ -435,7 +435,7 @@ func _step_taesun(delta: float) -> void:
 		_dual_wait -= delta
 		if _dual_wait <= 0.0:
 			_dual_wait += Balance.DUAL_EVERY
-			if randi_range(1, Balance.DUAL_SIDES) == Balance.DUAL_SIDES:
+			if _p.stats.other_die(Balance.DUAL_SIDES) == Balance.DUAL_SIDES:
 				dark_left = Balance.DUAL_TIME
 				noted.emit("이중인격")
 	if _p.passive("devotion") > 0.0:
@@ -465,10 +465,10 @@ func _finish_devotion() -> void:
 	var targets: Array[Fighter] = [_p]
 	devoted.emit(targets + hurt)
 	var before := light
-	give_heal(targets, _devoted_cost * (randi_range(1, Balance.DEVOTION_SIDES) + 1))
+	give_heal(targets, _devoted_cost * (_p.stats.other_die(Balance.DEVOTION_SIDES) + 1))
 	if not hurt.is_empty():
 		light = before # 성광은 한 번만 얻는다.
-		give_heal(hurt, _devoted_cost * randi_range(1, 14) / hurt.size())
+		give_heal(hurt, _devoted_cost * _p.stats.other_die(14) / hurt.size())
 
 
 func _hurt_allies() -> Array[Fighter]:

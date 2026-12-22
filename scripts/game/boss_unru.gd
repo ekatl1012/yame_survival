@@ -9,11 +9,16 @@ const HP := 0.75 ## 사라지고 흘려내는 시간이 길어 다른 보스보�
 const DAMAGE := 0.6
 const JADE := Color("8fe6e0")
 const JADE_SHADER := preload("res://scripts/game/jade.gdshader")
-const SPEED := 2.0 ## 플레이어의 평소 이동속도의 배수
-const MIN_SPEED := 3.0 ## 아무리 느려도 들개의 이만큼은 된다.
-const LUNGE := 520.0
+const SPEED := 3.2 ## 플레이어의 평소 이동속도의 배수
+const TRIAL_SPEED := 4.2
+const MIN_SPEED := 5.0 ## 아무리 느려도 들개의 이만큼은 된다.
+const TURN := 7.0 ## 방향을 바꾸는 빠르기
+const ARRIVE := 24.0 ## 갈 곳에 이만큼 가까워지면 느려진다.
+const WALL_WAIT := 0.8
+const LUNGE := 780.0
 const REST := 1.0 ## 공격한 뒤 멈추는 시간(초)
 const REST_BLOOM := 0.6
+const TRIAL_REST := 0.7 ## 시련에서 멈추는 시간의 배수
 const COPY_CHANCE := 0.55
 const COPY_WARNING := 0.75
 const PARRY_TIME := 1.5
@@ -23,6 +28,10 @@ const VANISH_STRIKE := 1.3 ## 사라진 동안 베는 간격(초)
 const MOON_TIME := 5.0
 const FULL_MOON_POWER := 1.3
 const NEW_MOON_PACE := 1.4
+const TRIAL_TEMPO := 1.25 ## 시련의 공운루는 피하기 쉽고 맞히기 어렵다. 예고가 길고 기술을 이어 쓰지 않는다.
+const TRIAL_PUNISH := 1.0 ## 시련: 플레이어의 공격이 빗나갈 때 주는 피해(공격력의 배수)
+const TRIAL_REFLECT := 0.3 ## 시련: 공격을 피하고 되돌려 줄 확률
+const TRIAL_BLOOM := 0.7 ## 시련: 개화하는 체력의 비율
 const LAST_WARNING := 2.0
 const LAST_RADIUS := 112.0
 const LAST_HEAL := 0.1
@@ -30,6 +39,7 @@ const LAST_HEAL := 0.1
 var copies: Array[Dictionary] = []
 
 var _rest := 0.0
+var _roam := 0.0 ## 예고를 남겨 두고 계속 뛰어다니는 시간(초)
 var _parry := 0.0
 var _vanish := 0.0
 var _vanish_wait := 9.0
@@ -40,6 +50,8 @@ var _is_last := false ## 실존으로 버티는 중
 var _has_endured := false
 var _around := 1.0 ## 플레이어를 도는 방향
 var _turn_wait := 0.0
+var _wall_wait := 0.0 ## 벽에 막혀 다시 돌아설 수 있을 때까지
+var _drift := Vector2.ZERO ## 지금 움직이는 속도
 var _sign := Sprite2D.new() ## 머리 위에 뜨는, 베낀 스킬의 그림
 var _sign_left := 0.0
 var _next_copy := 0
@@ -52,6 +64,9 @@ func _init(kind: String, wave: int) -> void:
 	damage *= DAMAGE
 	faction = "finger"
 	keep = 74.0
+	if trial:
+		second_line = TRIAL_BLOOM
+		tempo = TRIAL_TEMPO
 	skill_interval = 1.9
 	_skills = [_galla, _snail, _heaven]
 	_sign.scale = Vector2.ONE * 0.75
@@ -76,29 +91,39 @@ func step(delta: float, alone: bool) -> void:
 	super(delta, alone)
 	if is_able() and _strike <= 0.0 and _parry > 0.0:
 		_sprite.frame = Pose.READY
+	_roam -= delta
+	if _roam > 0.0 and is_able() and is_casting() and _dash_speed <= 0.0 and _parry <= 0.0 and not is_vanished() and _walk(delta):
+		_sprite.frame = Pose.WALK if fmod(_time, 0.3) < 0.15 else Pose.IDLE
 	if _moon > 0.0 or _parry > 0.0:
 		queue_redraw()
 
 
 func _walk_speed() -> float:
-	return maxf(_player.stats.move_speed() * SPEED, speed * MIN_SPEED)
+	return maxf(_player.stats.move_speed() * (TRIAL_SPEED if trial else SPEED), speed * MIN_SPEED)
 
 
-## 멈춰 서지 않고 플레이어의 둘레를 돈다.
+## 멈춰 서지 않고 플레이어의 둘레를 돈다. 벽에 막히면 한 번만 돌아서고, 방향은 서서히 바꾼다.
 func _walk(delta: float) -> bool:
 	if _rest > 0.0:
+		_drift = Vector2.ZERO
 		return false
 	_turn_wait -= delta
-	if _turn_wait <= 0.0:
-		_turn_wait = randf_range(0.5, 1.2)
+	_wall_wait -= delta
+	var inner := _area.grow(-30)
+	if _turn_wait <= 0.0 or (_wall_wait <= 0.0 and not inner.has_point(_orbit_goal())):
+		_turn_wait = randf_range(0.9, 2.0)
+		_wall_wait = WALL_WAIT
 		_around = -_around
-	var out := _player.position.direction_to(position)
-	var goal := _player.position + out.rotated(_around * 0.9) * keep
-	var inner := _area.grow(-22)
-	if not inner.has_point(goal): # 벽에 막히면 반대로 돈다.
-		goal = _player.position + out.rotated(-_around * 0.9) * keep
-	position = position.move_toward(goal, _walk_speed() * pace() * delta).clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
-	return true
+	var goal := _orbit_goal().clamp(inner.position, inner.end)
+	var top := _walk_speed() * pace()
+	var want := (goal - position).limit_length(ARRIVE) / ARRIVE * top
+	_drift = _drift.move_toward(want, top * TURN * delta)
+	position = (position + _drift * delta).clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
+	return _drift.length() > 8.0
+
+
+func _orbit_goal() -> Vector2:
+	return _player.position + _player.position.direction_to(position).rotated(_around * 0.9) * keep
 
 
 func _passive_step(delta: float) -> void:
@@ -134,7 +159,7 @@ func _use_skill() -> void:
 
 func _on_land(_hit_player: bool) -> void:
 	if not is_vanished():
-		_rest = REST_BLOOM if _moon > 0.0 else REST
+		_rest = (REST_BLOOM if _moon > 0.0 else REST) * (TRIAL_REST if trial else 1.0)
 
 
 func _against(_fighter: Fighter) -> float:
@@ -158,6 +183,17 @@ func learn(move: Dictionary) -> void:
 	noted.emit("복사: " + move.title)
 
 
+## 빗나간 공격은 그대로 빈틈이 된다(시련). 베낀 공격이어도 다친다.
+func punish() -> void:
+	if trial and not _player.is_hidden() and _player.take_damage(Piece.dice(1, damage * TRIAL_PUNISH), self):
+		noted.emit("빈틈")
+		_effects.play("glance", _player.position + Vector2(0, -20))
+
+
+func _next_wait() -> float:
+	return skill_interval
+
+
 func _show_sign(move: Dictionary) -> void:
 	if move.icon != "":
 		_sign.texture = load(move.icon)
@@ -171,6 +207,7 @@ func _replay(move: Dictionary) -> void:
 	_close_in(move.stand, func():
 		var from := position
 		var turn := _aim().angle()
+		_slip(COPY_WARNING)
 		for hit in move.hits:
 			var outline: Array[PackedVector2Array] = []
 			for points: PackedVector2Array in hit.outline:
@@ -189,6 +226,12 @@ func _close_in(gap: float, action: Callable) -> void:
 
 # --- 기술 ---
 
+## 시련에서는 벨 자리만 남겨 두고 몸은 계속 움직인다. 공격이 떨어진 뒤에만 멈춘다.
+func _slip(time: float) -> void:
+	if trial:
+		_roam = time * tempo
+
+
 func _galla() -> void:
 	noted.emit("갈라베기")
 	_close_in(46.0, _slash.bind(0.55, 2.4))
@@ -197,11 +240,13 @@ func _galla() -> void:
 func _slash(time: float, ratio: float) -> void:
 	var from := position
 	var way := _aim()
+	_slip(time)
 	_warn(DangerShape.arc(from, way, 86.0, deg_to_rad(55)), time, ratio, func(): _effects.play("galla", from + CHEST, way.angle(), 1.75))
 
 
 func _snail() -> void:
 	noted.emit("우렁각시")
+	_roam = 0.9 * tempo
 	var at := _player.position
 	_warn_circle(at, 36.0, 0.9, 2.0, func(): _effects.play("snail", at + Vector2(0, -8), 0.0, 0.8), func(fighter: Fighter):
 		if fighter == _player:
@@ -216,6 +261,10 @@ func _heaven() -> void:
 
 func dodges() -> bool:
 	return _parry > 0.0 or _is_last
+
+
+func reflect_chance() -> float:
+	return TRIAL_REFLECT if trial and is_able() else 0.0
 
 
 # --- 퀴네에 ---
@@ -331,3 +380,29 @@ func _draw() -> void:
 	if _moon > 0.0:
 		var moon := preload("res://assets/ui/moon_full.png") if _is_full else preload("res://assets/ui/moon_new.png")
 		draw_texture(moon, Vector2(-moon.get_width() / 2.0 + 18.0, -78.0).round())
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_dance, _shells]
+
+
+## 검무: 세 번 파고들며 잇달아 벤다.
+func _dance() -> void:
+	noted.emit("검무")
+	for i in 3:
+		_after(i * 0.85 + 0.01, func(): _close_in(46.0, _slash.bind(0.55, 1.8)))
+
+
+## 우렁각시 셋이 플레이어를 둘러싸고, 가운데를 벤다.
+func _shells() -> void:
+	var middle := _player.position
+	var turn := randf() * TAU
+	_roam = 1.3 * tempo
+	for i in 3:
+		var at := middle + Vector2.from_angle(turn + TAU * i / 3.0) * 44.0
+		_warn_circle(at, 30.0, 0.9, 1.5, func(): _effects.play("snail", at + Vector2(0, -8), 0.0, 0.7), func(fighter: Fighter):
+			if fighter == _player:
+				_player.snared_left = 1.5)
+	_after(0.4, func(): _cut(middle, Vector2.from_angle(turn), 11.0, 0.9, 2.2, JADE))

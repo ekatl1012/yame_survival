@@ -5,6 +5,7 @@ extends Node2D
 const COPY_STRIKE := 2.2 ## 보스 공운루가 베낀 공격의 피해(보스 공격력의 배수)
 const COPY_SKILL := 2.8
 const ITEM_NOTE_TIME := 1.4 ## 얻은 아이템 이름이 머리 위에 떠 있는 시간(초)
+const SPARK_COLOR := Color("ffb45e") ## 남은 불씨의 피해와 불가의 온기의 회복
 
 var player := Player.new()
 var orbs := XpOrbs.new()
@@ -82,6 +83,7 @@ func _ready() -> void:
 	player.reflected.connect(_on_reflect, CONNECT_DEFERRED)
 	player.hurt.connect(_veil.show_hurt)
 	player.staggered.connect(_on_stagger)
+	player.warmed.connect(func(amount): note("+%d" % maxi(roundi(amount), 1), SPARK_COLOR))
 	player.castled.connect(_on_castling)
 	player.shattered.connect(func(): note("파편 -%d" % Balance.SHARD_COST))
 	player.matched.connect(func(): note("성냥개비"))
@@ -93,7 +95,22 @@ func _ready() -> void:
 	drops.refused.connect(_hud.notice.bind("인벤토리가 가득 찼습니다"))
 	_add_sight()
 	_hud.setup(self)
-	_start_wave(1)
+	if Waves.trial == "":
+		_start_wave(1)
+	else:
+		_offer_gift()
+
+
+## 시련은 스킬 하나를 골라 들고 시작한다.
+func _offer_gift() -> void:
+	var gift := GiftPicker.new(player)
+	gift.tree_exited.connect(func():
+		if is_inside_tree():
+			_start_wave(1))
+	gift.left_trial.connect(func():
+		get_tree().paused = false
+		get_tree().change_scene_to_file.call_deferred("res://scenes/menu.tscn"))
+	_open(gift)
 
 
 func _process(delta: float) -> void:
@@ -212,13 +229,10 @@ func _update_sight(delta: float) -> void:
 func _start_wave(number: int) -> void:
 	wave = number
 	var is_new_theme := _theme.is_empty() or Waves.starts_block(wave)
-	if Waves.boss_rush:
-		var next := Waves.pick_next(_boss_kind)
-		_theme = next[0]
-		_boss_kind = next[1]
-	elif is_new_theme:
-		_theme = Waves.pick_theme()
-		_boss_kind = Waves.pick_boss(_theme)
+	if is_new_theme:
+		var trial := Trials.find(Waves.trial)
+		_theme = Waves.pick_theme() if trial.is_empty() else str(trial.theme)
+		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
 		_show_ground()
 	to_spawn = Waves.roster(_theme, wave)
 	_spawn_interval = Balance.SPAWN_DURATION / maxi(to_spawn.size(), 1)
@@ -236,7 +250,7 @@ func _start_wave(number: int) -> void:
 		_start_boss()
 		_hud.banner(" & ".join(bosses().map(func(person): return person.title)), "WAVE %d" % wave)
 	else:
-		_hud.banner("WAVE %d" % wave, Waves.THEMES[_theme].name if is_new_theme else "")
+		_hud.banner("WAVE %d" % wave, Trials.find(Waves.trial).get("name", Waves.THEMES[_theme].name) if is_new_theme else "")
 
 
 ## 테마의 바닥을 깐다. 보스전에는 무대 안에만 있다.
@@ -269,6 +283,8 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		"rat", "dart", "lamp", "jiangshi", "lion", "chief": enemy = _alley_mob(kind)
 		_: enemy = _seaborn(kind)
 	enemy.codex = [kind]
+	if Waves.trial != "":
+		Trials.toughen(enemy, wave)
 	if enemy is Seaborn:
 		enemy.codex.append(enemy.family)
 	if enemy is Piece:
@@ -375,6 +391,9 @@ func _finish_wave() -> void:
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
 	player.heal(player.stats.max_hp() * Balance.WAVE_HEAL_RATIO)
+	if Waves.trial != "" and wave >= Trials.LAST:
+		_clear_trial()
+		return
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
 	player.inventory.fate_points += fate
 	_hud.banner("WAVE %d 클리어" % wave, "체력 30%% 회복, 운명점 +%d" % fate)
@@ -383,6 +402,16 @@ func _finish_wave() -> void:
 	cards.adventured.connect(func(): player.office.adventure_used = true)
 	cards.chosen.connect(_on_card)
 	_open(cards)
+
+
+## 시련을 끝까지 깼다. 보상은 저장 파일에 쌓인다.
+func _clear_trial() -> void:
+	var trial := Trials.find(Waves.trial)
+	SaveData.add_trial(trial.id)
+	_hud.banner(trial.name, "클리어")
+	await get_tree().create_timer(2.0, false).timeout
+	_hud.visible = false
+	_open(DeathScreen.new(make_record(), trial))
 
 
 func _on_card(card: Dictionary) -> void:
@@ -448,6 +477,7 @@ func _start_office_boss() -> void:
 		if person is BossUnru:
 			mimic.start()
 			mimic.copied.connect(person.learn)
+			mimic.missed.connect(person.punish)
 			person.vanished.connect(func(): enemies.erase(person))
 			person.returned.connect(func(): enemies.append(person))
 
@@ -469,7 +499,8 @@ func _start_queen() -> void:
 	queen.flipping.connect(func():
 		enemies.erase(boss)
 		_note_at(boss, "받아들일 수 없는"))
-	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING))
+	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.TEMPO if Waves.trial != "" else 1.0)))
+	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.fallen.connect(_on_explosion)
 
 
@@ -765,7 +796,7 @@ func _on_last_stand() -> void:
 	note("왕관.Q")
 	effects.wave(player.position + Vector2(0, -9), player.sight(), UiKit.GOLD)
 	for enemy in enemies.filter(func(e): return e.position.distance_to(player.position) <= player.sight()):
-		_hit(enemy, enemy.reduce(player.stats.roll("str") * Balance.LAST_STAND_MULT), player.position.direction_to(enemy.position) * 170.0)
+		_hit(enemy, enemy.reduce(player.stats.plain_damage("str") * Balance.LAST_STAND_MULT), player.position.direction_to(enemy.position) * 170.0)
 
 
 ## 몸통의 위치가 조건에 맞는 적들
@@ -784,6 +815,9 @@ func _scatter() -> Vector2:
 func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool:
 	if _is_dodged(enemy):
 		mimic.hurry(blow.get("from", ""))
+		return false
+	if enemy in enemies and randf() < enemy.reflect_chance():
+		_turn_back(enemy, damage * player.power(), blow)
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = player.passive("leech") + blow.get("leech", 0.0)
@@ -819,6 +853,14 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		if player.inventory.effect("blue_blast") > 0.0:
 			terra_skills.blue_blast(enemy.position)
 	return is_down
+
+
+## 적이 공격을 피하고 그 피해의 일부를 플레이어에게 되돌려 준다. 빗나간 것으로 쳐서 베낄 수도 있다.
+func _turn_back(enemy: Enemy, damage: float, blow: Dictionary) -> void:
+	mimic.hurry(blow.get("from", ""), true)
+	_note_at(enemy, "회피, 반사", -56.0)
+	effects.play("glance", enemy.position + Vector2(0, -46))
+	player.take_damage(damage * Balance.TURN_BACK, enemy)
 
 
 ## 불의 탄 마음과 데뷔의 신발. dealt는 실제로 준 피해
@@ -991,6 +1033,17 @@ func _defeat(enemy: Enemy) -> void:
 			nearest.ills.add_spore(enemy.ills.spore)
 	enemy.fall()
 	enemy.queue_free()
+	if randf() < player.stats.bonus.spark:
+		_spark(enemy.position)
+
+
+## 남은 불씨: 쓰러진 적이 터져 주변의 적에게 가장 높은 스탯의 주사위만큼 피해를 준다. 이 피해로 쓰러진 적도 터질 수 있다.
+func _spark(at: Vector2) -> void:
+	effects.play("spark", at + Vector2(0, -6), 0.0, Balance.SPARK_RADIUS / 30.0)
+	var s := player.stats
+	var best: String = PlayerStats.ORDER.reduce(func(top, stat): return stat if s.total(stat) > s.total(top) else top)
+	for enemy in targets_in(func(point): return point.distance_to(at) <= Balance.SPARK_RADIUS, false):
+		extra_hit(enemy, s.roll_damage(best) * (1.0 + s.bonus.attack) * player.power(), SPARK_COLOR)
 
 
 func _on_reflect(amount: float, attacker: Enemy) -> void:
@@ -1281,7 +1334,7 @@ func make_record() -> Dictionary:
 	return {
 		"date": Time.get_datetime_string_from_system(false, true).left(16),
 		"wave": wave,
-		"rush": Waves.boss_rush,
+		"trial": Waves.trial,
 		"level": s.level,
 		"kills": kills,
 		"time": int(elapsed),

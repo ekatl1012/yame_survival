@@ -82,3 +82,19 @@ func joint(mate: OfficeBoss) -> float:
 func on_left_alone() -> void:
 	super()
 	noted.emit("무너져도 선 자리")
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_quake]
+
+
+## 지축: 고리 네 개가 퍼져 나간 뒤 그대로 돌진한다.
+func _quake() -> void:
+	noted.emit("부딪쳐 쌓는 벽")
+	var at := position
+	for i in 4:
+		var inner := 10.0 + i * 44.0
+		_after(i * 0.35, func(): _warn(DangerShape.ring(at, inner, inner + 26.0), 0.8, 2.0, func(): _effects.wave(at, inner + 26.0, Color("e8d0a0"))))
+	_after(1.6, _ram.bind(RAM_WARNING))

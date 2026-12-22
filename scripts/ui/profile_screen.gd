@@ -36,6 +36,7 @@ var _cancel: Button
 var _table: Button
 var _enhance: Button
 var _to_dice: Button
+var _fate_row: Control
 var _fate := UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
 var _note := PanelContainer.new()
 var _note_text := UiKit.label("", 20)
@@ -173,20 +174,27 @@ func _build_book() -> Control:
 	fate.mouse_filter = Control.MOUSE_FILTER_STOP
 	fate.tooltip_text = "운명점"
 	v.add_child(fate)
+	_fate_row = fate
 	_table = UiKit.paper_button("TABLE", table_requested.emit, Vector2(76, 32))
 	_enhance = UiKit.paper_button("강화", func():
 		_enhancing = true
 		_refresh(), Vector2(76, 32))
 	_cancel = UiKit.paper_button("취소", _set_extracting.bind(false), Vector2(76, 32))
-	_to_dice = UiKit.paper_button("주사위", _extract_to_dice, Vector2(76, 32))
+	_to_dice = UiKit.paper_button("주사위", _extract_to_dice, Vector2(76, 72))
+	_put_icon(_to_dice, DIE)
 	for b: Button in [_table, _enhance, _cancel, _to_dice]:
 		v.add_child(b)
 	_book = UiKit.paper_button("추출", _on_book, Vector2(76, 84))
-	_book.icon = UiKit.scaled(BOOK, 3)
-	_book.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_book.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	v.add_child(_book)
 	return v
+
+
+## 글자 위에 그림을 얹는다.
+func _put_icon(b: Button, picture: Texture2D, times := 2) -> void:
+	b.icon = UiKit.scaled(picture, times)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("h_separation", 0)
 
 
 func _build_bag() -> Control:
@@ -382,18 +390,22 @@ func _refresh() -> void:
 		var row: Dictionary = _rows[stat]
 		row.value.text = str(roundi(s.raw(stat)))
 		for b: Button in row.buttons:
-			b.disabled = s.points == 0 or s.values[stat] >= PlayerStats.MAX_STAT
+			b.disabled = s.points == 0 or s.values[stat] >= s.cap(stat)
 
 	var strike_icon: TextureRect = _strike.get_node("Content").get_child(1)
 	strike_icon.texture = UiKit.scaled(Techs.icon(Techs.STRIKES[_player.techs.strike].picture), 2)
 	strike_icon.modulate = Color.WHITE
 	_fate.text = str(_inventory.fate_points)
+	# 추출하는 동안에는 운명점과 주사위 버튼을 같은 크기로 나란히 보여준다.
 	_book.text = "운명점" if _extracting else "추출"
+	_book.custom_minimum_size.y = 72 if _extracting else 84
+	_put_icon(_book, FATE if _extracting else BOOK, 2 if _extracting else 3)
 	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
 	_table.visible = not _extracting and not _enhancing
 	_enhance.visible = _table.visible
 	_book.visible = not _enhancing
 	_to_dice.visible = _extracting
+	_fate_row.visible = not _extracting # 큰 버튼 두 개가 들어갈 자리를 낸다. 운명점은 위쪽 HUD에도 보인다.
 	_to_dice.disabled = _picked.is_empty()
 	_cancel.visible = _extracting or _enhancing
 	_fill_bag()

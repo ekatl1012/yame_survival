@@ -52,6 +52,14 @@ func _use_gimmick() -> bool:
 	return false
 
 
+func hit(amount: float, push: Vector2) -> bool:
+	var is_down := super(amount, push)
+	var mate := duo.other(self) if duo else null
+	if mate and not is_down:
+		mate.assist(self)
+	return is_down
+
+
 func _bleed(fighter: Fighter) -> void:
 	if fighter == _player:
 		_player.add_bleed(damage * BLEED, 5.0 if second else 3.0)
@@ -120,3 +128,32 @@ func _draw_thread() -> void:
 		var t := i / 59.0
 		var sway := sin(t * 12.0 + _time * 9.0) * 5.0 * sin(t * PI)
 		_line.draw_rect(Rect2((from.lerp(to, t) + from.direction_to(to).orthogonal() * sway).round(), Vector2(2, 2)), Color("3f8cff"))
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_turn_whip, _cygnets]
+
+
+## 앞을 베고 곧바로 돌아서서 뒤를 벤다. 옆으로 빠지거나, 앞을 친 뒤 앞으로 파고들어야 한다.
+func _turn_whip() -> void:
+	var way := _aim()
+	for i in 2:
+		var side := way if i == 0 else -way
+		_after(i * 0.55, func(): _warn(DangerShape.arc(position, side, 112.0, deg_to_rad(82)), 0.7, 1.8,
+				func(): _effects.play("whip", position + CHEST, side.angle(), 1.6), _bleed))
+
+
+## 플레이어가 선 가로줄과 세로줄로 백조가 함께 지나가고, 이어서 그 양옆의 줄로 지나간다.
+func _cygnets() -> void:
+	noted.emit("엘리야의 오빠들")
+	var here := Vector2i(((_player.position - _area.position) / LANE).floor())
+	var count := int(_area.size.x / LANE)
+	for turn in 2:
+		_after(turn * 0.7, func():
+			for step: int in ([0] if turn == 0 else [-1, 1]):
+				if here.y + step in range(count):
+					_swan(Vector2i(0, here.y + step), step >= 0)
+				if here.x + step in range(count):
+					_swan(Vector2i(1, here.x + step), step >= 0))

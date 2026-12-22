@@ -28,6 +28,7 @@ var records: Array = []
 var nickname := ""
 var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다. 입은 스킨은 look.costume
 var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
+var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 
 
@@ -109,12 +110,21 @@ func wins(boss: String) -> int:
 	return int(defeated.get(boss, 0))
 
 
+func add_trial(id: String) -> void:
+	trials[id] = trial_clears(id) + 1
+	save_file()
+
+
+func trial_clears(id: String) -> int:
+	return int(trials.get(id, 0))
+
+
 func save_file() -> bool:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "skins": skins, "met": met}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "skins": skins, "met": met}, "\t"))
 
 
 func load_file() -> void:
@@ -137,6 +147,8 @@ func load_file() -> void:
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)
 	if data.get("defeated") is Dictionary:
 		defeated = data.defeated
+	if data.get("trials") is Dictionary:
+		trials = data.trials
 	if data.get("met") is Dictionary:
 		for chapter: String in met:
 			if data.met.get(chapter) is Array:

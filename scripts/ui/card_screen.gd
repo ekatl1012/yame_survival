@@ -5,11 +5,13 @@ extends Control
 signal chosen(card: Dictionary)
 signal adventured ## 완벽한 모험으로 전체 목록을 폈다.
 
+const RESULT_TIME := 1.1 ## 운명 굴리기의 결과를 보여주는 시간(초)
 const ROLL_TIME := 0.6 ## 굴러가는 동안에는 잘못 누르지 않게 입력을 받지 않는다.
 
 var _cards := Cards.draw(3)
 var _can_adventure := false
-var _row := UiKit.row(28)
+var _row := GridContainer.new()
+var _is_full := false ## 전체 목록을 편 상태
 var _title := UiKit.title("능력을 하나 고르세요")
 var _adventure: Button
 var _ready_to_pick := false
@@ -24,6 +26,8 @@ func _ready() -> void:
 	UiKit.cover(self, 0.82)
 	var v := UiKit.centered(self, 36)
 	v.add_child(_title)
+	_row.columns = 3
+	_row.add_theme_constant_override("h_separation", 28)
 	v.add_child(_row)
 	_deal()
 	if _can_adventure:
@@ -45,48 +49,78 @@ func _show_all() -> void:
 		return
 	adventured.emit()
 	_adventure.queue_free()
+	_is_full = true
 	_title.text = "원하는 능력을 고르세요"
 	for card in _row.get_children():
 		card.queue_free()
 	_cards = Cards.LIST.duplicate()
-	_row.add_theme_constant_override("separation", 10)
+	_row.columns = 5
+	_row.add_theme_constant_override("h_separation", 10)
+	_row.add_theme_constant_override("v_separation", 10)
 	_deal()
 
 
 func _card(index: int) -> Button:
 	var card := _cards[index]
 	var b := UiKit.button("", _pick.bind(index))
-	b.custom_minimum_size = Vector2(300 if _cards.size() <= 3 else 168, 350)
+	b.custom_minimum_size = Vector2(236, 182) if _is_full else Vector2(300, 350)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_stylebox_override("normal", UiKit.panel_box())
 	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, UiKit.GOLD))
 	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, UiKit.EMBER, false))
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22 if _cards.size() <= 3 else 14)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10 if _is_full else 22)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 8 if _is_full else 14)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var die := DieFace.new()
-	die.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(die)
-	die.roll(index % 6 + 1, index * 0.08)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 6
-	v.add_child(gap)
-	v.add_child(UiKit.title(card.name, 36 if _cards.size() <= 3 else 24))
+	if not _is_full:
+		_add_die(v).roll(index % 6 + 1, index * 0.08)
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 6
+		v.add_child(gap)
+	v.add_child(UiKit.title(card.name, 24 if _is_full else 36))
 	var text := UiKit.label(card.text, 24, UiKit.GOLD)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(text)
+	if _is_full: # 숫자 키보다 카드가 많아 마우스로만 고른다.
+		return b
 	var cap := UiKit.keycap(str(index + 1))
 	cap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(cap)
 	return b
 
 
+func _add_die(v: VBoxContainer) -> DieFace:
+	var die := DieFace.new()
+	die.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(die)
+	return die
+
+
+## 운명 굴리기: 고른 카드에서 주사위를 굴려 무엇이 올랐는지 보여준다.
+func _roll_fate(index: int, card: Dictionary) -> void:
+	for i in _row.get_child_count():
+		_row.get_child(i).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if i != index:
+			_row.get_child(i).modulate.a = 0.35
+	if is_instance_valid(_adventure):
+		_adventure.disabled = true
+	var v: VBoxContainer = _row.get_child(index).get_child(0)
+	for child in v.get_children():
+		v.remove_child(child)
+		child.queue_free()
+	_add_die(v).roll(card.face)
+	var result := UiKit.title(" ", 24 if _is_full else 36, UiKit.GOLD)
+	v.add_child(result)
+	await get_tree().create_timer(ROLL_TIME).timeout
+	result.text = "%s +%d" % [PlayerStats.NAMES[card.stat], card.face]
+	await get_tree().create_timer(RESULT_TIME).timeout
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo():
+	if not _is_full and event.is_pressed() and not event.is_echo():
 		for i in _cards.size():
 			if event.physical_keycode in [KEY_1 + i, KEY_KP_1 + i]:
 				get_viewport().set_input_as_handled()
@@ -98,7 +132,11 @@ func _pick(index: int) -> void:
 	if not _ready_to_pick:
 		return
 	_ready_to_pick = false
+	var card := _cards[index]
+	if card.has("roll"):
+		card = Cards.roll(card)
+		await _roll_fate(index, card)
 	# 이 화면을 먼저 닫아야 다음 화면의 일시정지가 유지된다.
 	get_parent().remove_child(self)
 	queue_free()
-	chosen.emit(_cards[index])
+	chosen.emit(card)

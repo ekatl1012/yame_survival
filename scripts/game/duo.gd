@@ -8,6 +8,7 @@ const INTERVAL := 2.7
 const STAGGER := 3.0
 const JOINT_INTERVAL := 15.0
 const MAX_WARNINGS := 2
+const MAX_WARNINGS_TRIAL := 3 ## 시련에서는 둘이 동시에 공격한다.
 const GAP := 34.0 ## 서로 이만큼은 떨어져 선다.
 
 var members: Array[OfficeBoss] = []
@@ -57,7 +58,7 @@ func holds(person: OfficeBoss) -> bool:
 	if mate == null:
 		return false
 	var warnings := (1 if mate.is_casting() else 0) + (0 if person.danger.moving.is_empty() else 1)
-	return mate.in_gimmick or warnings >= MAX_WARNINGS
+	return mate.in_gimmick or warnings >= (MAX_WARNINGS_TRIAL if person.trial else MAX_WARNINGS)
 
 
 func _step_joint(delta: float) -> void:
@@ -66,14 +67,14 @@ func _step_joint(delta: float) -> void:
 	if _joint_left > 0.0:
 		_joint_left -= delta
 		return
-	_joint_wait -= delta
+	_joint_wait -= delta * (Trials.HURRY if members[0].trial else 1.0)
 	if _joint_wait > 0.0:
 		return
 	_gathering = members.all(func(person): return person.is_able())
 	if _gathering and not members.any(func(person): return person.is_casting()):
 		_gathering = false
 		_joint_wait = JOINT_INTERVAL
-		_joint_left = members[0].joint(members[1])
+		_joint_left = members[0].joint(members[1]) * members[0].tempo
 
 
 ## 한 명이 쓰러졌다. 하던 합동기를 거두고 남은 사람을 강하게 한다.

@@ -34,7 +34,7 @@ func status_icon() -> String:
 func _use_skill() -> void:
 	# 자해로는 쓰러지지 않는다.
 	hp = maxf(hp - max_hp * (COST_ALONE if left_alone else COST), minf(hp, 1.0))
-	if stage >= LINES.size() and _skills.size() < 3:
+	if stage >= LINES.size() and _bullseye not in _skills:
 		_skills.append(_bullseye)
 	super()
 
@@ -96,3 +96,19 @@ func joint(mate: OfficeBoss) -> float:
 func on_left_alone() -> void:
 	super()
 	_unseal(LINES.size())
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_frenzy]
+
+
+## 진심 연타: 플레이어를 쫓아 세 번 내려찍고, 마지막에는 바깥 고리까지 터진다.
+func _frenzy() -> void:
+	for i in 3:
+		_after(i * 0.7, func():
+			var at := _player.position
+			slam_at(at, 0.75)
+			if i == 2:
+				_warn(DangerShape.ring(at, 42.0, 84.0), 1.15, 2.0, func(): _effects.wave(at, 84.0, Color("e05048"))))

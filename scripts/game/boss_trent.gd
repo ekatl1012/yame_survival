@@ -50,6 +50,29 @@ func _accelerando() -> void:
 		start += CUTS[i] * 0.8
 
 
+## 플레이어가 선 자리를 엇갈려 벤다.
+func _assist_strike() -> void:
+	var at := _player.position
+	_cross_at(at, 70.0, 10.0, 0.9, 1.5, COLOR)
+
+
 func on_left_alone() -> void:
 	super()
 	noted.emit("포르티시모")
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_rondo]
+
+
+## 론도: 파고든 뒤 제 둘레를 네 방향으로 돌아가며 벤다. 벤 쪽으로 따라 돌면 피할 수 있다.
+func _rondo() -> void:
+	var way := _aim()
+	var spin: float = [-1.0, 1.0].pick_random()
+	_dash(_player.position - way * 34.0, 420.0)
+	for i in (6 if left_alone else 4):
+		_after(0.2 + i * 0.4, func():
+			var side := way.rotated(spin * i * PI / 2)
+			_warn(DangerShape.arc(position, side, 104.0, deg_to_rad(52)), 0.75, 1.8, func(): _effects.play("resonance", position + CHEST, side.angle(), 2.0)))

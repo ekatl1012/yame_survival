@@ -29,10 +29,11 @@ const COLORS := {
 var star: Dictionary
 
 
-func _init(player: Player, new_star: Dictionary) -> void:
+## is_offer면 아직 열지 않은 스킬도 고를 수 있는 것으로 밝게 그린다.
+func _init(player: Player, new_star: Dictionary, is_offer := false) -> void:
 	star = new_star
 	var info := Techs.skill_info(star)
-	var open := player.techs.is_open(star)
+	var open := is_offer or player.techs.is_open(star)
 	var color: Color = COLORS[info.picture]
 	custom_minimum_size = SIZE
 	size = SIZE
@@ -70,9 +71,14 @@ func _init(player: Player, new_star: Dictionary) -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_put(line, Rect2(12, 206 + i * 32, SIZE.x - 24, 30))
 	if player.techs.is_chosen(star):
-		var used := UiKit.label("사용 중", 24, UiKit.GOLD)
-		used.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_put(used, Rect2(12, 268, SIZE.x - 24, 30))
+		add_note("사용 중")
+
+
+## 카드 맨 아래의 한 줄
+func add_note(text: String) -> void:
+	var note := UiKit.label(text, 24, UiKit.GOLD)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_put(note, Rect2(12, 268, SIZE.x - 24, 30))
 
 
 func _put(c: Control, rect: Rect2) -> void:

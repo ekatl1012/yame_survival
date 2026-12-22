@@ -32,6 +32,22 @@ func status_icon() -> String:
 	return "movement"
 
 
+func hit(amount: float, push: Vector2) -> bool:
+	var mate := duo.other(self) if duo else null
+	if mate and mate.guard(self, amount):
+		return false
+	return super(amount, push)
+
+
+## 플레이어가 선 자리를 곧바로 쏜다.
+func _assist_strike() -> void:
+	var from := position
+	var to := _across(from, _aim())[1]
+	_warn(DangerShape.line(from, to, 9.0), 0.9, 2.0, func():
+		_effects.line(from, from.direction_to(to), from.distance_to(to), Color("ffe08a"))
+		_effects.play("carry_hit", to))
+
+
 func _passive_step(delta: float) -> void:
 	_movement_wait -= delta
 	if _aiming > 0.0:
@@ -133,3 +149,28 @@ func _draw_aim() -> void:
 	var count := int(from.distance_to(to) / 6.0)
 	for i in count:
 		_sight_line.draw_rect(Rect2(from.lerp(to, i / float(count)).round(), Vector2(2, 2) if i % 2 else Vector2.ONE), Color("f2cf5c"))
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_arpeggio, _triplet]
+
+
+## 아르페지오: 원이 이음에게서 플레이어 너머까지 차례로 터지며 달려간다. 두 갈래로 엇갈린다.
+func _arpeggio() -> void:
+	var from := position
+	var way := _aim()
+	for side in [-1.0, 1.0]:
+		var ray: Vector2 = way.rotated(side * 0.3)
+		for i in 6:
+			var at := from + ray * (36.0 + i * 36.0)
+			_after(i * 0.13 + (0.35 if side > 0.0 else 0.0), func():
+				if _area.has_point(at):
+					_warn_circle(at, 25.0, 0.8, 1.8, func(): _effects.play("carry_hit", at, 0.0, 1.3)))
+
+
+## 셋잇단음표: 플레이어를 따라가며 세 발을 이어 쏜다.
+func _triplet() -> void:
+	for i in 3:
+		_after(i * 0.4, func(): _cut(_player.position, _aim(), 9.0, 0.75, 2.0, Color("ffe08a")))

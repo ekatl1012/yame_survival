@@ -7,6 +7,7 @@ signal castled(ally: Summon)
 signal shattered ## 얼룩진 파편으로 흐트러짐을 막았다.
 signal matched ## 하나 뿐인 성냥개비로 흐트러짐을 막았다.
 signal stood ## 왕관.Q로 버텼다.
+signal warmed(amount: float) ## 불가의 온기로 회복했다.
 signal guarded ## 왕관.K로 아군이 대신 쓰러졌다.
 signal reflected(amount: float, attacker: Enemy)
 
@@ -50,10 +51,13 @@ var _leaping := false ## 도약 중에는 피해를 받지 않는다.
 var _leap_ready := false ## 다음 SPACE 스킬이 강해진다.
 var _castling_used := false
 var _reflect_wait := 0.0
+var _wave_time := 0.0 ## 이번 웨이브가 시작된 뒤 지난 시간(초)
+var _still_time := 0.0 ## 가만히 있은 시간(초)
 var _skill_waits := {} ## 스킬 -> 남은 쿨타임(초)
 
 
 func _ready() -> void:
+	stats.is_mine = true
 	hero.set_look(SaveData.look)
 	inventory.changed.connect(func():
 		hero.set_equipment(inventory.equipment, inventory.hidden)
@@ -65,6 +69,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if dead:
 		return
+	var from := position
 	if _dash_left > 0.0:
 		position += dash_velocity * delta
 		_dash_left -= delta
@@ -72,6 +77,8 @@ func _process(delta: float) -> void:
 		dash_velocity = Vector2.ZERO
 		_leaping = false
 	act(delta, move_speed(), strike_interval())
+	_wave_time += delta
+	_step_warmth(delta, position != from)
 	if terra.domain_left <= 0.0:
 		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
@@ -251,6 +258,12 @@ func open_tech(star: Dictionary) -> bool:
 	if not techs.is_reachable(star) or inventory.fate_points < star.cost:
 		return false
 	inventory.fate_points -= star.cost
+	gain_tech(star)
+	return true
+
+
+## 값을 치르지 않고 별을 연다.
+func gain_tech(star: Dictionary) -> void:
 	techs.open(star)
 	terra.on_open(star)
 	for stat: String in star.get("gain", {}):
@@ -260,7 +273,6 @@ func open_tech(star: Dictionary) -> bool:
 	for effect: String in star.get("bonus", {}):
 		change_stats(func(): stats.bonus[effect] += star.bonus[effect])
 	change_stats(func(): stats.diagonal = techs.passive("diagonal"))
-	return true
 
 
 ## 테크 패시브의 값. 흐트러진 동안에는 봉인되어 0이다.
@@ -335,6 +347,7 @@ func skill_wait_ratio(skill: String) -> float:
 
 ## 웨이브마다 새로 시작하는 것들
 func start_wave(wave: int) -> void:
+	_wave_time = 0.0
 	techs.start_wave()
 	harden = 0
 	office.start_wave(wave)
@@ -397,7 +410,28 @@ func key_power(skill: String) -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus())
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus())
+
+
+## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
+func card_power() -> float:
+	var ratio: float = stats.bonus.opening if _wave_time < Balance.OPENING_TIME else 0.0
+	return ratio + (stats.bonus.brink if hp <= stats.max_hp() * Balance.BRINK_LINE else 0.0)
+
+
+## 불가의 온기: 가만히 있으면 1초마다 회복한다.
+func _step_warmth(delta: float, is_moving: bool) -> void:
+	if is_moving or stats.bonus.warmth <= 0.0:
+		_still_time = 0.0
+		return
+	_still_time += delta
+	if _still_time < Balance.WARMTH_DELAY + 1.0:
+		return
+	_still_time -= 1.0
+	var before := hp
+	heal(stats.max_hp() * stats.bonus.warmth)
+	if hp > before:
+		warmed.emit(hp - before)
 
 
 ## SPACE 스킬이 targets마리를 맞힐 때 곱하는 값. 도약, 억누름, 분함으로 얻은 추가 피해는 여기서 쓴다.
@@ -437,6 +471,8 @@ func skill_mp(star: Dictionary) -> float:
 ## 적이 쓰러질 때마다 부른다. 아군이 쓰러뜨린 적도 센다.
 func count_kill() -> void:
 	wave_kills += 1
+	if stats.bonus.reap > 0.0:
+		heal(stats.bonus.reap)
 	office.on_kill()
 	terra.on_kill()
 	unru.on_kill()
@@ -457,7 +493,7 @@ func use_mp(amount: float) -> bool:
 	if mp < amount:
 		return false
 	mp -= amount
-	var refund := amount * passive("leech")
+	var refund := amount * passive("mp_back")
 	if mp <= 0.0:
 		stagger()
 	mp = minf(mp + refund, stats.max_mp())
@@ -558,4 +594,5 @@ func change_stats(change: Callable) -> void:
 	change.call()
 	super.heal(maxf(stats.max_hp() - before, 0.0)) # 아군과 나누는 회복이 아니다.
 	# 줄었을 때도 최대치를 넘지 않게 맞춘다.
+	hp = minf(hp, stats.max_hp())
 	mp = minf(mp, stats.max_mp())

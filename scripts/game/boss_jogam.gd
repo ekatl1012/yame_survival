@@ -8,6 +8,8 @@ const SWEEP_TIME := 6.0
 const SWEEP_WARNING := 1.2 ## 돌기 전에 멈춰 있는 시간
 const HAND_LENGTH := 186.0
 const HAND_WIDTH := 11.0
+const RISE_HP := 0.5 ## 야미가 되살렸을 때의 체력
+const RISE_TIME := 2.0
 
 var _sweep_wait := 0.0
 var _sweep := 0.0 ## 바늘이 도는 남은 시간(예고 포함)
@@ -93,6 +95,21 @@ func _harpoon() -> void:
 					_dash(at + at.direction_to(position) * 30.0, 700.0)))
 
 
+## 야미가 서 있으면 한 번 되살아난다.
+func lose(amount: float) -> bool:
+	var mate := duo.other(self) if duo else null
+	if amount < hp or not mate is BossYami or not mate.atone():
+		return super(amount)
+	hp = max_hp * RISE_HP
+	second = true
+	_stop()
+	duo.break_joint(self)
+	_stagger = RISE_TIME
+	noted.emit("부활")
+	_effects.play("holy_form", position + Vector2(0, -30))
+	return false
+
+
 func _stop() -> void:
 	super()
 	_remove_hand()
@@ -113,3 +130,19 @@ func _draw_clock() -> void:
 		var way := Vector2.from_angle(TAU * i / 60.0)
 		for j in (14 if i % 5 == 0 else 5):
 			_clock.draw_rect(Rect2((center + way * (170.0 - j)).round(), Vector2(2, 2) if i % 5 == 0 else Vector2.ONE), pale)
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_tick_tock]
+
+
+## 똑딱: 십자 모양의 바늘이 플레이어를 지나고, 박자마다 45도씩 돌아간다.
+func _tick_tock() -> void:
+	for beat in (4 if second else 3):
+		_after(beat * 0.5, func():
+			var at := _player.position
+			_effects.play("clock", at, 0.0, 0.8)
+			for i in 2:
+				_cut(at, Vector2.from_angle(beat * PI / 4 + i * PI / 2), 9.0, 0.8, 2.0, Color("f0dc9a")))

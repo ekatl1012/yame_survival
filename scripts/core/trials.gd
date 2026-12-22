@@ -1,0 +1,78 @@
+class_name Trials
+## 메뉴의 [ 시련 ]. 한 번이라도 쓰러뜨린 보스의 시련만 열린다. 아홉 웨이브 동안 그 테마의 몹과 싸우고,
+## LAST 웨이브에서 훨씬 강해진 보스를 쓰러뜨리면 보상을 얻는다. 보상은 깰 때마다 쌓이고 죽어도 남는다.
+
+const LAST := 10
+
+# 시련의 보스가 얼마나 강한지
+const HP := 2.0
+const DAMAGE := 1.5
+const TEMPO := 0.7 ## 예고에서 공격까지 걸리는 시간의 배수
+const INTERVAL := 0.7 ## 기술과 기술 사이의 간격의 배수
+const HURRY := 1.3 ## 정해진 때마다 쓰는 기믹이 돌아오는 빠르기
+const CHAIN_WAIT := 0.15 ## 기술을 이어서 쓸 때의 틈(초)
+
+## 시련의 몹이 얼마나 강한지. haste는 움직이고 공격하는 빠르기. LIST에 mobs가 있으면 그것을 쓴다.
+## 맨몸으로 시작하므로 WAVE 1에는 늘어나는 몫의 MOB_START만큼만 강하고, MOB_FULL 웨이브부터 모두 강하다.
+const MOBS := {"hp": 2.0, "damage": 1.5, "haste": 1.25}
+const MOB_START := 0.3
+const MOB_FULL := 8
+
+## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈)
+const LIST: Array[Dictionary] = [
+	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
+	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
+	{"id": "bond", "name": "인연의 시련", "theme": "office", "bosses": "argia+gayeomae", "gain": "grade_3", "amount": 1.0, "text": "신화 등급 아이템\n등장 확률 +%s%%"},
+	{"id": "freedom", "name": "자유의 시련", "theme": "chess", "bosses": "queen", "mobs": {"hp": 2.5, "damage": 1.8, "haste": 1.4}, "gain": "agi", "amount": 5.0, "text": "민첩 최대치 +%s"},
+	{"id": "worth", "name": "자격의 시련", "theme": "terra", "bosses": "ruhen+arganess", "gain": "damage_low", "amount": 5.0, "text": "내 피해 주사위의\n최솟값 +%s"},
+	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s"},
+	{"id": "study", "name": "탐구의 시련", "theme": "terra", "bosses": "yukino+trent", "gain": "mag", "amount": 5.0, "text": "마력 최대치 +%s"},
+	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
+]
+
+
+static func find(id: String) -> Dictionary:
+	for trial in LIST:
+		if trial.id == id:
+			return trial
+	return {}
+
+
+## 몹 하나를 시련에 맞게 강하게 한다.
+static func toughen(enemy: Enemy, wave: int) -> void:
+	var mobs: Dictionary = find(Waves.trial).get("mobs", MOBS)
+	var part := lerpf(MOB_START, 1.0, clampf((wave - 1.0) / (MOB_FULL - 1.0), 0.0, 1.0))
+	var haste := lerpf(1.0, mobs.haste, part)
+	enemy.max_hp *= lerpf(1.0, mobs.hp, part)
+	enemy.hp = enemy.max_hp
+	enemy.damage *= lerpf(1.0, mobs.damage, part)
+	enemy.speed *= haste
+	enemy.haste = haste
+
+
+static func is_open(trial: Dictionary) -> bool:
+	return Array(trial.bosses.split("+")).all(func(boss): return SaveData.wins(boss) > 0)
+
+
+## 지금까지 깬 시련으로 쌓인 값
+static func bonus(gain: String) -> float:
+	var sum := 0.0
+	for trial in LIST:
+		if trial.gain == gain:
+			sum += trial.amount * SaveData.trial_clears(trial.id)
+	return sum
+
+
+## times번 깼을 때의 보상을 적은 글. 두 줄로 나뉘어 있다.
+static func reward_text(trial: Dictionary, times := 1) -> String:
+	return trial.text % str(snappedf(trial.amount * times, 0.01)).trim_suffix(".0")
+
+
+## 최솟값이 오른 주사위의 가장 작은 눈. 가장 큰 눈보다는 늘 작다.
+static func low_face(raised: int, sides: int) -> int:
+	return clampi(1 + raised, 1, maxi(sides - 1, 1))
+
+
+## 피해 외의 내 주사위
+static func other_low(sides: int) -> int:
+	return low_face(int(bonus("other_low")), sides)

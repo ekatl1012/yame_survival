@@ -47,7 +47,10 @@ func _summary(record: Dictionary) -> VBoxContainer:
 	view.hero.set_equipment(_equipment(record), record.get("hidden", []))
 	frame.add_child(view)
 	left.add_child(frame)
-	left.add_child(_middle("%s %d  Lv.%d" % ["보스전" if record.get("rush", false) else "WAVE", int(record.get("wave", 1)), int(record.get("level", 1))], 32, UiKit.INK, UiKit.BOLD))
+	left.add_child(_middle("%s %d  Lv.%d" % ["WAVE", int(record.get("wave", 1)), int(record.get("level", 1))], 32, UiKit.INK, UiKit.BOLD))
+	var trial := Trials.find(str(record.get("trial", "")))
+	if not trial.is_empty():
+		left.add_child(_middle(trial.name, 24, UiKit.INK, UiKit.BOLD))
 	left.add_child(_middle("처치 %d   생존 %s" % [int(record.get("kills", 0)), UiKit.clock(int(record.get("time", 0)))], 24, UiKit.INK))
 	left.add_child(_middle(str(record.get("date", "")), 24, UiKit.FADED))
 	return left

@@ -21,6 +21,7 @@ var max_hp := 1.0
 var damage := 1.0
 var speed := 1.0
 var xp := 1
+var haste := 1.0 ## 공격이 돌아오는 빠르기
 var knockback := Vector2.ZERO
 var danger: Danger
 var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리 편에게 밀리지 않는다.
@@ -104,6 +105,11 @@ func reduce(amount: float) -> float:
 ## 이번 공격을 피했는지
 func dodges() -> bool:
 	return false
+
+
+## 플레이어의 공격을 피하고 되돌려 줄 확률
+func reflect_chance() -> float:
+	return 0.0
 
 
 ## 받는 피해의 배수. is_magic은 마력을 쓰는 스킬인지

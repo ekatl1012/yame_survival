@@ -145,7 +145,7 @@ func start_wave(wave: int) -> void:
 
 func finish_wave() -> void:
 	if _p.techs.passive("train") > 0.0:
-		tickets = mini(tickets + randi_range(1, 2), Balance.TICKET_MAX)
+		tickets = mini(tickets + _p.stats.other_die(2), Balance.TICKET_MAX)
 
 
 ## 도시 유람기의 별을 연 피스 사무소 사람의 수

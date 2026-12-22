@@ -93,7 +93,7 @@ func chase(target: Fighter, delta: float) -> void:
 	knockback = knockback.move_toward(Vector2.ZERO, FRICTION * delta)
 	var can_act := _tick(delta)
 	_strike = maxf(_strike - delta, 0.0)
-	_wait -= delta
+	_wait -= delta * haste
 	_calm_down(delta)
 	_sprite.self_modulate.a = HIDDEN_ALPHA if family == "reaper" and _on_stain() else 1.0
 	if family == "swirler":

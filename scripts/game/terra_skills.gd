@@ -132,7 +132,7 @@ func _burn_pillar(enemy: Enemy, ratio: float) -> void:
 
 ## 운명의 수레바퀴: 머리 위에서 돌다가 멈춘 숫자로 가장 가까운 적을 친다.
 func _cast_wheel() -> void:
-	var face := randi_range(1, 4)
+	var face := _player.stats.other_die(4)
 	_game.effects.play("wheel", _player.position + Vector2(0, -44))
 	if not await _wait(0.6):
 		return
@@ -251,8 +251,8 @@ func _cast_solid() -> void:
 		return
 	var ally := terra.blessed
 	var sides := maxi(int(s.total("vit") + ally.stats.total("vit")), 1)
-	terra.add_plate(randi_range(1, sides))
-	ally.plate = minf(ally.plate + randi_range(1, sides), ally.stats.max_hp() * Balance.PLATE_MAX)
+	terra.add_plate(s.other_die(sides))
+	ally.plate = minf(ally.plate + s.other_die(sides), ally.stats.max_hp() * Balance.PLATE_MAX)
 	_game.effects.play("solid", ally.position + Vector2(0, -15), 0.0, 0.7)
 	_game.effects.line(_middle(), _middle().direction_to(ally.position), _player.position.distance_to(ally.position), Color("f0dcae"))
 
@@ -445,7 +445,7 @@ func help(enemy: Enemy) -> void:
 	var magic := _player.stats.total("mag")
 	_game.effects.play("help", enemy.position + Vector2(-8, -12))
 	_game.effects.number(enemy.position + Vector2(0, -24), "내가 돕겠다냥", Color("a8ecf0"), 0.8, 24)
-	_game.extra_hit(enemy, magic * 0.8 + randi_range(1, maxi(int(magic * 0.6), 1)), SURE_COLOR)
+	_game.extra_hit(enemy, magic * 0.8 + _player.stats.throw_plain(maxi(int(magic * 0.6), 1)), SURE_COLOR)
 
 
 ## 붉은 빛이 몸에서 빠져나간다.

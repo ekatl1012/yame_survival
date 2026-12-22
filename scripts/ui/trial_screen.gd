@@ -1,0 +1,77 @@
+class_name TrialScreen
+extends Control
+## 시련을 고르는 화면. 아직 쓰러뜨리지 못한 보스의 시련은 그림자만 보이고 고를 수 없다.
+
+const CARD := Vector2(292, 252)
+const FACE := Vector2(88, 76)
+
+
+func _ready() -> void:
+	UiKit.cover(self, 0.92)
+	var v := UiKit.centered(self, 12)
+	v.add_child(UiKit.title("시련", 36))
+	v.add_child(UiKit.title("WAVE %d의 보스를 쓰러뜨릴 때마다 보상이 영구히 쌓입니다" % Trials.LAST, 24, UiKit.MUTED))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	for trial in Trials.LIST:
+		grid.add_child(_card(trial))
+	var back := UiKit.button("뒤로", queue_free, 240)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(back)
+	back.grab_focus()
+
+
+func _card(trial: Dictionary) -> Button:
+	var is_open := Trials.is_open(trial)
+	var b := UiKit.button("", _start.bind(trial.id))
+	b.custom_minimum_size = CARD
+	b.disabled = not is_open
+	b.add_theme_stylebox_override("normal", UiKit.panel_box())
+	b.add_theme_stylebox_override("disabled", UiKit.panel_box())
+	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, UiKit.GOLD))
+	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, UiKit.EMBER, false))
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	v.add_child(UiKit.title(trial.name, 32, UiKit.CREAM if is_open else UiKit.MUTED))
+	var faces := UiKit.row(8)
+	faces.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(faces)
+	for boss: Dictionary in Codex.BOSSES:
+		if boss.id in trial.bosses.split("+"):
+			var face := TextureRect.new()
+			face.texture = CodexScreen.portrait(boss)
+			face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			face.custom_minimum_size = FACE
+			face.clip_contents = true
+			face.modulate = Color.WHITE if is_open else Color(0.0, 0.0, 0.0, 0.7)
+			faces.add_child(face)
+	v.add_child(_text(Trials.reward_text(trial), UiKit.GOLD if is_open else UiKit.MUTED))
+	v.add_child(_text("깬 횟수 %d" % SaveData.trial_clears(trial.id) if is_open else "보스를 쓰러뜨리면 열림", UiKit.MUTED))
+	for child: Control in v.get_children() + faces.get_children():
+		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+func _text(text: String, color: Color) -> Label:
+	var l := UiKit.label(text, 24, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _start(id: String) -> void:
+	Waves.trial = id
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		queue_free()

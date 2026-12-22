@@ -15,7 +15,6 @@ var is_waiting := false ## 체력이 0이 되어 알이 깨지기를 기다린�
 
 var _sin := 0
 var _sin_left := 0.0
-var _clouds: Array[Sprite2D] = []
 
 
 func _init(kind: String, wave: int) -> void:
@@ -88,27 +87,7 @@ func _curtain() -> void:
 	var at := position
 	_warn_circle(at, 96.0, 0.8, 2.5, func():
 		_effects.play("curtain", at, 0.0, 96.0 / 78.0)
-		_cover())
-
-
-## 구름이 플레이어의 둘레를 가린다. 구름 밑의 붉은 영역도 함께 가려진다.
-func _cover() -> void:
-	for i in 9:
-		var puff := Sprite2D.new()
-		puff.texture = preload("res://assets/sprites/cloud_puff.png")
-		puff.top_level = true
-		puff.z_index = 3
-		puff.position = _player.position + Vector2.from_angle(TAU * i / 9.0) * randf_range(40, 100)
-		puff.modulate.a = 0.0
-		add_child(puff)
-		_clouds.append(puff)
-		var tween := puff.create_tween()
-		tween.tween_property(puff, "modulate:a", 0.95, 0.3)
-		tween.parallel().tween_property(puff, "position:x", puff.position.x + randf_range(-18, 18), CLOUD_TIME)
-		tween.tween_property(puff, "modulate:a", 0.0, 0.4)
-		tween.tween_callback(func():
-			_clouds.erase(puff)
-			puff.queue_free())
+		_cover(_player.position, 9, Vector2(40, 100), CLOUD_TIME))
 
 
 func _cross() -> void:
@@ -117,3 +96,22 @@ func _cross() -> void:
 	_warn(DangerShape.line(ends[0], ends[1], 24.0), 1.0, 4.0, func():
 		_show_line("cloudcut", ends[0], ends[1], 124.0)
 		_dash(ends[1] - way * 24.0, 1200.0))
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_cage]
+
+
+## 새장: 네 줄이 플레이어를 가두고, 이어서 한가운데가 터진다. 가운데와 창살 사이에 서야 한다.
+func _cage() -> void:
+	var at := _player.position
+	var turn := randf() * PI / 2
+	for i in 4:
+		var way := Vector2.from_angle(turn + i * PI / 2)
+		var middle := at + way * 60.0
+		var side := way.orthogonal() * 120.0
+		_warn(DangerShape.line(middle - side, middle + side, 11.0), 0.8, 2.0, func(): _effects.line(middle - side, side.normalized(), 240.0, Color("ff9a88")))
+	_after(0.35, func(): _warn_circle(at, 30.0, 0.85, 3.0, func(): _effects.play("curtain", at, 0.0, 30.0 / 78.0)))
+	_after(1.1, func(): _warn(DangerShape.ring(at, 30.0, 100.0), 0.9, 2.5, func(): _effects.play("curtain", at, 0.0, 100.0 / 78.0)))

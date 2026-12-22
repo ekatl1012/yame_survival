@@ -172,15 +172,15 @@ static func theme_of(id: String) -> String:
 
 
 static func roll(theme: String) -> Dictionary:
-	return _make(theme, _pick_grade(GRADE_WEIGHTS))
+	return _make(theme, _pick_grade(with_trials(GRADE_WEIGHTS)))
 
 
 ## 보스를 처치했을 때 나오는 아이템들. 1개는 반드시, 나머지는 확률로 더 나온다.
 static func roll_boss(theme: String, wave: int) -> Array[Dictionary]:
-	var items: Array[Dictionary] = [_make(theme, _pick_grade(boss_weights(wave)))]
+	var items: Array[Dictionary] = [_make(theme, _pick_grade(with_trials(boss_weights(wave))))]
 	for chance in BOSS_EXTRA_CHANCES:
 		if randf() < chance:
-			items.append(_make(theme, _pick_grade(boss_weights(wave))))
+			items.append(_make(theme, _pick_grade(with_trials(boss_weights(wave)))))
 	return items
 
 
@@ -195,6 +195,19 @@ static func boss_weights(wave: int) -> Array[float]:
 		weights[grade] = BOSS_WEIGHTS[grade][0] + BOSS_WEIGHTS[grade][1] * step
 		weights[1] -= weights[grade]
 	return weights
+
+
+## 시련의 보상으로 높은 등급의 확률을 올리고, 그만큼 낮은 등급부터 줄인다.
+static func with_trials(weights: Array[float]) -> Array[float]:
+	var raised: Array[float] = weights.duplicate()
+	for grade in range(GRADES.size() - 1, 0, -1):
+		var left := Trials.bonus("grade_%d" % grade)
+		for low in grade:
+			var part := minf(left, raised[low])
+			raised[low] -= part
+			raised[grade] += part
+			left -= part
+	return raised
 
 
 static func _pick_grade(weights: Array[float]) -> int:
@@ -232,7 +245,8 @@ static func tint(item: Dictionary) -> Color:
 
 
 static func point_range(item: Dictionary) -> Array:
-	return GRADES[item.grade].points
+	var points: Array = GRADES[item.grade].points
+	return [maxi(points[0], Trials.other_low(points[1])), points[1]]
 
 
 ## 강화 주사위를 끼울 수 있는 칸의 수
@@ -272,7 +286,8 @@ static func describe(item: Dictionary) -> String:
 
 
 static func enhance_range(grade: int) -> Array[int]:
-	return [1 + ENHANCE_DICE[grade][1], ENHANCE_DICE[grade][0] + ENHANCE_DICE[grade][1]]
+	var sides: int = ENHANCE_DICE[grade][0]
+	return [Trials.other_low(sides) + ENHANCE_DICE[grade][1], sides + ENHANCE_DICE[grade][1]]
 
 
 static func roll_enhance(grade: int) -> int:

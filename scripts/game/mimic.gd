@@ -5,6 +5,8 @@ extends RefCounted
 
 signal copied(move: Dictionary) ## {id, title, icon, ratio, stand, hits: [{age, outline}], looks}
 
+signal missed ## 공격이 아무도 맞히지 못했다. 이미 베낀 공격이어도 알린다.
+
 const CELL := 4.0 ## 자리를 이만한 칸으로 나누어 베낀다.
 const SPAN := 240.0 ## 플레이어에게서 이만큼까지 베낀다.
 const STRIKE_WAIT := 0.6 ## 공격이 빗나갔는지 정할 때까지 기다리는 시간(초)
@@ -36,10 +38,10 @@ func stop() -> void:
 ## 공격이 나가기 직전에 부른다. ratio는 베낀 뒤의 피해(보스 공격력의 배수).
 func begin(id: String, title: String, icon: String, ratio: float, is_strike: bool, player: Player) -> void:
 	_now = {}
-	if not is_on or id in _known or _open.any(func(move): return move.id == id):
+	if not is_on or _open.any(func(move): return move.id == id):
 		return
 	resume({"id": id, "title": title, "icon": icon, "ratio": ratio, "from": player.position, "turn": player.facing.angle(),
-		"age": 0.0, "wait": STRIKE_WAIT if is_strike else SKILL_WAIT, "landed": false, "marks": [], "looks": []})
+		"age": 0.0, "wait": STRIKE_WAIT if is_strike else SKILL_WAIT, "landed": false, "paid": false, "marks": [], "looks": []})
 	_open.append(_now)
 
 
@@ -79,10 +81,11 @@ func land(id := "") -> void:
 			move.landed = true
 
 
-## 흘려낸 공격은 곧바로 베낀다.
-func hurry(id: String) -> void:
+## 흘려낸 공격은 곧바로 베낀다. is_paid면 이미 되돌려받았으므로 빗나간 벌을 또 주지 않는다.
+func hurry(id: String, is_paid := false) -> void:
 	for move in _open:
 		if move.id == id:
+			move.paid = move.paid or is_paid
 			move.wait = minf(move.wait, move.age + SAME_HIT)
 
 
@@ -92,7 +95,10 @@ func step(delta: float) -> void:
 	for move in _open.filter(func(m): return m.age >= m.wait):
 		_open.erase(move)
 		if not move.landed and not move.marks.is_empty():
-			_copy(move)
+			if move.id not in _known:
+				_copy(move)
+			if not move.paid:
+				missed.emit()
 
 
 func _copy(move: Dictionary) -> void:

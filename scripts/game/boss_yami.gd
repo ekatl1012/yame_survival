@@ -11,6 +11,7 @@ const DRAW_RATIO := 3.0
 var _patience_wait := PATIENCE_INTERVAL * 0.6
 var _patience := 0.0 ## 참는 시간이 끝날 때까지
 var _hits := 0
+var _has_atoned := false ## 조감을 되살렸는지
 
 
 func _init(kind: String, wave: int) -> void:
@@ -19,11 +20,26 @@ func _init(kind: String, wave: int) -> void:
 
 
 func status() -> String:
-	return "%d" % _lines() if _patience > 0.0 else ""
+	if _patience > 0.0:
+		return "%d" % _lines()
+	return "선행" if _can_atone() else ""
 
 
 func status_icon() -> String:
-	return "restraint"
+	return "restraint" if _patience > 0.0 else "light"
+
+
+func _can_atone() -> bool:
+	return trial and not _has_atoned and duo != null and duo.other(self) is BossJogam
+
+
+## 단 한 번의 악행과 수백 번의 선행(시련): 야미가 서 있으면 쓰러지는 조감을 한 번 되살린다. 되살렸으면 true.
+func atone() -> bool:
+	if not _can_atone():
+		return false
+	_has_atoned = true
+	noted.emit("단 한 번의 악행과 수백 번의 선행")
+	return true
 
 
 func _lines() -> int:
@@ -94,3 +110,19 @@ func _danji() -> void:
 	_warn(DangerShape.line(ends[0], ends[1], 17.0), 1.2, 5.0, func():
 		_effects.play("danji", at, 0.0, 1.5)
 		_effects.line(ends[0], ends[0].direction_to(ends[1]), ends[0].distance_to(ends[1]), Color("f0e4ff")))
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_flurry]
+
+
+## 난도: 플레이어를 쫓아 다섯 줄을 잇달아 긋고, 마지막에 제 둘레를 크게 벤다.
+func _flurry() -> void:
+	var turn := randf() * TAU
+	for i in 5:
+		_after(i * 0.32, func(): _cut(_player.position, Vector2.from_angle(turn + i * 2.4), 10.0, 0.7, 1.7, Color("c08cf4")))
+	_after(1.7, func():
+		var at := position
+		_warn_circle(at, 78.0, 0.7, 2.5, func(): _effects.wave(at, 78.0, Color("d8c0ff"))))

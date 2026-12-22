@@ -24,7 +24,7 @@ func chase(target: Fighter, delta: float) -> void:
 	_sprite.frame = int(_time) % 4
 	if absf(to_target.x) > 2.0:
 		_sprite.flip_h = to_target.x < 0
-	_bite = maxf(_bite - delta, 0.0)
+	_bite = maxf(_bite - delta * haste, 0.0)
 	if distance < Balance.BITE_RANGE and _bite <= 0.0:
 		_bite = Balance.BITE_INTERVAL
 		danger.warn_circle(self, target.position, Balance.BITE_RADIUS, Balance.BITE_WARNING, _land)

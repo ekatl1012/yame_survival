@@ -117,3 +117,29 @@ func _draw_mud() -> void:
 
 func _leave() -> void:
 	_player.slowed = 0.0
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_crossing_trains, _rampage]
+
+
+## 환승: 플레이어를 지나는 가로줄과 세로줄로 열차가 함께 달리고, 한 번 더 따라온다.
+func _crossing_trains() -> void:
+	noted.emit("지옥행 급행 열차")
+	for i in 2:
+		_after(i * 0.9, func():
+			var at := _player.position
+			var row := Vector2(_area.position.x, at.y)
+			var column := Vector2(at.x, _area.position.y)
+			_warn(DangerShape.line(row, Vector2(_area.end.x, at.y), 20.0), 1.1, 2.5, func(): _effects.fly("train", row, Vector2.RIGHT, _area.size.x, 0.4))
+			_warn(DangerShape.line(column, Vector2(at.x, _area.end.y), 20.0), 1.1, 2.5, func(): _effects.fly("train", column, Vector2.DOWN, _area.size.y, 0.4)))
+
+
+## 분풀이: 다가가며 세 번 잇달아 후려친다.
+func _rampage() -> void:
+	for i in 3:
+		_after(i * 0.75, func():
+			_dash(_player.position - _aim() * 40.0, 420.0)
+			_after(0.2, _whack))

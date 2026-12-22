@@ -103,7 +103,7 @@ func chase(target: Fighter, delta: float) -> void:
 	_land_on_feet()
 	_time += delta * 6.0 * pace()
 	_sprite.frame = Pose.STRIKE if _strike > 0.0 else int(_time) % 2
-	_wait -= delta * pace()
+	_wait -= delta * pace() * haste
 	if _strike > 0.0:
 		return
 	var gap := target.position - position

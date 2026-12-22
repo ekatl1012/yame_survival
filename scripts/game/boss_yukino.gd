@@ -42,6 +42,13 @@ func _use_gimmick() -> bool:
 	return true
 
 
+func _use_skill() -> void:
+	super()
+	var mate := duo.other(self) if duo else null
+	if mate:
+		mate.assist(self)
+
+
 func _souls() -> void:
 	var count := 5 if left_alone else 3
 	for i in count:
@@ -74,3 +81,25 @@ func on_left_alone() -> void:
 	super()
 	_domain_wait = minf(_domain_wait, 4.0)
 	noted.emit("월식")
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_closing_moon, _grasping]
+
+
+## 닫히는 달: 달 여덟 개가 둘레를 막고, 이어서 가운데가 터진다. 달과 달 사이로 빠져나가야 한다.
+func _closing_moon() -> void:
+	var middle := _player.position
+	var turn := randf() * TAU
+	for i in 7: # 여덟 번째 자리는 비어 있다.
+		var at := middle + Vector2.from_angle(turn + TAU * i / 8.0) * 66.0
+		_after(i * 0.06, func(): _warn_circle(at, 26.0, 1.0, 1.8, func(): _effects.play("eclipse", at + Vector2(0, -26))))
+	_after(0.5, func(): _warn_circle(middle, 40.0, 1.0, 3.0, func(): _effects.play("total_eclipse", middle + Vector2(0, -26))))
+
+
+## 쫓아오는 그림자: 발밑에서 검은 손이 세 번 솟는다.
+func _grasping() -> void:
+	for i in 3:
+		_after(i * 0.5, _shadow)

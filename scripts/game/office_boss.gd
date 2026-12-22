@@ -17,9 +17,12 @@ const SHEETS := {
 }
 const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
+const GUARD_CHANCE := 0.3 ## 원호 방어와 원호 공격을 할 확률(시련)
+const ASSIST_REST := 1.5 ## 원호 공격을 한 뒤 다시 할 수 있을 때까지(초)
 const CHEST := Vector2(0, -14)
 
 var second := false ## 2막
+var second_line := 0.5 ## 체력이 이 비율 아래로 내려가면 2막
 var skill_interval := 2.0
 var stagger_time := 5.0
 var keep := 62.0 ## 플레이어와 이만큼 떨어져 선다.
@@ -28,6 +31,11 @@ var left_alone := false ## 짝이 먼저 쓰러졌다.
 var in_gimmick := false ## 때가 되어 쓰는 큰 기술을 쓰는 중. 짝은 끝날 때까지 기다린다.
 var stains: Stains ## 바닥에 남는 것들. Game이 채운다.
 
+var trial := Waves.trial != "" ## 시련의 보스. 새 기술이 늘고, 예고가 짧고, 기술을 이어서 쓴다.
+var tempo := Trials.TEMPO if Waves.trial != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
+
+var _assist_wait := 0.0
+var _chain := 0 ## 쉬지 않고 이어서 쓸 기술의 수
 var _player: Player
 var _effects: Effects
 var _area: Rect2 ## 무대
@@ -71,11 +79,14 @@ func setup(player: Player, effects: Effects, area: Rect2) -> void:
 	_effects = effects
 	_area = area
 	position = Vector2(area.get_center().x, area.position.y + 70.0)
+	if trial:
+		_skills.append_array(_trial_skills())
 
 
 func step(delta: float, _alone: bool) -> void:
 	var can_act := _tick(delta)
 	_time += delta
+	_assist_wait -= delta
 	_strike = maxf(_strike - delta, 0.0)
 	knockback = Vector2.ZERO
 	if _stagger > 0.0:
@@ -90,7 +101,7 @@ func step(delta: float, _alone: bool) -> void:
 	if not can_act:
 		return
 	_run_later(delta)
-	_passive_step(delta)
+	_passive_step(delta * (Trials.HURRY if trial else 1.0))
 	_busy = maxf(_busy - delta, 0.0)
 	if _dash_speed > 0.0:
 		position = position.move_toward(_dash_to, _dash_speed * delta)
@@ -104,13 +115,24 @@ func step(delta: float, _alone: bool) -> void:
 		if _wait <= 0.0 and duo and duo.holds(self):
 			_wait = 0.1
 		if _wait <= 0.0:
-			_wait = skill_interval
+			_wait = _next_wait()
 			_use_skill()
 		else:
 			walking = _walk(delta)
 	if absf(_player.position.x - position.x) > 3.0 and not casting:
 		_sprite.flip_h = _player.position.x < position.x
 	_sprite.frame = Pose.STRIKE if _strike > 0.0 else Pose.READY if casting else Pose.WALK if walking and fmod(_time, 0.4) < 0.2 else Pose.IDLE
+
+
+## 다음 기술까지의 간격. 시련에서는 한두 번, 2막에는 더 이어서 쓴 뒤에야 쉰다.
+func _next_wait() -> float:
+	if not trial:
+		return skill_interval
+	if _chain > 0:
+		_chain -= 1
+		return Trials.CHAIN_WAIT
+	_chain = randi_range(1, 2) + (1 if second else 0)
+	return skill_interval * Trials.INTERVAL
 
 
 ## 플레이어와 알맞은 거리를 유지하며 걷는다. 움직였으면 true.
@@ -180,11 +202,44 @@ func joint(_mate: OfficeBoss) -> float:
 	return 0.0
 
 
+## 원호 방어: 짝이 맞은 공격을 대신 맞는다. 맞고 쓰러질 만큼 다쳤으면 나서지 못한다. 막았으면 true.
+func guard(mate: OfficeBoss, amount: float) -> bool:
+	if not _can_help(mate) or amount >= hp or randf() >= GUARD_CHANCE:
+		return false
+	noted.emit("원호 방어")
+	_effects.play("harden_up", mate.position + CHEST)
+	hit(amount, Vector2.ZERO)
+	return true
+
+
+## 원호 공격: 짝을 도와 하던 일과 상관없이 한 번 더 공격한다.
+func assist(mate: OfficeBoss) -> void:
+	if not _can_help(mate) or _assist_wait > 0.0 or _player.is_hidden() or randf() >= GUARD_CHANCE:
+		return
+	_assist_wait = ASSIST_REST
+	noted.emit("원호 공격")
+	_assist_strike()
+
+
+## 원호 공격의 내용
+func _assist_strike() -> void:
+	pass
+
+
+func _can_help(mate: OfficeBoss) -> bool:
+	return trial and is_able() and mate.is_able()
+
+
 func on_left_alone() -> void:
 	left_alone = true
 
 
 # --- 보스마다 채우는 부분 ---
+
+## 시련에서만 더 쓰는 기술들
+func _trial_skills() -> Array[Callable]:
+	return []
+
 
 ## 때가 된 기믹을 쓰고 true를 돌려준다.
 func _use_gimmick() -> bool:
@@ -220,11 +275,11 @@ func _aim() -> Vector2:
 ## 모양을 예고하고, 때가 되면 1d(공격력 x ratio)만큼 피해를 준다.
 ## show는 떨어지는 순간의 연출, after는 맞은 우리 편마다 부르는 것.
 func _warn(shape: DangerShape, time: float, ratio: float, show := Callable(), after := Callable()) -> void:
-	danger.warn_shape(self, shape, time, _strike_down.bind(ratio, show, after))
+	danger.warn_shape(self, shape, time * tempo, _strike_down.bind(ratio, show, after))
 
 
 func _warn_circle(center: Vector2, radius: float, time: float, ratio: float, show := Callable(), after := Callable()) -> void:
-	danger.warn_circle(self, center, radius, time, _strike_down.bind(ratio, show, after))
+	danger.warn_circle(self, center, radius, time * tempo, _strike_down.bind(ratio, show, after))
 
 
 func _strike_down(fighters: Array[Fighter], ratio: float, show: Callable, after: Callable) -> void:
@@ -245,8 +300,8 @@ func _after(time: float, action: Callable) -> void:
 	if time <= 0.0:
 		action.call()
 		return
-	_later.append({"left": time, "call": action})
-	_busy = maxf(_busy, time)
+	_later.append({"left": time * tempo, "call": action})
+	_busy = maxf(_busy, time * tempo)
 
 
 func _run_later(delta: float) -> void:
@@ -259,7 +314,7 @@ func _run_later(delta: float) -> void:
 
 func _dash(to: Vector2, speed_per_second: float) -> void:
 	_dash_to = to.clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
-	_dash_speed = speed_per_second
+	_dash_speed = speed_per_second / tempo
 
 
 ## 무대를 가로지르며 at을 지나는 way 방향 줄의 양 끝
@@ -276,9 +331,33 @@ func _across(at: Vector2, way: Vector2) -> Array[Vector2]:
 	return ends
 
 
+## 플레이어를 지나 무대를 가로지르는 줄. 단순한 빛줄기로 보여준다.
+func _cut(at: Vector2, way: Vector2, half_width: float, time: float, ratio: float, color: Color) -> void:
+	var ends := _across(at, way)
+	_warn(DangerShape.line(ends[0], ends[1], half_width), time, ratio,
+			func(): _effects.line(ends[0], ends[0].direction_to(ends[1]), ends[0].distance_to(ends[1]), color))
+
+
 ## 두 점 사이에 연출을 길이에 맞춰 놓는다. drawn은 그림 속 길이.
 func _show_line(sheet: String, from: Vector2, to: Vector2, drawn: float, centered := false) -> void:
 	_effects.play(sheet, from.lerp(to, 0.5) if centered else from, from.angle_to_point(to), from.distance_to(to) / drawn)
+
+
+## 연기나 구름이 at의 둘레를 가린다. 그 밑의 붉은 영역도 함께 가려진다.
+func _cover(at: Vector2, count: int, reach: Vector2, time: float, tint := Color.WHITE) -> void:
+	for i in count:
+		var puff := Sprite2D.new()
+		puff.texture = preload("res://assets/sprites/cloud_puff.png")
+		puff.top_level = true
+		puff.z_index = 3
+		puff.position = at + Vector2.from_angle(TAU * i / count) * randf_range(reach.x, reach.y)
+		puff.modulate = Color(tint, 0.0)
+		add_child(puff)
+		var tween := puff.create_tween()
+		tween.tween_property(puff, "modulate:a", 0.95, 0.3)
+		tween.parallel().tween_property(puff, "position:x", puff.position.x + randf_range(-18, 18), time)
+		tween.tween_property(puff, "modulate:a", 0.0, 0.4)
+		tween.tween_callback(puff.queue_free)
 
 
 # --- 몸 ---
@@ -297,7 +376,7 @@ func hit(amount: float, _push: Vector2) -> bool:
 
 func lose(amount: float) -> bool:
 	var is_down := super(amount)
-	if not is_down and not second and hp < max_hp * 0.5:
+	if not is_down and not second and hp < max_hp * second_line:
 		second = true
 		_stagger = stagger_time
 		_stop()

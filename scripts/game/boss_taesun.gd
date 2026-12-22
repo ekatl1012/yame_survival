@@ -10,12 +10,19 @@ const SHINE_HITS := 3
 const AID := 0.04
 const RELEASE_INTERVAL := 12.0
 const SAFE_RADIUS := 42.0
+const BOMB_INTERVAL := 14.0 ## 시련: 연막탄
+const BOMB_TIME := 5.0
+const BOMB_RADIUS := 100.0
+const SMOKE := Color("9aa0aa")
 
 var _hidden := 0.0
 var _ambush := 1.0
 var _shine := 0.0
 var _hits := 0
 var _release_wait := 6.0
+var _bomb_wait := 5.0
+var _bomb_left := 0.0 ## 연기가 걷힐 때까지
+var _bomb_at := Vector2.ZERO
 
 
 func _init(kind: String, wave: int) -> void:
@@ -38,6 +45,9 @@ func body() -> Array[Vector2]:
 
 
 func _use_gimmick() -> bool:
+	if trial and _bomb_wait <= 0.0:
+		_throw_bomb()
+		return true
 	if not left_alone or _release_wait > 0.0:
 		return false
 	_release_wait = RELEASE_INTERVAL
@@ -48,6 +58,10 @@ func _use_gimmick() -> bool:
 
 
 func _passive_step(delta: float) -> void:
+	_bomb_wait -= delta
+	_bomb_left -= delta
+	if _bomb_left > 0.0 and _player.position.distance_to(_bomb_at) < BOMB_RADIUS:
+		_player.dimmed_left = maxf(_player.dimmed_left, 0.2)
 	if left_alone:
 		_release_wait -= delta
 	if _hidden > 0.0:
@@ -127,3 +141,32 @@ func _stop() -> void:
 	if _hidden > 0.0:
 		_hidden = 0.0
 		_sprite.visible = true
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_sword_rain]
+
+
+## 연막탄: 터진 자리에 연기가 깔려 붉은 영역까지 가린다. 연기 속에서는 시야도 좁아진다.
+func _throw_bomb() -> void:
+	_bomb_wait = BOMB_INTERVAL
+	noted.emit("연막탄")
+	var at := _player.position
+	_warn_circle(at, 40.0, 1.0, 1.5, func():
+		_effects.play("smoke", at + Vector2(0, -8), 0.0, 1.6)
+		_bomb_at = at
+		_bomb_left = BOMB_TIME
+		_cover(at, 5, Vector2(8, 30), BOMB_TIME, SMOKE)
+		_cover(at, 11, Vector2(50, BOMB_RADIUS), BOMB_TIME, SMOKE))
+
+
+## 빛의 비: 플레이어의 자리와 그 둘레 세 곳에 십자 베기가 잇달아 떨어진다.
+func _sword_rain() -> void:
+	var power := _spend()
+	var turn := randf() * TAU
+	for i in 4:
+		_after(i * 0.35, func():
+			var at := _player.position + (Vector2.ZERO if i == 0 else Vector2.from_angle(turn + TAU * i / 3.0) * 46.0)
+			_cross_at(at, 60.0, 10.0, 0.85, 1.7 * power, LIGHT))

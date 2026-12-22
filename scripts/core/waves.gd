@@ -55,11 +55,11 @@ const THEMES := {
 }
 
 
-static var boss_rush := false ## 메뉴의 보스전. 매 웨이브마다 보스가 나온다.
+static var trial := "" ## 도전하는 시련(Trials.LIST의 id). 보통 플레이에서는 비어 있다.
 
 
 static func is_boss(wave: int) -> bool:
-	return boss_rush or wave % BLOCK == 0
+	return wave % BLOCK == 0
 
 
 ## 새 묶음이 시작되는 웨이브(1, 11, 21...)
@@ -73,16 +73,6 @@ static func pick_theme() -> String:
 
 static func pick_boss(theme: String) -> String:
 	return THEMES[theme].bosses.pick_random()
-
-
-## 보스전에서 다음에 나올 보스와 테마. 방금 싸운 보스는 바로 다시 나오지 않는다. [테마, 보스]
-static func pick_next(last_boss: String) -> Array:
-	var pairs := []
-	for theme: String in THEMES:
-		for boss: String in THEMES[theme].bosses:
-			if boss != last_boss:
-				pairs.append([theme, boss])
-	return pairs.pick_random()
 
 
 ## 그 웨이브에 나올 몹의 종류를 나오는 순서대로. 남는 몫은 들개로 채운다.

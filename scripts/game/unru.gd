@@ -263,7 +263,7 @@ func _raise(amount: float) -> void:
 
 ## 이번에 잃는 최대 MP(%)
 func _drain() -> int:
-	return maxi(Balance.BLOOM_COST - randi_range(1, maxi(int(_p.stats.total("pro") / 10.0), 1)), 1)
+	return maxi(Balance.BLOOM_COST - _p.stats.other_die(maxi(int(_p.stats.total("pro") / 10.0), 1)), 1)
 
 
 ## 실존: 이번 웨이브에 쓰지 않았다면 죽을 피해를 한 번 버틴다.

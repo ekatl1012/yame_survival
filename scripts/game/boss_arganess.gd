@@ -14,6 +14,13 @@ func _init(kind: String, wave: int) -> void:
 	_skills = [_flame, _inferno, _wheel]
 
 
+func hit(amount: float, push: Vector2) -> bool:
+	var mate := duo.other(self) if duo else null
+	if mate and mate.guard(self, amount):
+		return false
+	return super(amount, push)
+
+
 func lose(amount: float) -> bool:
 	var mate := duo.other(self) if duo else null
 	if mate is BossRuhen:
@@ -53,3 +60,31 @@ func _wheel() -> void:
 func on_left_alone() -> void:
 	super()
 	noted.emit("악의의 범람")
+
+
+# --- 시련 ---
+
+func _trial_skills() -> Array[Callable]:
+	return [_lattice, _pyre]
+
+
+## 불의 격자: 나란한 불길이 무대를 가르고, 이어서 그 사이가 타오른다.
+func _lattice() -> void:
+	var way := _aim()
+	var side := way.orthogonal()
+	var middle := _player.position
+	for turn in 2:
+		_after(turn * 0.75, func():
+			for i in range(-2, 3):
+				var at := middle + side * (i + turn * 0.5) * 52.0
+				if _area.has_point(at):
+					_cut(at, way, 13.0, 0.9, 2.0, Color("3a8cff")))
+
+
+## 푸른 화장: 플레이어의 둘레 여섯 자리가 차례로 터지고, 마지막에 가운데가 터진다.
+func _pyre() -> void:
+	var middle := _player.position
+	var turn := randf() * TAU
+	for i in 7:
+		var at := middle + (Vector2.from_angle(turn + TAU * i / 6.0) * 52.0 if i < 6 else Vector2.ZERO)
+		_after(i * 0.12, func(): _warn_circle(at, 27.0, 0.9, 1.8, func(): _effects.play("inferno", at + Vector2(0, -22))))

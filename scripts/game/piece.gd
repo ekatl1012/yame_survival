@@ -54,7 +54,7 @@ func chase(target: Fighter, delta: float) -> void:
 	_strike_left = maxf(_strike_left - delta, 0.0)
 	_sprite.frame = Pose.STRIKE if _strike_left > 0.0 else Pose.READY if danger.left(self) > 0.0 else Pose.IDLE
 	if can_act:
-		_wait -= delta * pace()
+		_wait -= delta * pace() * haste
 	if _move > 0.0:
 		_slide(delta)
 		return
@@ -101,7 +101,7 @@ func _go(to: Vector2i, hop := HOP, time := 0.0) -> void:
 
 ## 칸들을 예고하고, 때가 되면 land(맞은 우리 편 목록)를 부른다.
 func _attack(cells: Array[Vector2i], time: float, land: Callable) -> void:
-	danger.warn(self, board.inside(cells), time, func(fighters: Array[Fighter]):
+	danger.warn(self, board.inside(cells), time / haste, func(fighters: Array[Fighter]):
 		_strike_left = STRIKE_TIME
 		land.call(fighters))
 

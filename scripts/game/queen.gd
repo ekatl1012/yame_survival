@@ -37,6 +37,10 @@ const LAST_RATIO := 0.5
 const SAFE_COUNT := 4
 const SAFE_REACH := 2 ## 안전한 칸 하나는 플레이어에게서 이 칸 수 안에 나온다.
 
+const STORM_INTERVAL := 7.0
+const STORM_WARNING := 1.3
+const STORM_REACH := 3 ## 어전 대국이 플레이어 둘레 몇 칸까지 터지는지
+
 var act := Act.CHILDREN
 var charges := CHARGES
 var sealed: Array[String] = [] ## 대국: 지금 봉인된 스킬 칸
@@ -50,6 +54,8 @@ var _called := false
 var _stun_left := 0.0
 var _move_wait := 0.0
 var _road_wait := ROAD_INTERVAL
+var _storm_wait := 3.0 ## 시련에서만 쓰는 어전 대국
+var _tempo := Trials.TEMPO if Waves.trial != "" else 1.0
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _move := 0.0
@@ -85,6 +91,7 @@ func step(delta: float, alone: bool) -> void:
 		Act.DUEL:
 			_road_wait -= delta * pace()
 			_move_wait -= delta * pace()
+			_storm_wait -= delta * pace()
 			if _move > 0.0:
 				_move = maxf(_move - delta, 0.0)
 				position = _from.lerp(_to, 1.0 - _move / MOVE_TIME)
@@ -150,14 +157,17 @@ func stagger_left() -> float:
 # --- 2막. 퀸과의 대결 ---
 
 func _duel() -> void:
-	if _road_wait <= 0.0:
-		_road_wait = ROAD_INTERVAL
+	if _tempo < 1.0 and _storm_wait <= 0.0:
+		_storm_wait = STORM_INTERVAL
+		_storm()
+	elif _road_wait <= 0.0:
+		_road_wait = ROAD_INTERVAL * _tempo
 		var cells := _block(cell)
 		for way in Board.ORTHOGONAL + Board.DIAGONAL:
 			_add_road(cells, way, _board.bounds.size.x)
-		danger.warn(self, cells, ROAD_WARNING, _land.bind(4.0))
+		danger.warn(self, cells, ROAD_WARNING * _tempo, _land.bind(4.0))
 	elif _move_wait <= 0.0:
-		_move_wait = MOVE_INTERVAL
+		_move_wait = MOVE_INTERVAL * _tempo
 		var best := cell
 		var best_way := Vector2i.ZERO
 		var best_length := 0
@@ -171,12 +181,28 @@ func _duel() -> void:
 					best_length = length
 		var cells: Array[Vector2i] = []
 		_add_road(cells, best_way, best_length)
-		danger.warn(self, cells, MOVE_WARNING, func(fighters: Array[Fighter]):
+		danger.warn(self, cells, MOVE_WARNING * _tempo, func(fighters: Array[Fighter]):
 			cell = best
 			_from = position
 			_to = _foot(cell)
 			_move = MOVE_TIME
 			_land(fighters, 3.0))
+
+
+## 어전 대국(시련): 플레이어 둘레의 검은 칸과 흰 칸이 번갈아 네 번 터진다. 그동안 퀸은 서 있다.
+func _storm() -> void:
+	noted.emit("어전 대국")
+	_storm_turn(0)
+
+
+func _storm_turn(turn: int) -> void:
+	var here := Board.cell_of(_player.position)
+	var is_black := Board.is_black(here) # 늘 플레이어가 선 색이 먼저 터진다.
+	var cells: Array[Vector2i] = _board.cells().filter(func(at): return Board.distance(at, here) <= STORM_REACH and Board.is_black(at) == is_black)
+	danger.warn(self, cells, STORM_WARNING * _tempo, func(fighters: Array[Fighter]):
+		_land(fighters, 2.5)
+		if turn < 3 and act == Act.DUEL:
+			_storm_turn(turn + 1))
 
 
 func _land(fighters: Array[Fighter], ratio: float) -> void:
@@ -237,10 +263,10 @@ func lose(amount: float) -> bool:
 func _flip() -> void:
 	await get_tree().create_timer(FLIP_DELAY, false).timeout
 	var black: Array[Vector2i] = _board.cells().filter(Board.is_black)
-	danger.warn(self, black, FLIP_WARNING, func(first: Array[Fighter]):
+	danger.warn(self, black, FLIP_WARNING * _tempo, func(first: Array[Fighter]):
 		_crush(first, FLIP_RATIO)
 		var white: Array[Vector2i] = _board.cells().filter(func(at): return not Board.is_black(at))
-		danger.warn(self, white, FLIP_WARNING, func(second: Array[Fighter]):
+		danger.warn(self, white, FLIP_WARNING * _tempo, func(second: Array[Fighter]):
 			_crush(second, FLIP_RATIO)
 			_warn_last()))
 
@@ -248,7 +274,7 @@ func _flip() -> void:
 func _warn_last() -> void:
 	var safe := _safe_cells()
 	last_warning.emit()
-	danger.warn(self, _board.cells().filter(func(at): return at not in safe), LAST_WARNING, func(fighters: Array[Fighter]):
+	danger.warn(self, _board.cells().filter(func(at): return at not in safe), LAST_WARNING * _tempo, func(fighters: Array[Fighter]):
 		_crush(fighters, LAST_RATIO)
 		fallen.emit(_player in fighters and not _is_flip_proof(_player)), safe)
 

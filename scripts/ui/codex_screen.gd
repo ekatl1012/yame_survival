@@ -98,7 +98,7 @@ func _entry(boss: Dictionary) -> Button:
 	b.custom_minimum_size = Vector2(PORTRAIT.x, PORTRAIT.y + 40)
 	_choose_style(b, UiKit.PAPER_SLOT)
 	var face := TextureRect.new()
-	face.texture = _portrait(boss)
+	face.texture = portrait(boss)
 	face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.size = PORTRAIT
@@ -117,7 +117,7 @@ func _entry(boss: Dictionary) -> Button:
 
 
 ## 첫 장면에서 그림이 있는 부분만 잘라 두 배로 키운다.
-static func _portrait(boss: Dictionary) -> ImageTexture:
+static func portrait(boss: Dictionary) -> ImageTexture:
 	var image: Image = boss.sheet.get_image()
 	var wide := int(image.get_width() / float(boss.frames))
 	image = image.get_region(Rect2i(0, 0, wide, image.get_height()))
@@ -156,7 +156,7 @@ func _open_mob(mob: Dictionary) -> void:
 		if not SaveData.has_met("mob", kind):
 			continue
 		var face := TextureRect.new()
-		face.texture = _portrait({"sheet": Seaborn.SHEETS[kind], "frames": mob.frames})
+		face.texture = portrait({"sheet": Seaborn.SHEETS[kind], "frames": mob.frames})
 		face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		face.custom_minimum_size = PORTRAIT
 		var words := VBoxContainer.new()

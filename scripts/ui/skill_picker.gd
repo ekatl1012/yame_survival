@@ -24,26 +24,11 @@ func _init(player: Player, key: String) -> void:
 
 func _ready() -> void:
 	UiKit.cover(self, 0.85)
-	var title := UiKit.title("%s 스킬" % NAMES[_key], 48, UiKit.GOLD)
-	_place(title, Rect2(0, 72, 1280, 60))
-	var left := UiKit.label("스킬 변경은 웨이브마다 한 번: %s" % ("지금 바꿀 수 있음" if _player.techs.switches > 0 else "다음 웨이브에 바꿀 수 있음"), 24, UiKit.MUTED)
-	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(left, Rect2(0, 132, 1280, 32))
-	# 쓸 수 있는 스킬을 앞에 모은다.
-	var all := Techs.stars_for(_key)
-	var stars := all.filter(_player.techs.is_open) + all.filter(func(star): return not _player.techs.is_open(star))
-	for i in stars.size():
-		var card := SkillCard.new(_player, stars[i])
-		card.pressed.connect(_on_card.bind(i))
-		add_child(card)
-		_cards.append(card)
-		if _player.techs.is_chosen(stars[i]):
-			_index = i
-	_scroll = _index
+	_add_header()
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(_text, Rect2(0, 502, 1280, 148))
 	_use = UiKit.button("고르기  Enter", _choose, 0, true)
-	var close := UiKit.button("닫기  Esc", queue_free)
+	var close := UiKit.button(_close_text(), _close)
 	var buttons := UiKit.row(16, [_use, close])
 	for b: Button in [_use, close]:
 		b.focus_mode = Control.FOCUS_NONE
@@ -51,9 +36,55 @@ func _ready() -> void:
 	for side in [-1, 1]:
 		var arrow := UiKit.button("<" if side < 0 else ">", _move.bind(side))
 		arrow.focus_mode = Control.FOCUS_NONE
+		arrow.z_index = 1
 		_place(arrow, Rect2(24 if side < 0 else 1280 - 84, CARD_TOP + 120, 60, 66))
+	_deal()
+
+
+func _add_header() -> void:
+	_place(UiKit.title("%s 스킬" % NAMES[_key], 48, UiKit.GOLD), Rect2(0, 72, 1280, 60))
+	var left := UiKit.label("스킬 변경은 웨이브마다 한 번: %s" % ("지금 바꿀 수 있음" if _player.techs.switches > 0 else "다음 웨이브에 바꿀 수 있음"), 24, UiKit.MUTED)
+	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(left, Rect2(0, 132, 1280, 32))
+
+
+## 그 칸의 카드들을 늘어놓는다.
+func _deal() -> void:
+	for card in _cards:
+		card.queue_free()
+	_cards.clear()
+	_index = 0
+	var stars := _stars()
+	for i in stars.size():
+		var card := _card(stars[i])
+		card.pressed.connect(_on_card.bind(i))
+		add_child(card)
+		_cards.append(card)
+		if _player.techs.is_chosen(stars[i]):
+			_index = i
+	_scroll = _index
 	_move(0)
 	_arrange()
+
+
+## 쓸 수 있는 스킬을 앞에 모은다.
+func _stars() -> Array[Dictionary]:
+	var all := Techs.stars_for(_key)
+	var stars := all.filter(_player.techs.is_open)
+	stars.append_array(all.filter(func(star): return not _player.techs.is_open(star)))
+	return stars
+
+
+func _card(star: Dictionary) -> SkillCard:
+	return SkillCard.new(_player, star)
+
+
+func _close_text() -> String:
+	return "닫기  Esc"
+
+
+func _close() -> void:
+	queue_free()
 
 
 func _place(c: Control, rect: Rect2) -> void:
@@ -113,7 +144,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		_choose()
 	elif event.is_action_pressed("pause") or event.is_action_pressed("profile"):
-		queue_free()
+		_close()
 	elif not event is InputEventKey:
 		return
 	get_viewport().set_input_as_handled()

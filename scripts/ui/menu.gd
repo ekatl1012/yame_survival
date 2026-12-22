@@ -61,11 +61,11 @@ func _show_main() -> void:
 	v.position = Vector2(100, 324)
 	v.add_theme_constant_override("separation", 10)
 	page.add_child(v)
-	var play := UiKit.button("플레이", _play.bind(false), 360, true)
+	var play := UiKit.button("플레이", _play, 360, true)
 	play.custom_minimum_size.y = 76
 	play.add_theme_font_size_override("font_size", 48)
 	v.add_child(play)
-	v.add_child(UiKit.button("보스전", _play.bind(true), 360))
+	v.add_child(UiKit.button("시련", func(): _ui.add_child(TrialScreen.new()), 360))
 	v.add_child(UiKit.row(14, [
 		UiKit.button("튜토리얼", func(): _ui.add_child(TutorialScreen.new()), 173),
 		UiKit.button("도감", func(): _ui.add_child(CodexScreen.new()), 173),
@@ -79,9 +79,8 @@ func _show_main() -> void:
 	page.add_child(version)
 
 
-## is_rush면 매 웨이브마다 보스가 나온다.
-func _play(is_rush: bool) -> void:
-	Waves.boss_rush = is_rush
+func _play() -> void:
+	Waves.trial = ""
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
@@ -147,6 +146,10 @@ func _nickname_field() -> Control:
 	field.custom_minimum_size = Vector2(230, 52)
 	field.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	field.text_changed.connect(SaveData.set_nickname)
+	# 한글의 마지막 글자는 조합이 끝나지 않은 채 창을 벗어나면 text_changed가 오지 않는다.
+	field.editing_toggled.connect(func(editing: bool):
+		if not editing:
+			SaveData.set_nickname(field.text))
 	return field
 
 
@@ -199,7 +202,7 @@ func _show_records() -> void:
 		var group := ButtonGroup.new()
 		for i in SaveData.records.size():
 			var r: Dictionary = SaveData.records[i]
-			var b := UiKit.button("%s %d   레벨 %d\n%s" % ["보스전" if r.get("rush", false) else "WAVE", int(r.get("wave", 1)), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
+			var b := UiKit.button("%s %d   레벨 %d\n%s" % [Trials.find(str(r.get("trial", ""))).get("name", "WAVE"), int(r.get("wave", 1)), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
 			b.add_theme_font_override("font", UiKit.REGULAR)
 			b.add_theme_font_size_override("font_size", 24)
 			b.toggle_mode = true
