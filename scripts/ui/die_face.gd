@@ -1,6 +1,6 @@
 class_name DieFace
 extends Control
-## 주사위 한 면. 눈(1~6)이나 글자를 보여준다.
+## 주사위 한 면. 눈(1~6)을 보여준다.
 
 const PIPS := {
 	1: [Vector2(0, 0)],
@@ -15,11 +15,6 @@ var pips := 0:
 	set(v):
 		pips = v
 		queue_redraw()
-var text := "":
-	set(v):
-		if text != v:
-			text = v
-			queue_redraw()
 var fill := UiKit.GOLD
 var ink := UiKit.NIGHT
 var _tilt := 0.0 ## 컨테이너가 rotation을 되돌리므로 기울기는 그릴 때 적용한다.
@@ -52,10 +47,6 @@ func _draw() -> void:
 	var turn := Transform2D(deg_to_rad(_tilt), Vector2.ONE * _size_ratio, 0.0, middle)
 	draw_set_transform_matrix(turn * Transform2D(0.0, -middle))
 	draw_style_box(UiKit.box(fill, int(side * 0.2)), Rect2(Vector2.ZERO, custom_minimum_size))
-	if text != "":
-		var font_size := int(side * (0.5 if text.length() < 3 else 0.4))
-		var y := side / 2.0 + (UiKit.BLACK.get_ascent(font_size) - UiKit.BLACK.get_descent(font_size)) / 2.0
-		draw_string(UiKit.BLACK, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, side, font_size, ink)
-	elif pips > 0:
+	if pips > 0:
 		for p: Vector2 in PIPS[pips]:
 			draw_circle(Vector2(side, side) / 2.0 + p * side * 0.25, side * 0.09, ink, true, -1.0, true)

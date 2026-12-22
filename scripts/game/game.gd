@@ -26,6 +26,7 @@ var _sight_material := ShaderMaterial.new()
 func _ready() -> void:
 	_actors.y_sort_enabled = true
 	_actors.add_child(player)
+	effects.player = player
 	_screens.layer = 10
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 10.0
@@ -204,7 +205,7 @@ func _on_xp(amount: int) -> void:
 
 
 func _on_stagger() -> void:
-	effects.number(player.position + Vector2(0, -16), "흐트러짐", Color("c9a8ff"))
+	effects.number(player.position + Vector2(0, -16), "흐트러짐", UiKit.GOLD)
 
 
 func _on_death() -> void:

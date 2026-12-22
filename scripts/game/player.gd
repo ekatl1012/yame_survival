@@ -7,7 +7,6 @@ signal attacked(origin: Vector2, direction: Vector2)
 
 const SHADOW := preload("res://assets/sprites/shadow.png")
 const HURT_COLOR := Color(1.0, 0.45, 0.4)
-const STAGGER_COLOR := Color(0.72, 0.6, 1.0)
 
 var stats := PlayerStats.new()
 var hp := stats.max_hp()
@@ -22,6 +21,7 @@ var _invincible := 0.0
 
 
 func _init() -> void:
+	z_index = 1 # 적에게 둘러싸여도 캐릭터가 가려지지 않게 한다.
 	var shadow := Sprite2D.new()
 	shadow.texture = SHADOW
 	add_child(shadow)
@@ -44,8 +44,9 @@ func _process(delta: float) -> void:
 
 	mp = minf(mp + Balance.MP_REGEN_PER_SEC * delta, stats.max_mp())
 	stagger_left = maxf(stagger_left - delta, 0.0)
+	hero.set_cracked(is_staggered())
 	_invincible = maxf(_invincible - delta, 0.0)
-	hero.modulate = HURT_COLOR if _invincible > 0.0 else STAGGER_COLOR if is_staggered() else Color.WHITE
+	hero.set_tint(HURT_COLOR if _invincible > 0.0 else Color.WHITE)
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if _cooldown <= 0.0 and Input.is_action_pressed("attack"):
 		_cooldown = stats.attack_interval()
@@ -61,7 +62,7 @@ func take_damage(amount: float) -> bool:
 	_invincible = Balance.HIT_INVINCIBLE_TIME
 	if hp <= 0.0:
 		dead = true
-		hero.modulate = Color(0.6, 0.55, 0.6)
+		hero.set_tint(Color(0.6, 0.55, 0.6))
 		hero.rotation = PI / 2
 		died.emit()
 	elif Balance.STAGGER_HP_LINES.any(func(line): return before >= line and after < line):

@@ -6,20 +6,13 @@ extends PanelContainer
 func _init(record: Dictionary) -> void:
 	var row := UiKit.row(40)
 	add_child(row)
-	var portrait := Control.new()
-	portrait.custom_minimum_size = Vector2(196, 240)
-	portrait.add_child(HeroView.new(record.get("look", {}), 8))
-	var level := DieFace.new(64, -9)
-	level.text = str(int(record.get("level", 1)))
-	level.position = Vector2(138, 172)
-	portrait.add_child(level)
-	row.add_child(portrait)
+	row.add_child(HeroView.new(record.get("look", {}), 8))
 
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
 	right.custom_minimum_size.x = 400
 	row.add_child(right)
-	right.add_child(UiKit.label("WAVE %d" % int(record.get("wave", 1)), 40, UiKit.GOLD, UiKit.BLACK))
+	right.add_child(UiKit.label("WAVE %d     Lv.%d" % [int(record.get("wave", 1)), int(record.get("level", 1))], 40, UiKit.GOLD, UiKit.BLACK))
 	right.add_child(UiKit.label("처치 %d마리     생존 %s" % [int(record.get("kills", 0)), UiKit.clock(int(record.get("time", 0)))], 20, UiKit.CREAM, UiKit.BOLD))
 	right.add_child(UiKit.label(str(record.get("date", "")), 18, UiKit.MUTED))
 	right.add_child(HSeparator.new())

@@ -23,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@CHECKOUT
+      - uses: actions/checkout@v7
 
-      - uses: actions/cache@CACHE
+      - uses: actions/cache@v6
         id: cache
         with:
           path: ~/godot

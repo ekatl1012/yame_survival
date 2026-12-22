@@ -3,7 +3,7 @@ extends Control
 ## 스탯 포인트 분배 창.
 
 var _player: Player
-var _points_die := DieFace.new(60, -9)
+var _points := UiKit.title("", 44, UiKit.GOLD)
 var _rows := {}
 
 
@@ -14,7 +14,7 @@ func _init(player: Player) -> void:
 func _ready() -> void:
 	UiKit.cover(self, 0.82)
 	var v := UiKit.centered(self)
-	v.add_child(UiKit.row(20, [UiKit.title("스탯"), _points_die, UiKit.label("포인트 남음", 22, UiKit.MUTED, UiKit.BOLD)]))
+	v.add_child(UiKit.row(20, [UiKit.title("스탯"), _points, UiKit.label("포인트 남음", 22, UiKit.MUTED, UiKit.BOLD)]))
 	var panel := PanelContainer.new()
 	v.add_child(panel)
 	var grid := GridContainer.new()
@@ -47,7 +47,7 @@ func _invest(stat: String, amount: int) -> void:
 
 func _refresh() -> void:
 	var s := _player.stats
-	_points_die.text = str(s.points)
+	_points.text = str(s.points)
 	var effects := {
 		"vit": "최대 체력 %d" % roundi(s.max_hp()),
 		"str": "기본 공격력 %.1f" % s.attack(),

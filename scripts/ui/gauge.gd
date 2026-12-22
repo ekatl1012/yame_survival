@@ -3,6 +3,7 @@ extends Control
 ## 기울어진 막대. show_loss가 true면 줄어들 때 방금 잃은 만큼이 잠깐 밝게 남는다.
 
 var ratio := 0.0
+var marks: Array[float] = [] ## 노란 선을 그을 위치(0~1)
 var _trail := 0.0
 var _show_loss := false
 var _fill: StyleBoxFlat
@@ -35,3 +36,8 @@ func _draw() -> void:
 		var width: float = full.x * part[1]
 		if width >= 2.0:
 			draw_style_box(part[0], Rect2(0, 0, width, full.y))
+	for mark in marks:
+		var lean := full.y * UiKit.SLANT / 2.0
+		var x := full.x * mark
+		draw_line(Vector2(x + lean, -3), Vector2(x - lean, full.y + 3), UiKit.NIGHT, 7.0, true)
+		draw_line(Vector2(x + lean, -3), Vector2(x - lean, full.y + 3), UiKit.GOLD, 3.0, true)
