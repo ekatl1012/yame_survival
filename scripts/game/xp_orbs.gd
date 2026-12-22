@@ -18,6 +18,12 @@ func drop(at: Vector2, amount: int) -> void:
 	_orbs.append({"pos": at + offset, "amount": amount, "pull": 0.0})
 
 
+## 멀리 있는 구슬까지 모두 플레이어에게 딸려 온다.
+func gather() -> void:
+	for orb in _orbs:
+		orb.pull = maxf(orb.pull, 1.0)
+
+
 func step(target: Vector2, pickup_range: float, delta: float) -> void:
 	var total := 0
 	for i in range(_orbs.size() - 1, -1, -1):

@@ -139,6 +139,12 @@ func foes_left() -> int:
 	return enemies.reduce(func(count, enemy): return count + (0 if enemy.is_thing else 1), 0)
 
 
+## 게임 창을 벗어나면(다른 창으로 옮기거나 최소화하면) 멈춘다.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not player.dead and _screens.get_child_count() == 0:
+		open_pause()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if player.dead or _screens.get_child_count() > 0:
 		return
@@ -206,7 +212,11 @@ func _update_sight(delta: float) -> void:
 func _start_wave(number: int) -> void:
 	wave = number
 	var is_new_theme := _theme.is_empty() or Waves.starts_block(wave)
-	if is_new_theme:
+	if Waves.boss_rush:
+		var next := Waves.pick_next(_boss_kind)
+		_theme = next[0]
+		_boss_kind = next[1]
+	elif is_new_theme:
 		_theme = Waves.pick_theme()
 		_boss_kind = Waves.pick_boss(_theme)
 		_show_ground()
@@ -552,9 +562,21 @@ func _on_boss_fallen(player_hit := false) -> void:
 	kills += 1
 	for id in _boss_kind.split("+"):
 		SaveData.add_win(id)
+	_drop_boss_xp(body.position)
 	var loot := Items.roll_boss(_theme, wave)
 	for i in loot.size():
 		drops.drop(body.position + Vector2((i - (loot.size() - 1) / 2.0) * 26.0, 0), loot[i])
+
+
+## 보스의 경험치는 여러 구슬로 흩어진다.
+func _drop_boss_xp(at: Vector2) -> void:
+	var left := Balance.boss_xp(wave)
+	for i in Balance.BOSS_ORBS:
+		var part := ceili(left / float(Balance.BOSS_ORBS - i))
+		left -= part
+		if part > 0:
+			orbs.drop(at + Vector2.from_angle(TAU * i / Balance.BOSS_ORBS) * randf_range(12.0, 30.0), part)
+	orbs.gather()
 
 
 func _note_at(node: Node2D, text: String, up := -40.0) -> void:
@@ -1259,6 +1281,7 @@ func make_record() -> Dictionary:
 	return {
 		"date": Time.get_datetime_string_from_system(false, true).left(16),
 		"wave": wave,
+		"rush": Waves.boss_rush,
 		"level": s.level,
 		"kills": kills,
 		"time": int(elapsed),

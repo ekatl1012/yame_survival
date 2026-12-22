@@ -252,6 +252,12 @@ const MAX_ALIVE := 70
 const RUSH_TIME := 1.0 ## 신발.N으로 더 빨라지는 시간(초)
 const QUAKE_EVERY := 5 ## 망치.R: 이 횟수째 SPACE 스킬마다 둘레를 친다.
 const LAST_STAND_MULT := 10 ## 왕관.Q: 버틸 때 주는 피해, 1d근력의 배수
+const BOSS_XP := 1.5
+const BOSS_ORBS := 14 ## 보스의 경험치가 나뉘어 떨어지는 구슬의 수
+const RUSH_XP := 3.0
+const RUSH_STEP := 2
+const RUSH_START := 0.4 ## 보스전의 첫 보스는 이만큼만 세고, RUSH_EASY 웨이브에 걸쳐 제 세기가 된다.
+const RUSH_EASY := 5.0
 const BOSS_FATE_POINTS := 5 ## 보스를 쓰러뜨리면 더 얻는 운명점
 
 # --- 몹 ---
@@ -401,12 +407,27 @@ static func seaborn_stats(family: String, grade: int, wave: int) -> Dictionary:
 	return stats
 
 
+## 메뉴의 보스전에서는 몹이 없는 대신, 보스가 웨이브마다 더 빨리 강해진다. 어느 웨이브의 세기인지
+static func boss_wave(wave: int) -> int:
+	return 1 + (wave - 1) * RUSH_STEP if Waves.boss_rush else wave
+
+
+## 보스가 떨어뜨리는 경험치. 그 세기의 웨이브에서 몹을 모두 잡은 경험치의 배수
+static func boss_xp(wave: int) -> int:
+	var strength := boss_wave(wave)
+	return roundi(enemy_count(strength) * dog_stats(strength).xp * (RUSH_XP if Waves.boss_rush else BOSS_XP))
+
+
 ## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다.
 static func boss_stats(wave: int) -> Dictionary:
+	var ease := lerpf(RUSH_START, 1.0, clampf((wave - 1.0) / RUSH_EASY, 0.0, 1.0)) if Waves.boss_rush else 1.0
+	wave = boss_wave(wave)
 	var stats := dog_stats(wave)
 	var step := clampf(wave / 10.0 - 1.0, 0.0, 9.0)
 	stats.hp *= 40.0 + 10.0 * step
 	stats.damage *= 4.5 * (1.0 + 0.1 * step)
+	stats.hp *= ease
+	stats.damage *= ease
 	return stats
 
 const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있다.
