@@ -61,6 +61,16 @@ const WORN := {
 	"subspace_coat": preload("res://assets/sprites/worn_subspace_coat.png"),
 	"holy_book": preload("res://assets/sprites/worn_holy_book.png"),
 	"blindfold": preload("res://assets/sprites/worn_blindfold.png"),
+	"whiskey": preload("res://assets/sprites/worn_whiskey.png"),
+	"oracle_flower": preload("res://assets/sprites/worn_oracle_flower.png"),
+	"iron_comic": preload("res://assets/sprites/worn_iron_comic.png"),
+	"maestro_ring": preload("res://assets/sprites/worn_maestro_ring.png"),
+	"wisdom_sword": preload("res://assets/sprites/worn_wisdom_sword.png"),
+	"torn_primer": preload("res://assets/sprites/worn_torn_primer.png"),
+	"messy_pin": preload("res://assets/sprites/worn_messy_pin.png"),
+	"magazine": preload("res://assets/sprites/worn_magazine.png"),
+	"flesh": preload("res://assets/sprites/worn_flesh.png"),
+	"scabbard": preload("res://assets/sprites/worn_scabbard.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [

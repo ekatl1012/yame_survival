@@ -22,6 +22,7 @@ const BOSS_ICONS := {
 	"light": preload("res://assets/ui/count_light.png"),
 	"eye": preload("res://assets/ui/worst_eye.png"),
 	"page": preload("res://assets/ui/count_story.png"),
+	"hermes": preload("res://assets/ui/count_hermes.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -47,6 +48,7 @@ const COUNTERS := {
 	"heaven_stack": ["천이성도", preload("res://assets/ui/item_heaven_blade.png")],
 	"ambush": ["퀴네에", preload("res://assets/ui/item_kynee_eye.png")],
 	"story": ["이야기", preload("res://assets/ui/count_story.png")],
+	"hermes": ["대행 [헤르메스]", preload("res://assets/ui/count_hermes.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -273,6 +275,7 @@ func _count(id: String) -> String:
 		"heaven_stack": return "x%.1f" % _game.player.unru.counter_power()
 		"ambush": return "x%d" % int(pow(2.0, _game.player.unru.ambush))
 		"bloom_ego": return _game.player.unru.moon_text()
+		"hermes": return str(_game.player.ruen.hermes)
 		"story": return str(_game.player.damyeon.story)
 		"light": return str(terra.light) + ("  %d초" % ceili(terra.holy_left) if terra.holy_left > 0.0 else "")
 	return str(office.get(id))

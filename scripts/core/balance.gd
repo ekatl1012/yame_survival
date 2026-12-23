@@ -5,7 +5,7 @@ class_name Balance
 const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
-	"yap": 2.0, "flame": 2.0, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "ray": 2.5} ## SPACE 공격마다의 쿨타임(초)
+	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "ray": 2.5} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -105,6 +105,17 @@ const HEEL_BOSS_OWNER := 0.15 / 0.35
 const SHAWL_TIME := 1.0
 const SHAWL_SPEED := 0.3
 const SHAWL_GUARD := 0.15
+# 뤼엔
+const HERMES_MORE := 0.5 ## 파도가 성을 무너트리듯이 대행 헤르메스를 하나 더 얻을 확률
+const FATHER_GUARD := 0.2 ## 거짓된 아비
+const FATHER_POWER := 0.1
+const REPLICA_GAP := 0.2 ## [Furioso-Replica]의 무기와 무기 사이(초)
+const REPLICA_MULT := 0.8
+const REPLICA_FLAT := 40.0
+const CONE_TIME := 0.22 ## 랜스를 앞세운 돌진
+const CONE_RIDE := 0.75 ## 랜스의 길이에서 직접 달려 나가는 몫
+const AFTER_TIME := 10.0 ## 거미집 아이템의 "스킬 사용 후" 효과
+const ECHO_DELAY := 1.0 ## 지혜성도
 const STACK_WAIT := 0.5 ## 천이성도와 퀴네에 아이템에 쌓이는 회피는 이 간격(초)마다 한 번만 센다.
 const HEAVEN_STACKS := 10
 const AMBUSH_STACKS := 4
@@ -215,6 +226,13 @@ const REROLLS := 3 ## 아집
 const WORN_MAX := 30 ## 아집으로 줄어드는 최대 체력(%)
 const COUNTER_WAIT := 5.0 ## 피로 물들은 마검
 const BULLSEYE_REACH := 3.4
+## 아르가네스 - 플레임: 누르고 있는 동안 FLAME_TICK초마다 태운다.
+const FLAME_TICK := 0.25
+const FLAME_MP := 0.08 ## 1초에 쓰는 MP(최대 MP의 비율)
+const FLAME_START := 4 ## 이만큼 태울 MP가 있어야 켜진다.
+const FLAME_BEAT := 8 ## 이만큼 태울 때마다 SPACE 스킬을 한 번 쓴 것으로 센다.
+const FLAME_POWER := 0.4 / 1.5 ## 한 번 태울 때의 피해(표에 적힌 피해의 배수)
+const FLAME_SCORCH := 2
 const SCORCH_MAX := 99 ## 소각 손상
 const SCORCH_STEP := 30 ## 이만큼 쌓일 때마다 피해가 늘어난다.
 const SCORCH_POWER := 0.1
@@ -329,6 +347,12 @@ const RUIN := {
 	"pup": {"hp": 0.8, "damage": 1.0, "speed": 1.2, "worth": 1},
 	"wolf": {"hp": 4.5, "damage": 2.2, "speed": 1.15, "worth": 6},
 	"watcher": {"hp": 14.0, "damage": 2.5, "speed": 0.6, "worth": 14},
+}
+## 거미집의 자동 인형. 들개의 배수, worth는 들개 몇 마리 몫인지
+const WEB := {
+	"blade": {"hp": 1.1, "damage": 1.0, "speed": 1.0, "worth": 1},
+	"legs": {"hp": 2.6, "damage": 1.6, "speed": 1.1, "worth": 4},
+	"arms": {"hp": 6.5, "damage": 2.1, "speed": 0.75, "worth": 8},
 }
 const WATCHERS_MAX := 3 ## 한 웨이브에 나오는 어둠파수꾼
 const PLANT_TIME := 8.0 ## 몸에 심긴 알이 깨어나기까지
@@ -472,6 +496,14 @@ static func ruin_stats(kind: String, wave: int) -> Dictionary:
 	for stat in ["hp", "damage", "speed"]:
 		stats[stat] *= RUIN[kind][stat]
 	stats.xp *= RUIN[kind].worth
+	return stats
+
+
+static func web_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= WEB[kind][stat]
+	stats.xp *= WEB[kind].worth
 	return stats
 
 

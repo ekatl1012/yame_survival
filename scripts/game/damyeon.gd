@@ -24,6 +24,7 @@ const BOOK := {
 	"arganess": ["inferno", "wheel", "deathfire"],
 	"yukino": ["grip"],
 	"unru": ["snail", "kynee"],
+	"ruen": ["wave_grace", "castle_grace", "castle_fall"],
 }
 
 var pages: Array[String] = ["", "", ""] ## 책갈피에 꽂은 스킬. 비어 있으면 기초 마법이 나간다.

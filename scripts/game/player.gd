@@ -1,6 +1,8 @@
 class_name Player
 extends Fighter
 
+signal flamed(is_beat: bool) ## 플레임이 한 번 태운다. is_beat면 SPACE 스킬을 한 번 쓴 것으로 센다.
+signal masked ## 파도치는 가면으로 흐트러짐에서 바로 벗어났다.
 signal staggered
 signal hurt(ratio: float) ## 피해로 체력을 잃었다. 최대 체력에서 차지하는 비율
 signal castled(ally: Summon)
@@ -11,6 +13,8 @@ signal warmed(amount: float) ## 불가의 온기로 회복했다.
 signal guarded ## 왕관.K로 아군이 대신 쓰러졌다.
 signal reflected(amount: float, attacker: Enemy)
 
+const FLAME := "flame" ## 누르고 있는 동안 계속 나가는 SPACE 스킬
+
 var inventory := Inventory.new(stats)
 var techs := TechTree.new()
 var mp := stats.max_mp()
@@ -18,11 +22,15 @@ var office := Office.new(self) ## 피스 사무소
 var terra := Terra.new(self) ## 테라기담 1
 var unru := Unru.new(self) ## 도시 유람기 2의 공운루
 var damyeon := Damyeon.new(self) ## 태독시의 이담연
+var is_flaming := false ## 플레임을 뿜고 있다.
+var ruen := Ruen.new(self) ## 도시 유람기 2의 뤼엔
 var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
 var dimmed_left := 0.0 ## 감춰진 달의 이면으로 시야가 줄어든 시간(초)
 var crescendo := 0 ## 트렌트에게 맞을 때마다 쌓인다.
+var _flame_wait := 0.0
+var _flame_ticks := 0
 var _crescendo_left := 0.0
 var _stagger_after := false ## 기절이 끝나면 흐트러진다.
 var _bleed := 0.0
@@ -81,6 +89,7 @@ func _process(delta: float) -> void:
 	_wave_time += delta
 	_step_warmth(delta, position != from)
 	damyeon.step(delta, position != from)
+	ruen.step(delta)
 	if terra.domain_left <= 0.0:
 		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
@@ -120,8 +129,59 @@ func _process(delta: float) -> void:
 	hero.modulate.a = 0.3 if is_hidden() else 1.0
 
 
+## 플레임은 누르고 있는 동안 MP를 쓰며 계속 나가고, 끄면 쿨타임이 지나야 다시 켤 수 있다.
+func _step_attack(delta: float, interval: float) -> void:
+	if strike() != FLAME:
+		if is_flaming:
+			_stop_flame(interval)
+		super(delta, interval)
+		return
+	_cooldown = maxf(_cooldown - delta, 0.0)
+	var wants := Input.is_action_pressed("attack") and terra.domain_left <= 0.0
+	if is_flaming and not wants:
+		_stop_flame(interval)
+	elif not is_flaming and wants and _cooldown <= 0.0 and mp > _flame_cost() * Balance.FLAME_START:
+		is_flaming = true
+		_flame_wait = 0.0
+		_flame_ticks = 0
+	if not is_flaming:
+		return
+	hero.strike()
+	_flame_wait -= delta
+	while is_flaming and _flame_wait <= 0.0:
+		var cost := _flame_cost()
+		if mp <= mp_cost(cost): # MP가 0이 되어 흐트러지기 전에 꺼진다.
+			_stop_flame(interval)
+			return
+		use_mp(cost)
+		_flame_wait += Balance.FLAME_TICK
+		flamed.emit(_flame_ticks % Balance.FLAME_BEAT == 0)
+		_flame_ticks += 1
+
+
+func _stop_flame(interval: float) -> void:
+	is_flaming = false
+	_cooldown = interval
+
+
+## 한 번 태울 때 쓰는 MP
+func _flame_cost() -> float:
+	return 0.0 if damyeon.blind_left > 0.0 else stats.max_mp() * Balance.FLAME_MP * Balance.FLAME_TICK
+
+
+## 불줄기가 닿는 거리
+func flame_length() -> float:
+	return stats.attack_range() * office.reach() * terra.blade_reach(Techs.STRIKES[FLAME].owner) * Techs.STRIKES[FLAME].reach * Balance.THRUST_REACH
+
+
 func take_damage(amount: float, attacker: Enemy = null) -> bool:
-	if dead or _invincible > 0.0 or _leaping or office.untouchable > 0.0:
+	if dead or _invincible > 0.0:
+		return false
+	if attacker and attacker.relentless: # 무엇으로도 피하거나 막지 못한다.
+		super(amount * attacker.force() * (1.0 + damyeon.rage()), attacker)
+		office.on_hurt()
+		return true
+	if _leaping or office.untouchable > 0.0:
 		return false
 	if is_hidden():
 		if attacker:
@@ -134,13 +194,15 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if attacker:
 		amount *= attacker.force()
 	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity())
+	if is_staggered():
+		amount *= 1.0 - Trials.bonus("composure") / 100.0
 	if attacker and office.swan_blocks():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		reflected.emit(amount, attacker)
 		return true
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard(), Balance.GUARD_MAX))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard(), Balance.GUARD_MAX))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -307,7 +369,7 @@ func strike() -> String:
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
 func skill_on(key: String) -> Dictionary:
-	return unru.active(terra.active(techs.skill_on(key)))
+	return ruen.active(unru.active(terra.active(techs.skill_on(key))))
 
 
 ## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
@@ -332,11 +394,16 @@ func strike_wait() -> float:
 
 
 func skill_wait(skill: String) -> float:
-	return _skill_waits.get(skill, 0.0)
+	return _skill_waits.get(_wait_of(skill), 0.0)
+
+
+## 쿨타임을 함께 쓰는 스킬이면 그 스킬의 이름. [Furioso-Replica]는 파도가 성을 무너트리듯과 함께 쓴다.
+func _wait_of(skill: String) -> String:
+	return "castle_fall" if skill == "replica" else skill
 
 
 func start_cooldown(skill: String) -> void:
-	_skill_waits[skill] = _full_cooldown(skill) * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+	_skill_waits[_wait_of(skill)] = _full_cooldown(skill) * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
 
 
 ## 줄이는 효과를 넣기 전의 쿨타임(초)
@@ -345,11 +412,11 @@ func _full_cooldown(skill: String) -> float:
 
 
 func shorten_cooldown(skill: String, time: float) -> void:
-	_skill_waits[skill] = maxf(skill_wait(skill) - time, 0.0)
+	_skill_waits[_wait_of(skill)] = maxf(skill_wait(skill) - time, 0.0)
 
 
 func reset_cooldown(skill: String) -> void:
-	_skill_waits[skill] = 0.0
+	_skill_waits[_wait_of(skill)] = 0.0
 
 
 ## 쿨타임이 남은 비율(0~1)
@@ -370,6 +437,7 @@ func start_wave(wave: int) -> void:
 	terra.start_wave()
 	unru.start_wave(wave)
 	damyeon.start_wave()
+	ruen.start_wave()
 	slowed = 0.0
 	snared_left = 0.0
 	dimmed_left = 0.0
@@ -405,6 +473,7 @@ func finish_wave(wave: int) -> Array[String]:
 	terra.finish_wave()
 	unru.finish_wave()
 	damyeon.finish_wave()
+	ruen.finish_wave()
 	change_stats(func():
 		stats.boost.clear() # 웨이브 동안만 늘어난 스탯은 웨이브와 함께 끝난다.
 		for stat in raised:
@@ -416,7 +485,7 @@ func finish_wave(wave: int) -> Array[String]:
 func space_power() -> float:
 	if strike() == Techs.BASIC:
 		return 1.0
-	return (1.0 + passive("space_power") + office.space_power()) * (1.0 + passive("skill_power")) \
+	return (1.0 + passive("space_power") + office.space_power()) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
 			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * unru.cast_power
 
 
@@ -424,13 +493,13 @@ func space_power() -> float:
 func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
-	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) \
+	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
 			* (1.0 + skill_gear("key_power", skill)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner) * unru.cast_power
 
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage())
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power()
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -533,6 +602,10 @@ func stagger() -> void:
 	if stunned > 0.0: # 신경 손상으로 기절한 동안에는 미룬다.
 		_stagger_after = true
 		return
+	if ruen.on_stagger(): # 파도치는 가면
+		stagger_left = 0.0
+		masked.emit()
+		return
 	if techs.passive("castling") > 0.0 and not _castling_used and not allies.is_empty():
 		_castling_used = true
 		stagger_left = 0.0
@@ -569,7 +642,7 @@ func move_speed() -> float:
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= 1.0 + unru.shawl_speed()
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 

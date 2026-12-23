@@ -49,6 +49,10 @@ func act(delta: float, speed: float, interval: float) -> void:
 	hero.animate(facing, direction != Vector2.ZERO, delta, 8.0 * speed / 86.0)
 	_invincible = maxf(_invincible - delta, 0.0)
 	hero.set_tint(HURT_COLOR if _invincible > 0.0 else Color.WHITE)
+	_step_attack(delta, interval)
+
+
+func _step_attack(delta: float, interval: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if _cooldown <= 0.0 and Input.is_action_pressed("attack"):
 		_cooldown = interval

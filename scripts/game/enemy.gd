@@ -28,6 +28,8 @@ var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리
 var always_seen := false ## 시야 밖에서도 보인다.
 var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
 
+var relentless := false ## 은신, 보호막, 피해 감소처럼 피해를 막는 것을 모두 무시하고 때린다.
+
 var is_boss := false
 var kind_id := "" ## 웨이브 명단(Waves.roster)에 적힌 종류
 var codex: Array[String] = [] ## 처음 보면 도감의 몹에 적을 이름들

@@ -31,6 +31,7 @@ var skills: OfficeSkills
 var terra_skills: TerraSkills
 var unru_skills: UnruSkills
 var damyeon_skills: DamyeonSkills
+var ruen_skills: RuenSkills
 
 var _ground := Ground.new()
 var _actors := Node2D.new()
@@ -48,6 +49,7 @@ var _city := City.new() ## 피스 사무소 테마의 거리
 var _veil := HurtVeil.new()
 var _alley := Alley.new() ## 차이나타운 테마의 골목
 var _ruins := Ruins.new() ## 태독시 테마의 멸망한 서울 도심
+var _webs := Webs.new() ## 거미집 테마의 늘어진 붉은 실
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
@@ -82,11 +84,13 @@ func _ready() -> void:
 	terra_skills = TerraSkills.new(self)
 	unru_skills = UnruSkills.new(self)
 	damyeon_skills = DamyeonSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, effects, _veil, _hud, _screens]:
+	ruen_skills = RuenSkills.new(self)
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
 	player.attacked.connect(_on_attack)
+	player.flamed.connect(_on_flamed)
 	player.died.connect(_on_death)
 	# 몹들이 움직이는 도중에 목록이 바뀌지 않도록 한 박자 늦게 돌려준다.
 	player.reflected.connect(_on_reflect, CONNECT_DEFERRED)
@@ -97,6 +101,7 @@ func _ready() -> void:
 	player.shattered.connect(func(): note("파편 -%d" % Balance.SHARD_COST))
 	player.matched.connect(func(): note("성냥개비"))
 	player.shocked.connect(_on_shock)
+	player.masked.connect(func(): note("파도치는 가면", RuenArms.BLUE))
 	player.stood.connect(_on_last_stand, CONNECT_DEFERRED)
 	player.guarded.connect(func(): note("왕관.K"))
 	orbs.collected.connect(_on_xp)
@@ -179,6 +184,7 @@ func _process(delta: float) -> void:
 	_city.follow(player.position, delta)
 	_alley.follow(player.position, delta)
 	_ruins.follow(player.position, delta)
+	_webs.follow(player.position, delta)
 	_shore.follow(player.position, delta)
 	_update_sight(delta)
 	orbs.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
@@ -320,6 +326,7 @@ func _show_ground() -> void:
 	_city.show_street(_theme == "office", _ground.bounds)
 	_alley.show_street(_theme == "china", _ground.bounds)
 	_ruins.show_street(_theme == "taedok", _ground.bounds)
+	_webs.show_web(_theme == "web", _ground.bounds)
 	_shore.show_shore(_theme == "terra", _ground.bounds, player.position)
 	_set_darkness(_darkness())
 
@@ -344,6 +351,7 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		"sword", "spear", "hammer": enemy = Pawn.new(kind, wave)
 		"rat", "dart", "lamp", "jiangshi", "lion", "chief": enemy = _alley_mob(kind)
 		"pup", "wolf", "watcher", RuinMob.HATCHED: enemy = _ruin_mob(kind)
+		"blade", "legs", "arms": enemy = _web_mob(kind)
 		_: enemy = _seaborn(kind)
 	enemy.codex = [kind.trim_suffix("_hatched")]
 	enemy.kind_id = kind
@@ -381,6 +389,12 @@ func _ruin_mob(kind: String) -> RuinMob:
 			var egg := WatcherEgg.new(enemy, wave)
 			egg.hatched.connect(_hatch, CONNECT_DEFERRED)
 			_put_enemy(egg, at), CONNECT_DEFERRED)
+	return enemy
+
+
+func _web_mob(kind: String) -> WebMob:
+	var enemy := WebMob.new(kind, wave)
+	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
 	return enemy
 
 
@@ -443,7 +457,7 @@ func _move_enemies(delta: float) -> void:
 			else:
 				enemy.position = _edge_position()
 	# 몹끼리, 그리고 우리 편과 겹치지 않게 밀어낸다. 체스 기물은 제 칸에 선다.
-	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is RuinMob and not enemy.is_buried)
+	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is RuinMob and not enemy.is_buried)
 	for i in dogs.size():
 		var a: Enemy = dogs[i]
 		for j in range(i + 1, dogs.size()):
@@ -571,6 +585,8 @@ func _start_office_boss() -> void:
 			person.opened.connect(func():
 				flash(Color("ffd860"), 0.3, 0.3)
 				shake(6.0))
+			person.shaken.connect(shake)
+		if person is BossRuen:
 			person.shaken.connect(shake)
 		if person is BossUnru:
 			mimic.start()
@@ -806,6 +822,7 @@ func swing(fighter: Fighter) -> void:
 		stat_mult += player.strike_gear("space_stat")
 		if "마력" in data.dice:
 			amp = player.stats.total("mag") * player.strike_gear("mag_dice") * player.stats.strike_mult(strike)
+		amp += player.strike_gear("dice_plus") * player.stats.strike_mult(strike)
 		if player.strike_gear("rush") > 0.0:
 			player.rush = player.strike_gear("rush")
 			player.rush_left = Balance.RUSH_TIME
@@ -825,7 +842,8 @@ func swing(fighter: Fighter) -> void:
 			if not is_inside_tree() or not is_instance_valid(fighter) or fighter.dead:
 				return
 		var origin := fighter.position + Vector2(0, -9)
-		effects.strike(strike, origin, direction, reach, fighter != player, i)
+		if not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
+			effects.strike(strike, origin, direction, reach, fighter != player, i)
 		is_skill_out = fighter == player and is_skill
 		var targets := targets_in(func(at: Vector2): return _in_reach(strike, at - origin, direction, reach))
 		is_skill_out = true
@@ -838,6 +856,9 @@ func swing(fighter: Fighter) -> void:
 				is_heavy = true
 				power *= 1.0 + player.passive("mass")
 			power *= player.damyeon.needle(targets.size())
+			if player.is_flaming:
+				power *= Balance.FLAME_POWER
+				blow.scorch = Balance.FLAME_SCORCH
 		var best := 0.0 # 성검발현의 회복은 가장 큰 피해 하나로 정한다.
 		if strike == "soul" and i > 0 and fighter == player:
 			player.terra.next_hit()
@@ -852,6 +873,8 @@ func swing(fighter: Fighter) -> void:
 				best = maxf(best, before - maxf(enemy.hp, 0.0))
 				if player.strike_gear("ring") > 0.0:
 					terra_skills.ring(enemy, before - maxf(enemy.hp, 0.0), data.owner)
+				if player.strike_gear("echo") > 0.0:
+					ruen_skills.echo(enemy, (before - maxf(enemy.hp, 0.0)) * player.strike_gear("echo"))
 				if is_long:
 					skills.pull(enemy)
 				if is_heavy and enemy in enemies:
@@ -874,7 +897,25 @@ func swing(fighter: Fighter) -> void:
 				damyeon_skills.on_space_hit()
 			skills.fire_bullet()
 	if fighter == player:
+		if is_skill:
+			player.ruen.on_used(data.get("owner", ""))
 		mimic.finish()
+
+
+## 플레임이 한 번 태운다. 정해진 박자에만 스킬을 한 번 쓴 것으로 세고, 그 사이에는 불길만 닿는다.
+func _on_flamed(is_beat: bool) -> void:
+	if is_beat:
+		_on_attack(player)
+		return
+	var origin := player.position + Vector2(0, -9)
+	var length := player.flame_length()
+	var data: Dictionary = Techs.STRIKES[Player.FLAME]
+	var amp: float = (player.stats.total("mag") * player.strike_gear("mag_dice") + player.strike_gear("dice_plus")) * player.stats.strike_mult(Player.FLAME)
+	var blow := {"scorch": Balance.FLAME_SCORCH, "burns": true, "owner": data.owner, "magic": true, "from": Player.FLAME, "leech": player.inventory.effect("skill_leech", data.owner)}
+	var targets := targets_in(func(at: Vector2): return at.distance_to(origin) <= Enemy.RADIUS or in_line(at - origin, player.facing, length))
+	var power := player.space_power() * (1.0 + (player.passive("fork") if targets.size() >= 2 else 0.0)) * player.damyeon.needle(targets.size()) * Balance.FLAME_POWER
+	for enemy in targets:
+		_player_hit(enemy, (player.stats.roll_strike(Player.FLAME, 1.0 + player.strike_gear("space_stat")) + amp) * power, Vector2.ZERO, blow)
 
 
 ## 이제부터 나가는 공격을 베끼는지 지켜보게 한다.
@@ -890,15 +931,15 @@ func _is_magic(data: Dictionary) -> bool:
 
 ## 플레이어의 스킬이 맞을 때 함께 걸리는 것들. 기본 공격이면 아무것도 걸지 않는다.
 func _blow(data: Dictionary) -> Dictionary:
-	if not data.has("owner"):
-		return {}
 	var gear := player.inventory
+	if not data.has("owner"): # 지령의 꽃은 기본 공격에도 침잠을 붙인다.
+		return {"sink": true} if gear.effect("sink") > 0.0 else {}
 	return {
 		"skill": true,
 		"leech": gear.effect("skill_leech", data.owner),
 		"bleed": data.get("bleed", 0.0) + gear.effect("bleed", data.owner),
 		"rupture": data.get("rupture", 0.0),
-		"sink": data.has("sink"),
+		"sink": data.has("sink") or gear.effect("sink") > 0.0,
 		"scorch": data.get("scorch", 0),
 		"burns": data.has("burns"),
 		"owner": data.owner,
@@ -959,6 +1000,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		damage *= 1.0 + Balance.SCORCH_POWER * floori(enemy.ills.scorch / float(Balance.SCORCH_STEP))
 	if blow.has("skill"):
 		player.damyeon.on_skill_hit(blow.get("from", ""))
+		player.ruen.on_skill_hit(blow.get("from", ""))
 		damage = damage * player.damyeon.story_power() + player.passive("flat")
 	var pierce := damage * player.passive("pierce")
 	if pierce > 0.0:
@@ -980,6 +1022,10 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		is_down = enemy not in enemies
 	if blow.get("owner", "") == "tanu" and player.terra.payback > 0.0 and not is_down:
 		is_down = extra_hit(enemy, player.terra.payback, TerraSkills.SURE_COLOR)
+	if is_down:
+		player.ruen.is_taught = player.inventory.effect("lesson") > 0.0
+		if player.inventory.effect("whiskey") > 0.0:
+			ruen_skills.blast(enemy.position)
 	if is_down and blow.has("skill"):
 		player.gain_mp(player.inventory.effect("mana_kill"))
 		if player.inventory.effect("blue_blast") > 0.0:
@@ -1263,10 +1309,12 @@ func use_skill(star: Dictionary) -> void:
 	terra_skills.unseal(star.skill)
 	player.terra.on_cast(owner, star.key != "skill_e", star.skill == "bullseye")
 	player.unru.on_cast(star.skill)
+	player.ruen.on_cast(star.skill)
 	if star.key == "skill_e":
 		player.terra.throw_bomb(player.skill_gear("bomb", star.skill))
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
 	_caster(owner).cast(star.skill)
+	player.ruen.on_used(owner)
 	mimic.finish()
 	player.use_mp(mp) # 0이 되어 흐트러지더라도 때린 뒤에 흐트러진다.
 	damyeon_skills.holy_star()
@@ -1277,6 +1325,7 @@ func _caster(owner: String) -> SkillCaster:
 		"chess": return chess_skills
 		"unru": return unru_skills
 		"damyeon": return damyeon_skills
+		"ruen": return ruen_skills
 	return terra_skills if owner in Terra.PEOPLE else skills
 
 
@@ -1289,9 +1338,11 @@ func _use_bookmark(mp: float) -> void:
 	player.start_cooldown("bookmark")
 	player.terra.on_cast("damyeon", false)
 	player.unru.on_cast("bookmark")
+	player.ruen.on_cast("bookmark")
 	player.terra.throw_bomb(player.skill_gear("bomb", "bookmark"))
 	_watch(skill, Techs.SKILLS[skill], COPY_SKILL, false)
 	damyeon_skills.cast_page(skill)
+	player.ruen.on_used("damyeon")
 	mimic.finish()
 	damyeon.turn_page()
 	player.use_mp(mp)
@@ -1306,7 +1357,12 @@ func _use_bookmark(mp: float) -> void:
 ## Q/E/R 스킬로 때린다. dice는 굴린 주사위의 합. 쓰러뜨렸으면 true.
 ## extra는 이번에만 함께 걸리는 것들.
 func skill_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
-	return _player_hit(enemy, _skill_damage(skill, dice), push, _blow(Techs.SKILLS[skill]).merged(extra, true).merged({"from": skill}))
+	var ratio := player.skill_gear("echo", skill)
+	var before := enemy.hp
+	var is_down := _player_hit(enemy, _skill_damage(skill, dice), push, _blow(Techs.SKILLS[skill]).merged(extra, true).merged({"from": skill}))
+	if ratio > 0.0 and not is_down:
+		ruen_skills.echo(enemy, maxf(before - enemy.hp, 0.0) * ratio)
+	return is_down
 
 
 ## 책갈피로 베낀 스킬로 때린다. dice는 이미 줄인 주사위의 합. 원래 주인의 스킬에 붙는 효과는 받지 않는다.
@@ -1336,7 +1392,7 @@ func counter_hit(enemy: Enemy, damage: float, push: Vector2) -> void:
 func _skill_damage(skill: String, dice: float) -> float:
 	if "마력" in Techs.SKILLS[skill].text:
 		dice += player.stats.total("mag") * player.skill_gear("mag_dice", skill)
-	return dice * player.stats.skill_mult() * player.key_power(skill) * player.damyeon.needle(aimed)
+	return (dice + player.skill_gear("dice_plus", skill)) * player.stats.skill_mult() * player.key_power(skill) * player.damyeon.needle(aimed)
 
 
 func _on_castling(ally: Summon) -> void:

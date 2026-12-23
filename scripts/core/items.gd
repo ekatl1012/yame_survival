@@ -82,6 +82,16 @@ const ICONS := {
 	"subspace_coat": preload("res://assets/ui/item_subspace_coat.png"),
 	"holy_book": preload("res://assets/ui/item_holy_book.png"),
 	"blindfold": preload("res://assets/ui/item_blindfold.png"),
+	"whiskey": preload("res://assets/ui/item_whiskey.png"),
+	"oracle_flower": preload("res://assets/ui/item_oracle_flower.png"),
+	"iron_comic": preload("res://assets/ui/item_iron_comic.png"),
+	"maestro_ring": preload("res://assets/ui/item_maestro_ring.png"),
+	"wisdom_sword": preload("res://assets/ui/item_wisdom_sword.png"),
+	"torn_primer": preload("res://assets/ui/item_torn_primer.png"),
+	"messy_pin": preload("res://assets/ui/item_messy_pin.png"),
+	"magazine": preload("res://assets/ui/item_magazine.png"),
+	"flesh": preload("res://assets/ui/item_flesh.png"),
+	"scabbard": preload("res://assets/ui/item_scabbard.png"),
 }
 
 ## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
@@ -181,6 +191,28 @@ const THEMES := {
 		{"id": "blindfold", "name": "어떤 최강의 안대(레플리카)", "slot": "head", "owner": "damyeon", "grade": 5, "effects": {"max_mp": [0.3, 0.3], "blindfold": [0.5, 0.5]},
 			"text": "최대 MP +30%, 시야 절반\n웨이브마다 한 번, 체력이 40% 아래로 내려가면 8초 동안 벗음\n육안: 시야 제한이 사라지고 스킬에 MP가 들지 않음\n무하한: 받는 피해 80% 감소\n아오와 아카: 2초마다 적을 끌어당겼다가 1d마력 x 2 피해로 밀쳐냄"},
 	],
+	"web": [
+		{"id": "torn_primer", "name": "찢어진 교본의 옷", "slot": "clothes", "owner": "", "grade": 1, "effects": {"lesson": [0.05, 0.05]},
+			"text": "공격으로 적을 쓰러뜨리면 다음 스킬의 피해 +5%"},
+		{"id": "messy_pin", "name": "부스스한 머리핀", "slot": "head", "owner": "", "grade": 1, "effects": {"speed": [0.05, 0.05]},
+			"text": "이동속도 +5%"},
+		{"id": "magazine", "name": "버려진 해결사 잡지", "slot": "accessory", "owner": "", "grade": 1, "effects": {"guard": [0.05, 0.05]},
+			"text": "받는 피해 5% 감소"},
+		{"id": "flesh", "name": "떨어져나간 살점", "slot": "accessory", "owner": "", "grade": 1, "effects": {"power": [0.05, 0.05]},
+			"text": "가하는 피해 +5%"},
+		{"id": "scabbard", "name": "누군가의 검집", "slot": "accessory", "owner": "", "grade": 1, "effects": {"cooldown": [0.05, 0.05]},
+			"text": "스킬 쿨타임 -5%"},
+		{"id": "whiskey", "name": "위스키 한 잔", "slot": "accessory", "owner": "valentina", "grade": 3, "effects": {"whiskey": [1.0, 1.0], "after_speed": [0.0, 0.3], "after_power": [0.0, 0.2]},
+			"text": "공격으로 적을 쓰러뜨리면 그 자리의 3x3칸이 터져 1d근력 피해\n발렌치나의 스킬이면 쓴 뒤 10초 동안\n이동속도 +30%, 스킬 피해 +20%"},
+		{"id": "oracle_flower", "name": "지령의 꽃", "slot": "accessory", "owner": "ruen", "grade": 3, "effects": {"sink": [1.0, 1.0], "cooldown": [0.0, 0.2], "reach": [0.0, 0.1]},
+			"text": "공격이 침잠을 부여\n뤼엔의 스킬이면 쿨타임 -20%, 범위 +10%"},
+		{"id": "iron_comic", "name": "철의 군세 시리즈 4번", "slot": "accessory", "owner": "matthias", "grade": 3, "effects": {"guard": [0.1, 0.1], "space_power": [0.0, 0.3], "key_power": [0.0, 0.3], "after_guard": [0.0, 0.2]},
+			"text": "받는 피해 10% 감소\n마티아스의 스킬이면 가하는 피해 +30%\n쓴 뒤 10초 동안 받는 피해 20% 감소"},
+		{"id": "maestro_ring", "name": "마에스트로의 반지", "slot": "accessory", "owner": "callisto", "grade": 3, "effects": {"power": [0.1, 0.1], "dice_plus": [0.0, 5.0]},
+			"text": "가하는 피해 +10%\n칼리스토의 스킬이면 주사위의 최솟값과 최댓값 +5"},
+		{"id": "wisdom_sword", "name": "지혜성도", "slot": "weapon", "owner": "yoru", "grade": 3, "effects": {"cooldown": [0.1, 0.1], "echo": [0.0, 0.2]},
+			"text": "스킬 쿨타임 -10%\n시오미 요루의 스킬이면 맞은 적에게\n1초 뒤 준 피해의 20%만큼 추가 피해"},
+	],
 }
 
 
@@ -214,7 +246,14 @@ static func roll_boss(theme: String, wave: int) -> Array[Dictionary]:
 
 
 static func _make(theme: String, grade: int) -> Dictionary:
-	return THEMES[theme].filter(func(item): return item.grade == grade).pick_random().duplicate()
+	return THEMES[theme].filter(func(item): return item.grade == _kept_grade(theme, grade)).pick_random().duplicate()
+
+
+## 그 등급의 아이템이 없는 테마에서는 가장 가까운 아래 등급이, 아래에도 없으면 가장 낮은 등급이 대신 나온다.
+static func _kept_grade(theme: String, grade: int) -> int:
+	var grades: Array = THEMES[theme].map(func(item): return item.grade)
+	var lower := grades.filter(func(kept): return kept <= grade)
+	return grades.min() if lower.is_empty() else lower.max()
 
 
 static func boss_weights(wave: int) -> Array[float]:

@@ -47,7 +47,7 @@ const PAGES := {
 	"queen": ["split", "좌우로 갈라 내려찍기"], "yami": ["danji", "단지"], "jogam": ["ground", "땅다지기"], "argia": ["mud", "진창다지기"],
 	"gayeomae": ["cloudcut", "구름베기"], "eka": ["grasp", "알고서도 붙잡는"], "ieum": ["crossing", "베어가르기"], "tanu": ["tanu_slam", "타누ㅡ내려찍기!"],
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
-	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"],
+	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
 	"": ["telekinesis", "염력"], " ": ["kindle", "작은 불꽃"], "  ": ["sparks", "스파크"],
 }
 
@@ -358,6 +358,9 @@ func _cast_page(page: String) -> void:
 			_warn_circle(at, 36.0, 0.85, 2.0, func(): _effects.play("snail", at + Vector2(0, -8), 0.0, 0.8), func(fighter: Fighter):
 				if fighter == _player:
 					_player.snared_left = 2.0)
+		"ruen":
+			var reach: float = RuenArms.ARCS.scythe[0]
+			_warn(DangerShape.arc(from, way, reach, deg_to_rad(RuenArms.ARCS.scythe[1])), 0.95, 2.6, func(): RuenArms.show(_effects, "scythe", from, way, 1.0, false))
 		"":
 			_warn_circle(at, 34.0, 0.7, 1.5, func(): _effects.play("telekinesis", at + Vector2(0, -8), 0.0, 1.2), func(fighter: Fighter):
 				if fighter == _player:
@@ -503,7 +506,13 @@ func hit(amount: float, push: Vector2) -> bool:
 
 
 func lose(amount: float) -> bool:
-	return false if infinity > 0.0 else super(amount)
+	if infinity > 0.0:
+		return false
+	var is_down := super(amount)
+	if trial and _stagger > 0.0: # 시련에서는 흐트러지는 순간 털어 내고 안대를 벗는다.
+		_stagger = 0.0
+		_on_second()
+	return is_down
 
 
 # --- 시련 ---

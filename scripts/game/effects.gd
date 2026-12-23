@@ -26,6 +26,9 @@ const SHEETS := {
 	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.75], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
 	"ray": [7, 0.34], "lightstep": [7, 0.36], "voice": [9, 0.7], "meteor": [9, 0.5], "branch": [9, 0.6], "page": [6, 0.4],
 	"telekinesis": [7, 0.4], "kindle": [7, 0.4], "sparks": [6, 0.32], "ray_long": [7, 0.34], "heal": [8, 0.6], "unveil": [8, 0.6], "blindfold_off": [10, 1.1], "tendril": [7, 0.36], "tendril_up": [8, 0.5], "claw": [6, 0.28], "dig": [7, 0.4], "ao": [8, 0.5], "aka": [8, 0.45],
+	"arm_axe": [7, 0.34], "arm_stiletto": [7, 0.36], "arm_bastard": [8, 0.45], "arm_maul": [8, 0.5], "arm_rapier": [8, 0.45], "arm_greatsword": [8, 0.42], "arm_chain": [8, 0.5], "arm_cone": [8, 0.4], "arm_scythe": [8, 0.45],
+	"arm_axe_blue": [7, 0.34], "arm_stiletto_blue": [7, 0.36], "arm_bastard_blue": [8, 0.45], "arm_maul_blue": [8, 0.5], "arm_rapier_blue": [8, 0.45], "arm_greatsword_blue": [8, 0.42], "arm_chain_blue": [8, 0.5], "arm_cone_blue": [8, 0.4], "arm_scythe_blue": [8, 0.45],
+	"web_stab": [6, 0.3], "web_slash": [6, 0.32], "whiskey": [8, 0.45], "star_cut": [7, 0.35],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 

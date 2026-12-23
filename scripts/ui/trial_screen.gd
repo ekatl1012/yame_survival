@@ -63,7 +63,7 @@ func _card(trial: Dictionary) -> Button:
 			face.modulate = Color.WHITE if is_open else Color(0.0, 0.0, 0.0, 0.7)
 			faces.add_child(face)
 	v.add_child(_text(Trials.reward_text(trial), UiKit.GOLD if is_open else UiKit.MUTED))
-	v.add_child(_text("깬 횟수 %d" % SaveData.trial_clears(trial.id) if is_open else "보스를 쓰러뜨리면 열림", UiKit.MUTED))
+	v.add_child(_text("깬 횟수 %d" % SaveData.trial_clears(trial.id) if is_open else "보스 처치 시 열림", UiKit.MUTED))
 	for child: Control in v.get_children() + faces.get_children():
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b

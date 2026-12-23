@@ -55,10 +55,23 @@ const RUIN_MIX := {
 	8: {"pup": 25, "wolf": 30, "watcher": 45},
 	9: {"pup": 20, "wolf": 35, "watcher": 45},
 }
+
+const WEB_MIX := {
+	1: {"blade": 100},
+	2: {"blade": 75, "legs": 25},
+	3: {"blade": 65, "legs": 35},
+	4: {"blade": 55, "legs": 45},
+	5: {"blade": 45, "legs": 30, "arms": 25},
+	6: {"blade": 40, "legs": 35, "arms": 25},
+	7: {"blade": 35, "legs": 35, "arms": 30},
+	8: {"blade": 30, "legs": 35, "arms": 35},
+	9: {"blade": 25, "legs": 35, "arms": 40},
+}
 ## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
 const SHARES := {
 	"china": [Balance.ALLEY, "rat"],
 	"taedok": [Balance.RUIN, "pup"],
+	"web": [Balance.WEB, "blade"],
 }
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
@@ -70,6 +83,7 @@ const THEMES := {
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
 	"china": {"name": "차이나타운", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
 	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon"]},
+	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen"]},
 }
 
 
