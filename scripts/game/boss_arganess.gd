@@ -57,11 +57,6 @@ func _wheel() -> void:
 		_warn_circle(at, radius, 1.2, face, func(): _effects.play("deathfire", at + Vector2(0, -6), 0.0, radius / 24.0)))
 
 
-func on_left_alone() -> void:
-	super()
-	noted.emit("악의의 범람")
-
-
 # --- 시련 ---
 
 func _trial_skills() -> Array[Callable]:
