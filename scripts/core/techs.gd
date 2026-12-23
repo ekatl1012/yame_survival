@@ -377,6 +377,62 @@ const LIST: Array[Dictionary] = [
 			"text": "괴담이 둘에서 넷으로 늘어납니다.\n밤은 늘 내 곁에 있다: 빙의하면 시야 +50%, 이동속도 +20%, 모자 쓴 남자가 3초마다 가까운 적을 1d로 벰.\n무대화하면 시야 안의 적이 40%(보스 20%) 느려지고 1초마다 1d x 0.5\n이야기는 아직 끝나지 않았다: 빙의하면 주는 피해 +10%, 웨이브마다 한 번 죽을 피해를 체력 1로 버팀.\n무대화하면 1초마다 1d x 0.5, 그동안 쓰러진 적이 그림자로 일어나 끝날 때 터짐(하나에 1d, 최대 10)"},
 		{"id": "revealed", "name": "결국 언젠가 드러나는 그", "needs": ["all_tales"], "cost": 8, "pos": Vector2(2730, -590), "passive": {"revealed": 1.0},
 			"text": "1의 자리가 1인 웨이브를 마칠 때마다 민첩이 25 증가합니다.\n괴담을 부를 때마다 시야 안의 모든 적에게 공포를 3 쌓습니다."},
+		{"id": "seolui", "name": "유설의", "needs": ["taedok"], "cost": 4, "pos": Vector2(-1900, -130), "big": true, "gain": {"str": 10}, "passive": {"plum": 1.0},
+			"text": "근력이 10 증가합니다.\n매화: 육합검의 세 초식을 모두 맞은 적에게 1 새겨집니다(최대 3, 8초). Q, E, R 스킬로 맞히면 모두 터져 1마다 1d근력 x 0.4 피해를 줍니다."},
+		{"id": "yukhap", "name": "육합검", "needs": ["seolui"], "cost": 5, "pos": Vector2(-1360, -240), "space": "yukhap"},
+		{"id": "amateur", "name": "아마추어 검도", "needs": ["yukhap"], "cost": 4, "pos": Vector2(-1160, -350), "passive": {"space_power": 0.1}, "bonus": {"range": 0.1},
+			"text": "SPACE 스킬의 피해가 10%, 공격 범위가 10% 늘어납니다."},
+		{"id": "blister", "name": "물집", "needs": ["amateur"], "cost": 4, "pos": Vector2(-1100, -470), "passive": {"power": 0.05},
+			"text": "주는 피해가 5% 늘어납니다."},
+		{"id": "taesan", "name": "[E] 태산 밀기", "needs": ["blister"], "cost": 6, "pos": Vector2(-1100, -590), "key": "skill_e", "skill": "taesan"},
+		{"id": "dullard", "name": "검술 둔재", "needs": ["yukhap"], "cost": 4, "pos": Vector2(-1360, -370), "passive": {"dullard": 1.0},
+			"text": "육합검을 20번 맞힐 때마다 SPACE 스킬의 피해가 1% 늘어납니다(최대 20%). 웨이브가 끝나도 이어집니다."},
+		{"id": "dull_shout", "name": "둔재가 천재에게 외치는 함성", "needs": ["dullard"], "cost": 8, "pos": Vector2(-1400, -490), "passive": {"dull_shout": 0.1},
+			"text": "1의 자리가 1인 웨이브를 마칠 때마다 근력이 25 증가합니다.\n나보다 남은 체력이 많은 적에게 주는 피해가 10% 늘어납니다."},
+		{"id": "parry", "name": "막기", "needs": ["yukhap"], "cost": 4, "pos": Vector2(-1560, -350), "passive": {"parry": 0.3},
+			"text": "육합검을 휘두르는 동안 앞에서 오는 피해가 30% 줄어듭니다."},
+		{"id": "unsheathe", "name": "검 뽑기", "needs": ["seolui"], "cost": 4, "pos": Vector2(-1900, -270), "passive": {"unsheathe": 1.0},
+			"text": "웨이브의 첫 SPACE 스킬과 3초 동안 공격하지 않은 뒤의 첫 SPACE 스킬은 쿨타임이 절반이고, 맞은 적에게 매화를 1 더 새깁니다."},
+		{"id": "scabbard", "name": "[Q] 검집치기", "needs": ["unsheathe"], "cost": 5, "pos": Vector2(-1760, -390), "key": "skill_q", "skill": "scabbard"},
+		{"id": "sakjal", "name": "[Q] 작살", "needs": ["unsheathe"], "cost": 6, "pos": Vector2(-1920, -430), "key": "skill_q", "skill": "sakjal", "quote": "내가 찾은 나만의 ■■ 방식…"},
+		{"id": "plunge", "name": "[R] 뇌전낙하", "needs": ["sakjal"], "cost": 8, "pos": Vector2(-1920, -560), "key": "skill_r", "skill": "plunge"},
+		{"id": "wrath", "name": "분노", "needs": ["unsheathe"], "cost": 6, "pos": Vector2(-2080, -390), "passive": {"wrath": 0.4},
+			"text": "한 번에 최대 체력의 10% 이상을 잃으면 다음 스킬의 피해가 40% 늘어납니다. 대신 그 스킬의 범위가 10% 줄어듭니다."},
+		{"id": "seolui_cqc", "name": "[R] 유설의ㅡCQC", "needs": ["wrath"], "cost": 8, "pos": Vector2(-2120, -510), "key": "skill_r", "skill": "seolui_cqc"},
+		{"id": "breathing", "name": "운기조식", "needs": ["seolui"], "cost": 4, "pos": Vector2(-2400, -240), "passive": {"breathing": 1.0},
+			"text": "3초 동안 가만히 서 있으면 최대 MP의 25%와 최대 체력의 5%를 회복합니다(20초마다). 10초 안에 흐트러지면 1초 짧아지고, 10% 확률로 마력이 1 오릅니다.\n1초가 지난 뒤 맞으면 70% 확률로 주화입마에 빠져 MP 20을 잃고 1.5초 동안 스킬을 쓰지 못합니다."},
+		{"id": "wolnyeo", "name": "[E] 월녀설의조화검", "needs": ["breathing"], "cost": 8, "pos": Vector2(-2260, -350), "key": "skill_e", "skill": "wolnyeo"},
+		{"id": "zealot", "name": "광신", "needs": ["breathing"], "cost": 8, "pos": Vector2(-2400, -430), "passive": {"zealot": 1.0},
+			"text": "한 판에 한 번, 죽을 피해를 받으면 쓰러지지 않고 체력을 50%까지 회복하며 3초 동안 피해를 받지 않습니다."},
+		{"id": "ice_plum", "name": "빙검매화", "needs": ["breathing"], "cost": 6, "pos": Vector2(-2560, -350), "passive": {"ice_plum": 1.0},
+			"text": "매화가 있는 적이 15%(보스 7%) 느려집니다. 매화가 3이 되면 1초(보스 0.3초) 동안 얼어붙습니다."},
+		{"id": "plum_thunder", "name": "천매낙강기-진(불완전)", "needs": ["ice_plum"], "cost": 10, "pos": Vector2(-2600, -480), "passive": {"plum_thunder": 1.0},
+			"text": "매화가 터질 때 푸른 낙뢰가 떨어집니다. 매화가 3이었다면 가까운 적 2명에게도 옮겨 갑니다. 낙뢰마다 주사위를 굴립니다.\n1: 거리의 3류 무공(1d근력 x 0.5)  2~5: 1d근력 x 1.5\n6: 새 문파의 시조(1d근력 x 3)"},
+		{"id": "forge", "name": "40년 전통 대장간", "needs": ["seolui"], "cost": 4, "pos": Vector2(-2720, -200), "passive": {"forge": 1.0},
+			"text": "웨이브를 시작할 때 1부터 11까지 굴려, 그 웨이브 동안 SPACE 스킬의 피해가 늘어납니다.\n1~2 대실패 +2%, 3~6 실패 +5%, 7~10 성공 +12%, 11 대성공 +25%"},
+		{"id": "seonghyeon", "name": "이성현", "needs": ["taedok"], "cost": 4, "pos": Vector2(-3900, -130), "big": true, "gain": {"vit": 10}, "passive": {"tremor": 1.0},
+			"text": "체력이 10 증가합니다. 이성현의 스킬이 진동을 쌓습니다(최대 10, 6초).\n진동이 10이 되면 자세가 무너져 1초(보스 0.3초) 동안 멈추고, 3초 동안 받는 피해가 15% 늘어납니다."},
+		{"id": "crush", "name": "부수기", "needs": ["seonghyeon"], "cost": 5, "pos": Vector2(-4300, -240), "space": "crush"},
+		{"id": "insist", "name": "안 되면 되게 하라!", "needs": ["crush"], "cost": 4, "pos": Vector2(-4460, -360), "passive": {"insist": 1.0},
+			"text": "피해 주사위가 스탯의 1/4보다 작게 나오면 최대 3번까지 다시 굴립니다. 다시 굴릴 때마다 결과에 스탯의 10%를 더합니다."},
+		{"id": "impossible", "name": "불가능을 가능하게 한 자", "needs": ["insist"], "cost": 6, "pos": Vector2(-4500, -490), "passive": {"impossible": 10.0},
+			"text": "보스와 싸우는 동안 모든 스탯이 10 늘어납니다."},
+		{"id": "seong_slam", "name": "[Q] 이성현ㅡ내려찍기", "needs": ["crush"], "cost": 6, "pos": Vector2(-4160, -360), "key": "skill_q", "skill": "seong_slam"},
+		{"id": "dragon", "name": "내려찍는 어린 용", "needs": ["seong_slam"], "cost": 6, "pos": Vector2(-4260, -480), "passive": {"dragon": 1.0},
+			"text": "진동이 10이 되어 적의 자세가 무너지면 용의 발톱이 내려찍어 둘레에 1d체력 x 1.5 피해를 줍니다."},
+		{"id": "suplex", "name": "[E] 메치기", "needs": ["seong_slam"], "cost": 8, "pos": Vector2(-4060, -480), "key": "skill_e", "skill": "suplex"},
+		{"id": "seong_cqc", "name": "[R] 이성현ㅡCQC", "needs": ["suplex"], "cost": 8, "pos": Vector2(-4060, -600), "key": "skill_r", "skill": "seong_cqc"},
+		{"id": "unyielding", "name": "불굴의 군인", "needs": ["seonghyeon"], "cost": 8, "pos": Vector2(-3700, -250), "passive": {"unyielding": 1.0},
+			"text": "잃은 체력 5%마다 주는 피해가 2% 늘고 받는 피해가 2% 줄어듭니다(각각 최대 30%)."},
+		{"id": "strongest", "name": "최강의 인간", "needs": ["unyielding"], "cost": 8, "pos": Vector2(-3860, -370), "passive": {"strongest": 1.0},
+			"text": "1의 자리가 1인 웨이브를 마칠 때마다 모든 스탯이 5 증가합니다."},
+		{"id": "guard_up", "name": "[E] 이성현ㅡ강화 방어", "needs": ["unyielding"], "cost": 6, "pos": Vector2(-3700, -430), "key": "skill_e", "skill": "guard_up", "quote": "지키겠습니다!"},
+		{"id": "hold_on", "name": "버티기", "needs": ["unyielding"], "cost": 6, "pos": Vector2(-3480, -370), "passive": {"hold_on": 1.0},
+			"text": "웨이브마다 한 번, 죽을 피해를 받아도 체력 1로 버팁니다. 버틴 다음 웨이브에는 쓸 수 없습니다."},
+		{"id": "pure_steel", "name": "순정강철", "needs": ["seonghyeon", "seolui"], "cost": 6, "pos": Vector2(-3060, -250), "passive": {"pure_steel": 1.0}, "quote": "괜찮으십니까?",
+			"text": "유설의의 스킬을 쓰고 3초 안에 맞을 공격을 이성현이 막아 줍니다. 10초에 한 번입니다."},
+		{"id": "i_wait", "name": "설의 씨... 기다, 리겠습니다.", "needs": ["pure_steel", "hold_on"], "cost": 8, "pos": Vector2(-3260, -500), "passive": {"i_wait": 0.15},
+			"text": "버티기나 광신이 발동하면 3초 동안 적이 나를 노리지 못하고 체력을 15% 회복합니다. 그동안 스킬은 쓸 수 없습니다."},
 	]},
 	{"name": "나히아", "stars": []},
 ]
@@ -395,6 +451,7 @@ const BASIC := "basic"
 ## owner는 그 스킬이 속한 갈래(주인이 같은 아이템의 효과가 달라진다).
 ## count는 주사위 수, sides는 스탯에서 주사위 한 개의 눈이 되는 비율, hits는 베는 횟수. stat의 best는 근력, 민첩, 체력 가운데 가장 높은 것.
 ## bleed와 rupture는 입힌 피해에서 출혈과 파열이 되는 비율, sink는 침잠, push는 밀쳐내는 힘.
+## forms는 베기마다 모양이 다른 공격에서 차례로 나가는 공격들, tremor는 진동.
 ## 여러 번 베는 공격은 sides와 flat(스탯에서 그대로 더하는 비율)을 베기마다의 배열로 적을 수 있다. scorch는 소각 손상, taunt는 도발. bonus는 mult를 곱하기 전에 더하는 값.
 ## shape는 arc(부채꼴), line(찌르기), circle(앞쪽 원)이고 reach는 공격 범위의 배수.
 const STRIKES := {
@@ -438,6 +495,12 @@ const STRIKES := {
 		"text": "찍기(작은 원), 베기(부채꼴), 찌르기(긴 직선)를 차례로 씁니다. 찌르기만 1d민첩 x 1.5입니다.\n날이 늘 서 있어 주사위가 민첩의 1/3보다 작게 나오지 않습니다."},
 	"knife_slash": {"name": "식칼", "owner": "pilhyeon", "stat": "agi", "edge": 0.334, "mult": 1.2, "dice": "1d민첩 x 1.2", "shape": "arc", "reach": 1.0, "color": Color("d8dce8"), "picture": "knife"},
 	"knife_stab": {"name": "식칼", "owner": "pilhyeon", "stat": "agi", "edge": 0.334, "mult": 1.5, "dice": "1d민첩 x 1.5", "shape": "line", "reach": 1.25, "color": Color("d8dce8"), "picture": "knife"},
+	"yukhap": {"name": "육합검", "owner": "seolui", "stat": "str", "mult": 0.55, "hits": 3, "forms": ["yukhap", "yukhap_stab", "yukhap_cut"], "dice": "1d근력 x 0.55", "shape": "circle", "reach": 1.0, "color": Color("f4e4f0"), "picture": "yukhap", "push": 60.0,
+		"text": "내려찍기(작은 원), 찌르기(긴 띠), 베기(부채꼴)가 한 번에 이어집니다. 세 초식을 모두 맞은 적에게 매화를 1 새깁니다."},
+	"yukhap_stab": {"name": "육합검", "owner": "seolui", "stat": "str", "mult": 0.55, "dice": "1d근력 x 0.55", "shape": "line", "reach": 1.15, "color": Color("f4e4f0"), "picture": "yukhap"},
+	"yukhap_cut": {"name": "육합검", "owner": "seolui", "stat": "str", "mult": 0.55, "dice": "1d근력 x 0.55", "shape": "arc", "reach": 1.15, "color": Color("f4e4f0"), "picture": "yukhap"},
+	"crush": {"name": "부수기", "owner": "seonghyeon", "stat": "str", "mult": 1.3, "dice": "1d근력 x 1.3", "shape": "circle", "reach": 1.0, "color": Color("7fd8d0"), "picture": "crush", "rupture": 0.15, "tremor": 1, "push": 200.0,
+		"text": "앞을 내리쳐 부숩니다. 파열(15%), 진동 1."},
 }
 
 ## 소환이 아닌 Q, E, R 스킬
@@ -569,6 +632,26 @@ const SKILLS := {
 		"text": "R 칸에 보이는 괴담을 부릅니다. 톡 누르면 8초 동안 빙의, 누르고 있으면 5초까지 무대화(움직일 수 없음).\n주사위(1d)는 민첩과 마력 중 높은 쪽입니다.\n뒤를 돌아보지 마라: 빙의하면 등 뒤에서 받는 피해가 절반, 때린 적에게 공포 3. 무대화하면 시야 안의 적에게 1초마다 1d x 0.6, 공포 2\n문은 이미 열려있다: 빙의하면 SPACE 스킬이 적 곁의 문에서 나가고 사거리 2배. 무대화하면 둘레의 적을 당기며 1초마다 1d x 0.8"},
 	"arayasaki": {"name": "아라야사키", "owner": "pilhyeon", "mp": 0.0, "cooldown": 0.0, "once": true, "picture": "arayasaki", "cost": "최대 체력의 20% 소모", "card_cost": "체력 20%",
 		"text": "앞으로 시야 끝까지 1d민첩 x 10 피해를 줍니다. 장착한 Q와 E 중 하나가 웨이브가 끝날 때까지 봉인됩니다.\n이것으로는 쓰러지지 않지만, Q와 E가 모두 비어 있으면 쓸 수 없습니다."},
+	"scabbard": {"name": "검집치기", "owner": "seolui", "mp": 20.0, "cooldown": 5.0, "picture": "scabbard",
+		"text": "앞의 짧은 부채꼴에 1d근력 x 2 피해를 주고 0.5초(보스 0.2초) 동안 기절시킵니다. 매화를 터뜨린 뒤 새로 1 새깁니다."},
+	"sakjal": {"name": "작살", "owner": "seolui", "mp": 25.0, "cooldown": 7.0, "picture": "sakjal",
+		"text": "마력 작살이 한 줄의 적 3명까지 꿰어 1d근력 x 1.5 피해를 주고 끌어옵니다. 보스에게 박히면 내가 보스 앞으로 끌려갑니다."},
+	"taesan": {"name": "태산 밀기", "owner": "seolui", "mp": 40.0, "cooldown": 20.0, "picture": "taesan",
+		"text": "4초 동안 근력 피해 주사위가 늘 가장 큰 눈으로 나옵니다."},
+	"wolnyeo": {"name": "월녀설의조화검", "owner": "seolui", "mp": 35.0, "cooldown": 12.0, "picture": "wolnyeo",
+		"text": "2.5초 동안 춤추듯 움직이며 0.5초마다 둘레의 적에게 1d근력 x 0.6 피해를 줍니다. 그동안 이동할 수 있습니다."},
+	"plunge": {"name": "뇌전낙하", "owner": "seolui", "mp": 60.0, "cooldown": 15.0, "picture": "plunge",
+		"text": "1.5초 동안 뇌전을 모은 뒤 뛰어올라 내리꽂힙니다. 큰 원에 1d근력 x 5 피해를 줍니다. 모으는 동안 이동속도가 절반이 됩니다."},
+	"seolui_cqc": {"name": "유설의ㅡCQC", "owner": "seolui", "mp": 60.0, "cooldown": 20.0, "picture": "seolui_cqc",
+		"text": "1.5초(보스 0.5초) 동안 시야 안의 적이 멈추고, 장착한 E, Q, SPACE 스킬이 차례로 나갑니다.\n피해는 70%이고 MP와 쿨타임은 따로 들지 않습니다. 소환과 웨이브마다 한 번인 스킬은 건너뜁니다."},
+	"seong_slam": {"name": "이성현ㅡ내려찍기", "owner": "seonghyeon", "also": "tanu", "mp": 25.0, "cooldown": 7.0, "picture": "seong_slam", "rupture": 0.3, "tremor": 2,
+		"text": "앞쪽 원에 2d근력 x 0.8 피해를 줍니다. 기댓값 이상이 나오면 한 번 더, 모두 세 번까지 내려찍습니다. 파열(30%), 한 번마다 진동 2.\n타누의 스킬로도 칩니다."},
+	"guard_up": {"name": "이성현ㅡ강화 방어", "owner": "seonghyeon", "mp": 30.0, "cooldown": 10.0, "picture": "guard_up", "tremor": 2,
+		"text": "3초 동안 2d체력의 보호막을 얻습니다. 끝날 때 남은 보호막만큼 둘레에 피해를 주고 진동을 2 쌓습니다."},
+	"suplex": {"name": "메치기", "owner": "seonghyeon", "mp": 35.0, "cooldown": 10.0, "picture": "suplex", "rupture": 0.4, "tremor": 3,
+		"text": "가까운 적을 잡아 메쳐 1d근력 x 1.2 + 1d체력 x 1.2 + 남은 체력의 8%(보스 1%) 피해를 줍니다. 둘레에는 절반. 파열(40%), 진동 3."},
+	"seong_cqc": {"name": "이성현ㅡCQC", "owner": "seonghyeon", "mp": 60.0, "cooldown": 20.0, "picture": "seong_cqc",
+		"text": "5초 동안 장착한 Q와 E를 MP와 쿨타임 없이 한 번씩 더 쓸 수 있습니다."},
 }
 
 
@@ -629,6 +712,11 @@ static func _effect(star: Dictionary) -> String:
 		var skill: Dictionary = SKILLS[star.skill]
 		return "%s\n%s, %s" % [skill.text, skill.get("cost", "MP %d 소모" % roundi(skill.mp)), rest(skill)]
 	return star.get("text", "")
+
+
+## 그 스킬의 주인들. 두 사람의 스킬로 치면(also) "a+b"로 잇는다.
+static func owners(data: Dictionary) -> String:
+	return data.get("owner", "") + ("+" + data.also if data.get("also", "") != "" else "")
 
 
 ## 스킬을 다시 쓸 수 있을 때까지를 적은 글

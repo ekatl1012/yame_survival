@@ -14,6 +14,7 @@ const LOOKS := {
 	"starlight": {"head": Color("ffffff"), "tail": Color("ffe9a8"), "tail2": Color("d8a840"), "size": 3.0},
 	"kindle": {"head": Color("fff6c0"), "tail": Color("ffb040"), "tail2": Color("e0503a"), "size": 5.0},
 	"freeshot": {"head": Color("ffffff"), "tail": Color("5c6cd8"), "tail2": Color("101430"), "size": 5.0},
+	"needle": {"head": Color("e8ffd0"), "tail": Color("5c9c4c"), "tail2": Color("16201a"), "size": 2.0},
 	"light": {"head": Color("ffffff"), "tail": Color("ffe08a"), "tail2": Color("e0403c"), "size": 4.0},
 }
 
@@ -68,7 +69,7 @@ func _middle() -> Vector2:
 
 
 func _range() -> float:
-	return _stats.attack_range()
+	return _stats.attack_range() * _player.seolui.reach()
 
 
 func _in_circle(center: Vector2, radius: float) -> Array[Enemy]:

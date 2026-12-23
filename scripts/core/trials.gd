@@ -28,6 +28,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "boss": {"hp": 2.0, "damage": 1.5, "tempo": 0.7, "interval": 0.7, "hurry": 1.3, "chain": 2}, "mobs": {"hp": 2.0, "damage": 1.5, "haste": 1.25}, "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
 	{"id": "story", "name": "이야기의 시련", "theme": "taedok", "bosses": "damyeon", "boss": {"hp": 2.6, "damage": 1.5, "tempo": 0.75, "interval": 0.7, "hurry": 1.3, "chain": 2}, "gain": "fate", "amount": 1.0, "text": "운명점 1개 추가\n획득 확률 +%s%%"},
 	{"id": "fear", "name": "공포의 시련", "theme": "taedok", "bosses": "pilhyeon", "boss": {"hp": 2.8, "damage": 1.7, "tempo": 0.68, "interval": 0.55, "hurry": 1.5, "chain": 3}, "gain": "healthy", "amount": 1.0, "text": "체력 50%% 이상인\n적에게 피해 +%s%%"},
+	{"id": "love", "name": "사랑의 시련", "theme": "taedok", "bosses": "seolui+seonghyeon", "boss": {"hp": 2.8, "damage": 1.9, "tempo": 0.66, "interval": 0.6, "hurry": 1.5, "chain": 3}, "gain": "vit", "amount": 5.0, "text": "체력 스탯\n최대치 +%s"},
 	{"id": "doubt", "name": "불신의 시련", "theme": "web", "bosses": "ruen", "boss": {"hp": 3.6, "damage": 1.7, "tempo": 0.68, "interval": 0.5, "hurry": 1.5, "chain": 3}, "gain": "composure", "amount": 2.0, "max": 50.0, "text": "흐트러진 동안\n받는 피해 -%s%%"},
 ]
 

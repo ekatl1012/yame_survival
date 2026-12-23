@@ -35,12 +35,20 @@ var panic := 0.0 ## 겁에 질려 달아나는 시간
 var night := 0.0 ## 밤은 늘 내 곁에 있다
 var whistle := 0.0 ## 데스 휘슬
 var mind := 0.0 ## 거짓된 악마의 속삭임에 갉아먹힌 정신. 시간이 지나도 줄지 않는다.
+var plum := 0 ## 매화
+var plum_left := 0.0
+var is_iced := false ## 빙검매화로 새긴 매화. 느려진다.
+var tremor := 0 ## 진동
+var tremor_left := 0.0
+var collapse := 0.0 ## 자세가 무너져 더 아프게 맞는 시간
+var poison := 0.0 ## 중독: 앞으로 더 입힐 피해
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
 var _bleed_left := 0.0
 var _spore_left := 0.0
 var _burn_left := 0.0
+var _poison_left := 0.0
 var _bind_wait := 0.0
 var _tick := TICK
 
@@ -60,6 +68,11 @@ func add_burn(amount: float, from_ember := false) -> void:
 	is_dark = false
 	burn += amount
 	_burn_left = Balance.ILL_TIME
+
+
+func add_poison(amount: float) -> void:
+	poison += amount
+	_poison_left = Balance.ILL_TIME
 
 
 func add_bind(amount: int) -> void:
@@ -84,6 +97,13 @@ func step(delta: float) -> float:
 	panic = maxf(panic - delta, 0.0)
 	night = maxf(night - delta, 0.0)
 	whistle = maxf(whistle - delta, 0.0)
+	collapse = maxf(collapse - delta, 0.0)
+	plum_left -= delta
+	if plum_left <= 0.0:
+		plum = 0
+	tremor_left -= delta
+	if tremor_left <= 0.0:
+		tremor = 0
 	fear_left -= delta
 	if fear_left <= 0.0:
 		fear = 0
@@ -96,7 +116,7 @@ func step(delta: float) -> float:
 		if _bind_wait <= 0.0:
 			_bind_wait += Balance.BIND_TICK
 			bind -= 1
-	if bleed <= 0.0 and spore <= 0.0 and burn <= 0.0:
+	if bleed <= 0.0 and spore <= 0.0 and burn <= 0.0 and poison <= 0.0:
 		_tick = TICK
 		return 0.0
 	_tick -= delta
@@ -108,11 +128,14 @@ func step(delta: float) -> float:
 	var from_burn := _share(burn, _burn_left)
 	bleed -= from_bleed
 	burn -= from_burn
+	var from_poison := _share(poison, _poison_left)
+	poison -= from_poison
+	_poison_left -= TICK
 	_burn_left -= TICK
 	spore -= from_spore
 	_bleed_left -= TICK
 	_spore_left -= TICK
-	return from_bleed + from_spore + from_burn
+	return from_bleed + from_spore + from_burn + from_poison
 
 
 ## 남은 시간 동안 고르게 나눈 이번 몫

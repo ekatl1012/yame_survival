@@ -145,7 +145,7 @@ func speed() -> float:
 
 ## 그 사람의 스킬에만 곱하는 값
 func owner_power(owner: String) -> float:
-	return 1.0 + Balance.STAGE_POWER[stage] if owner == "tanu" and not _p.is_staggered() else 1.0
+	return 1.0 + Balance.STAGE_POWER[stage] if "tanu" in owner.split("+") and not _p.is_staggered() else 1.0
 
 
 ## 아군이 가하는 피해의 배수
@@ -217,7 +217,7 @@ func on_cast(owner: String, gives_moon: bool, is_free := false) -> void:
 	_seal_ready = true
 	_moon_ready = gives_moon
 	payback = 0.0
-	if owner == "tanu" and stage > 0 and not is_free and not _p.is_staggered():
+	if "tanu" in owner.split("+") and stage > 0 and not is_free and not _p.is_staggered():
 		var before := _p.hp
 		_p.lose_hp(_p.stats.max_hp() * Balance.STAGE_COST[stage])
 		if stage >= 2 and is_true_blade():

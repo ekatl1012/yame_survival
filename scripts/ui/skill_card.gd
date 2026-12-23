@@ -26,6 +26,8 @@ const COLORS := {
 	"ray": Color("f4d070"), "lightstep": Color("f4d070"), "voice": Color("f4d070"), "bookmark": Color("f4d070"), "meteor": Color("f4d070"), "branch": Color("f4d070"),
 	"fork_spoon": Color("5cc8f4"), "wave_grace": Color("5cc8f4"), "castle_grace": Color("5cc8f4"), "castle_fall": Color("5cc8f4"), "replica": Color("5cc8f4"),
 	"knife": Color("b8b4c4"), "throw": Color("b8b4c4"), "space_dagger": Color("b8b4c4"), "shade": Color("b8b4c4"), "whisper": Color("b8b4c4"), "tale": Color("b8b4c4"), "arayasaki": Color("b8b4c4"),
+	"yukhap": Color("e8a4d0"), "scabbard": Color("e8a4d0"), "sakjal": Color("e8a4d0"), "taesan": Color("e8a4d0"), "wolnyeo": Color("e8a4d0"), "plunge": Color("8cc8ff"), "seolui_cqc": Color("e8a4d0"),
+	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
 }
 

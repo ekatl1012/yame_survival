@@ -33,6 +33,8 @@ var unru_skills: UnruSkills
 var damyeon_skills: DamyeonSkills
 var ruen_skills: RuenSkills
 var pilhyeon_skills: PilhyeonSkills
+var seolui_skills: SeoluiSkills
+var seonghyeon_skills: SeonghyeonSkills
 
 var _ground := Ground.new()
 var _actors := Node2D.new()
@@ -87,7 +89,9 @@ func _ready() -> void:
 	damyeon_skills = DamyeonSkills.new(self)
 	ruen_skills = RuenSkills.new(self)
 	pilhyeon_skills = PilhyeonSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, pilhyeon_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	seolui_skills = SeoluiSkills.new(self)
+	seonghyeon_skills = SeonghyeonSkills.new(self)
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -495,6 +499,7 @@ func _finish_wave() -> void:
 	for ally in summons:
 		ally.calm()
 	var raised := player.finish_wave(wave)
+	player.heal_all(Balance.WAVE_HEAL + player.stats.bonus.rest + player.inventory.effect("rest"))
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
 	if Waves.trial != "" and wave >= Trials.LAST:
@@ -544,6 +549,7 @@ func _next_wave() -> void:
 ## 플레이어가 선 곳 둘레의 8×8칸이 무대가 된다. 밖으로는 나갈 수 없다.
 func _start_boss() -> void:
 	board.bounds = Rect2i(Board.cell_of(player.position) - Vector2i(4, 1), Vector2i(8, 8))
+	player.seonghyeon.on_boss()
 	_show_ground()
 	for id in _boss_kind.split("+"):
 		SaveData.meet("boss", id)
@@ -593,6 +599,11 @@ func _start_office_boss() -> void:
 				shake(6.0))
 			person.shaken.connect(shake)
 		if person is BossRuen:
+			person.shaken.connect(shake)
+		if person is BossSeolui:
+			person.shaken.connect(shake)
+			person.flashed.connect(flash)
+		if person is BossSeonghyeon:
 			person.shaken.connect(shake)
 		if person is BossPilhyeon:
 			person.shaken.connect(shake)
@@ -825,12 +836,15 @@ func swing(fighter: Fighter) -> void:
 	var hits: int = data.get("hits", 1)
 	var is_heavy := false # 질량부여
 	var power_up := 1.0 # 나이프 뽑기
+	var is_drawn := false # 검 뽑기
+	var forms := {} # 육합검: 적 -> 맞은 초식의 수
 	if fighter == player:
 		player.terra.on_cast(data.get("owner", ""), is_skill)
 		if is_skill:
 			player.unru.on_cast()
 			player.damyeon.on_cast()
 			power_up = player.pilhyeon.draw_knife()
+			is_drawn = player.seolui.on_strike(strike)
 		if strike == "soul":
 			hits += player.terra.spend_souls(data.sides.size() - 1)
 		if data.has("step"):
@@ -846,7 +860,7 @@ func swing(fighter: Fighter) -> void:
 			player.haste_left = Balance.COWARD_SPEED_TIME
 		if is_skill:
 			player.skill_strikes += 1
-			reach *= player.office.reach() * player.terra.blade_reach(data.get("owner", ""))
+			reach *= (1.0 + player.strike_gear("reach")) * player.seolui.reach() * player.office.reach() * player.terra.blade_reach(data.get("owner", ""))
 			is_long = player.strike_gear("long_whip") > 0.0 and player.skill_strikes % Balance.LONG_WHIP_EVERY == 0
 			if is_long:
 				reach *= Balance.LONG_WHIP_REACH
@@ -865,10 +879,11 @@ func swing(fighter: Fighter) -> void:
 				direction = door.way
 				if i == 0:
 					reach *= Balance.DOOR_REACH
+		var form: String = data.forms[i] if data.has("forms") else strike
 		if not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
-			effects.strike(strike, origin, direction, reach, fighter != player, i)
+			effects.strike(form, origin, direction, reach, fighter != player, i)
 		is_skill_out = fighter == player and is_skill
-		var targets := targets_in(func(at: Vector2): return _in_reach(strike, at - origin, direction, reach))
+		var targets := targets_in(func(at: Vector2): return _in_reach(form, at - origin, direction, reach))
 		is_skill_out = true
 		if i == 0 and fighter == player:
 			if targets.is_empty() and is_skill and player.passive("no_guard") > 0.0:
@@ -902,6 +917,13 @@ func swing(fighter: Fighter) -> void:
 					skills.pull(enemy)
 				if is_skill:
 					pilhyeon_skills.on_space_hit(enemy)
+					if strike == "yukhap":
+						player.seolui.on_yukhap()
+						forms[enemy] = forms.get(enemy, 0) + 1
+					if is_drawn and i == 0:
+						seolui_skills.engrave(enemy, 1)
+					if forms.get(enemy, 0) >= hits:
+						seolui_skills.engrave(enemy, 1)
 				if is_heavy and enemy in enemies:
 					enemy.ills.heavy = Balance.MASS_TIME
 				if i == 0 and is_skill and enemy in enemies:
@@ -925,6 +947,7 @@ func swing(fighter: Fighter) -> void:
 	if fighter == player:
 		if is_skill:
 			player.ruen.on_used(data.get("owner", ""))
+			player.seonghyeon.on_used(data.get("owner", ""))
 		mimic.finish()
 
 
@@ -962,13 +985,15 @@ func _blow(data: Dictionary) -> Dictionary:
 		return {"sink": true} if gear.effect("sink") > 0.0 else {}
 	return {
 		"skill": true,
-		"leech": gear.effect("skill_leech", data.owner),
-		"bleed": data.get("bleed", 0.0) + gear.effect("bleed", data.owner),
+		"leech": gear.effect("skill_leech", Techs.owners(data)),
+		"bleed": data.get("bleed", 0.0) + gear.effect("bleed", Techs.owners(data)),
+		"tremor": data.get("tremor", 0),
 		"rupture": data.get("rupture", 0.0),
 		"sink": data.has("sink") or gear.effect("sink") > 0.0,
 		"scorch": data.get("scorch", 0),
 		"burns": data.has("burns"),
 		"owner": data.owner,
+		"also": data.get("also", ""),
 		"magic": _is_magic(data),
 	}
 
@@ -1022,7 +1047,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = player.passive("leech") + blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy))
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
@@ -1047,12 +1072,16 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	if not is_down:
 		_add_gear_ills(enemy, before - enemy.hp, blow)
 		pilhyeon_skills.on_knife(enemy, before - enemy.hp, blow.get("from", ""))
+		seonghyeon_skills.shake(enemy, blow.get("tremor", 0))
+		if blow.has("skill") and Techs.SKILLS.has(blow.get("from", "")):
+			seolui_skills.burst(enemy)
+		is_down = enemy not in enemies
 	if was_bursting and not is_down and player.passive("deep_burn") > 0.0:
 		is_down = extra_hit(enemy, damage * player.passive("deep_burn"), TerraSkills.SURE_COLOR)
 	if blow.has("skill") and not is_down:
 		skills.add_sin(enemy)
 		is_down = enemy not in enemies
-	if blow.get("owner", "") == "tanu" and player.terra.payback > 0.0 and not is_down:
+	if "tanu" in [blow.get("owner", ""), blow.get("also", "")] and player.terra.payback > 0.0 and not is_down:
 		is_down = extra_hit(enemy, player.terra.payback, TerraSkills.SURE_COLOR)
 	if is_down:
 		player.ruen.is_taught = player.inventory.effect("lesson") > 0.0
@@ -1099,7 +1128,7 @@ func _is_dodged(enemy: Enemy) -> bool:
 func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, note_at := Vector2.ZERO) -> bool:
 	if enemy not in enemies:
 		return false
-	damage *= enemy.resist(blow.get("magic", false))
+	damage *= enemy.resist(blow.get("magic", false)) * (1.0 + Balance.COLLAPSE_POWER if enemy.ills.collapse > 0.0 else 1.0)
 	var ignores: bool = blow.has("skill") and player.passive("ignore_reduce") > 0.0
 	var dealt := maxf(enemy.reduce(damage), damage) if ignores else enemy.reduce(damage)
 	if enemy.glimpses(dealt):
@@ -1155,6 +1184,8 @@ func _step_ills(delta: float) -> void:
 func _ill_color(ills: Ills) -> Color:
 	if ills.spore > 0.0:
 		return Color("b8d070")
+	if ills.poison > 0.0:
+		return SeoluiSkills.POISON_COLOR
 	if ills.burn > 0.0 and ills.is_dark:
 		return PilhyeonSkills.DREAD_COLOR
 	if ills.burn > 0.0 and ills.is_ember:
@@ -1314,7 +1345,7 @@ func cast_block(star: Dictionary) -> String:
 			return "이미 소환되어 있습니다"
 		if star.summon in _summoned:
 			return "이번 웨이브에는 더 소환할 수 없습니다"
-	elif player.skill_wait(star.skill) > 0.0 and not (star.skill == "bookmark" and player.damyeon.can_hurry()):
+	elif player.skill_wait(star.skill) > 0.0 and not player.seonghyeon.is_free(star.key) and not (star.skill == "bookmark" and player.damyeon.can_hurry()):
 		return "쿨타임 %.1f초" % player.skill_wait(star.skill)
 	if player.is_staggered() and star.get("skill") != "existence": # 실존만은 흐트러져도 쓴다.
 		return "흐트러져서 스킬을 쓸 수 없습니다"
@@ -1323,9 +1354,26 @@ func cast_block(star: Dictionary) -> String:
 		reason = player.unru.cast_block(star.get("skill", ""))
 	if reason.is_empty():
 		reason = player.pilhyeon.cast_block(star.get("skill", ""))
+	if reason.is_empty():
+		reason = _love_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
 		return "MP가 모자랍니다"
 	return reason
+
+
+## 유설의와 이성현의 상태 때문에 쓸 수 없는 까닭
+func _love_block(skill: String) -> String:
+	if player.seolui.deviated > 0.0:
+		return "주화입마로 스킬을 쓸 수 없습니다"
+	if player.seonghyeon.hidden_left > 0.0:
+		return "몸을 숨기고 있어 스킬을 쓸 수 없습니다"
+	if skill == "suplex" and not _sees_enemy():
+		return "잡을 적이 보이지 않습니다"
+	return ""
+
+
+func _sees_enemy() -> bool:
+	return enemies.any(func(enemy): return enemy.position.distance_to(player.position) <= player.sight() + Enemy.RADIUS)
 
 
 ## 퀸이나 표필현, 또는 내 아라야사키가 봉인한 스킬 칸인지
@@ -1356,9 +1404,11 @@ func use_skill(star: Dictionary) -> void:
 		_use_bookmark(mp)
 		return
 	var owner: String = Techs.SKILLS[star.skill].owner
-	player.start_cooldown(star.skill)
+	if not player.seonghyeon.take_free(star.key):
+		player.start_cooldown(star.skill)
 	terra_skills.unseal(star.skill)
-	player.terra.on_cast(owner, star.key != "skill_e", star.skill == "bullseye")
+	player.seolui.on_cast(owner)
+	player.terra.on_cast(Techs.owners(Techs.SKILLS[star.skill]), star.key != "skill_e", star.skill == "bullseye")
 	player.unru.on_cast(star.skill)
 	player.ruen.on_cast(star.skill)
 	player.pilhyeon.on_cast(star.skill)
@@ -1367,6 +1417,7 @@ func use_skill(star: Dictionary) -> void:
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
 	_caster(owner).cast(star.skill)
 	player.ruen.on_used(owner)
+	player.seonghyeon.on_used(owner)
 	mimic.finish()
 	player.use_mp(mp) # 0이 되어 흐트러지더라도 때린 뒤에 흐트러진다.
 	damyeon_skills.holy_star()
@@ -1379,6 +1430,8 @@ func _caster(owner: String) -> SkillCaster:
 		"damyeon": return damyeon_skills
 		"ruen": return ruen_skills
 		"pilhyeon": return pilhyeon_skills
+		"seolui": return seolui_skills
+		"seonghyeon": return seonghyeon_skills
 	return terra_skills if owner in Terra.PEOPLE else skills
 
 
@@ -1388,7 +1441,9 @@ func _use_bookmark(mp: float) -> void:
 	var skill := damyeon.current()
 	var hurries := player.skill_wait("bookmark") > 0.0
 	damyeon.set_cooldown(skill)
-	player.start_cooldown("bookmark")
+	if not player.seonghyeon.take_free(Techs.key_of("bookmark")):
+		player.start_cooldown("bookmark")
+	player.seolui.on_cast()
 	player.terra.on_cast("damyeon", false)
 	player.unru.on_cast("bookmark")
 	player.ruen.on_cast("bookmark")
@@ -1408,6 +1463,23 @@ func _use_bookmark(mp: float) -> void:
 	damyeon_skills.holy_star()
 
 
+## 유설의ㅡCQC: 그 칸의 스킬을 MP와 쿨타임 없이 이어 쓴다. 쓸 수 없는 스킬이면 false.
+func free_cast(key: String) -> bool:
+	if key == "attack":
+		if player.strike() == Techs.BASIC or player.strike() == Player.FLAME:
+			return false
+		player.hero.strike()
+		swing(player)
+		return true
+	var star := player.skill_on(key)
+	if star.is_empty() or star.has("summon") or star.skill in ["seolui_cqc", "bookmark"] or Techs.SKILLS[star.skill].has("once"):
+		return false
+	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill)).is_empty():
+		return false
+	_caster(Techs.SKILLS[star.skill].owner).cast(star.skill)
+	return true
+
+
 ## Q/E/R 스킬로 때린다. dice는 굴린 주사위의 합. 쓰러뜨렸으면 true.
 ## extra는 이번에만 함께 걸리는 것들.
 func skill_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
@@ -1421,7 +1493,7 @@ func skill_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra :=
 
 ## 책갈피로 베낀 스킬로 때린다. dice는 이미 줄인 주사위의 합. 원래 주인의 스킬에 붙는 효과는 받지 않는다.
 func copy_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
-	var data: Dictionary = Techs.SKILLS[skill].merged({"owner": "damyeon"}, true)
+	var data: Dictionary = Techs.SKILLS[skill].merged({"owner": "damyeon", "also": "", "tremor": 0}, true)
 	return _player_hit(enemy, _copy_damage(dice), push, _blow(data).merged(extra, true).merged({"from": skill, "magic": true, "time": player.damyeon.copy_ratio()}, true))
 
 

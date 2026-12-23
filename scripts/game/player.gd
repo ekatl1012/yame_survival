@@ -25,6 +25,8 @@ var damyeon := Damyeon.new(self) ## 태독시의 이담연
 var is_flaming := false ## 플레임을 뿜고 있다.
 var ruen := Ruen.new(self) ## 도시 유람기 2의 뤼엔
 var pilhyeon := Pilhyeon.new(self) ## 태독시의 표필현
+var seolui := Seolui.new(self) ## 태독시의 유설의
+var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
 var shaded := 1.0 ## 보스가 부른 밤으로 줄어든 시야의 배수
 var hazed_left := 0.0 ## 환술에 홀려 시야가 줄어든 시간(초)
 var is_entranced := false ## 의식의 세계에 끌려가 움직이거나 공격할 수 없다.
@@ -94,6 +96,8 @@ func _process(delta: float) -> void:
 	_step_warmth(delta, position != from)
 	damyeon.step(delta, position != from)
 	ruen.step(delta)
+	seolui.step(delta, position != from)
+	seonghyeon.step(delta)
 	if terra.domain_left <= 0.0:
 		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
@@ -203,7 +207,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
-	if attacker and pilhyeon.blocks():
+	if attacker and (pilhyeon.blocks() or seonghyeon.blocks()):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		return false
 	if attacker:
@@ -211,14 +215,14 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
 	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity())
 	if is_staggered():
-		amount *= 1.0 - Trials.bonus("composure") / 100.0
+		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
 	if attacker and office.swan_blocks():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		reflected.emit(amount, attacker)
 		return true
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker), Balance.GUARD_MAX))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit(), Balance.GUARD_MAX))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -268,7 +272,7 @@ func add_nerve(amount: float) -> void:
 
 ## 퀴네에로 숨어서 적이 노리거나 맞힐 수 없는지
 func is_hidden() -> bool:
-	return unru.hidden_left > 0.0
+	return unru.hidden_left > 0.0 or seonghyeon.hidden_left > 0.0
 
 
 func _burst() -> void:
@@ -305,7 +309,7 @@ func _lose(amount: float) -> void:
 		if terra.endure():
 			hp = 1.0
 			return
-		if damyeon.endure() or pilhyeon.endure():
+		if damyeon.endure() or pilhyeon.endure() or seonghyeon.endure() or seolui.endure():
 			return
 		if inventory.effect("guardian") > 0.0 and not allies.is_empty():
 			var ally: Summon = allies.pick_random()
@@ -321,6 +325,7 @@ func _lose(amount: float) -> void:
 	if hp < before:
 		hurt.emit((before - hp) / stats.max_hp())
 		unru.on_hurt()
+		seolui.on_hurt((before - hp) / stats.max_hp())
 		damyeon.absorb(before - hp)
 	if dead:
 		return
@@ -380,13 +385,18 @@ func drop_chance() -> float:
 
 ## 지금 나가는 SPACE 공격. 흐트러지면 기본 공격으로 바뀐다.
 func strike() -> String:
-	if is_staggered():
+	if is_staggered() or is_silenced():
 		return Techs.BASIC
 	if terra.is_countering:
 		return "yap"
 	if terra.holy_left > 0.0:
 		return "manifest"
 	return pilhyeon.knife() if techs.strike == "knife" else techs.strike
+
+
+## 주화입마에 빠졌거나 몸을 숨기고 기다리는 동안에는 스킬을 쓸 수 없다.
+func is_silenced() -> bool:
+	return seolui.deviated > 0.0 or seonghyeon.hidden_left > 0.0
 
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
@@ -401,7 +411,7 @@ func strike_gear(effect: String) -> float:
 
 ## 장착한 아이템이 Q/E/R 스킬에 주는 효과
 func skill_gear(effect: String, skill: String) -> float:
-	return inventory.effect(effect, Techs.SKILLS[skill].owner)
+	return inventory.effect(effect, Techs.owners(Techs.SKILLS[skill]))
 
 
 ## 지금 SPACE 공격의 쿨타임(초)
@@ -461,6 +471,8 @@ func start_wave(wave: int) -> void:
 	damyeon.start_wave()
 	ruen.start_wave()
 	pilhyeon.start_wave()
+	seolui.start_wave()
+	seonghyeon.start_wave()
 	shaded = 1.0
 	hazed_left = 0.0
 	is_entranced = false
@@ -496,6 +508,10 @@ func finish_wave(wave: int) -> Array[String]:
 			raised.append("mag")
 		if techs.passive("revealed") > 0.0:
 			raised.append("agi")
+		if techs.passive("dull_shout") > 0.0:
+			raised.append("str")
+		if techs.passive("strongest") > 0.0:
+			change_stats(stats.raise_all.bind(Balance.STRONGEST_RAISE))
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
@@ -503,6 +519,8 @@ func finish_wave(wave: int) -> Array[String]:
 	damyeon.finish_wave()
 	ruen.finish_wave()
 	pilhyeon.finish_wave()
+	seolui.finish_wave()
+	seonghyeon.finish_wave()
 	change_stats(func():
 		if pilhyeon.sheds():
 			stats.raise("vit", 1)
@@ -516,8 +534,8 @@ func finish_wave(wave: int) -> Array[String]:
 func space_power() -> float:
 	if strike() == Techs.BASIC:
 		return 1.0
-	return (1.0 + passive("space_power") + office.space_power()) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * unru.cast_power
+	return (1.0 + passive("space_power") + office.space_power() + seolui.space_power()) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
+			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * unru.cast_power * seolui.skill_power()
 
 
 ## Q/E/R 스킬 피해의 배수
@@ -525,12 +543,12 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner) * unru.cast_power
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * unru.cast_power * seolui.skill_power()
 
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power())
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit())
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -581,6 +599,8 @@ func dash(way: Vector2, time: float) -> void:
 
 ## 지금 그 스킬에 드는 MP(줄이는 패시브를 넣기 전)
 func skill_mp(star: Dictionary) -> float:
+	if seonghyeon.is_free(star.get("key", "")) and not star.has("summon"):
+		return 0.0
 	if star.get("skill") == "stone" and harden >= Balance.HARDEN_MAX:
 		return 0.0
 	if damyeon.blind_left > 0.0:
@@ -658,7 +678,7 @@ func stagger() -> void:
 		stagger_left = 0.0
 		matched.emit()
 		return
-	stagger_left = damyeon.stagger_time() + pilhyeon.stagger_more()
+	stagger_left = maxf(damyeon.stagger_time() + pilhyeon.stagger_more() - seolui.stagger_less(), 0.5)
 	pilhyeon.stage = "" # 무대화도 끝난다.
 	office.on_stagger()
 	terra.on_stagger()
@@ -682,7 +702,7 @@ func move_speed() -> float:
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= 1.0 + unru.shawl_speed()
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed()) * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 

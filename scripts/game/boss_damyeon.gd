@@ -48,6 +48,7 @@ const PAGES := {
 	"gayeomae": ["cloudcut", "구름베기"], "eka": ["grasp", "알고서도 붙잡는"], "ieum": ["crossing", "베어가르기"], "tanu": ["tanu_slam", "타누ㅡ내려찍기!"],
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
+	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"],
 	"": ["telekinesis", "염력"], " ": ["kindle", "작은 불꽃"], "  ": ["sparks", "스파크"],
 }
 
@@ -361,6 +362,18 @@ func _cast_page(page: String) -> void:
 		"ruen":
 			var reach: float = RuenArms.ARCS.scythe[0]
 			_warn(DangerShape.arc(from, way, reach, deg_to_rad(RuenArms.ARCS.scythe[1])), 0.95, 2.6, func(): RuenArms.show(_effects, "scythe", from, way, 1.0, false))
+		"pilhyeon":
+			for i in 3:
+				var ray := way.rotated((i - 1) * 0.3)
+				_warn(DangerShape.line(from, from + ray * 190.0, 8.0), 0.85, 1.7, func(): _effects.line(from, ray, 190.0, Color("d8dce8")))
+		"seolui": # 맞으면 끌려온다.
+			var to := from + way * maxf(190.0, from.distance_to(at) + 30.0)
+			_warn(DangerShape.line(from, to, 11.0), 0.85, 2.0, func(): _show_line("sakjal", from + CHEST, to + CHEST, 120.0), func(fighter: Fighter):
+				if fighter == _player:
+					_player.dash(from + way * 34.0 - _player.position, 0.2))
+		"seonghyeon": # 같은 자리를 한 번 더 내려찍는다.
+			for i in 2:
+				_after(i * 0.45, func(): _warn_circle(at, 38.0 + i * 14.0, 0.85, 1.7, func(): _effects.play("seong_slam", at, 0.0, (38.0 + i * 14.0) / 44.0)))
 		"":
 			_warn_circle(at, 34.0, 0.7, 1.5, func(): _effects.play("telekinesis", at + Vector2(0, -8), 0.0, 1.2), func(fighter: Fighter):
 				if fighter == _player:

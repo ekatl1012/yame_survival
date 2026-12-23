@@ -7,11 +7,11 @@ const LOCK := preload("res://assets/ui/lock.png")
 const PAPER := Color("ffe9a8")
 const LEFT := 56.0 ## 장 목록이 시작하는 자리
 const LIST_LEFT := 420.0 ## 보스 목록이 시작하는 자리
-const TOP := 128.0
-const ROW := 54.0
+const TOP := 118.0
+const ROW := 50.0
 const COLUMN := 436.0
-const ROWS := 8 ## 한 줄에 세우는 보스의 수
-const CELL := Vector2(50, 50)
+const ROWS := 9 ## 한 줄에 세우는 보스의 수
+const CELL := Vector2(48, 48)
 const TEXT_WIDTH := 1160.0
 
 var _player: Player
@@ -38,7 +38,7 @@ func _ready() -> void:
 		_add_page(i)
 	_add_bosses()
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_text, Rect2(0, 566, 1280, 84))
+	_place(_text, Rect2(0, 572, 1280, 80))
 	_remove = UiKit.button("빼기", _pull_out)
 	var close := UiKit.button("닫기  Esc", queue_free)
 	for b: Button in [_remove, close]:
@@ -84,7 +84,7 @@ func _add_bosses() -> void:
 			var b := _button(_pick.bind(skill))
 			b.mouse_entered.connect(_describe.bind(skill))
 			b.mouse_exited.connect(_describe.bind(""))
-			_place(b, Rect2(at + Vector2(122 + j * 58, 0), CELL))
+			_place(b, Rect2(at + Vector2(122 + j * 56, 0), CELL))
 			_put(b, UiKit.icon(Techs.icon(Techs.SKILLS[skill].picture), 2, Color.WHITE if is_known else Color(0.24, 0.22, 0.24)), Rect2(Vector2.ZERO, CELL))
 			if not is_known:
 				_put(b, UiKit.icon(LOCK, 2, UiKit.MUTED), Rect2(Vector2.ZERO, CELL))

@@ -33,6 +33,7 @@ func stand() -> void:
 	for i in 2:
 		members[i].position.x += -40.0 if i == 0 else 40.0
 		members[i].delay(i * INTERVAL / 2.0)
+	_joint_wait = members[0].joint_interval()
 
 
 func other(person: OfficeBoss) -> OfficeBoss:
@@ -73,7 +74,7 @@ func _step_joint(delta: float) -> void:
 	_gathering = members.all(func(person): return person.is_able())
 	if _gathering and not members.any(func(person): return person.is_casting()):
 		_gathering = false
-		_joint_wait = JOINT_INTERVAL
+		_joint_wait = members[0].joint_interval()
 		_joint_left = members[0].joint(members[1]) * members[0].tempo
 
 

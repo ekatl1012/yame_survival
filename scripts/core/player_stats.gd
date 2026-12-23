@@ -13,7 +13,7 @@ var xp := 0
 var points := 0
 var bonus := {
 	"attack": 0.0, "hp": 0.0, "mp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0,
-	"edge": 0.0, "spark": 0.0, "warmth": 0.0, "opening": 0.0, "brink": 0.0, "pact": 0.0, "reap": 0.0,
+	"edge": 0.0, "spark": 0.0, "warmth": 0.0, "opening": 0.0, "brink": 0.0, "pact": 0.0, "reap": 0.0, "rest": 0.0,
 } ## 카드로 얻은 값
 var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
@@ -26,6 +26,8 @@ var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙�
 var always_top := false ## 격분: 모든 피해 주사위가 최댓값으로 나온다.
 var always_most := false ## 필중: Q, E, R 스킬의 피해 주사위가 최댓값으로 나온다. SPACE 공격에는 붙지 않는다.
 var throws_twice := false ## 뒈질래: 피해 주사위를 두 번 굴려 높은 쪽을 쓴다.
+var top_strength := false ## 태산 밀기: 근력으로 굴리는 피해 주사위가 최댓값으로 나온다.
+var insists := false ## 안 되면 되게 하라!: 아주 낮게 나온 피해 주사위를 다시 굴리고 값을 더한다.
 var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
 var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
 var omen_bonus := 0.0 ## 문명 :: 장엄제: 기댓값보다 높게 나온 주사위의 추가 피해
@@ -130,7 +132,10 @@ func resolve(stat: String) -> String:
 ## 다시 굴리거나 최댓값이 나오는 패시브는 여기서만 적용된다.
 ## low는 주사위 하나의 가장 작은 눈.
 func roll_damage(stat: String, count := 1, sides := 1.0, low := 1) -> int:
-	return throw_damage(count, die(resolve(stat), sides), low)
+	stat = resolve(stat)
+	if top_strength and stat == "str":
+		return _full_throw(count, die(stat, sides))
+	return throw_damage(count, die(stat, sides), low)
 
 
 ## 다시 굴리는 패시브가 붙지 않는 피해 주사위 하나
@@ -145,6 +150,7 @@ func throw_plain(sides: int) -> int:
 func throw_damage(count: int, sides: int, low := 1) -> int:
 	var top := count * sides
 	var sum := top
+	var added := 0.0
 	if not always_top and not always_most:
 		sum = _throw(count, sides, low)
 		if throws_twice:
@@ -156,10 +162,25 @@ func throw_damage(count: int, sides: int, low := 1) -> int:
 			rerolls -= 1
 			worn += 1
 			sum = maxi(sum, _throw(count, sides, low))
+		if insists:
+			for i in Balance.INSIST_TRIES:
+				if sum >= top * Balance.INSIST_LINE:
+					break
+				sum = maxi(sum, _throw(count, sides, low))
+				added += top * Balance.INSIST_ADD
 	var mult := 1.0 + top_bonus if sum > top * 0.9 else 1.0
 	if omen_bonus > 0.0 and sum >= (top + count) / 2.0 * Balance.OMEN_LINE:
 		mult *= 1.0 + omen_bonus
-	return roundi(sum * mult)
+	return roundi((sum + added) * mult)
+
+
+## 모든 눈이 가장 크게 나온 것으로 친다.
+func _full_throw(count: int, sides: int) -> int:
+	var was := always_top
+	always_top = true
+	var sum := throw_damage(count, sides)
+	always_top = was
+	return sum
 
 
 func _throw(count: int, sides: int, low := 1) -> int:

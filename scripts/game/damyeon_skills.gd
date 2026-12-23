@@ -15,8 +15,8 @@ var _blind_wait := 0.0
 
 func _init(game: Game) -> void:
 	super(game)
-	for id: String in ["chess", "office", "terra", "unru", "ruen", "pilhyeon"]:
-		var caster: SkillCaster = {"chess": ChessSkills, "office": OfficeSkills, "terra": TerraSkills, "unru": UnruSkills, "ruen": RuenSkills, "pilhyeon": PilhyeonSkills}[id].new(game, true)
+	for id: String in ["chess", "office", "terra", "unru", "ruen", "pilhyeon", "seolui", "seonghyeon"]:
+		var caster: SkillCaster = {"chess": ChessSkills, "office": OfficeSkills, "terra": TerraSkills, "unru": UnruSkills, "ruen": RuenSkills, "pilhyeon": PilhyeonSkills, "seolui": SeoluiSkills, "seonghyeon": SeonghyeonSkills}[id].new(game, true)
 		_copies[id] = caster
 		add_child(caster)
 	var damyeon := _player.damyeon

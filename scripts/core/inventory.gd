@@ -17,12 +17,12 @@ func _init(stats: PlayerStats) -> void:
 	_stats = stats
 
 
-## 장착한 아이템들의 효과를 더한 값. owner는 효과를 받는 스킬의 갈래로, 아이템의 주인과 같으면 더 센 값을 쓴다.
+## 장착한 아이템들의 효과를 더한 값. owner는 효과를 받는 스킬의 갈래로, 아이템의 주인과 같으면 더 센 값을 쓴다. "a+b"는 두 사람의 스킬이다.
 func effect(name: String, owner := "") -> float:
 	var total := 0.0
 	for item: Dictionary in equipment.values():
 		if item.get("effects", {}).has(name):
-			total += item.effects[name][1 if item.owner == owner else 0]
+			total += item.effects[name][1 if item.owner in owner.split("+") else 0]
 	return total
 
 

@@ -24,6 +24,8 @@ const BOSS_ICONS := {
 	"eye": preload("res://assets/ui/worst_eye.png"),
 	"page": preload("res://assets/ui/count_story.png"),
 	"hermes": preload("res://assets/ui/count_hermes.png"),
+	"petal": preload("res://assets/ui/petal.png"),
+	"breath": preload("res://assets/ui/count_breath.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -54,6 +56,8 @@ const COUNTERS := {
 	"glimpse": ["순간포착", preload("res://assets/ui/count_glimpse.png")],
 	"song": ["칼의 노래", preload("res://assets/ui/count_song.png")],
 	"freeshot": ["마탄", preload("res://assets/ui/count_freeshot.png")],
+	"dullard": ["검술 둔재", preload("res://assets/ui/count_dullard.png")],
+	"forge": ["대장간", preload("res://assets/ui/count_forge.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -318,6 +322,8 @@ func _count(id: String) -> String:
 		"glimpse": return str(_game.player.pilhyeon.glimpses)
 		"song": return Pilhyeon.SONGS[_game.player.pilhyeon.song][1] if _game.player.pilhyeon.song >= 0 else "-"
 		"freeshot": return str(Balance.FREESHOTS - _game.player.pilhyeon.bullets)
+		"dullard": return "%d%%" % _game.player.seolui.dull()
+		"forge": return "%d%%" % roundi(_game.player.seolui.forged * 100.0)
 		"light": return str(terra.light) + ("  %d초" % ceili(terra.holy_left) if terra.holy_left > 0.0 else "")
 	return str(office.get(id))
 
@@ -391,7 +397,7 @@ func _update_slot(action: String) -> void:
 			texture = Techs.icon(Techs.SKILLS[_game.player.damyeon.current()].picture)
 			page = _game.player.damyeon.page + 1
 		if star.has("skill"):
-			wait = _game.player.skill_wait_ratio(star.skill)
+			wait = 0.0 if _game.player.seonghyeon.is_free(action) else _game.player.skill_wait_ratio(star.skill)
 		if _game.is_sealed(action):
 			texture = LOCK
 			usable = false

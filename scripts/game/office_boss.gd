@@ -5,7 +5,7 @@ extends Boss
 enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
-	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "pilhyeon": "표필현"}
+	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -15,6 +15,7 @@ const SHEETS := {
 	"yukino": preload("res://assets/sprites/boss_yukino.png"), "trent": preload("res://assets/sprites/boss_trent.png"),
 	"unru": preload("res://assets/sprites/boss_unru.png"), "damyeon": preload("res://assets/sprites/boss_damyeon.png"),
 	"ruen": preload("res://assets/sprites/boss_ruen.png"), "pilhyeon": preload("res://assets/sprites/boss_pilhyeon.png"),
+	"seolui": preload("res://assets/sprites/boss_seolui.png"), "seonghyeon": preload("res://assets/sprites/boss_seonghyeon.png"),
 }
 const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
@@ -69,6 +70,8 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"damyeon": return BossDamyeon.new(kind, wave)
 		"ruen": return BossRuen.new(kind, wave)
 		"pilhyeon": return BossPilhyeon.new(kind, wave)
+		"seolui": return BossSeolui.new(kind, wave)
+		"seonghyeon": return BossSeonghyeon.new(kind, wave)
 	return BossIeum.new(kind, wave)
 
 
@@ -200,6 +203,11 @@ func give_up() -> void:
 
 func has_joint() -> bool:
 	return false
+
+
+## 합동기를 쓰는 간격(초)
+func joint_interval() -> float:
+	return Duo.JOINT_INTERVAL
 
 
 ## 짝과 함께 합동기를 쓴다. 끝날 때까지 걸리는 시간(초)을 돌려준다.

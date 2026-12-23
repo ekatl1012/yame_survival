@@ -30,6 +30,9 @@ const SHEETS := {
 	"arm_axe_blue": [7, 0.34], "arm_stiletto_blue": [7, 0.36], "arm_bastard_blue": [8, 0.45], "arm_maul_blue": [8, 0.5], "arm_rapier_blue": [8, 0.45], "arm_greatsword_blue": [8, 0.42], "arm_chain_blue": [8, 0.5], "arm_cone_blue": [8, 0.4], "arm_scythe_blue": [8, 0.45],
 	"web_stab": [6, 0.3], "web_slash": [6, 0.32], "whiskey": [8, 0.45], "star_cut": [7, 0.35],
 	"knife": [7, 0.32], "knife_slash": [7, 0.3], "knife_stab": [7, 0.3], "shade_cut": [6, 0.26], "space_cut": [8, 0.4], "puff": [7, 0.4], "scare": [7, 0.42], "mind": [8, 0.5], "grasp_dark": [7, 0.4], "hat_slash": [7, 0.34], "static": [6, 0.36], "shadow_burst": [7, 0.4], "arayasaki": [9, 0.55],
+	"yukhap": [6, 0.24], "yukhap_stab": [6, 0.24], "yukhap_cut": [7, 0.3], "scabbard": [6, 0.28], "sakjal": [8, 0.4], "taesan": [8, 0.6], "wolnyeo": [8, 0.5], "charge": [7, 0.5], "plunge": [9, 0.5],
+	"plum_burst": [7, 0.42], "plum_thunder": [6, 0.32], "ice_bloom": [7, 0.5], "breathe_in": [8, 0.9], "breathe": [8, 0.7],
+	"crush": [6, 0.3], "seong_slam": [7, 0.38], "steel_guard": [7, 0.5], "tremor": [7, 0.4], "dragon_claw": [7, 0.4], "suplex": [8, 0.42], "cqc": [8, 0.5], "heart": [8, 0.6],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -41,6 +44,7 @@ var enemies: Array[Enemy] = [] ## 머리 위에 상태 이상을 보여줄 적. 
 
 var mimic: Mimic ## 그린 연출을 지켜보는 것
 
+const PETAL := preload("res://assets/ui/petal.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
 
 var _numbers: Array[Dictionary] = []
@@ -256,6 +260,10 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(Color("f2cf3c"))
 	for i in ills.sin:
 		dots.append(Color("ffffff"))
+	if ills.poison > 0.0:
+		dots.append(SeoluiSkills.POISON_COLOR)
+	if ills.collapse > 0.0:
+		dots.append(SeonghyeonSkills.STEEL)
 	if ills.hushed > 0.0:
 		dots.append(Color("ffe08a"))
 	if ills.heavy > 0.0:
@@ -270,11 +278,15 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(Color("2c5ca8"))
 	if ills.fear > 0: # 공포는 쌓인 만큼 숫자로
 		_draw_text(enemy.position + Vector2(9, -enemy.height() + 1.0), str(ills.fear), 24, PilhyeonSkills.DREAD_COLOR)
+	if ills.tremor > 0:
+		_draw_text(enemy.position + Vector2(-9, -enemy.height() + 1.0), str(ills.tremor), 24, SeonghyeonSkills.STEEL)
 	if ills.scorch > 0:
 		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(ills.scorch), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
 	if player.passive("king") > 0.0 and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
+	for i in ills.plum: # 매화는 꽃잎으로
+		draw_texture(PETAL, (enemy.position + Vector2((i - ills.plum / 2.0) * 9.0, -enemy.height() - 16.0)).round())
 	var at := (enemy.position + Vector2(-2.5 * dots.size(), -enemy.height() - 6.0)).round()
 	for i in dots.size():
 		draw_rect(Rect2(at + Vector2(i * 5, 0), Vector2(5, 5)), UiKit.NIGHT)

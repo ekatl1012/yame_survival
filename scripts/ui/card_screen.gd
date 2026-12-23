@@ -63,15 +63,15 @@ func _show_all() -> void:
 func _card(index: int) -> Button:
 	var card := _cards[index]
 	var b := UiKit.button("", _pick.bind(index))
-	b.custom_minimum_size = Vector2(236, 182) if _is_full else Vector2(300, 350)
+	b.custom_minimum_size = Vector2(236, 138) if _is_full else Vector2(300, 350)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_stylebox_override("normal", UiKit.panel_box())
 	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, UiKit.GOLD))
 	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, UiKit.EMBER, false))
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10 if _is_full else 22)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6 if _is_full else 22)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 8 if _is_full else 14)
+	v.add_theme_constant_override("separation", 2 if _is_full else 14)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
 	if not _is_full:

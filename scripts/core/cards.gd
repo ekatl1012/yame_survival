@@ -18,6 +18,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "brink", "name": "배수진", "text": "체력 40% 이하일 때\n가하는 피해 +15%", "gains": {"brink": 0.15}},
 	{"id": "pact", "name": "피의 계약", "text": "공격력 +12%\n최대 체력 -10%", "gains": {"attack": 0.12, "pact": 1.0}},
 	{"id": "reap", "name": "거두는 손", "text": "적을 처치할 때마다\n체력 1 회복", "gains": {"reap": 1.0}},
+	{"id": "rest", "name": "모닥불 곁", "text": "웨이브 종료\n회복량 +2%", "gains": {"rest": 0.02}},
 ]
 
 

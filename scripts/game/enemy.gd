@@ -143,6 +143,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.NIGHT_SLOW_BOSS if is_boss else Balance.NIGHT_SLOW)
 	if ills.whistle > 0.0:
 		slow = maxf(slow, Balance.WHISTLE_SLOW_BOSS if is_boss else Balance.WHISTLE_SLOW)
+	if ills.plum > 0 and ills.is_iced:
+		slow = maxf(slow, Balance.PLUM_SLOW_BOSS if is_boss else Balance.PLUM_SLOW)
 	if ills.panic > 0.0 and is_boss:
 		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
 	return 1.0 - slow
