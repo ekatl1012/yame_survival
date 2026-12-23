@@ -205,7 +205,7 @@ func on_cast(skill := "") -> void:
 		cast_power *= pow(2.0, ambush)
 		noted.emit("퀴네에 x%d" % int(pow(2.0, ambush)))
 		ambush = 0
-	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner == "unru":
+	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner in ["unru", Pilhyeon.ID]:
 		used.append(skill)
 
 

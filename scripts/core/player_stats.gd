@@ -24,6 +24,8 @@ var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀�
 var is_mine := false ## 플레이어 자신의 스탯. 시련의 주사위 보상은 아군에게는 붙지 않는다.
 var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
 var always_top := false ## 격분: 모든 피해 주사위가 최댓값으로 나온다.
+var always_most := false ## 필중: Q, E, R 스킬의 피해 주사위가 최댓값으로 나온다. SPACE 공격에는 붙지 않는다.
+var throws_twice := false ## 뒈질래: 피해 주사위를 두 번 굴려 높은 쪽을 쓴다.
 var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
 var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
 var omen_bonus := 0.0 ## 문명 :: 장엄제: 기댓값보다 높게 나온 주사위의 추가 피해
@@ -126,8 +128,9 @@ func resolve(stat: String) -> String:
 
 ## 피해 주사위 count개를 굴린 합. sides는 스탯에서 한 개의 눈이 되는 비율.
 ## 다시 굴리거나 최댓값이 나오는 패시브는 여기서만 적용된다.
-func roll_damage(stat: String, count := 1, sides := 1.0) -> int:
-	return throw_damage(count, die(resolve(stat), sides))
+## low는 주사위 하나의 가장 작은 눈.
+func roll_damage(stat: String, count := 1, sides := 1.0, low := 1) -> int:
+	return throw_damage(count, die(resolve(stat), sides), low)
 
 
 ## 다시 굴리는 패시브가 붙지 않는 피해 주사위 하나
@@ -139,28 +142,30 @@ func throw_plain(sides: int) -> int:
 	return _throw(1, sides)
 
 
-func throw_damage(count: int, sides: int) -> int:
+func throw_damage(count: int, sides: int, low := 1) -> int:
 	var top := count * sides
 	var sum := top
-	if not always_top:
-		sum = _throw(count, sides)
+	if not always_top and not always_most:
+		sum = _throw(count, sides, low)
+		if throws_twice:
+			sum = maxi(sum, _throw(count, sides, low))
 		if second_chance and sum * 2 <= top:
 			second_chance = false
-			sum = _throw(count, sides)
+			sum = _throw(count, sides, low)
 		while rerolls > 0 and worn < Balance.WORN_MAX and sum * 2 <= top + count:
 			rerolls -= 1
 			worn += 1
-			sum = maxi(sum, _throw(count, sides))
+			sum = maxi(sum, _throw(count, sides, low))
 	var mult := 1.0 + top_bonus if sum > top * 0.9 else 1.0
 	if omen_bonus > 0.0 and sum >= (top + count) / 2.0 * Balance.OMEN_LINE:
 		mult *= 1.0 + omen_bonus
 	return roundi(sum * mult)
 
 
-func _throw(count: int, sides: int) -> int:
+func _throw(count: int, sides: int, low := 1) -> int:
 	var sum := 0
 	for i in count:
-		sum += randi_range(low_face(sides), sides)
+		sum += randi_range(clampi(low, low_face(sides), sides), sides)
 	return sum
 
 
@@ -177,10 +182,18 @@ func cap(stat: String) -> int:
 ## SPACE 공격이 한 번 맞을 때의 피해를 굴린다. turn은 여러 번 베는 공격에서 몇 번째인지.
 func roll_strike(strike: String, stat_mult := 1.0, turn := 0) -> float:
 	var data: Dictionary = Techs.STRIKES[strike]
-	var dice := roll_damage(data.stat, data.get("count", 1), _part(data, "sides", 1.0, turn) * stat_mult)
+	var was_most := always_most
+	always_most = false
+	var dice := roll_damage(data.stat, data.get("count", 1), _part(data, "sides", 1.0, turn) * stat_mult, _edge(data, stat_mult))
+	always_most = was_most
 	if strike == "lance":
 		dice = maxi(dice * 3 - randi_range(1, die(data.stat, stat_mult)), 1)
 	return (dice + _flat(data, turn) + data.get("bonus", 0.0)) * strike_mult(strike)
+
+
+## 날이 늘 서 있는 공격(edge)은 주사위가 이보다 작게 나오지 않는다.
+func _edge(data: Dictionary, stat_mult: float) -> int:
+	return maxi(int(die(data.stat, stat_mult) * data.edge), 1) if data.has("edge") else 1
 
 
 ## 베기마다 값이 다르면 배열로 적혀 있다.
@@ -198,7 +211,7 @@ func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 	var data: Dictionary = Techs.STRIKES[strike]
 	var count: int = data.get("count", 1)
 	var sides := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult)
-	var low := low_face(sides) * count
+	var low := maxi(low_face(sides), _edge(data, stat_mult)) * count
 	var top := sides * count
 	if strike == "lance":
 		low = maxi(low * 3 - die(data.stat, stat_mult), 1)

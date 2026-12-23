@@ -48,8 +48,9 @@ func _draw_zone(zone: Dictionary, progress: float) -> void:
 		draw_rect(Rect2(rect.get_center() - half, half * 2.0), Color(RED, 0.35))
 		_draw_frame(rect, RED)
 	if zone.shape:
-		_draw_rows(zone.shape.rows(), Color(RED, 0.38))
-		_draw_rows(zone.shape.rows(progress), Color(RED, 0.45))
+		var depth := 0.4 if zone.get("faint", false) else 1.0
+		_draw_rows(zone.shape.rows(), Color(RED, 0.38 * depth))
+		_draw_rows(zone.shape.rows(progress), Color(RED, 0.45 * depth))
 	if zone.radius > 0.0:
 		_draw_disc(zone.center, zone.radius + 1.0, RED)
 		_draw_disc(zone.center, zone.radius, Color("5c1a18"))

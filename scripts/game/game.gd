@@ -32,6 +32,7 @@ var terra_skills: TerraSkills
 var unru_skills: UnruSkills
 var damyeon_skills: DamyeonSkills
 var ruen_skills: RuenSkills
+var pilhyeon_skills: PilhyeonSkills
 
 var _ground := Ground.new()
 var _actors := Node2D.new()
@@ -85,7 +86,8 @@ func _ready() -> void:
 	unru_skills = UnruSkills.new(self)
 	damyeon_skills = DamyeonSkills.new(self)
 	ruen_skills = RuenSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	pilhyeon_skills = PilhyeonSkills.new(self)
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, pilhyeon_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -199,6 +201,7 @@ func _process(delta: float) -> void:
 	player.terra.sees_grand = seen.any(terra_skills.is_grand)
 	player.terra.step(delta, not seen.is_empty())
 	player.unru.step(delta, seen, enemies)
+	player.pilhyeon.step(delta, seen)
 	player.lit = mini(seen.size(), Balance.LANTERN_MAX)
 	_step_ills(delta)
 	_spawn(delta)
@@ -447,6 +450,9 @@ func _move_enemies(delta: float) -> void:
 		enemies.erase(thing)
 		thing.queue_free()
 	for enemy in enemies:
+		if enemy.ills.panic > 0.0 and enemy.can_flee():
+			enemy.flee(player.position, delta)
+			continue
 		enemy.chase(player if enemy.ills.taunt > 0.0 and not player.is_hidden() else _nearest_fighter(enemy.position), delta)
 		if player.dead:
 			return
@@ -588,6 +594,11 @@ func _start_office_boss() -> void:
 			person.shaken.connect(shake)
 		if person is BossRuen:
 			person.shaken.connect(shake)
+		if person is BossPilhyeon:
+			person.shaken.connect(shake)
+			person.posted.connect(_hud.post_note)
+			person.called.connect(func(thing: Enemy, at: Vector2): _put_enemy(thing, at), CONNECT_DEFERRED)
+			person.darkened.connect(func(time: float): flash(PilhyeonSkills.DARK, time, 0.8))
 		if person is BossUnru:
 			mimic.start()
 			mimic.copied.connect(person.learn)
@@ -783,7 +794,10 @@ func _shake_camera(delta: float) -> void:
 func _on_attack(fighter: Fighter) -> void:
 	if fighter == player and player.terra.domain_left > 0.0:
 		return
+	var strike := player.strike()
 	swing(fighter)
+	if fighter == player:
+		player.pilhyeon.on_strike(strike)
 	if fighter == player and player.strike() != Techs.BASIC:
 		player.office.on_skill()
 		if player.passive("leap") > 0.0 and randf() < Balance.LEAP_CHANCE:
@@ -810,11 +824,13 @@ func swing(fighter: Fighter) -> void:
 	var amp := 0.0 # 명흔 오리지늄 아츠 증폭기가 주사위 값에 더하는 값
 	var hits: int = data.get("hits", 1)
 	var is_heavy := false # 질량부여
+	var power_up := 1.0 # 나이프 뽑기
 	if fighter == player:
 		player.terra.on_cast(data.get("owner", ""), is_skill)
 		if is_skill:
 			player.unru.on_cast()
 			player.damyeon.on_cast()
+			power_up = player.pilhyeon.draw_knife()
 		if strike == "soul":
 			hits += player.terra.spend_souls(data.sides.size() - 1)
 		if data.has("step"):
@@ -842,6 +858,13 @@ func swing(fighter: Fighter) -> void:
 			if not is_inside_tree() or not is_instance_valid(fighter) or fighter.dead:
 				return
 		var origin := fighter.position + Vector2(0, -9)
+		if fighter == player and is_skill and player.pilhyeon.tale == "door" and not player.is_flaming:
+			var door := pilhyeon_skills.open_door()
+			if not door.is_empty():
+				origin = door.at
+				direction = door.way
+				if i == 0:
+					reach *= Balance.DOOR_REACH
 		if not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
 			effects.strike(strike, origin, direction, reach, fighter != player, i)
 		is_skill_out = fighter == player and is_skill
@@ -851,7 +874,7 @@ func swing(fighter: Fighter) -> void:
 			if targets.is_empty() and is_skill and player.passive("no_guard") > 0.0:
 				targets.append_array(terra_skills.closest(1)) # 노 가드: 빗나가지 않는다.
 			_add_quake(targets)
-			power = player.strike_power(targets.size())
+			power = player.strike_power(targets.size()) * power_up
 			if strike == "ray" and not targets.is_empty() and player.passive("mass") > 0.0 and damyeon_skills.pay_mass():
 				is_heavy = true
 				power *= 1.0 + player.passive("mass")
@@ -877,6 +900,8 @@ func swing(fighter: Fighter) -> void:
 					ruen_skills.echo(enemy, (before - maxf(enemy.hp, 0.0)) * player.strike_gear("echo"))
 				if is_long:
 					skills.pull(enemy)
+				if is_skill:
+					pilhyeon_skills.on_space_hit(enemy)
 				if is_heavy and enemy in enemies:
 					enemy.ills.heavy = Balance.MASS_TIME
 				if i == 0 and is_skill and enemy in enemies:
@@ -896,6 +921,7 @@ func swing(fighter: Fighter) -> void:
 				player.terra.add_horn(player.strike_gear("horn"))
 				damyeon_skills.on_space_hit()
 			skills.fire_bullet()
+			pilhyeon_skills.fire_freeshot()
 	if fighter == player:
 		if is_skill:
 			player.ruen.on_used(data.get("owner", ""))
@@ -985,15 +1011,18 @@ func _scatter() -> Vector2:
 
 ## 플레이어의 공격에만 붙는 패시브를 더해서 때린다. 쓰러뜨렸으면 true.
 func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool:
-	if _is_dodged(enemy):
+	if enemy == player.pilhyeon.whisper: # 의식의 세계에서는 서로 공격할 수 없다.
+		return false
+	var is_sure: bool = blow.has("skill") and blow.get("from", "") == player.pilhyeon.sure_skill
+	if not is_sure and _is_dodged(enemy):
 		mimic.hurry(blow.get("from", ""))
 		return false
-	if enemy in enemies and randf() < enemy.reflect_chance():
+	if not is_sure and enemy in enemies and randf() < enemy.reflect_chance():
 		_turn_back(enemy, damage * player.power(), blow)
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = player.passive("leech") + blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")))
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
@@ -1013,8 +1042,11 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	var was_bursting := enemy.ills.burst > 0.0
 	var before := enemy.hp
 	var is_down := _land_blow(enemy, damage, push, blow)
+	player.pilhyeon.on_hit()
+	pilhyeon_skills.shadow(enemy, before - maxf(enemy.hp, 0.0), blow)
 	if not is_down:
 		_add_gear_ills(enemy, before - enemy.hp, blow)
+		pilhyeon_skills.on_knife(enemy, before - enemy.hp, blow.get("from", ""))
 	if was_bursting and not is_down and player.passive("deep_burn") > 0.0:
 		is_down = extra_hit(enemy, damage * player.passive("deep_burn"), TerraSkills.SURE_COLOR)
 	if blow.has("skill") and not is_down:
@@ -1070,6 +1102,9 @@ func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, no
 	damage *= enemy.resist(blow.get("magic", false))
 	var ignores: bool = blow.has("skill") and player.passive("ignore_reduce") > 0.0
 	var dealt := maxf(enemy.reduce(damage), damage) if ignores else enemy.reduce(damage)
+	if enemy.glimpses(dealt):
+		_note_at(enemy, "순간포착", -56.0)
+		return false
 	if _hit(enemy, dealt, push, note_at):
 		return true
 	if enemy.ills.rupture > 0.0:
@@ -1120,6 +1155,8 @@ func _step_ills(delta: float) -> void:
 func _ill_color(ills: Ills) -> Color:
 	if ills.spore > 0.0:
 		return Color("b8d070")
+	if ills.burn > 0.0 and ills.is_dark:
+		return PilhyeonSkills.DREAD_COLOR
 	if ills.burn > 0.0 and ills.is_ember:
 		return UiKit.GOLD
 	return TerraSkills.FIRE_COLOR if ills.burn > 0.0 else Color("ff8a8a")
@@ -1198,6 +1235,7 @@ func _defeat(enemy: Enemy) -> void:
 	player.count_kill()
 	player.damyeon.on_kill(enemy)
 	unru_skills.draw_soul(enemy.position)
+	pilhyeon_skills.on_fallen(enemy)
 	var at := _shore.to_land(enemy.position) # 바다에 빠진 것은 물가로 떠밀려 온다.
 	if not enemy.is_spawn:
 		orbs.drop(at, enemy.xp)
@@ -1240,10 +1278,19 @@ func note(text: String, color := UiKit.GOLD) -> void:
 ## 그 키의 스킬을 쓴다. 쓸 수 없으면 까닭을 알려준다.
 func _cast(key: String) -> void:
 	var star := player.skill_on(key)
+	if star.get("skill", "") == "throw" and pilhyeon_skills.bend():
+		return
 	var reason := cast_block(star)
 	if not reason.is_empty():
 		_hud.notice(reason)
 		return
+	if star.get("skill", "") == "tale": # 톡 누르면 빙의, 누르고 있으면 무대화
+		pilhyeon_skills.hold(star)
+		return
+	_perform(star)
+
+
+func _perform(star: Dictionary) -> void:
 	if star.has("summon"):
 		_summon(star.summon)
 	else:
@@ -1258,8 +1305,10 @@ func cast_block(star: Dictionary) -> String:
 		return "스킬이 아직 잠겨 있습니다"
 	if player.stunned > 0.0:
 		return "기절해서 스킬을 쓸 수 없습니다"
+	if star.key == player.pilhyeon.sealed_key:
+		return "아라야사키: 이번 웨이브 동안 봉인되었습니다"
 	if is_sealed(star.key):
-		return "대국: 퀸이 봉인한 칸입니다"
+		return "대국: 퀸이 봉인한 칸입니다" if boss is Queen else "아라야사키: 표필현이 봉인한 칸입니다"
 	if star.has("summon"):
 		if summons.any(func(ally): return ally.kind == star.summon):
 			return "이미 소환되어 있습니다"
@@ -1272,14 +1321,16 @@ func cast_block(star: Dictionary) -> String:
 	var reason := player.terra.cast_block(star.get("skill", ""))
 	if reason.is_empty():
 		reason = player.unru.cast_block(star.get("skill", ""))
+	if reason.is_empty():
+		reason = player.pilhyeon.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
 		return "MP가 모자랍니다"
 	return reason
 
 
-## 대국: 퀸이 봉인한 스킬 칸인지
+## 퀸이나 표필현, 또는 내 아라야사키가 봉인한 스킬 칸인지
 func is_sealed(key: String) -> bool:
-	return boss is Queen and key in boss.sealed
+	return boss is Queen and key in boss.sealed or boss is BossPilhyeon and key == boss.sealed_key or key == player.pilhyeon.sealed_key
 
 
 func _summon(kind: String) -> void:
@@ -1310,6 +1361,7 @@ func use_skill(star: Dictionary) -> void:
 	player.terra.on_cast(owner, star.key != "skill_e", star.skill == "bullseye")
 	player.unru.on_cast(star.skill)
 	player.ruen.on_cast(star.skill)
+	player.pilhyeon.on_cast(star.skill)
 	if star.key == "skill_e":
 		player.terra.throw_bomb(player.skill_gear("bomb", star.skill))
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
@@ -1326,6 +1378,7 @@ func _caster(owner: String) -> SkillCaster:
 		"unru": return unru_skills
 		"damyeon": return damyeon_skills
 		"ruen": return ruen_skills
+		"pilhyeon": return pilhyeon_skills
 	return terra_skills if owner in Terra.PEOPLE else skills
 
 
@@ -1339,6 +1392,7 @@ func _use_bookmark(mp: float) -> void:
 	player.terra.on_cast("damyeon", false)
 	player.unru.on_cast("bookmark")
 	player.ruen.on_cast("bookmark")
+	player.pilhyeon.on_cast(skill)
 	player.terra.throw_bomb(player.skill_gear("bomb", "bookmark"))
 	_watch(skill, Techs.SKILLS[skill], COPY_SKILL, false)
 	damyeon_skills.cast_page(skill)

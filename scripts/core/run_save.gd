@@ -5,7 +5,7 @@ class_name RunSave
 const VERSION := 1
 const PATHS := {false: "user://run.save", true: "user://run_trial.save"}
 ## 되살리지 않는 값: 다른 곳에서 채우거나 보스전에만 쓰는 것
-const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed"]
+const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed", "shaded", "is_entranced", "stage", "whisper"]
 
 static var is_resuming := false ## 다음에 열리는 판을 저장한 판으로 시작한다.
 
@@ -59,7 +59,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "pilhyeon": _state(player.pilhyeon),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -117,6 +117,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.unru, data.unru)
 	_apply(player.damyeon, data.get("damyeon", {}))
 	_apply(player.ruen, data.get("ruen", {}))
+	_apply(player.pilhyeon, data.get("pilhyeon", {}))
 	for saved: Dictionary in data.allies:
 		if Techs.SUMMONS.has(saved.kind):
 			_apply_fighter(game.add_ally(saved.kind), saved.state)

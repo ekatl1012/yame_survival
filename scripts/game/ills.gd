@@ -23,11 +23,18 @@ var charm := 0 ## 매혹
 var scorch := 0 ## 소각 손상
 var burst := 0.0 ## 소각 폭발이 끝날 때까지
 var burn := 0.0 ## 화상: 앞으로 더 입힐 피해
+var is_dark := false ## 흑화로 걸린 화상. 검은 불꽃이다.
 var is_ember := false ## 불의 탄 마음으로 걸린 화상. 불씨의 색이 다르다.
 var bind := 0 ## 그림자 속박
 var crescendo := 0
 var decrescendo := 0
 var taunt := 0.0 ## 도발: 플레이어만 노린다.
+var fear := 0 ## 공포
+var fear_left := 0.0
+var panic := 0.0 ## 겁에 질려 달아나는 시간
+var night := 0.0 ## 밤은 늘 내 곁에 있다
+var whistle := 0.0 ## 데스 휘슬
+var mind := 0.0 ## 거짓된 악마의 속삭임에 갉아먹힌 정신. 시간이 지나도 줄지 않는다.
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
@@ -50,6 +57,7 @@ func add_spore(amount: float) -> void:
 
 func add_burn(amount: float, from_ember := false) -> void:
 	is_ember = from_ember
+	is_dark = false
 	burn += amount
 	_burn_left = Balance.ILL_TIME
 
@@ -73,6 +81,12 @@ func step(delta: float) -> float:
 	foretold = maxf(foretold - delta, 0.0)
 	touch_wait = maxf(touch_wait - delta, 0.0)
 	taunt = maxf(taunt - delta, 0.0)
+	panic = maxf(panic - delta, 0.0)
+	night = maxf(night - delta, 0.0)
+	whistle = maxf(whistle - delta, 0.0)
+	fear_left -= delta
+	if fear_left <= 0.0:
+		fear = 0
 	if burst > 0.0:
 		burst = maxf(burst - delta, 0.0)
 		if burst <= 0.0:

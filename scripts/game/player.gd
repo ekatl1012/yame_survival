@@ -24,6 +24,10 @@ var unru := Unru.new(self) ## 도시 유람기 2의 공운루
 var damyeon := Damyeon.new(self) ## 태독시의 이담연
 var is_flaming := false ## 플레임을 뿜고 있다.
 var ruen := Ruen.new(self) ## 도시 유람기 2의 뤼엔
+var pilhyeon := Pilhyeon.new(self) ## 태독시의 표필현
+var shaded := 1.0 ## 보스가 부른 밤으로 줄어든 시야의 배수
+var hazed_left := 0.0 ## 환술에 홀려 시야가 줄어든 시간(초)
+var is_entranced := false ## 의식의 세계에 끌려가 움직이거나 공격할 수 없다.
 var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
@@ -112,6 +116,7 @@ func _process(delta: float) -> void:
 	haste_left = maxf(haste_left - delta, 0.0)
 	snared_left = maxf(snared_left - delta, 0.0)
 	dimmed_left = maxf(dimmed_left - delta, 0.0)
+	hazed_left = maxf(hazed_left - delta, 0.0)
 	_crescendo_left -= delta
 	if _crescendo_left <= 0.0:
 		crescendo = 0
@@ -131,6 +136,11 @@ func _process(delta: float) -> void:
 
 ## 플레임은 누르고 있는 동안 MP를 쓰며 계속 나가고, 끄면 쿨타임이 지나야 다시 켤 수 있다.
 func _step_attack(delta: float, interval: float) -> void:
+	if is_held():
+		if is_flaming:
+			_stop_flame(interval)
+		_cooldown = maxf(_cooldown - delta, 0.0)
+		return
 	if strike() != FLAME:
 		if is_flaming:
 			_stop_flame(interval)
@@ -183,6 +193,8 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	if _leaping or office.untouchable > 0.0:
 		return false
+	if attacker and attacker == pilhyeon.whisper: # 의식의 세계에서는 서로 공격할 수 없다.
+		return false
 	if is_hidden():
 		if attacker:
 			unru.on_evade(attacker, "")
@@ -191,8 +203,12 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
+	if attacker and pilhyeon.blocks():
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		return false
 	if attacker:
 		amount *= attacker.force()
+	amount *= 1.0 - pilhyeon.watch_back(attacker)
 	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity())
 	if is_staggered():
 		amount *= 1.0 - Trials.bonus("composure") / 100.0
@@ -202,7 +218,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard(), Balance.GUARD_MAX))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker), Balance.GUARD_MAX))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -220,6 +236,10 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if amount <= 0.0:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		return true
+	if attacker and pilhyeon.glimpsed(amount):
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		unru.on_evade(attacker, "")
+		return false
 	if passive("harden") > 0.0:
 		harden = mini(harden + 1, Balance.HARDEN_MAX)
 	super(amount, attacker)
@@ -285,7 +305,7 @@ func _lose(amount: float) -> void:
 		if terra.endure():
 			hp = 1.0
 			return
-		if damyeon.endure():
+		if damyeon.endure() or pilhyeon.endure():
 			return
 		if inventory.effect("guardian") > 0.0 and not allies.is_empty():
 			var ally: Summon = allies.pick_random()
@@ -355,7 +375,7 @@ func passive(effect: String) -> float:
 
 ## 적 하나를 쓰러뜨렸을 때 아이템이 나올 확률
 func drop_chance() -> float:
-	return Items.DROP_CHANCE + stats.bonus.luck + passive("luck")
+	return Items.DROP_CHANCE + stats.bonus.luck + passive("luck") + inventory.effect("luck")
 
 
 ## 지금 나가는 SPACE 공격. 흐트러지면 기본 공격으로 바뀐다.
@@ -364,7 +384,9 @@ func strike() -> String:
 		return Techs.BASIC
 	if terra.is_countering:
 		return "yap"
-	return "manifest" if terra.holy_left > 0.0 else techs.strike
+	if terra.holy_left > 0.0:
+		return "manifest"
+	return pilhyeon.knife() if techs.strike == "knife" else techs.strike
 
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
@@ -438,6 +460,10 @@ func start_wave(wave: int) -> void:
 	unru.start_wave(wave)
 	damyeon.start_wave()
 	ruen.start_wave()
+	pilhyeon.start_wave()
+	shaded = 1.0
+	hazed_left = 0.0
+	is_entranced = false
 	slowed = 0.0
 	snared_left = 0.0
 	dimmed_left = 0.0
@@ -468,13 +494,18 @@ func finish_wave(wave: int) -> Array[String]:
 			raised.append("mag")
 		if techs.passive("dust") > 0.0:
 			raised.append("mag")
+		if techs.passive("revealed") > 0.0:
+			raised.append("agi")
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
 	unru.finish_wave()
 	damyeon.finish_wave()
 	ruen.finish_wave()
+	pilhyeon.finish_wave()
 	change_stats(func():
+		if pilhyeon.sheds():
+			stats.raise("vit", 1)
 		stats.boost.clear() # 웨이브 동안만 늘어난 스탯은 웨이브와 함께 끝난다.
 		for stat in raised:
 			stats.raise(stat, Balance.FIRST_WAVE_RAISE))
@@ -494,12 +525,12 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner) * unru.cast_power
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.SKILLS[skill].owner) * unru.cast_power
 
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power()
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power())
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -569,6 +600,7 @@ func count_kill() -> void:
 	office.on_kill()
 	terra.on_kill()
 	unru.on_kill()
+	pilhyeon.on_kill()
 	if techs.passive("shard") > 0.0:
 		shards = mini(shards + 1, Balance.SHARD_MAX)
 
@@ -626,7 +658,8 @@ func stagger() -> void:
 		stagger_left = 0.0
 		matched.emit()
 		return
-	stagger_left = damyeon.stagger_time()
+	stagger_left = damyeon.stagger_time() + pilhyeon.stagger_more()
+	pilhyeon.stage = "" # 무대화도 끝난다.
 	office.on_stagger()
 	terra.on_stagger()
 	stats.sealed = true
@@ -637,8 +670,15 @@ func is_staggered() -> bool:
 	return stagger_left > 0.0
 
 
+## 무대에 섰거나 의식의 세계에 끌려가서 움직일 수 없는지
+func is_held() -> bool:
+	return is_entranced or pilhyeon.is_staging()
+
+
 func move_speed() -> float:
-	var base := stats.move_speed() * (1.0 + inventory.effect("speed") + (rush if rush_left > 0.0 else 0.0))
+	if is_held():
+		return 0.0
+	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + (rush if rush_left > 0.0 else 0.0))
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= 1.0 + unru.shawl_speed()
@@ -652,12 +692,12 @@ func speed_ratio() -> float:
 
 
 func sight() -> float:
-	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * damyeon.sight()
+	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * shaded * damyeon.sight() * pilhyeon.sight()
 
 
 ## 정해진 양을 회복한다. 마력이 높을수록 많이 회복한다.
 func gain_mp(amount: float) -> void:
-	mp = minf(mp + amount * stats.mp_gain_mult() * (1.0 + inventory.effect("mp_gain")), stats.max_mp())
+	mp = minf(mp + amount * stats.mp_gain_mult() * (1.0 + inventory.effect("mp_gain") + pilhyeon.mp_gain()), stats.max_mp())
 
 
 ## 최대 MP의 비율로 회복한다. 비율로 적힌 회복은 마력으로 더 늘지 않는다.

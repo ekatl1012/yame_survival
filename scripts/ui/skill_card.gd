@@ -24,7 +24,8 @@ const COLORS := {
 	"resonance": Color("7cb4e8"), "sharpen": Color("7cb4e8"), "accel": Color("7cb4e8"), "grand": Color("7cb4e8"),
 	"galla": Color("8fe6e0"), "snail": Color("8fe6e0"), "kynee": Color("8fe6e0"), "glance": Color("8fe6e0"), "monster": Color("8fe6e0"), "syzygy": Color("8fe6e0"), "existence": Color("d4dce2"),
 	"ray": Color("f4d070"), "lightstep": Color("f4d070"), "voice": Color("f4d070"), "bookmark": Color("f4d070"), "meteor": Color("f4d070"), "branch": Color("f4d070"),
-	"wave_grace": Color("5cc8f4"), "castle_grace": Color("5cc8f4"), "castle_fall": Color("5cc8f4"), "replica": Color("5cc8f4"),
+	"fork_spoon": Color("5cc8f4"), "wave_grace": Color("5cc8f4"), "castle_grace": Color("5cc8f4"), "castle_fall": Color("5cc8f4"), "replica": Color("5cc8f4"),
+	"knife": Color("b8b4c4"), "throw": Color("b8b4c4"), "space_dagger": Color("b8b4c4"), "shade": Color("b8b4c4"), "whisper": Color("b8b4c4"), "tale": Color("b8b4c4"), "arayasaki": Color("b8b4c4"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
 }
 

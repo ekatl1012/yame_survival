@@ -274,6 +274,10 @@ func reduce(amount: float) -> float:
 	return amount
 
 
+func can_flee() -> bool:
+	return family != "swirler"
+
+
 func stun(time: float) -> void:
 	super(time * (1.0 - _data.stun_cut) * (0.5 if ate == "swirler" else 1.0))
 

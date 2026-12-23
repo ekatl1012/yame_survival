@@ -1,6 +1,7 @@
 class_name Hud
 extends CanvasLayer
 
+const NOTE_SHOWN := 1.2 ## 쪽지가 또렷하게 보이는 시간(초)
 const LOCK := preload("res://assets/ui/lock.png")
 const PAUSE := preload("res://assets/ui/pause.png")
 const BAG := preload("res://assets/ui/bag.png")
@@ -49,6 +50,10 @@ const COUNTERS := {
 	"ambush": ["퀴네에", preload("res://assets/ui/item_kynee_eye.png")],
 	"story": ["이야기", preload("res://assets/ui/count_story.png")],
 	"hermes": ["대행 [헤르메스]", preload("res://assets/ui/count_hermes.png")],
+	"thrill": ["흥분도", preload("res://assets/ui/count_thrill.png")],
+	"glimpse": ["순간포착", preload("res://assets/ui/count_glimpse.png")],
+	"song": ["칼의 노래", preload("res://assets/ui/count_song.png")],
+	"freeshot": ["마탄", preload("res://assets/ui/count_freeshot.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -82,6 +87,9 @@ var _cells := {} ## 조작 키 -> {panel, icon, shade, state}
 var _banner := UiKit.outlined(UiKit.title("", 84, UiKit.GOLD))
 var _banner_sub := UiKit.outlined(UiKit.title("", 26))
 var _notice := UiKit.outlined(UiKit.title("", 24, UiKit.GOLD))
+var _paper := TextureRect.new() ## 보스 표필현의 쪽지
+var _paper_text := UiKit.label("", 24, Color("2a2630"))
+var _paper_tween: Tween
 var _banner_tween: Tween
 var _notice_tween: Tween
 
@@ -161,6 +169,17 @@ func setup(game: Game) -> void:
 	_place(_banner, Rect2(0, 132, 1280, 104))
 	_place(_banner_sub, Rect2(0, 234, 1280, 34))
 	_place(_notice, Rect2(0, 562, 1280, 32))
+	_paper.texture = preload("res://assets/ui/tale_note.png")
+	_paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_paper.stretch_mode = TextureRect.STRETCH_SCALE
+	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_paper.modulate.a = 0.0
+	_place(_paper, Rect2(440, 156, 400, 88))
+	_paper_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_paper_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_paper_text.position = Vector2(0, 6)
+	_paper_text.size = Vector2(400, 88)
+	_paper.add_child(_paper_text)
 
 
 func _process(_delta: float) -> void:
@@ -224,6 +243,24 @@ func banner(text: String, sub := "") -> void:
 	_banner_tween = _fade([_banner, _banner_sub], 1.0)
 
 
+## 낡은 쪽지가 위에서 떨어져 time초 동안 붙어 있는다.
+func post_note(text: String, time: float) -> void:
+	_paper_text.text = text
+	if _paper_tween:
+		_paper_tween.kill()
+	var is_long := "\n" in text
+	_paper.size.y = 88.0 if is_long else 56.0
+	_paper_text.size.y = _paper.size.y - 10.0
+	_paper.modulate.a = 1.0
+	_paper.position.y = 110.0
+	_paper_tween = create_tween()
+	_paper_tween.tween_property(_paper, "position:y", 156.0, 0.15)
+	if time > NOTE_SHOWN: # 오래 붙어 있을 때는 뒤가 비쳐 보인다.
+		_paper_tween.tween_property(_paper, "modulate:a", 0.6, 0.3).set_delay(NOTE_SHOWN)
+		time -= NOTE_SHOWN + 0.3
+	_paper_tween.tween_property(_paper, "modulate:a", 0.0, 0.25).set_delay(maxf(time - 0.15, 0.1))
+
+
 func notice(text: String) -> void:
 	_notice.text = text
 	if _notice_tween:
@@ -277,6 +314,10 @@ func _count(id: String) -> String:
 		"bloom_ego": return _game.player.unru.moon_text()
 		"hermes": return str(_game.player.ruen.hermes)
 		"story": return str(_game.player.damyeon.story)
+		"thrill": return str(_game.player.pilhyeon.thrill)
+		"glimpse": return str(_game.player.pilhyeon.glimpses)
+		"song": return Pilhyeon.SONGS[_game.player.pilhyeon.song][1] if _game.player.pilhyeon.song >= 0 else "-"
+		"freeshot": return str(Balance.FREESHOTS - _game.player.pilhyeon.bullets)
 		"light": return str(terra.light) + ("  %d초" % ceili(terra.holy_left) if terra.holy_left > 0.0 else "")
 	return str(office.get(id))
 
@@ -344,6 +385,8 @@ func _update_slot(action: String) -> void:
 		usable = _game.cast_block(star).is_empty()
 		if not star.is_empty():
 			texture = Techs.icon(Techs.skill_info(star).picture)
+		if star.get("skill", "") == "tale": # 다음에 부를 괴담
+			texture = Techs.icon(Pilhyeon.TALES[_game.player.pilhyeon.next_tale].picture)
 		if star.get("skill", "") == "bookmark": # 다음에 나갈 장
 			texture = Techs.icon(Techs.SKILLS[_game.player.damyeon.current()].picture)
 			page = _game.player.damyeon.page + 1

@@ -139,6 +139,12 @@ func pace() -> float:
 		slow = maxf(slow, Balance.NEW_MOON_SLOW_BOSS if is_boss else Balance.NEW_MOON_SLOW)
 	if ills.bind > 0:
 		slow = maxf(slow, Balance.BIND_SLOW_BOSS if is_boss else Balance.BIND_SLOW)
+	if ills.night > 0.0:
+		slow = maxf(slow, Balance.NIGHT_SLOW_BOSS if is_boss else Balance.NIGHT_SLOW)
+	if ills.whistle > 0.0:
+		slow = maxf(slow, Balance.WHISTLE_SLOW_BOSS if is_boss else Balance.WHISTLE_SLOW)
+	if ills.panic > 0.0 and is_boss:
+		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
 	return 1.0 - slow
 
 
@@ -158,6 +164,37 @@ func hit(amount: float, push: Vector2) -> bool:
 func lose(amount: float) -> bool:
 	hp -= amount
 	return hp <= 0.0
+
+
+## 겁에 질린다. 칸에 서는 몹은 달아나지 못하고 얼어붙고, 보스는 느려지기만 한다.
+func panic(time: float) -> void:
+	ills.panic = time
+	if is_boss:
+		return
+	if can_flee():
+		danger.clear(self)
+	else:
+		stun(time)
+
+
+func can_flee() -> bool:
+	return not on_board and not is_boss
+
+
+## 겁에 질린 동안 from에게서 달아난다.
+func flee(from: Vector2, delta: float) -> void:
+	if not _tick(delta):
+		return
+	var way := from.direction_to(position)
+	position += way * speed * Balance.PANIC_SPEED * pace() * delta
+	_sprite.frame = int(ills.panic * 8.0) % 2
+	if absf(way.x) > 0.2:
+		_sprite.flip_h = way.x < 0.0
+
+
+## 이만큼 다칠 공격을 알아채고 피했는지
+func glimpses(_amount: float) -> bool:
+	return false
 
 
 func stun(time: float) -> void:

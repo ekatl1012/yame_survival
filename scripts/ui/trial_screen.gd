@@ -2,10 +2,11 @@ class_name TrialScreen
 extends Control
 ## 시련을 고르는 화면. 아직 쓰러뜨리지 못한 보스의 시련은 그림자만 보이고 고를 수 없다.
 
-const CARD := Vector2(236, 252)
+const CARD := Vector2(236, 230)
 const COLUMNS := 5
 const GAP := 12
-const FACE := Vector2(88, 76)
+const LIST_HEIGHT := 516.0 ## 두 줄이 다 보이고 셋째 줄이 조금 걸친다.
+const FACE := Vector2(88, 68)
 
 
 func _ready() -> void:
@@ -18,7 +19,12 @@ func _ready() -> void:
 	grid.custom_minimum_size.x = COLUMNS * CARD.x + (COLUMNS - 1) * GAP
 	grid.add_theme_constant_override("h_separation", GAP)
 	grid.add_theme_constant_override("v_separation", GAP)
-	v.add_child(grid)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.custom_minimum_size = Vector2(grid.custom_minimum_size.x + 16, LIST_HEIGHT)
+	scroll.add_child(grid)
+	v.add_child(scroll)
 	for trial in Trials.LIST:
 		grid.add_child(_card(trial))
 	var back := UiKit.button("뒤로", queue_free, 240)
@@ -44,9 +50,9 @@ func _card(trial: Dictionary) -> Button:
 	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, UiKit.GOLD))
 	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, UiKit.EMBER, false))
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 3)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
 	v.add_child(UiKit.title(trial.name, 32, UiKit.CREAM if is_open else UiKit.MUTED))

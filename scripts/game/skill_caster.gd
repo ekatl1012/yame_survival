@@ -13,6 +13,7 @@ const LOOKS := {
 	"wisp": {"head": Color("ffffff"), "tail": Color("8fe6e0"), "tail2": Color("2a8088"), "size": 4.0},
 	"starlight": {"head": Color("ffffff"), "tail": Color("ffe9a8"), "tail2": Color("d8a840"), "size": 3.0},
 	"kindle": {"head": Color("fff6c0"), "tail": Color("ffb040"), "tail2": Color("e0503a"), "size": 5.0},
+	"freeshot": {"head": Color("ffffff"), "tail": Color("5c6cd8"), "tail2": Color("101430"), "size": 5.0},
 	"light": {"head": Color("ffffff"), "tail": Color("ffe08a"), "tail2": Color("e0403c"), "size": 4.0},
 }
 

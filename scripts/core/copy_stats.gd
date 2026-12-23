@@ -32,8 +32,8 @@ func throw_plain(sides: int) -> int:
 	return _from.throw_plain(sides)
 
 
-func throw_damage(count: int, sides: int) -> int:
-	return _from.throw_damage(count, sides)
+func throw_damage(count: int, sides: int, low := 1) -> int:
+	return _from.throw_damage(count, sides, low)
 
 
 func max_hp() -> float:

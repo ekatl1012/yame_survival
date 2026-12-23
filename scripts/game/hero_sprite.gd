@@ -71,6 +71,13 @@ const WORN := {
 	"magazine": preload("res://assets/sprites/worn_magazine.png"),
 	"flesh": preload("res://assets/sprites/worn_flesh.png"),
 	"scabbard": preload("res://assets/sprites/worn_scabbard.png"),
+	"kitchen_knife": preload("res://assets/sprites/worn_kitchen_knife.png"),
+	"keen_dagger": preload("res://assets/sprites/worn_keen_dagger.png"),
+	"four_clover": preload("res://assets/sprites/worn_four_clover.png"),
+	"snake_skin": preload("res://assets/sprites/worn_snake_skin.png"),
+	"death_whistle": preload("res://assets/sprites/worn_death_whistle.png"),
+	"dread_coat": preload("res://assets/sprites/worn_dread_coat.png"),
+	"freeshot_coat": preload("res://assets/sprites/worn_freeshot_coat.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [

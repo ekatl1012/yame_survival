@@ -26,9 +26,10 @@ const SHEETS := {
 	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.75], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
 	"ray": [7, 0.34], "lightstep": [7, 0.36], "voice": [9, 0.7], "meteor": [9, 0.5], "branch": [9, 0.6], "page": [6, 0.4],
 	"telekinesis": [7, 0.4], "kindle": [7, 0.4], "sparks": [6, 0.32], "ray_long": [7, 0.34], "heal": [8, 0.6], "unveil": [8, 0.6], "blindfold_off": [10, 1.1], "tendril": [7, 0.36], "tendril_up": [8, 0.5], "claw": [6, 0.28], "dig": [7, 0.4], "ao": [8, 0.5], "aka": [8, 0.45],
-	"arm_axe": [7, 0.34], "arm_stiletto": [7, 0.36], "arm_bastard": [8, 0.45], "arm_maul": [8, 0.5], "arm_rapier": [8, 0.45], "arm_greatsword": [8, 0.42], "arm_chain": [8, 0.5], "arm_cone": [8, 0.4], "arm_scythe": [8, 0.45],
+	"fork_spoon": [7, 0.32], "arm_axe": [7, 0.34], "arm_stiletto": [7, 0.36], "arm_bastard": [8, 0.45], "arm_maul": [8, 0.5], "arm_rapier": [8, 0.45], "arm_greatsword": [8, 0.42], "arm_chain": [8, 0.5], "arm_cone": [8, 0.4], "arm_scythe": [8, 0.45],
 	"arm_axe_blue": [7, 0.34], "arm_stiletto_blue": [7, 0.36], "arm_bastard_blue": [8, 0.45], "arm_maul_blue": [8, 0.5], "arm_rapier_blue": [8, 0.45], "arm_greatsword_blue": [8, 0.42], "arm_chain_blue": [8, 0.5], "arm_cone_blue": [8, 0.4], "arm_scythe_blue": [8, 0.45],
 	"web_stab": [6, 0.3], "web_slash": [6, 0.32], "whiskey": [8, 0.45], "star_cut": [7, 0.35],
+	"knife": [7, 0.32], "knife_slash": [7, 0.3], "knife_stab": [7, 0.3], "shade_cut": [6, 0.26], "space_cut": [8, 0.4], "puff": [7, 0.4], "scare": [7, 0.42], "mind": [8, 0.5], "grasp_dark": [7, 0.4], "hat_slash": [7, 0.34], "static": [6, 0.36], "shadow_burst": [7, 0.4], "arayasaki": [9, 0.55],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -267,6 +268,8 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(Color("7cd0ff"))
 	for i in ills.decrescendo:
 		dots.append(Color("2c5ca8"))
+	if ills.fear > 0: # 공포는 쌓인 만큼 숫자로
+		_draw_text(enemy.position + Vector2(9, -enemy.height() + 1.0), str(ills.fear), 24, PilhyeonSkills.DREAD_COLOR)
 	if ills.scorch > 0:
 		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(ills.scorch), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
 	if player.passive("king") > 0.0 and not enemy.is_thing:

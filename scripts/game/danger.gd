@@ -21,8 +21,9 @@ func warn_circle(owner: Enemy, center: Vector2, radius: float, time: float, land
 	zones.append({"owner": owner, "cells": [] as Array[Vector2i], "center": center, "radius": radius, "shape": null, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land, "touched": false})
 
 
-func warn_shape(owner: Enemy, shape: DangerShape, time: float, land: Callable) -> void:
-	zones.append({"owner": owner, "cells": [] as Array[Vector2i], "center": Vector2.ZERO, "radius": 0.0, "shape": shape, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land, "touched": false})
+## is_faint면 다치지 않는 자리라서 옅게 보인다.
+func warn_shape(owner: Enemy, shape: DangerShape, time: float, land: Callable, is_faint := false) -> void:
+	zones.append({"faint": is_faint, "owner": owner, "cells": [] as Array[Vector2i], "center": Vector2.ZERO, "radius": 0.0, "shape": shape, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land, "touched": false})
 
 
 ## 움직이는 자리를 올려 둔다. 돌려받은 것의 shape을 바꿔 움직인다.

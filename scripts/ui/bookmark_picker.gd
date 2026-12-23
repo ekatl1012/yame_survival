@@ -8,10 +8,10 @@ const PAPER := Color("ffe9a8")
 const LEFT := 56.0 ## 장 목록이 시작하는 자리
 const LIST_LEFT := 420.0 ## 보스 목록이 시작하는 자리
 const TOP := 128.0
-const ROW := 62.0
+const ROW := 54.0
 const COLUMN := 436.0
-const ROWS := 7 ## 한 줄에 세우는 보스의 수
-const CELL := Vector2(56, 56)
+const ROWS := 8 ## 한 줄에 세우는 보스의 수
+const CELL := Vector2(50, 50)
 const TEXT_WIDTH := 1160.0
 
 var _player: Player

@@ -113,6 +113,10 @@ func pace() -> float:
 	return super() * (FURY if _fury > 0.0 else 1.0) * (CHEER if _cheer > 0.0 else 1.0)
 
 
+func can_flee() -> bool:
+	return kind != "watcher" and not is_buried and _pop <= 0.0
+
+
 func stun(time: float) -> void:
 	super(time * (STUN_RATIO if kind == "watcher" else 1.0))
 
