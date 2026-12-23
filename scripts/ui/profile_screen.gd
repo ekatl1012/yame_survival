@@ -303,8 +303,11 @@ func _on_book() -> void:
 		_set_extracting(false)
 		var dice := ExtractDice.new(rolls)
 		dice.landed.connect(func(total: int):
-			_inventory.fate_points += total
-			_refresh())
+			var extra := Trials.extra_fate(rolls.size())
+			_inventory.fate_points += total + extra
+			_refresh()
+			if extra > 0:
+				_say("이야기의 시련: 운명점 +%d" % extra))
 		add_child(dice)
 	else:
 		_set_extracting(true)

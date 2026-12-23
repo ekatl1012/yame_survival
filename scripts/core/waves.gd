@@ -44,6 +44,23 @@ const ALLEY_MIX := {
 	9: {"rat": 15, "dart": 15, "lamp": 10, "jiangshi": 20, "lion": 20, "chief": 20},
 }
 
+const RUIN_MIX := {
+	1: {"pup": 100},
+	2: {"pup": 70, "wolf": 30},
+	3: {"pup": 60, "wolf": 40},
+	4: {"pup": 55, "wolf": 45},
+	5: {"pup": 50, "wolf": 50},
+	6: {"pup": 45, "wolf": 55},
+	7: {"pup": 40, "wolf": 60},
+	8: {"pup": 25, "wolf": 30, "watcher": 45},
+	9: {"pup": 20, "wolf": 35, "watcher": 45},
+}
+## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
+const SHARES := {
+	"china": [Balance.ALLEY, "rat"],
+	"taedok": [Balance.RUIN, "pup"],
+}
+
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
 const THEMES := {
 	"chess": {"name": "체스 조각", "ground": preload("res://assets/sprites/chessboard.png"), "mix": CHESS_MIX, "bosses": ["queen"]},
@@ -52,6 +69,7 @@ const THEMES := {
 	"terra": {"name": "테라기담 1", "ground": preload("res://assets/sprites/shore.png"), "mix": SEABORN_MIX,
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
 	"china": {"name": "차이나타운", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
+	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon"]},
 }
 
 
@@ -83,23 +101,25 @@ static func roster(theme: String, wave: int) -> Array[String]:
 	if theme == "terra":
 		kinds = _seaborn(wave)
 	else:
-		kinds = _pieces(THEMES[theme].mix[wave % BLOCK], Balance.enemy_count(wave), theme == "china")
+		kinds = _pieces(THEMES[theme].mix[wave % BLOCK], Balance.enemy_count(wave), SHARES.get(theme, [Balance.PIECES, DOG]))
 	kinds.shuffle()
 	return kinds
 
 
-## 남는 몫은 들개로, 차이나타운이면 도시 쥐로 채운다.
-static func _pieces(mix: Dictionary, dogs: int, is_alley: bool) -> Array[String]:
+## 남는 몫은 그 테마의 가장 흔한 몹으로 채운다. 어둠파수꾼은 첫 묶음에서 한 마리, 뒤로 가도 정해진 수까지만 나온다.
+static func _pieces(mix: Dictionary, dogs: int, share: Array) -> Array[String]:
 	var kinds: Array[String] = []
 	var left := dogs
 	for kind: String in mix:
-		var worth: int = (Balance.ALLEY if is_alley else Balance.PIECES)[kind].worth
-		var count := maxi(int(dogs * mix[kind] / 100.0 / worth), 1)
+		var worth: int = share[0][kind].worth
+		var count := maxi(int(dogs * mix[kind] / 100.0 / worth + (0.5 if kind in Balance.RUIN else 0.0)), 1)
+		if kind == "watcher":
+			count = mini(count, Balance.WATCHERS_MAX)
 		left -= count * worth
 		for i in count:
 			kinds.append(kind)
 	for i in maxi(left, 0):
-		kinds.append("rat" if is_alley else DOG)
+		kinds.append(share[1])
 	return kinds
 
 

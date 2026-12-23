@@ -4,8 +4,8 @@ extends VBoxContainer
 
 signal picked
 
-const COLUMNS := 5
-const CELL := 80.0
+const COLUMNS := 6
+const CELL := 72.0
 const UNKNOWN := Color("0c0a10")
 
 var _cells := {} ## 스킨 id -> 칸. 기본 모습은 빈 문자열

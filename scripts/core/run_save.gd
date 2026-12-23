@@ -52,20 +52,20 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
 		"theme": game._theme, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
-		"summoned": game._summoned.duplicate(), "split_used": game._split_used,
+		"summoned": game._summoned.duplicate(), "split_used": game.split_used,
 		"stagger_next": game._stagger_next, "xp_rest": game._xp_rest,
 		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
 		"player": _fighter(player),
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
 	}
 	for enemy in game.enemies:
-		if not enemy.is_thing and enemy.kind_id != "":
+		if not enemy.is_thing and not enemy.is_boss and enemy.kind_id != "":
 			data.enemies.append({"kind": enemy.kind_id, "at": enemy.position, "hp": enemy.hp})
 	return data
 
@@ -115,6 +115,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.office, data.office)
 	_apply(player.terra, data.terra)
 	_apply(player.unru, data.unru)
+	_apply(player.damyeon, data.get("damyeon", {}))
 	for saved: Dictionary in data.allies:
 		if Techs.SUMMONS.has(saved.kind):
 			_apply_fighter(game.add_ally(saved.kind), saved.state)

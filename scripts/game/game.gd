@@ -7,6 +7,8 @@ const COPY_SKILL := 2.8
 const ITEM_NOTE_TIME := 1.4 ## 얻은 아이템 이름이 머리 위에 떠 있는 시간(초)
 const SPARK_COLOR := Color("ffb45e") ## 남은 불씨의 피해와 불가의 온기의 회복
 
+var aimed := 1 ## 방금 찾은 적의 수. 침묵의 실과 바늘이 본다.
+var is_skill_out := true ## 지금 범위를 찾는 공격이 플레이어의 스킬인지
 var player := Player.new()
 var orbs := XpOrbs.new()
 var drops := ItemDrops.new()
@@ -24,9 +26,11 @@ var duo: Duo ## 퀸이 아닌 보스전에서 싸우는 사람들
 var stains := Stains.new(danger)
 var mimic := Mimic.new() ## 보스 공운루와 싸우는 동안 빗나간 공격을 베낀다.
 
+var chess_skills: ChessSkills
 var skills: OfficeSkills
 var terra_skills: TerraSkills
 var unru_skills: UnruSkills
+var damyeon_skills: DamyeonSkills
 
 var _ground := Ground.new()
 var _actors := Node2D.new()
@@ -37,12 +41,13 @@ var _spawn_timer := 0.0
 var _spawn_interval := 1.0
 var _wave_running := false
 var _summoned: Array[String] = [] ## 이번 웨이브에 이미 소환한 아군
-var _split_used := false ## 이번 웨이브에 좌우로 갈라 내려찍기를 썼다.
+var split_used := false ## 이번 웨이브에 좌우로 갈라 내려찍기를 썼다.
 var _theme := "" ## 이번 10웨이브 묶음의 테마(Waves.THEMES)
 var _boss_kind := "" ## 그 묶음의 끝에 나올 보스. 둘이 함께면 +로 잇는다.
 var _city := City.new() ## 피스 사무소 테마의 거리
 var _veil := HurtVeil.new()
 var _alley := Alley.new() ## 차이나타운 테마의 골목
+var _ruins := Ruins.new() ## 태독시 테마의 멸망한 서울 도심
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
@@ -72,10 +77,12 @@ func _ready() -> void:
 	_camera.position_smoothing_speed = 10.0
 	_camera.position = Vector2(0, -12)
 	_camera.ignore_rotation = false
+	chess_skills = ChessSkills.new(self)
 	skills = OfficeSkills.new(self)
 	terra_skills = TerraSkills.new(self)
 	unru_skills = UnruSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _shore, stains, orbs, drops, _actors, skills, terra_skills, unru_skills, effects, _veil, _hud, _screens]:
+	damyeon_skills = DamyeonSkills.new(self)
+	for node: Node in [_ground, _city, _alley, _ruins, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -145,7 +152,7 @@ func _resume(data: Dictionary) -> void:
 		_start_wave(wave)
 		return
 	_summoned.assign(data.summoned)
-	_split_used = data.split_used
+	split_used = data.split_used
 	if data.phase == "cards":
 		_offer_cards.call_deferred()
 		return
@@ -171,6 +178,7 @@ func _process(delta: float) -> void:
 	_ground.follow(player.position)
 	_city.follow(player.position, delta)
 	_alley.follow(player.position, delta)
+	_ruins.follow(player.position, delta)
 	_shore.follow(player.position, delta)
 	_update_sight(delta)
 	orbs.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
@@ -256,6 +264,7 @@ func _add_sight() -> void:
 	figures.material = _figure_material
 	_figure_material.shader = preload("res://scripts/game/far_figures.gdshader")
 	_over_dark.add_child(figures)
+	_over_dark.add_child(BeastSense.new(player, enemies))
 	add_child(_over_dark)
 
 
@@ -291,7 +300,7 @@ func _start_wave(number: int) -> void:
 	_spawn_timer = 1.0
 	_wave_running = true
 	_summoned.clear()
-	_split_used = false
+	split_used = false
 	player.start_wave(wave)
 	if player.inventory.effect("ambush") > 0.0: # 퀴네에를 쓰고 있으면 숨은 채로 시작한다.
 		unru_skills.hide_player(player.inventory.effect("ambush"))
@@ -310,6 +319,7 @@ func _show_ground() -> void:
 	_ground.show_floor(Waves.THEMES[_theme].ground, board.area() if board.bounds.has_area() else Rect2())
 	_city.show_street(_theme == "office", _ground.bounds)
 	_alley.show_street(_theme == "china", _ground.bounds)
+	_ruins.show_street(_theme == "taedok", _ground.bounds)
 	_shore.show_shore(_theme == "terra", _ground.bounds, player.position)
 	_set_darkness(_darkness())
 
@@ -333,8 +343,9 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		"rook": enemy = Rook.new(wave)
 		"sword", "spear", "hammer": enemy = Pawn.new(kind, wave)
 		"rat", "dart", "lamp", "jiangshi", "lion", "chief": enemy = _alley_mob(kind)
+		"pup", "wolf", "watcher", RuinMob.HATCHED: enemy = _ruin_mob(kind)
 		_: enemy = _seaborn(kind)
-	enemy.codex = [kind]
+	enemy.codex = [kind.trim_suffix("_hatched")]
 	enemy.kind_id = kind
 	enemy.haste = Balance.late_haste(wave)
 	if Waves.trial != "":
@@ -357,6 +368,27 @@ func _alley_mob(kind: String) -> AlleyMob:
 		effects.wave(at + Vector2(0, -8), AlleyMob.LAMP_RADIUS, UiKit.GOLD)
 		effects.shatter(at + Vector2(0, -18)))
 	return enemy
+
+
+func _ruin_mob(kind: String) -> RuinMob:
+	var enemy := RuinMob.new(kind, wave)
+	enemy.others = enemies
+	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
+	# 몹들이 움직이는 도중에 목록이 바뀌지 않게 한 박자 늦게 놓는다.
+	enemy.hatched.connect(_hatch, CONNECT_DEFERRED)
+	enemy.laid.connect(func(at: Vector2):
+		if enemy in enemies:
+			var egg := WatcherEgg.new(enemy, wave)
+			egg.hatched.connect(_hatch, CONNECT_DEFERRED)
+			_put_enemy(egg, at), CONNECT_DEFERRED)
+	return enemy
+
+
+## 어둠파수꾼의 알에서 땅강아쥐가 나온다.
+func _hatch(at: Vector2) -> void:
+	effects.shatter(at + Vector2(0, -8))
+	for i in Balance.EGG_PUPS:
+		_add_enemy(RuinMob.HATCHED, at + Vector2(14.0 if i % 2 == 0 else -14.0, 4))
 
 
 func _seaborn(kind: String) -> Seaborn:
@@ -396,7 +428,8 @@ func _edge_position() -> Vector2:
 func _move_enemies(delta: float) -> void:
 	# 너무 멀어진 적은 화면 근처로 옮겨 웨이브가 늘어지지 않게 한다.
 	var limit := _view_radius() * 1.6
-	for thing in enemies.filter(func(enemy): return (enemy is Remains or enemy is AlleyMob) and enemy.gone):
+	for thing in enemies.filter(func(enemy): return enemy.gone):
+		danger.clear(thing)
 		enemies.erase(thing)
 		thing.queue_free()
 	for enemy in enemies:
@@ -410,7 +443,7 @@ func _move_enemies(delta: float) -> void:
 			else:
 				enemy.position = _edge_position()
 	# 몹끼리, 그리고 우리 편과 겹치지 않게 밀어낸다. 체스 기물은 제 칸에 선다.
-	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob)
+	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is RuinMob and not enemy.is_buried)
 	for i in dogs.size():
 		var a: Enemy = dogs[i]
 		for j in range(i + 1, dogs.size()):
@@ -437,8 +470,8 @@ func _nearest_fighter(at: Vector2) -> Fighter:
 func _finish_wave() -> void:
 	_wave_running = false
 	stains.clear()
-	for thing: Remains in enemies.filter(func(enemy): return enemy is Remains):
-		thing.vanish()
+	for thing in enemies.filter(func(enemy): return enemy.is_thing):
+		thing.gone = true
 	for ally in summons:
 		ally.calm()
 	var raised := player.finish_wave(wave)
@@ -448,8 +481,9 @@ func _finish_wave() -> void:
 		_clear_trial()
 		return
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
-	player.inventory.fate_points += fate
-	_hud.banner("WAVE %d 클리어" % wave, "운명점 +%d" % fate)
+	var extra := Trials.extra_fate()
+	player.inventory.fate_points += fate + extra
+	_hud.banner("WAVE %d 클리어" % wave, "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else ""))
 	await get_tree().create_timer(1.4, false).timeout
 	_offer_cards()
 
@@ -532,6 +566,12 @@ func _start_office_boss() -> void:
 				enemies.erase(person)
 				for spot in spots:
 					_put_enemy(Egg.new(wave), spot))
+		if person is BossDamyeon:
+			person.closing.connect(_close_dusk)
+			person.opened.connect(func():
+				flash(Color("ffd860"), 0.3, 0.3)
+				shake(6.0))
+			person.shaken.connect(shake)
 		if person is BossUnru:
 			mimic.start()
 			mimic.copied.connect(person.learn)
@@ -544,6 +584,7 @@ func _start_queen() -> void:
 	player.facing_queen = true
 	player.office.pill_ready = true
 	var queen := Queen.new(wave, board, player, _call_children)
+	queen.kind_id = "queen"
 	boss = queen
 	boss.danger = danger
 	_actors.add_child(boss)
@@ -681,6 +722,24 @@ func shake(power: float) -> void:
 	_shake = maxf(_shake, power)
 
 
+## 만상서고의 티끌: 화면 가장자리부터 time초에 걸쳐 어두워졌다가 걷힌다.
+func _close_dusk(time: float) -> void:
+	var sheet := ColorRect.new()
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sheet.material = ShaderMaterial.new()
+	sheet.material.shader = preload("res://scripts/game/dusk.gdshader")
+	sheet.material.set_shader_parameter("depth", 0.0)
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	layer.add_child(sheet)
+	add_child(layer)
+	var tween := layer.create_tween()
+	tween.tween_property(sheet, "material:shader_parameter/depth", 1.0, time).from(0.0)
+	tween.tween_property(sheet, "material:shader_parameter/depth", 0.0, 0.35)
+	tween.tween_callback(layer.queue_free)
+
+
 ## 화면 전체가 잠깐 그 색으로 물든다. depth는 가장 진할 때의 불투명도.
 func flash(color: Color, time: float, depth: float) -> void:
 	var sheet := ColorRect.new()
@@ -734,10 +793,12 @@ func swing(fighter: Fighter) -> void:
 	var stat_mult := 1.0
 	var amp := 0.0 # 명흔 오리지늄 아츠 증폭기가 주사위 값에 더하는 값
 	var hits: int = data.get("hits", 1)
+	var is_heavy := false # 질량부여
 	if fighter == player:
 		player.terra.on_cast(data.get("owner", ""), is_skill)
 		if is_skill:
 			player.unru.on_cast()
+			player.damyeon.on_cast()
 		if strike == "soul":
 			hits += player.terra.spend_souls(data.sides.size() - 1)
 		if data.has("step"):
@@ -765,18 +826,24 @@ func swing(fighter: Fighter) -> void:
 				return
 		var origin := fighter.position + Vector2(0, -9)
 		effects.strike(strike, origin, direction, reach, fighter != player, i)
+		is_skill_out = fighter == player and is_skill
 		var targets := targets_in(func(at: Vector2): return _in_reach(strike, at - origin, direction, reach))
+		is_skill_out = true
 		if i == 0 and fighter == player:
 			if targets.is_empty() and is_skill and player.passive("no_guard") > 0.0:
 				targets.append_array(terra_skills.closest(1)) # 노 가드: 빗나가지 않는다.
 			_add_quake(targets)
 			power = player.strike_power(targets.size())
+			if strike == "ray" and not targets.is_empty() and player.passive("mass") > 0.0 and damyeon_skills.pay_mass():
+				is_heavy = true
+				power *= 1.0 + player.passive("mass")
+			power *= player.damyeon.needle(targets.size())
 		var best := 0.0 # 성검발현의 회복은 가장 큰 피해 하나로 정한다.
 		if strike == "soul" and i > 0 and fighter == player:
 			player.terra.next_hit()
 		for enemy in targets:
 			var damage := (fighter.stats.roll_strike(strike, stat_mult, i) + amp) * power # 맞는 적마다 주사위를 따로 굴린다.
-			var push: Vector2 = direction * data.get("push", 170.0)
+			var push: Vector2 = direction * (420.0 if is_heavy else data.get("push", 170.0))
 			if data.has("taunt"):
 				enemy.ills.taunt = Balance.TAUNT_TIME
 			if fighter == player:
@@ -787,6 +854,8 @@ func swing(fighter: Fighter) -> void:
 					terra_skills.ring(enemy, before - maxf(enemy.hp, 0.0), data.owner)
 				if is_long:
 					skills.pull(enemy)
+				if is_heavy and enemy in enemies:
+					enemy.ills.heavy = Balance.MASS_TIME
 				if i == 0 and is_skill and enemy in enemies:
 					skills.mark(enemy)
 			elif not _is_dodged(enemy):
@@ -802,6 +871,7 @@ func swing(fighter: Fighter) -> void:
 				player.office.on_space_hit()
 				player.unru.on_space_hit()
 				player.terra.add_horn(player.strike_gear("horn"))
+				damyeon_skills.on_space_hit()
 			skills.fire_bullet()
 	if fighter == player:
 		mimic.finish()
@@ -862,7 +932,10 @@ func _on_last_stand() -> void:
 func targets_in(is_hit: Callable, is_attack := true) -> Array[Enemy]:
 	if is_attack:
 		mimic.mark(is_hit)
-	return enemies.filter(func(enemy): return enemy.body().any(is_hit))
+		damyeon_skills.scorch_allies(is_hit)
+	var found := enemies.filter(func(enemy): return enemy.body().any(is_hit))
+	aimed = found.size()
+	return found
 
 
 func _scatter() -> Vector2:
@@ -879,13 +952,14 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = player.passive("leech") + blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy))
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
 		damage *= 1.0 + Balance.SCORCH_POWER * floori(enemy.ills.scorch / float(Balance.SCORCH_STEP))
 	if blow.has("skill"):
-		damage += player.passive("flat")
+		player.damyeon.on_skill_hit(blow.get("from", ""))
+		damage = damage * player.damyeon.story_power() + player.passive("flat")
 	var pierce := damage * player.passive("pierce")
 	if pierce > 0.0:
 		var behind := _enemy_behind(enemy, push)
@@ -968,7 +1042,7 @@ func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, no
 		else:
 			enemy.ills.rupture += dealt * blow.rupture
 	if blow.get("sink", false):
-		enemy.ills.sink = Balance.ILL_TIME
+		enemy.ills.sink = Balance.ILL_TIME * blow.get("time", 1.0)
 	if blow.get("owner", "") == "trent" and player.passive("crescendo") > 0.0:
 		enemy.ills.crescendo = mini(enemy.ills.crescendo + 1, Balance.CRESCENDO_MAX)
 	var burning: float = blow.get("scorch", 0) * (1.0 + player.inventory.effect("scorch_more", blow.get("owner", "")))
@@ -1070,16 +1144,18 @@ func _defeat(enemy: Enemy) -> void:
 	if enemy == boss:
 		_on_boss_fallen()
 		return
-	if enemy is Remains: # 다음 프레임에 치워진다.
-		enemy.vanish()
+	if enemy.is_thing: # 다음 프레임에 치워진다.
+		enemy.gone = true
 		effects.shatter(enemy.position + Vector2(0, -6))
 		return
 	kills += 1
 	player.count_kill()
+	player.damyeon.on_kill(enemy)
 	unru_skills.draw_soul(enemy.position)
 	var at := _shore.to_land(enemy.position) # 바다에 빠진 것은 물가로 떠밀려 온다.
-	orbs.drop(at, enemy.xp)
-	if randf() < player.drop_chance():
+	if not enemy.is_spawn:
+		orbs.drop(at, enemy.xp)
+	if not enemy.is_spawn and randf() < player.drop_chance():
 		drops.drop(at, Items.roll(_theme))
 	enemies.erase(enemy)
 	if enemy.ills.spore > 0.0: # 포자는 가장 가까운 적에게 옮겨 간다.
@@ -1143,7 +1219,7 @@ func cast_block(star: Dictionary) -> String:
 			return "이미 소환되어 있습니다"
 		if star.summon in _summoned:
 			return "이번 웨이브에는 더 소환할 수 없습니다"
-	elif player.skill_wait(star.skill) > 0.0:
+	elif player.skill_wait(star.skill) > 0.0 and not (star.skill == "bookmark" and player.damyeon.can_hurry()):
 		return "쿨타임 %.1f초" % player.skill_wait(star.skill)
 	if player.is_staggered() and star.get("skill") != "existence": # 실존만은 흐트러져도 쓴다.
 		return "흐트러져서 스킬을 쓸 수 없습니다"
@@ -1178,6 +1254,10 @@ func add_ally(kind: String) -> Summon:
 
 func use_skill(star: Dictionary) -> void:
 	var mp := player.skill_mp(star)
+	player.damyeon.on_cast()
+	if star.skill == "bookmark":
+		_use_bookmark(mp)
+		return
 	var owner: String = Techs.SKILLS[star.skill].owner
 	player.start_cooldown(star.skill)
 	terra_skills.unseal(star.skill)
@@ -1186,21 +1266,63 @@ func use_skill(star: Dictionary) -> void:
 	if star.key == "skill_e":
 		player.terra.throw_bomb(player.skill_gear("bomb", star.skill))
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
-	match star.skill:
-		"split": _split()
-		"beat": _beat()
-		"stone": _stone()
-		"guard": _guard()
-		"travel": _travel()
-		_: (unru_skills if owner == "unru" else terra_skills if owner in Terra.PEOPLE else skills).cast(star.skill)
+	_caster(owner).cast(star.skill)
 	mimic.finish()
 	player.use_mp(mp) # 0이 되어 흐트러지더라도 때린 뒤에 흐트러진다.
+	damyeon_skills.holy_star()
+
+
+func _caster(owner: String) -> SkillCaster:
+	match owner:
+		"chess": return chess_skills
+		"unru": return unru_skills
+		"damyeon": return damyeon_skills
+	return terra_skills if owner in Terra.PEOPLE else skills
+
+
+## 책갈피: 꽂아 둔 스킬을 차례로 쓴다. 베낀 스킬도 이담연의 스킬로 친다.
+func _use_bookmark(mp: float) -> void:
+	var damyeon := player.damyeon
+	var skill := damyeon.current()
+	var hurries := player.skill_wait("bookmark") > 0.0
+	damyeon.set_cooldown(skill)
+	player.start_cooldown("bookmark")
+	player.terra.on_cast("damyeon", false)
+	player.unru.on_cast("bookmark")
+	player.terra.throw_bomb(player.skill_gear("bomb", "bookmark"))
+	_watch(skill, Techs.SKILLS[skill], COPY_SKILL, false)
+	damyeon_skills.cast_page(skill)
+	mimic.finish()
+	damyeon.turn_page()
+	player.use_mp(mp)
+	if hurries:
+		damyeon.hurry()
+	if damyeon.has_backlash(skill):
+		note("후폭풍")
+		player.lose_hp(player.stats.max_hp() * Balance.BACKLASH)
+	damyeon_skills.holy_star()
 
 
 ## Q/E/R 스킬로 때린다. dice는 굴린 주사위의 합. 쓰러뜨렸으면 true.
 ## extra는 이번에만 함께 걸리는 것들.
 func skill_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
 	return _player_hit(enemy, _skill_damage(skill, dice), push, _blow(Techs.SKILLS[skill]).merged(extra, true).merged({"from": skill}))
+
+
+## 책갈피로 베낀 스킬로 때린다. dice는 이미 줄인 주사위의 합. 원래 주인의 스킬에 붙는 효과는 받지 않는다.
+func copy_hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
+	var data: Dictionary = Techs.SKILLS[skill].merged({"owner": "damyeon"}, true)
+	return _player_hit(enemy, _copy_damage(dice), push, _blow(data).merged(extra, true).merged({"from": skill, "magic": true, "time": player.damyeon.copy_ratio()}, true))
+
+
+func _copy_damage(dice: float) -> float:
+	return (dice + player.stats.total("mag") * player.skill_gear("mag_dice", "bookmark")) * player.stats.skill_mult() * player.key_power("bookmark") * player.damyeon.needle(aimed)
+
+
+## 트레블 오브 나이트가 빗나가면 대신 나가는 스피어 바이 스피어
+func miss_lance(enemy: Enemy, damage: float, push: Vector2, is_copy: bool) -> void:
+	damage *= Balance.TRAVEL_MISS_RATIO * player.key_power("bookmark" if is_copy else "travel")
+	_player_hit(enemy, damage, push, _blow(Techs.SKILLS.travel.merged({"owner": "damyeon"} if is_copy else {}, true)))
 
 
 ## 천이성도의 반격. 스킬로 세지 않지만 SPACE 스킬에 붙는 피해 증가는 받는다. damage는 굴린 피해.
@@ -1214,78 +1336,7 @@ func counter_hit(enemy: Enemy, damage: float, push: Vector2) -> void:
 func _skill_damage(skill: String, dice: float) -> float:
 	if "마력" in Techs.SKILLS[skill].text:
 		dice += player.stats.total("mag") * player.skill_gear("mag_dice", skill)
-	return dice * player.stats.skill_mult() * player.key_power(skill)
-
-
-## 좌우로 갈라 내려찍기: 앞의 양옆을 내려찍고 적을 뒤로 밀쳐낸다.
-func _split() -> void:
-	var s: PlayerStats = player.stats
-	var origin := player.position + Vector2(0, -9)
-	var radius := s.attack_range() * Balance.SPLIT_RADIUS
-	var centers: Array[Vector2] = []
-	for side in [-1.0, 1.0]:
-		centers.append(origin + player.facing.rotated(deg_to_rad(Balance.SPLIT_ANGLE) * side) * s.attack_range() * Balance.SPLIT_REACH)
-		effects.wave(centers[-1], radius)
-	for enemy in targets_in(func(at: Vector2): return centers.any(func(center): return at.distance_to(center) <= radius + Enemy.RADIUS)):
-		skill_hit("split", enemy, s.roll_damage("mag") + s.roll_damage("agi") * 2, player.facing * Balance.SPLIT_KNOCKBACK)
-	if not _split_used:
-		_split_used = true
-		s.add_boost("agi", Balance.SPLIT_AGILITY)
-
-
-## 쳐죽임: 바로 앞을 세게 친다. 쓰러뜨리면 다시 쓸 수 있다.
-func _beat() -> void:
-	var reach := player.stats.attack_range()
-	var center := player.position + Vector2(0, -9) + player.facing * reach * Balance.BEAT_FORWARD
-	var radius := reach * Balance.BEAT_RADIUS
-	effects.wave(center, radius, Color("e2533a"))
-	for enemy in targets_in(func(at: Vector2): return at.distance_to(center) <= radius + Enemy.RADIUS):
-		if skill_hit("beat", enemy, player.stats.roll_damage("str") * 3, player.facing * 240.0):
-			player.reset_cooldown("beat")
-
-
-## 스톤 클러스트 스트라이크: 주변 전체를 내려치고 기절시킨다. 굳음이 가득 차 있으면 굳음을 쓴다.
-func _stone() -> void:
-	var center := player.position + Vector2(0, -9)
-	var radius := player.stats.attack_range() * Balance.STONE_RADIUS
-	effects.wave(center, radius, Color("c9b79a"))
-	effects.wave(center, radius * 0.6, Color("c9b79a"))
-	for enemy in targets_in(func(at: Vector2): return at.distance_to(center) <= radius + Enemy.RADIUS):
-		var dice := player.stats.roll_damage("str", 2)
-		enemy.stun(Balance.STONE_STUN)
-		skill_hit("stone", enemy, dice * 2, center.direction_to(enemy.position) * 120.0)
-	if player.harden >= Balance.HARDEN_MAX:
-		player.harden = 0
-
-
-func _guard() -> void:
-	player.shield = player.stats.roll("vit") + player.stats.roll("vit")
-	player.shield_left = Balance.SHIELD_TIME
-
-
-## 트레블 오브 나이트: 앞으로 돌진한다. 빗나가면 가장 가까운 적을 스피어 바이 스피어로 찌른다.
-func _travel() -> void:
-	var s: PlayerStats = player.stats
-	var origin := player.position + Vector2(0, -9)
-	var length := s.attack_range() * Balance.TRAVEL_LENGTH
-	var direction := player.facing
-	var color: Color = Techs.STRIKES.lance.color
-	effects.line(origin, direction, length, color)
-	player.dash(direction * length, Balance.TRAVEL_TIME)
-	var targets := targets_in(func(at: Vector2): return in_line(at - origin, direction, length))
-	for enemy in targets:
-		skill_hit("travel", enemy, s.roll_damage("agi") * 2 + s.throw_damage(1, maxi(int(player.speed_ratio() * 100.0), 1)), direction * 170.0)
-	if not targets.is_empty():
-		return
-	var nearest: Enemy = null
-	for enemy in enemies:
-		if enemy.position.distance_to(player.position) <= player.sight() and (nearest == null \
-				or enemy.position.distance_to(player.position) < nearest.position.distance_to(player.position)):
-			nearest = enemy
-	if nearest:
-		var toward := player.position.direction_to(nearest.position)
-		effects.line(origin, toward, player.position.distance_to(nearest.position), color)
-		_player_hit(nearest, s.roll_strike("lance") * Balance.TRAVEL_MISS_RATIO * player.key_power("travel"), toward * 170.0, _blow(Techs.SKILLS.travel))
+	return dice * player.stats.skill_mult() * player.key_power(skill) * player.damyeon.needle(aimed)
 
 
 func _on_castling(ally: Summon) -> void:

@@ -12,12 +12,14 @@ var level := 1
 var xp := 0
 var points := 0
 var bonus := {
-	"attack": 0.0, "hp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0,
+	"attack": 0.0, "hp": 0.0, "mp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0,
 	"edge": 0.0, "spark": 0.0, "warmth": 0.0, "opening": 0.0, "brink": 0.0, "pact": 0.0, "reap": 0.0,
 } ## 카드로 얻은 값
 var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
+var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
+var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
 var is_mine := false ## 플레이어 자신의 스탯. 시련의 주사위 보상은 아군에게는 붙지 않는다.
 var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
@@ -103,7 +105,7 @@ func max_hp() -> float:
 
 
 func max_mp() -> float:
-	return total("mag") * 10.0
+	return total("mag") * 10.0 * (1.0 + bonus.mp + gear_mp)
 
 
 ## MP가 회복되는 모든 양에 곱한다.
@@ -224,9 +226,9 @@ func sight() -> float:
 	return Balance.SIGHT_RADIUS * (1.0 + total("agi") * 0.005)
 
 
-## 인벤토리 칸 수. 체력 스탯 1마다 1칸
+## 인벤토리 칸 수. 체력 스탯 1마다 1칸이고 아공간 코트로 늘어난다.
 func bag_size() -> int:
-	return base("vit")
+	return base("vit") + gear_bag
 
 
 ## 스킬 피해량에 곱한다.

@@ -271,6 +271,8 @@ func _press_star(star: Dictionary) -> void:
 				add_child(SkinCard.new(id))
 	elif _player.techs.is_open(star):
 		_player.techs.switch(star)
+		if star.get("skill", "") == "bookmark":
+			add_child(BookmarkPicker.new(_player))
 	_describe()
 
 
@@ -317,7 +319,7 @@ func _status(star: Dictionary) -> String:
 		if not star.has("space") and not star.has("key"):
 			return "각인됨"
 		if _player.techs.is_chosen(star):
-			return "사용 중"
+			return "사용 중, 눌러서 스킬 꽂기" if star.get("skill", "") == "bookmark" else "사용 중"
 		return "각인됨, 눌러서 사용" if _player.techs.can_switch(star) else "각인됨, 다음 웨이브에 바꿀 수 있음"
 	if not _player.techs.is_reachable(star):
 		return "이어진 별을 먼저 새겨야 합니다"

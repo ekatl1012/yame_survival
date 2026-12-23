@@ -32,12 +32,12 @@ func _draw() -> void:
 	for figure in figures:
 		for s: Sprite2D in figure.figure() if figure is Enemy else figure.hero.parts():
 			if s.is_visible_in_tree():
-				_draw_sprite(s)
+				draw_sprite(self, s, s.modulate * s.self_modulate * (s.get_parent() as CanvasItem).modulate)
 
 
-func _draw_sprite(s: Sprite2D) -> void:
+## 다른 노드의 그림을 canvas에 같은 자리로 한 번 더 그린다.
+static func draw_sprite(canvas: CanvasItem, s: Sprite2D, color: Color) -> void:
 	var cell := s.texture.get_size() / Vector2(s.hframes, s.vframes)
 	var at := s.global_position + s.offset - cell / 2.0
 	var region := Rect2(Vector2(s.frame_coords) * cell, cell)
-	var parent: CanvasItem = s.get_parent()
-	draw_texture_rect_region(s.texture, Rect2(at, Vector2(-cell.x if s.flip_h else cell.x, cell.y)), region, s.modulate * s.self_modulate * parent.modulate)
+	canvas.draw_texture_rect_region(s.texture, Rect2(at, Vector2(-cell.x if s.flip_h else cell.x, cell.y)), region, color)

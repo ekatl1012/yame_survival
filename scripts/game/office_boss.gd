@@ -5,7 +5,7 @@ extends Boss
 enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
-	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루"}
+	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -13,7 +13,7 @@ const SHEETS := {
 	"ruhen": preload("res://assets/sprites/boss_ruhen.png"), "arganess": preload("res://assets/sprites/boss_arganess.png"),
 	"tanu": preload("res://assets/sprites/boss_tanu.png"), "taesun": preload("res://assets/sprites/boss_taesun.png"),
 	"yukino": preload("res://assets/sprites/boss_yukino.png"), "trent": preload("res://assets/sprites/boss_trent.png"),
-	"unru": preload("res://assets/sprites/boss_unru.png"),
+	"unru": preload("res://assets/sprites/boss_unru.png"), "damyeon": preload("res://assets/sprites/boss_damyeon.png"),
 }
 const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
@@ -65,12 +65,14 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"yukino": return BossYukino.new(kind, wave)
 		"trent": return BossTrent.new(kind, wave)
 		"unru": return BossUnru.new(kind, wave)
+		"damyeon": return BossDamyeon.new(kind, wave)
 	return BossIeum.new(kind, wave)
 
 
 func _init(kind: String, wave: int) -> void:
 	super(wave, SHEETS[kind], Pose.size(), SHADOW)
 	title = TITLES[kind]
+	kind_id = kind
 	_sprite.offset = Vector2(0, 3 - _sprite.texture.get_height() / 2.0)
 
 

@@ -17,6 +17,7 @@ var mp := stats.max_mp()
 var office := Office.new(self) ## 피스 사무소
 var terra := Terra.new(self) ## 테라기담 1
 var unru := Unru.new(self) ## 도시 유람기 2의 공운루
+var damyeon := Damyeon.new(self) ## 태독시의 이담연
 var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
@@ -79,6 +80,7 @@ func _process(delta: float) -> void:
 	act(delta, move_speed(), strike_interval())
 	_wave_time += delta
 	_step_warmth(delta, position != from)
+	damyeon.step(delta, position != from)
 	if terra.domain_left <= 0.0:
 		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
@@ -90,6 +92,7 @@ func _process(delta: float) -> void:
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		if not is_staggered():
 			office.on_stagger_end()
+			damyeon.on_stagger_end()
 	_step_bleed(delta)
 	stats.sealed = is_staggered()
 	hero.set_cracked(is_staggered())
@@ -124,8 +127,13 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		if attacker:
 			unru.on_evade(attacker, "")
 		return false
+	if attacker and damyeon.foresees(attacker):
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		unru.on_evade(attacker, "")
+		return false
 	if attacker:
 		amount *= attacker.force()
+	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity())
 	if attacker and office.swan_blocks():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		reflected.emit(amount, attacker)
@@ -215,6 +223,8 @@ func _lose(amount: float) -> void:
 		if terra.endure():
 			hp = 1.0
 			return
+		if damyeon.endure():
+			return
 		if inventory.effect("guardian") > 0.0 and not allies.is_empty():
 			var ally: Summon = allies.pick_random()
 			guarded.emit()
@@ -229,6 +239,7 @@ func _lose(amount: float) -> void:
 	if hp < before:
 		hurt.emit((before - hp) / stats.max_hp())
 		unru.on_hurt()
+		damyeon.absorb(before - hp)
 	if dead:
 		return
 	if crosses_line(before, hp):
@@ -325,7 +336,12 @@ func skill_wait(skill: String) -> float:
 
 
 func start_cooldown(skill: String) -> void:
-	_skill_waits[skill] = Techs.SKILLS[skill].cooldown * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+	_skill_waits[skill] = _full_cooldown(skill) * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+
+
+## 줄이는 효과를 넣기 전의 쿨타임(초)
+func _full_cooldown(skill: String) -> float:
+	return damyeon.cooldown() if skill == "bookmark" else Techs.SKILLS[skill].cooldown
 
 
 func shorten_cooldown(skill: String, time: float) -> void:
@@ -342,7 +358,7 @@ func skill_wait_ratio(skill: String) -> float:
 		return terra.sharpen_wait / float(Balance.SHARPEN_HITS)
 	if skill in unru.used:
 		return 1.0
-	return clampf(skill_wait(skill) / maxf(Techs.SKILLS[skill].cooldown, 0.1), 0.0, 1.0)
+	return clampf(skill_wait(skill) / maxf(_full_cooldown(skill), 0.1), 0.0, 1.0)
 
 
 ## 웨이브마다 새로 시작하는 것들
@@ -353,6 +369,7 @@ func start_wave(wave: int) -> void:
 	office.start_wave(wave)
 	terra.start_wave()
 	unru.start_wave(wave)
+	damyeon.start_wave()
 	slowed = 0.0
 	snared_left = 0.0
 	dimmed_left = 0.0
@@ -381,10 +398,13 @@ func finish_wave(wave: int) -> Array[String]:
 			raised.append("pro")
 		if techs.passive("sacrifice") > 0.0:
 			raised.append("mag")
+		if techs.passive("dust") > 0.0:
+			raised.append("mag")
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
 	unru.finish_wave()
+	damyeon.finish_wave()
 	change_stats(func():
 		stats.boost.clear() # 웨이브 동안만 늘어난 스탯은 웨이브와 함께 끝난다.
 		for stat in raised:
@@ -410,7 +430,7 @@ func key_power(skill: String) -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus())
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage())
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -463,6 +483,10 @@ func dash(way: Vector2, time: float) -> void:
 func skill_mp(star: Dictionary) -> float:
 	if star.get("skill") == "stone" and harden >= Balance.HARDEN_MAX:
 		return 0.0
+	if damyeon.blind_left > 0.0:
+		return 0.0
+	if star.get("skill") == "bookmark":
+		return damyeon.mp()
 	if terra.is_reusing(star.get("skill", "")):
 		return Balance.REUSE_MP
 	return Techs.skill_info(star).mp
@@ -529,7 +553,7 @@ func stagger() -> void:
 		stagger_left = 0.0
 		matched.emit()
 		return
-	stagger_left = Balance.STAGGER_TIME
+	stagger_left = damyeon.stagger_time()
 	office.on_stagger()
 	terra.on_stagger()
 	stats.sealed = true
@@ -555,12 +579,12 @@ func speed_ratio() -> float:
 
 
 func sight() -> float:
-	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0)
+	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * damyeon.sight()
 
 
 ## 정해진 양을 회복한다. 마력이 높을수록 많이 회복한다.
 func gain_mp(amount: float) -> void:
-	mp = minf(mp + amount * stats.mp_gain_mult(), stats.max_mp())
+	mp = minf(mp + amount * stats.mp_gain_mult() * (1.0 + inventory.effect("mp_gain")), stats.max_mp())
 
 
 ## 최대 MP의 비율로 회복한다. 비율로 적힌 회복은 마력으로 더 늘지 않는다.

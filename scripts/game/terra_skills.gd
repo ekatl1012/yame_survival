@@ -7,8 +7,10 @@ const FIRE_COLOR := Color("6cc8ff")
 const RING_COLOR := Color("9adcff")
 
 
-func _init(game: Game) -> void:
-	super(game)
+func _init(game: Game, is_copy := false) -> void:
+	super(game, is_copy)
+	if is_copy:
+		return
 	var terra := _player.terra
 	terra.noted.connect(func(text): game.note(text))
 	# 맞는 도중에 되때리지 않도록 한 박자 늦게 부른다.
@@ -22,7 +24,7 @@ func _init(game: Game) -> void:
 
 func _roll(skill: String) -> float:
 	var dice: Array = Balance.TANU_DICE[skill]
-	return _player.stats.roll_damage("str", dice[0], 0.5) * dice[1]
+	return _stats.roll_damage("str", dice[0], 0.5) * dice[1]
 
 
 func _is_alive(enemy: Variant) -> bool:
@@ -33,6 +35,7 @@ func _is_alive(enemy: Variant) -> bool:
 func closest(count: int) -> Array[Enemy]:
 	var list := _seen()
 	list.sort_custom(func(a, b): return a.position.distance_to(_player.position) < b.position.distance_to(_player.position))
+	_game.aimed = mini(count, list.size())
 	return list.slice(0, count)
 
 
@@ -40,24 +43,24 @@ func closest(count: int) -> Array[Enemy]:
 
 ## 타누의 스킬이 닿는 거리
 func _tanu_range() -> float:
-	return _range() * _player.terra.blade_reach("tanu")
+	return _range() * (1.0 if _is_copy else _player.terra.blade_reach("tanu"))
 
 
 ## 앞쪽 원 안을 내려찍는다. forward와 radius는 공격 범위의 배수.
 func _smash(skill: String, forward: float, radius: float, power: float) -> void:
 	var center := _middle() + _player.facing * _tanu_range() * forward
-	_game.effects.play(skill, center + Vector2(0, 6), 0.0, _tanu_range() * radius / 46.0)
+	_play(skill, center + Vector2(0, 6), 0.0, _tanu_range() * radius / 46.0)
 	_game.shake(power)
 	for enemy in _in_circle(center, _tanu_range() * radius):
-		_game.skill_hit(skill, enemy, _roll(skill), _player.facing * 150.0)
+		_hit(skill, enemy, _roll(skill), _player.facing * 150.0)
 
 
 ## 앞쪽을 크게 벤다. reach는 공격 범위의 배수.
 func _slash(skill: String, reach: float, power: float) -> void:
-	_game.effects.play(skill, _middle(), _player.facing.angle(), _tanu_range() * reach / 46.0)
+	_play(skill, _middle(), _player.facing.angle(), _tanu_range() * reach / 46.0)
 	_game.shake(power)
 	for enemy in _game.targets_in_arc(_middle(), _player.facing, _tanu_range() * reach):
-		_game.skill_hit(skill, enemy, _roll(skill), _player.facing * 170.0)
+		_hit(skill, enemy, _roll(skill), _player.facing * 170.0)
 
 
 func _cast_tanu_slam() -> void:
@@ -88,10 +91,10 @@ func _cast_scent() -> void:
 func _cast_bullseye() -> void:
 	var length := _tanu_range() * Balance.BULLSEYE_REACH
 	_game.flash(Color("140408"), 0.45, 0.8)
-	_game.effects.play("bullseye", _middle(), _player.facing.angle(), length / 156.0)
+	_play("bullseye", _middle(), _player.facing.angle(), length / 156.0)
 	_game.shake(8.0)
 	for enemy in _in_front(length, Balance.THRUST_HALF_WIDTH):
-		_game.skill_hit("bullseye", enemy, _roll("bullseye"), _player.facing * 260.0)
+		_hit("bullseye", enemy, _roll("bullseye"), _player.facing * 260.0)
 
 
 ## 봉인을 푸는 스킬이면 먼저 단계를 올린다. 그 스킬부터 강해진다.
@@ -126,30 +129,30 @@ func _cast_inferno() -> void:
 
 
 func _burn_pillar(enemy: Enemy, ratio: float) -> void:
-	_game.effects.play("inferno", enemy.position + Vector2(0, -22))
-	_game.skill_hit("inferno", enemy, _player.stats.roll_damage("mag", 2, 0.5) * 2.5 * ratio, Vector2.ZERO)
+	_play("inferno", enemy.position + Vector2(0, -22))
+	_hit("inferno", enemy, _stats.roll_damage("mag", 2, 0.5) * 2.5 * ratio, Vector2.ZERO)
 
 
 ## 운명의 수레바퀴: 머리 위에서 돌다가 멈춘 숫자로 가장 가까운 적을 친다.
 func _cast_wheel() -> void:
-	var face := _player.stats.other_die(4)
-	_game.effects.play("wheel", _player.position + Vector2(0, -44))
+	var face := _stats.other_die(4)
+	_play("wheel", _player.position + Vector2(0, -44))
 	if not await _wait(0.6):
 		return
 	_game.effects.number(_player.position + Vector2(0, -40), str(face), FIRE_COLOR, 0.9)
 	var target := _nearest(_seen())
 	if target == null:
 		return
-	_game.effects.play("deathfire", target.position + Vector2(0, -9), 0.0, 0.6 + face * 0.25)
+	_play("deathfire", target.position + Vector2(0, -9), 0.0, 0.6 + face * 0.25)
 	var blow := {"scorch": Balance.WHEEL_SCORCH[face - 1]}
-	_game.skill_hit("wheel", target, _player.stats.total("mag") * Balance.WHEEL_DAMAGE[face - 1], Vector2.ZERO, blow)
+	_hit("wheel", target, _stats.total("mag") * Balance.WHEEL_DAMAGE[face - 1], Vector2.ZERO, blow)
 
 
 ## 죽음에서 타오르는 불꽃: 흰 불꽃이 가까운 적부터 하나씩 찾아간다.
 func _cast_deathfire() -> void:
 	var targets := closest(Balance.DEATHFIRE_SHOTS)
 	if targets.is_empty():
-		_game.effects.play("deathfire", _middle() + _player.facing * _range())
+		_play("deathfire", _middle() + _player.facing * _range())
 		return
 	for i in Balance.DEATHFIRE_SHOTS:
 		var target := targets[i % targets.size()]
@@ -160,9 +163,9 @@ func _cast_deathfire() -> void:
 
 
 func _land_deathfire(enemy: Enemy, way: Vector2, ratio: float) -> void:
-	_game.effects.play("deathfire", enemy.position + Vector2(0, -9))
+	_play("deathfire", enemy.position + Vector2(0, -9))
 	var before := enemy.hp
-	if _game.skill_hit("deathfire", enemy, _player.stats.roll_damage("mag+pro", 2, 0.5) * 1.2 * ratio, way * 120.0) or not _is_alive(enemy):
+	if _hit("deathfire", enemy, _stats.roll_damage("mag+pro", 2, 0.5) * 1.2 * ratio, way * 120.0) or not _is_alive(enemy):
 		return
 	enemy.ills.add_burn((before - enemy.hp) * Balance.BURN_RATIO)
 	if enemy.hp <= enemy.max_hp * 0.5:
@@ -172,13 +175,13 @@ func _land_deathfire(enemy: Enemy, way: Vector2, ratio: float) -> void:
 ## 소각 손상을 쌓는다. 소각 폭발 중이면 대신 화상을 건다. 쓰러뜨렸으면 true.
 func scorch(enemy: Enemy, dealt: float, amount: int) -> bool:
 	var ills := enemy.ills
-	var magic := _player.stats.total("mag")
+	var magic := _stats.total("mag")
 	if ills.burst <= 0.0:
 		ills.scorch = mini(ills.scorch + amount, Balance.SCORCH_MAX)
 		if ills.scorch < Balance.SCORCH_MAX:
 			return false
 		ills.burst = Balance.BURST_TIME
-		_game.effects.play("burst", enemy.position + Vector2(0, -9))
+		_play("burst", enemy.position + Vector2(0, -9))
 		_game.shake(4.0)
 		if _player.inventory.effect("scorch_more", "arganess") > 0.0:
 			for other in _around(enemy.position):
@@ -202,9 +205,9 @@ func _around(at: Vector2) -> Array[Enemy]:
 
 ## 고귀한 백색 스태프: 쓰러진 적이 푸른 불꽃으로 터진다. 이 폭발로 쓰러진 적은 다시 터지지 않는다.
 func blue_blast(at: Vector2) -> void:
-	_game.effects.play("deathfire", at + Vector2(0, -9), 0.0, 1.8)
+	_play("deathfire", at + Vector2(0, -9), 0.0, 1.8)
 	for enemy in _around(at):
-		_game.extra_hit(enemy, _player.stats.roll_damage("mag"), FIRE_COLOR)
+		_game.extra_hit(enemy, _stats.roll_damage("mag"), FIRE_COLOR)
 
 
 ## 공명검: 잠시 뒤 칼이 울려 준 피해의 일부를 한 번 더 준다. 이 울림은 다시 울리지 않는다.
@@ -232,19 +235,19 @@ func _taunt_around() -> void:
 
 func _cast_harden_up() -> void:
 	var terra := _player.terra
-	var amount := _player.stats.roll("pro+vit") * (0.5 if terra.plate > 0.0 else 1.0)
+	var amount := _stats.roll("pro+vit") * (0.5 if terra.plate > 0.0 else 1.0)
 	terra.add_plate(amount)
 	terra.is_hard = true
-	_game.effects.play("harden_up", _middle())
+	_play("harden_up", _middle())
 	_taunt_around()
 
 
 ## 부숴지지 않는 방패: 나와 가호를 받은 아군이 함께 방패를 두른다.
 func _cast_solid() -> void:
 	var terra := _player.terra
-	var s := _player.stats
+	var s := _stats
 	terra.bless()
-	_game.effects.play("solid", _middle() + Vector2(0, -6))
+	_play("solid", _middle() + Vector2(0, -6))
 	_game.shake(4.0)
 	if terra.blessed == null:
 		terra.plate_alone(s.roll("vit") * 2)
@@ -253,18 +256,18 @@ func _cast_solid() -> void:
 	var sides := maxi(int(s.total("vit") + ally.stats.total("vit")), 1)
 	terra.add_plate(s.other_die(sides))
 	ally.plate = minf(ally.plate + s.other_die(sides), ally.stats.max_hp() * Balance.PLATE_MAX)
-	_game.effects.play("solid", ally.position + Vector2(0, -15), 0.0, 0.7)
+	_play("solid", ally.position + Vector2(0, -15), 0.0, 0.7)
 	_game.effects.line(_middle(), _middle().direction_to(ally.position), _player.position.distance_to(ally.position), Color("f0dcae"))
 
 
 ## 아군의 방패를 깬 적에게 방패 조각이 날아가 꽂힌다.
 func _on_plate_broken(attacker: Enemy) -> void:
-	_throw_shard(attacker, _player.stats.roll_damage("vit+str") + _player.terra.plate)
+	_throw_shard(attacker, _stats.roll_damage("vit+str") + _player.terra.plate)
 
 
 func _on_solo_broken(attacker: Enemy) -> void:
 	for i in Balance.SOLO_COUNTERS:
-		_throw_shard(attacker if _is_alive(attacker) else _nearest(_seen()), _player.stats.roll_damage("vit+str"))
+		_throw_shard(attacker if _is_alive(attacker) else _nearest(_seen()), _stats.roll_damage("vit+str"))
 		if not await _wait(Balance.HIT_GAP):
 			return
 
@@ -272,7 +275,7 @@ func _on_solo_broken(attacker: Enemy) -> void:
 func _throw_shard(target: Enemy, damage: float) -> void:
 	if _is_alive(target):
 		_shoot("plate", target, func(enemy: Enemy, _way: Vector2):
-			_game.effects.play("shard", enemy.position + Vector2(0, -9))
+			_play("shard", enemy.position + Vector2(0, -9))
 			_strike_extra(enemy, damage))
 
 
@@ -282,17 +285,17 @@ func _throw_shard(target: Enemy, damage: float) -> void:
 func _cast_grip() -> void:
 	for enemy in closest(Balance.GRIP_TARGETS):
 		var is_bound := enemy.ills.bind > 0
-		enemy.ills.add_bind(Balance.BIND)
-		_game.effects.play("grip", enemy.position + Vector2(0, -8))
+		enemy.ills.add_bind(roundi(_time(Balance.BIND)))
+		_play("grip", enemy.position + Vector2(0, -8))
 		for i in 2 if is_bound else 1:
-			_game.skill_hit("grip", enemy, _player.stats.roll_damage("mag", 2, 0.5) * 1.5, Vector2.ZERO)
+			_hit("grip", enemy, _stats.roll_damage("mag", 2, 0.5) * 1.5, Vector2.ZERO)
 
 
 func _cast_eclipse() -> void:
 	_player.terra.moon -= _player.terra.moon_cost("eclipse")
 	for enemy in closest(Balance.ECLIPSE_TARGETS):
-		_game.effects.play("eclipse", enemy.position + Vector2(0, -26))
-		_game.skill_hit("eclipse", enemy, _player.stats.roll_damage("mag") * 2, Vector2.ZERO)
+		_play("eclipse", enemy.position + Vector2(0, -26))
+		_hit("eclipse", enemy, _stats.roll_damage("mag") * 2, Vector2.ZERO)
 
 
 func _cast_total_eclipse() -> void:
@@ -300,9 +303,9 @@ func _cast_total_eclipse() -> void:
 	_game.flash(Color("06040e"), 0.5, 0.8)
 	_game.shake(4.0)
 	for enemy in closest(Balance.TOTAL_ECLIPSE_TARGETS):
-		_game.effects.play("total_eclipse", enemy.position + Vector2(0, -26))
-		var sure := _player.stats.roll_damage("mag") * 1.5
-		if not _game.skill_hit("total_eclipse", enemy, _player.stats.roll_damage("mag") * 2, Vector2.ZERO):
+		_play("total_eclipse", enemy.position + Vector2(0, -26))
+		var sure := _stats.roll_damage("mag") * 1.5
+		if not _hit("total_eclipse", enemy, _stats.roll_damage("mag") * 2, Vector2.ZERO):
 			_game.extra_hit(enemy, sure, SURE_COLOR)
 	_player.terra.gain_souls(1)
 
@@ -315,12 +318,12 @@ func _cast_domain() -> void:
 	_game.add_child(moon)
 	var first := _nearest(_seen())
 	if first:
-		_game.effects.play("eclipse", first.position + Vector2(0, -26))
-		_game.skill_hit("domain", first, _player.stats.roll_damage("mag") * 4, Vector2.ZERO)
+		_play("eclipse", first.position + Vector2(0, -26))
+		_hit("domain", first, _stats.roll_damage("mag") * 4, Vector2.ZERO)
 	if not await _wait(Balance.DOMAIN_BEAT) or terra.domain_left <= 0.0:
 		return
 	for mult: float in [2.0, 1.5]:
-		_domain_wave(func(): return _player.stats.roll_damage("mag") * mult)
+		_domain_wave(func(): return _stats.roll_damage("mag") * mult)
 		if not await _wait(Balance.HIT_GAP):
 			return
 	terra.gain_souls(2)
@@ -328,14 +331,14 @@ func _cast_domain() -> void:
 		return
 	_game.flash(Color("dcd8ff"), 0.35, 0.6)
 	_game.shake(6.0)
-	_domain_wave(func(): return _player.stats.roll_damage("mag", 3, terra.moon / 10.0) * 2)
+	_domain_wave(func(): return _stats.roll_damage("mag", 3, terra.moon / 10.0) * 2)
 
 
 func _domain_wave(roll: Callable) -> void:
 	_player.terra.next_hit()
-	_game.effects.play("domain", _middle(), 0.0, _player.sight() / 100.0)
+	_play("domain", _middle(), 0.0, _player.sight() / 100.0)
 	for enemy in _seen():
-		_game.skill_hit("domain", enemy, roll.call(), Vector2.ZERO)
+		_hit("domain", enemy, roll.call(), Vector2.ZERO)
 
 
 # --- 트렌트 ---
@@ -343,7 +346,7 @@ func _domain_wave(roll: Callable) -> void:
 func _cast_sharpen() -> void:
 	_player.terra.is_charged = true
 	_player.terra.sharpen_wait = Balance.SHARPEN_HITS
-	_game.effects.play("sharpen", _middle() + Vector2(0, -4))
+	_play("sharpen", _middle() + Vector2(0, -4))
 
 
 ## 아첼레란도: 빨라지는 박자로 다섯 번 벤다. 끝나면 크레센도가 데크레센도로 바뀐다.
@@ -355,9 +358,9 @@ func _cast_accel() -> void:
 		if not _is_alive(target):
 			return
 		var is_last := i == 4
-		_game.effects.play("accel_end" if is_last else "accel", target.position + Vector2(0, -9), i * 2.2, 1.0)
-		var dice := _player.stats.roll_damage("str", 1, 1.0 / 3.0)
-		_game.skill_hit("accel", target, dice * 2, Vector2.ZERO)
+		_play("accel_end" if is_last else "accel", target.position + Vector2(0, -9), i * 2.2, 1.0)
+		var dice := _stats.roll_damage("str", 1, 1.0 / 3.0)
+		_hit("accel", target, dice * 2, Vector2.ZERO)
 		_player.heal(dice)
 		if not is_last and not await _wait(0.2 - i * 0.045):
 			return
@@ -368,13 +371,13 @@ func _cast_accel() -> void:
 
 ## 대단원: 바닥에 퍼진 푸른 금이 한꺼번에 솟구친다.
 func _cast_grand() -> void:
-	_game.effects.play("grand", _middle() + Vector2(0, 6), 0.0, _player.sight() / 100.0)
+	_play("grand", _middle() + Vector2(0, 6), 0.0, _player.sight() / 100.0)
 	_game.shake(7.0)
-	var base := _player.stats.total("pro+str")
+	var base := _stats.total("pro+str")
 	for enemy in _seen():
-		var value := _player.stats.roll_damage("pro+str") + base
+		var value := _stats.roll_damage("pro+str") + base
 		var is_full := is_grand(enemy)
-		var is_down := _game.skill_hit("grand", enemy, value, Vector2.ZERO)
+		var is_down := _hit("grand", enemy, value, Vector2.ZERO)
 		if is_full and not is_down:
 			enemy.ills.crescendo = 0
 			enemy.ills.decrescendo = 0
@@ -394,30 +397,31 @@ func is_grand(enemy: Enemy) -> bool:
 func _cast_aid() -> void:
 	var terra := _player.terra
 	var target := terra.weakest()
-	var amount := _player.stats.roll("mag") * 2.0
-	_game.effects.play("aid", target.position + Vector2(0, -24))
+	var amount := _stats.roll("mag") * 2.0
+	_play("aid", target.position + Vector2(0, -24))
 	if target is Summon:
 		target.shield = maxf(target.shield, amount)
-		target.aid_left = Balance.AID_TIME
-		terra.aid_left = Balance.AID_TIME
+		target.aid_left = _time(Balance.AID_TIME)
+		terra.aid_left = _time(Balance.AID_TIME)
 	else:
 		_player.shield = maxf(_player.shield, amount)
-		_player.shield_left = maxf(_player.shield_left, Balance.AID_TIME)
-	terra.gain_light()
+		_player.shield_left = maxf(_player.shield_left, _time(Balance.AID_TIME))
+	if not _is_copy:
+		terra.gain_light()
 
 
 func _cast_smoke() -> void:
-	var has_bomb := _player.skill_gear("bomb", "smoke") > 0.0
-	_player.terra.smoke_left = Balance.BOMB_SMOKE_TIME if has_bomb else Balance.SMOKE_TIME
+	var has_bomb := not _is_copy and _player.skill_gear("bomb", "smoke") > 0.0
+	_player.terra.smoke_left = _time(Balance.BOMB_SMOKE_TIME if has_bomb else Balance.SMOKE_TIME)
 	if has_bomb:
 		_player.terra.gain_light()
-	_game.effects.play("smoke", _middle() + Vector2(0, 4))
+	_play("smoke", _middle() + Vector2(0, 4))
 
 
 func _cast_holy_form() -> void:
 	_player.terra.holy_left = Balance.HOLY_TIME
 	_player.terra.is_released = false
-	_game.effects.play("holy_form", _player.position + Vector2(0, -30))
+	_play("holy_form", _player.position + Vector2(0, -30))
 	_game.shake(3.0)
 
 
@@ -426,12 +430,12 @@ func _cast_release() -> void:
 	var terra := _player.terra
 	terra.is_released = true
 	_game.flash(Color("fff8e0"), 0.5, 0.7)
-	_game.effects.play("release", _middle(), 0.0, _player.sight() / 100.0)
+	_play("release", _middle(), 0.0, _player.sight() / 100.0)
 	_game.shake(8.0)
 	var most := 0.0
 	for enemy in _seen():
 		var before := enemy.hp
-		_game.skill_hit("release", enemy, _player.stats.total("mag") * terra.light / 10.0 + _player.stats.roll_damage("mag", 1, 2.0), Vector2.ZERO)
+		_hit("release", enemy, _stats.total("mag") * terra.light / 10.0 + _stats.roll_damage("mag", 1, 2.0), Vector2.ZERO)
 		most = maxf(most, before - maxf(enemy.hp, 0.0))
 	var allies: Array[Fighter] = []
 	allies.assign(_player.allies)
@@ -442,10 +446,10 @@ func _cast_release() -> void:
 func help(enemy: Enemy) -> void:
 	if _player.passive("help") <= 0.0:
 		return
-	var magic := _player.stats.total("mag")
-	_game.effects.play("help", enemy.position + Vector2(-8, -12))
+	var magic := _stats.total("mag")
+	_play("help", enemy.position + Vector2(-8, -12))
 	_game.effects.number(enemy.position + Vector2(0, -24), "내가 돕겠다냥", Color("a8ecf0"), 0.8, 24)
-	_game.extra_hit(enemy, magic * 0.8 + _player.stats.throw_plain(maxi(int(magic * 0.6), 1)), SURE_COLOR)
+	_game.extra_hit(enemy, magic * 0.8 + _stats.throw_plain(maxi(int(magic * 0.6), 1)), SURE_COLOR)
 
 
 ## 붉은 빛이 몸에서 빠져나간다.
@@ -468,7 +472,7 @@ func _on_turned(amount: float) -> void:
 	targets.append_array(_player.allies)
 	targets.append_array(_seen())
 	var target: Node2D = targets.pick_random()
-	_game.effects.play("dark", target.position + Vector2(0, -9))
+	_play("dark", target.position + Vector2(0, -9))
 	if target is Enemy:
 		_game.extra_hit(target, amount, EXTRA_COLOR)
 	elif target == _player:

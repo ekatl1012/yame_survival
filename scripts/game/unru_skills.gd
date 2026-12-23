@@ -9,8 +9,10 @@ const ARROW_AT := 30.0 ## 가장 악한 자를 가리키는 화살표가 뜨는 
 var decoy := Fighter.new() ## 숨은 동안 적이 대신 뒤쫓는 자리
 
 
-func _init(game: Game) -> void:
-	super(game)
+func _init(game: Game, is_copy := false) -> void:
+	super(game, is_copy)
+	if is_copy:
+		return
 	var unru := _player.unru
 	unru.noted.connect(func(text): game.note(text))
 	unru.evaded.connect(_on_evaded)
@@ -39,9 +41,9 @@ func _on_countered(attacker: Enemy) -> void:
 		return
 	var strike := _player.techs.strike
 	var way := _player.position.direction_to(attacker.position)
-	_game.effects.play("heaven", _middle(), way.angle())
-	_game.effects.play("heaven_hit", attacker.position + Vector2(0, -9), way.angle())
-	_game.counter_hit(attacker, _player.stats.roll_strike(strike) * Balance.COUNTER_POWER * _player.unru.counter_power(), way * 90.0)
+	_play("heaven", _middle(), way.angle())
+	_play("heaven_hit", attacker.position + Vector2(0, -9), way.angle())
+	_game.counter_hit(attacker, _stats.roll_strike(strike) * Balance.COUNTER_POWER * _player.unru.counter_power(), way * 90.0)
 
 
 ## 그림리퍼: 쓰러진 적의 혼불이 나에게 빨려 든다.
@@ -56,15 +58,15 @@ func draw_soul(from: Vector2) -> void:
 func _cast_snail() -> void:
 	var center := _middle() + _player.facing * _range() * 0.75
 	var radius := _range() * 0.95
-	_game.effects.play("snail", center, 0.0, radius / 46.0)
+	_play("snail", center, 0.0, radius / 46.0)
 	for enemy in _in_circle(center, radius):
-		enemy.ills.deep_sink = Balance.ILL_TIME
-		_game.skill_hit("snail", enemy, _player.stats.roll_damage("pro") * 2 + 10, Vector2.ZERO)
+		enemy.ills.deep_sink = _time(Balance.ILL_TIME)
+		_hit("snail", enemy, _stats.roll_damage("pro") * 2 + 10, Vector2.ZERO)
 
 
 ## 퀴네에: 완벽한 은신
 func _cast_kynee() -> void:
-	hide_player(Balance.HIDE_TIME)
+	_game.unru_skills.hide_player(_time(Balance.HIDE_TIME))
 
 
 func hide_player(time: float) -> void:
@@ -105,24 +107,24 @@ func _cast_glance() -> void:
 			effects.wave(_middle(), reach * 0.7, JADE)
 			targets = _in_circle(_middle(), reach * 1.3)
 	for enemy in targets:
-		_game.skill_hit("glance", enemy, _player.stats.roll_damage("agi") * 3, way * 120.0, blow)
+		_hit("glance", enemy, _stats.roll_damage("agi") * 3, way * 120.0, blow)
 
 
 ## 고독의 괴물: 그림자가 앞을 덮친다.
 func _cast_monster() -> void:
-	var dice := _player.stats.roll_damage("vit", 2)
+	var dice := _stats.roll_damage("vit", 2)
 	var center := _middle() + _player.facing * _range() * 0.8
 	var radius := _range() * 1.1
-	_game.effects.play("monster", center, 0.0, radius / 46.0, false, false)
+	_play("monster", center, 0.0, radius / 46.0, false, false)
 	_game.shake(5.0)
 	var dealt := 0.0
 	for enemy in _in_circle(center, radius):
 		var before := enemy.hp
-		_game.skill_hit("monster", enemy, dice + Balance.MONSTER_FLAT, _player.facing * 150.0)
+		_hit("monster", enemy, dice + Balance.MONSTER_FLAT, _player.facing * 150.0)
 		dealt += before - maxf(enemy.hp, 0.0)
-	_player.heal(minf(dealt, _player.stats.max_hp() * Balance.MONSTER_HEAL))
+	_player.heal(minf(dealt, _stats.max_hp() * Balance.MONSTER_HEAL))
 	for stat in ["str", "agi"]:
-		_player.stats.add_boost(stat, roundf(dice * Balance.MONSTER_RAISE))
+		_stats.add_boost(stat, roundf(dice * Balance.MONSTER_RAISE))
 
 
 func _cast_syzygy() -> void:
@@ -131,15 +133,15 @@ func _cast_syzygy() -> void:
 
 ## 실존: 색이 빠진 뒤 흰 파문이 퍼진다.
 func _cast_existence() -> void:
-	var stats := _player.stats
+	var stats := _stats
 	var radius := _range() * Balance.EXIST_RADIUS
 	_game.flash(Color("c8ccd4"), 0.5, 0.6)
-	_game.effects.play("existence", _middle(), 0.0, radius / 60.0)
+	_play("existence", _middle(), 0.0, radius / 60.0)
 	_game.shake(6.0)
 	var dealt := 0.0
 	for enemy in _in_circle(_middle(), radius):
 		var before := enemy.hp
-		_game.skill_hit("existence", enemy, stats.roll_damage("pro") * 1.5 + stats.roll_damage("mag") + Balance.EXIST_FLAT, _middle().direction_to(enemy.position) * 200.0)
+		_hit("existence", enemy, stats.roll_damage("pro") * 1.5 + stats.roll_damage("mag") + Balance.EXIST_FLAT, _middle().direction_to(enemy.position) * 200.0)
 		dealt += before - maxf(enemy.hp, 0.0)
 	_player.heal(minf(dealt, stats.max_hp() * Balance.EXIST_HEAL))
 
@@ -153,7 +155,7 @@ func _on_bloomed(on: bool) -> void:
 	_game.note("개화" if on else "개화가 풀렸다")
 	if on:
 		_game.flash(Color("0a1a24"), 0.6, 0.7)
-		_game.effects.play("syzygy", _middle() + Vector2(0, -34))
+		_play("syzygy", _middle() + Vector2(0, -34))
 
 
 func _on_turned(is_full: bool) -> void:
@@ -169,6 +171,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	super()
+	if _is_copy:
+		return
 	var unru := _player.unru
 	if is_instance_valid(unru.worst):
 		_draw_worst(unru.worst)

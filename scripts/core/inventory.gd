@@ -34,6 +34,11 @@ func burn_match() -> void:
 	changed.emit()
 
 
+## 아이템을 장착한 동안 늘어나는 칸
+func _room(item: Dictionary) -> int:
+	return int(item.get("effects", {}).get("bag", [0])[0])
+
+
 func capacity() -> int:
 	return _stats.bag_size()
 
@@ -53,6 +58,8 @@ func equip(item: Dictionary) -> void:
 	if index < 0:
 		return
 	if equipment.has(item.slot):
+		if items.size() > capacity() - _room(equipment[item.slot]) + _room(item):
+			return # 아공간 코트를 벗으면 가진 것이 다 들어가지 않는다.
 		items[index] = equipment[item.slot]
 	else:
 		items.remove_at(index)
@@ -63,7 +70,7 @@ func equip(item: Dictionary) -> void:
 
 ## 장착을 풀어 인벤토리로 옮긴다. 자리가 없으면 그대로 두고 false.
 func unequip(slot: String) -> bool:
-	if not equipment.has(slot) or is_full():
+	if not equipment.has(slot) or items.size() >= capacity() - _room(equipment[slot]):
 		return false
 	items.append(equipment[slot])
 	equipment.erase(slot)
@@ -118,10 +125,15 @@ func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
 	return gain
 
 
-## 장착한 아이템의 강화만 스탯에 더한다.
+## 장착한 아이템이 올리는 스탯과 강화를 스탯에 더한다.
 func _apply_enhance() -> void:
 	_stats.enhanced.clear()
+	_stats.gear_mp = effect("max_mp")
+	_stats.gear_bag = int(effect("bag"))
 	for item: Dictionary in equipment.values():
+		var raises: Dictionary = item.get("raises", {})
+		for stat: String in raises:
+			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + raises[stat]
 		var gains := Items.enhanced(item)
 		for stat: String in gains:
 			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + gains[stat]

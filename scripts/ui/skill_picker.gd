@@ -15,6 +15,7 @@ var _index := 0
 var _scroll := 0.0 ## 화면 가운데에 있는 카드의 번호. _index를 부드럽게 따라간다.
 var _text := UiKit.label("", 24)
 var _use: Button
+var _pages: Button ## 책갈피에 스킬을 꽂는 창을 연다.
 
 
 func _init(player: Player, key: String) -> void:
@@ -29,8 +30,9 @@ func _ready() -> void:
 	_place(_text, Rect2(0, 502, 1280, 148))
 	_use = UiKit.button("고르기  Enter", _choose, 0, true)
 	var close := UiKit.button(_close_text(), _close)
-	var buttons := UiKit.row(16, [_use, close])
-	for b: Button in [_use, close]:
+	_pages = UiKit.button("스킬 꽂기", func(): add_child(BookmarkPicker.new(_player)))
+	var buttons := UiKit.row(16, [_use, _pages, close])
+	for b: Button in [_use, _pages, close]:
 		b.focus_mode = Control.FOCUS_NONE
 	_place(buttons, Rect2(0, 654, 1280, 56))
 	for side in [-1, 1]:
@@ -111,6 +113,7 @@ func _move(step: int) -> void:
 	var star := _cards[_index].star
 	_text.text = "바라보는 방향을 벱니다. 흐트러지면 항상 이 공격이 나갑니다." if star.id == Techs.BASIC else UiKit.wrap(Techs.describe(star), TEXT_WIDTH)
 	_use.disabled = not _player.techs.is_open(star) or not _player.techs.can_switch(star)
+	_pages.visible = star.get("skill", "") == "bookmark" and _player.techs.is_open(star)
 	if not _player.techs.is_open(star):
 		_text.text += "\nTABLE에서 이 별을 열면 쓸 수 있습니다."
 

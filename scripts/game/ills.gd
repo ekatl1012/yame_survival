@@ -15,6 +15,9 @@ var heel_slow := 0.0 ## 데뷔의 신발로 느려진 비율
 var slime := 0.0
 var mud := 0.0
 var weak := 0.0
+var hushed := 0.0 ## 성스러운 목소리
+var heavy := 0.0 ## 질량부여
+var foretold := 0.0 ## 과거시
 var sin := 0 ## 죄
 var charm := 0 ## 매혹
 var scorch := 0 ## 소각 손상
@@ -65,6 +68,9 @@ func step(delta: float) -> float:
 	slime = maxf(slime - delta, 0.0)
 	mud = maxf(mud - delta * haste, 0.0)
 	weak = maxf(weak - delta, 0.0)
+	hushed = maxf(hushed - delta, 0.0)
+	heavy = maxf(heavy - delta * haste, 0.0)
+	foretold = maxf(foretold - delta, 0.0)
 	touch_wait = maxf(touch_wait - delta, 0.0)
 	taunt = maxf(taunt - delta, 0.0)
 	if burst > 0.0:

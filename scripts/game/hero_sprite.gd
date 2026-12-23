@@ -52,6 +52,15 @@ const WORN := {
 	"jade_shawl": preload("res://assets/sprites/worn_jade_shawl.png"),
 	"heaven_blade": preload("res://assets/sprites/worn_heaven_blade.png"),
 	"matchbox": preload("res://assets/sprites/worn_matchbox.png"),
+	"primer_book": preload("res://assets/sprites/worn_primer_book.png"),
+	"clover": preload("res://assets/sprites/worn_clover.png"),
+	"bookmark_red": preload("res://assets/sprites/worn_bookmark_red.png"),
+	"silent_needle": preload("res://assets/sprites/worn_silent_needle.png"),
+	"shock_vest": preload("res://assets/sprites/worn_shock_vest.png"),
+	"endless_book": preload("res://assets/sprites/worn_endless_book.png"),
+	"subspace_coat": preload("res://assets/sprites/worn_subspace_coat.png"),
+	"holy_book": preload("res://assets/sprites/worn_holy_book.png"),
+	"blindfold": preload("res://assets/sprites/worn_blindfold.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [
@@ -91,6 +100,7 @@ var _embers := Embers.new()
 var _tassel := HangingTassel.new()
 var _drift := 0.0
 var _is_bare := false
+var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
 
 
 func _init() -> void:
@@ -186,6 +196,8 @@ func set_equipment(equipment: Dictionary, hidden: Array = []) -> void:
 	_eye.visible = equipment.has("head") and "head" not in hidden and equipment.head.get("id", "") == EYE
 	if _eye.visible:
 		_sprites.head.visible = false
+	elif _is_unveiled:
+		_sprites.head.visible = false
 	_eye.position.y = -EYE_HEIGHT
 	var trinket: String = equipment.accessory.get("id", "") if _sprites.accessory.visible else ""
 	_embers.visible = trinket == EMBER
@@ -214,6 +226,12 @@ func set_ringing(on: bool) -> void:
 func set_peel(stage: int) -> void:
 	if _sprites.weapon.texture in PEELED:
 		_sprites.weapon.texture = PEELED[stage]
+
+
+## 어떤 최강의 안대를 벗으면 머리의 장비가 보이지 않는다.
+func set_unveiled(on: bool) -> void:
+	_is_unveiled = on
+	_sprites.head.visible = not on and _sprites.head.texture == WORN.get("blindfold")
 
 
 ## 소환된 아군이 드는 무기. 그림의 색을 그대로 쓴다.

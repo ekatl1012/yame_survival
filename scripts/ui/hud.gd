@@ -21,6 +21,7 @@ const BOSS_ICONS := {
 	"seal": preload("res://assets/ui/count_seal.png"),
 	"light": preload("res://assets/ui/count_light.png"),
 	"eye": preload("res://assets/ui/worst_eye.png"),
+	"page": preload("res://assets/ui/count_story.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -45,6 +46,7 @@ const COUNTERS := {
 	"reaper": ["공운루ㅡ영혼", preload("res://assets/ui/count_reaper.png")],
 	"heaven_stack": ["천이성도", preload("res://assets/ui/item_heaven_blade.png")],
 	"ambush": ["퀴네에", preload("res://assets/ui/item_kynee_eye.png")],
+	"story": ["이야기", preload("res://assets/ui/count_story.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -271,6 +273,7 @@ func _count(id: String) -> String:
 		"heaven_stack": return "x%.1f" % _game.player.unru.counter_power()
 		"ambush": return "x%d" % int(pow(2.0, _game.player.unru.ambush))
 		"bloom_ego": return _game.player.unru.moon_text()
+		"story": return str(_game.player.damyeon.story)
 		"light": return str(terra.light) + ("  %d초" % ceili(terra.holy_left) if terra.holy_left > 0.0 else "")
 	return str(office.get(id))
 
@@ -310,12 +313,16 @@ func _slot(action: String, key: String, at: Vector2) -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(shade, Rect2(at + Vector2(6, 6), Vector2(48, 0)))
 	_skills.append(shade)
+	var page := UiKit.outlined(UiKit.label("", 24, UiKit.GOLD)) # 책갈피의 장
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(page, Rect2(at + Vector2(8, 2), Vector2(24, 26)))
+	_skills.append(page)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(UiKit.keycap(key))
 	_place(holder, Rect2(at + Vector2(-10, 48), Vector2(80, 28)))
 	_skills.append(holder)
-	_cells[action] = {"panel": slot, "icon": icon, "shade": shade, "state": []}
+	_cells[action] = {"panel": slot, "icon": icon, "shade": shade, "page": page, "state": []}
 
 
 ## 바로 쓸 수 있으면 금색, 열었지만 지금은 못 쓰면 어두운 색, 잠겼으면 자물쇠.
@@ -323,6 +330,7 @@ func _update_slot(action: String) -> void:
 	var texture: Texture2D = LOCK
 	var usable := true
 	var wait := 0.0 # 쿨타임이 남은 비율
+	var page := 0
 	var cell: Dictionary = _cells[action]
 	if action == "attack":
 		usable = _game.player.terra.domain_left <= 0.0
@@ -333,11 +341,15 @@ func _update_slot(action: String) -> void:
 		usable = _game.cast_block(star).is_empty()
 		if not star.is_empty():
 			texture = Techs.icon(Techs.skill_info(star).picture)
+		if star.get("skill", "") == "bookmark": # 다음에 나갈 장
+			texture = Techs.icon(Techs.SKILLS[_game.player.damyeon.current()].picture)
+			page = _game.player.damyeon.page + 1
 		if star.has("skill"):
 			wait = _game.player.skill_wait_ratio(star.skill)
 		if _game.is_sealed(action):
 			texture = LOCK
 			usable = false
+	cell.page.text = str(page) if page > 0 and texture != LOCK else ""
 	cell.shade.size.y = snappedf(48.0 * wait, UiKit.PX)
 	if cell.state == [texture, usable]:
 		return

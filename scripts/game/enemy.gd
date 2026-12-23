@@ -31,6 +31,8 @@ var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는
 var is_boss := false
 var kind_id := "" ## 웨이브 명단(Waves.roster)에 적힌 종류
 var codex: Array[String] = [] ## 처음 보면 도감의 몹에 적을 이름들
+var is_spawn := false ## 싸우다가 불려 나온 것. 경험치와 아이템을 주지 않는다.
+var gone := false ## 스스로 사라졌다. 다음 프레임에 치워진다.
 var is_thing := false ## 몹이 아닌 것. 남은 적으로 세지 않는다.
 var faction := "" ## 소속. 손가락이면 finger, 그 가운데 검지면 index
 var ills := Ills.new()
@@ -127,6 +129,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.MUD_SLOW * (0.5 if is_boss else 1.0))
 	if ills.deep_sink > 0.0:
 		slow = maxf(slow, Balance.DEEP_SINK_BOSS if is_boss else Balance.DEEP_SINK)
+	if ills.heavy > 0.0:
+		slow = maxf(slow, Balance.MASS_SLOW_BOSS if is_boss else Balance.MASS_SLOW)
 	if ills.heel > 0.0:
 		slow = maxf(slow, ills.heel_slow)
 	if ills.new_moon > 0.0:
@@ -138,7 +142,7 @@ func pace() -> float:
 
 ## 이 적이 주는 피해에 곱하는 값
 func force() -> float:
-	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK)
+	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0)
 
 
 ## 공격에 맞는다. 쓰러지면 true.

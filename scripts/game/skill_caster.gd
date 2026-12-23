@@ -2,6 +2,7 @@ class_name SkillCaster
 extends Node2D
 ## Q/E/R 스킬을 쓰는 것들의 바탕: 범위 안의 적 찾기와 날아가는 것들. 스킬마다 _cast_이름()을 만든다.
 
+const COPY_TINT := Color(1.0, 0.86, 0.62)
 const EXTRA_COLOR := Color("d8b8f0") ## 추가 피해 숫자의 색
 ## 날아가는 것의 색: 앞, 뒤따르는 불빛 둘. size는 꼬리의 굵기
 const LOOKS := {
@@ -10,22 +11,47 @@ const LOOKS := {
 	"deathfire": {"head": Color("ffffff"), "tail": Color("8cd8ff"), "tail2": Color("2868e8"), "size": 7.0},
 	"plate": {"head": Color("f8ecd0"), "tail": Color("c8a878"), "tail2": Color("6a5238"), "size": 4.0},
 	"wisp": {"head": Color("ffffff"), "tail": Color("8fe6e0"), "tail2": Color("2a8088"), "size": 4.0},
+	"starlight": {"head": Color("ffffff"), "tail": Color("ffe9a8"), "tail2": Color("d8a840"), "size": 3.0},
+	"kindle": {"head": Color("fff6c0"), "tail": Color("ffb040"), "tail2": Color("e0503a"), "size": 5.0},
 	"light": {"head": Color("ffffff"), "tail": Color("ffe08a"), "tail2": Color("e0403c"), "size": 4.0},
 }
 
 var _game: Game
 var _player: Player
+var _stats: PlayerStats ## 주사위를 굴릴 스탯
+var _is_copy := false ## 이담연이 책갈피로 베낀 스킬. 원래 주인의 별과 아이템은 붙지 않는다.
 var _bolts: Array[Dictionary] = [] ## 날아가는 것들. {pos, target, look, trail, land}
 
 
-func _init(game: Game) -> void:
+func _init(game: Game, is_copy := false) -> void:
 	_game = game
 	_player = game.player
+	_is_copy = is_copy
+	_stats = CopyStats.new(_player.stats) if is_copy else _player.stats
 	z_index = 1
 
 
 func cast(skill: String) -> void:
+	if _is_copy:
+		(_stats as CopyStats).ratio = _player.damyeon.copy_ratio()
 	call("_cast_" + skill)
+
+
+## 스킬로 때린다. dice는 굴린 주사위의 합. 쓰러뜨렸으면 true.
+func _hit(skill: String, enemy: Enemy, dice: float, push: Vector2, extra := {}) -> bool:
+	if _is_copy:
+		return _game.copy_hit(skill, enemy, dice * _player.damyeon.copy_ratio(), push, extra)
+	return _game.skill_hit(skill, enemy, dice, push, extra)
+
+
+## 베낀 스킬의 연출은 옅은 세피아색으로 물든다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	_game.effects.play(sheet, at, angle, size, gray, mirrored, COPY_TINT if _is_copy else Color.WHITE)
+
+
+## 스킬이 거는 효과의 지속 시간
+func _time(time: float) -> float:
+	return time * _player.damyeon.copy_ratio() if _is_copy else time
 
 
 ## 멈춰 있던 시간만큼 기다린다. 그사이 판이 끝났으면 false.
@@ -41,7 +67,7 @@ func _middle() -> Vector2:
 
 
 func _range() -> float:
-	return _player.stats.attack_range()
+	return _stats.attack_range()
 
 
 func _in_circle(center: Vector2, radius: float) -> Array[Enemy]:
@@ -60,6 +86,7 @@ func _seen() -> Array[Enemy]:
 
 func _nearest(list: Array[Enemy]) -> Enemy:
 	var nearest: Enemy = null
+	_game.aimed = 1
 	for enemy in list:
 		if nearest == null or enemy.position.distance_to(_player.position) < nearest.position.distance_to(_player.position):
 			nearest = enemy
@@ -87,6 +114,7 @@ func _process(delta: float) -> void:
 		bolt.pos = bolt.pos.move_toward(goal, Balance.BOLT_SPEED * delta)
 		if bolt.pos.distance_to(goal) < 4.0:
 			_bolts.erase(bolt)
+			_game.aimed = 1
 			bolt.land.call(bolt.target, way)
 	queue_redraw()
 

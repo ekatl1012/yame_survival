@@ -23,6 +23,7 @@ const COLORS := {
 	"soul": Color("a48cf0"), "grip": Color("a48cf0"), "eclipse": Color("a48cf0"), "domain": Color("a48cf0"),
 	"resonance": Color("7cb4e8"), "sharpen": Color("7cb4e8"), "accel": Color("7cb4e8"), "grand": Color("7cb4e8"),
 	"galla": Color("8fe6e0"), "snail": Color("8fe6e0"), "kynee": Color("8fe6e0"), "glance": Color("8fe6e0"), "monster": Color("8fe6e0"), "syzygy": Color("8fe6e0"), "existence": Color("d4dce2"),
+	"ray": Color("f4d070"), "lightstep": Color("f4d070"), "voice": Color("f4d070"), "bookmark": Color("f4d070"), "meteor": Color("f4d070"), "branch": Color("f4d070"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
 }
 
@@ -61,8 +62,8 @@ func _init(player: Player, new_star: Dictionary, is_offer := false) -> void:
 		lines.append("피해 %d~%d" % [roundi(bounds[0]), roundi(bounds[1])])
 		lines.append("쿨타임 %s초" % _short(Balance.STRIKE_COOLDOWN[star.space]))
 	elif star.has("skill"):
-		lines.append("MP %s" % _short(info.mp))
-		lines.append(Techs.rest(info))
+		lines.append(info.get("card_cost", "MP %s" % _short(info.mp)))
+		lines.append(info.get("card_again", Techs.rest(info)))
 	else:
 		lines.append("MP %s" % _short(info.mp))
 		lines.append("웨이브마다 한 번")

@@ -297,7 +297,38 @@ const LIST: Array[Dictionary] = [
 		{"id": "grand", "name": "[R] 대단원", "needs": ["accel"], "cost": 8, "pos": Vector2(2220, -395), "key": "skill_r", "skill": "grand"},
 	]},
 	{"name": "테라기담 2", "stars": []},
-	{"name": "태독시", "stars": []},
+	{"name": "태독시", "stars": [
+		{"id": "taedok", "name": "태독시", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "bonus": {"mp": 0.1},
+			"text": "최대 MP가 10% 늘어납니다."},
+		{"id": "damyeon", "name": "이담연", "needs": ["taedok"], "cost": 4, "pos": Vector2(0, -130), "big": true, "gain": {"mag": 10}, "passive": {"rage": 0.2},
+			"text": "마력이 10 증가합니다. 격노가 함께 생깁니다.\n격노: 웨이브가 시작된 뒤 5초 동안 주는 피해와 받는 피해가 20% 늘어나고,\n그동안 내 스킬이 소환된 아군에게도 맞아 1d마력 피해를 줍니다."},
+		{"id": "ray", "name": "빛광선", "needs": ["damyeon"], "cost": 5, "pos": Vector2(-560, -240), "space": "ray"},
+		{"id": "mass", "name": "질량부여", "needs": ["ray"], "cost": 6, "pos": Vector2(-800, -350), "passive": {"mass": 0.2},
+			"text": "빛광선이 맞을 때 MP 5를 써서 피해가 20% 늘고 적을 밀쳐내며,\n2초 동안 이동속도를 20%(보스 10%) 줄입니다. MP가 모자라면 보통의 빛광선이 나갑니다."},
+		{"id": "starlight", "name": "별빛", "needs": ["ray"], "cost": 6, "pos": Vector2(-560, -390), "passive": {"starlight": 0.5},
+			"text": "빛의 정령이 따라다니며 3초마다 가장 가까운 적에게 1d(마력 x 0.5) 피해를 줍니다."},
+		{"id": "lightstep", "name": "[Q] 고속이동", "needs": ["ray"], "cost": 6, "pos": Vector2(-330, -350), "key": "skill_q", "skill": "lightstep"},
+		{"id": "meteor", "name": "[R] 별똥별", "needs": ["lightstep"], "cost": 8, "pos": Vector2(-330, -500), "key": "skill_r", "skill": "meteor"},
+		{"id": "voice", "name": "[Q] 성스러운 목소리", "needs": ["damyeon"], "cost": 6, "pos": Vector2(-120, -270), "key": "skill_q", "skill": "voice"},
+		{"id": "branch", "name": "[R] 지식나무의 가지", "needs": ["voice"], "cost": 8, "pos": Vector2(-100, -420), "key": "skill_r", "skill": "branch"},
+		{"id": "bookmark", "name": "[E] 책갈피", "needs": ["damyeon"], "cost": 8, "pos": Vector2(140, -270), "key": "skill_e", "skill": "bookmark"},
+		{"id": "hurry", "name": "사고가속", "needs": ["bookmark"], "cost": 6, "pos": Vector2(150, -400), "passive": {"hurry": 1.0},
+			"text": "책갈피의 쿨타임 중에 E를 다시 누르면 최대 체력의 5%를 잃고 다음 장을 바로 씁니다.\n웨이브마다 근력 5당 한 번, 최대 5번까지 쓸 수 있습니다. 이것으로는 쓰러지지 않습니다."},
+		{"id": "dust", "name": "만상서고의 티끌", "needs": ["hurry"], "cost": 8, "pos": Vector2(150, -530), "passive": {"dust": 1.0},
+			"text": "1의 자리가 1인 웨이브를 마칠 때마다 마력이 25 증가합니다.\n책갈피 1, 2, 3을 모두 쓸 때마다 시야 안의 적이 1초(보스 0.3초) 동안 멈춥니다."},
+		{"id": "king", "name": "지혜의 왕", "needs": ["damyeon"], "cost": 6, "pos": Vector2(600, -230), "gain": {"mag": 2}, "passive": {"king": 1.0},
+			"text": "마력이 2 증가하고, 적의 남은 체력이 숫자로 보입니다.\n같은 종류의 적을 10마리 쓰러뜨리면 그 종류에게 주는 피해가 10% 늘어납니다.\n도감에 적힌 보스에게는 처음부터 늘어납니다."},
+		{"id": "beast", "name": "짐승의 감각", "needs": ["king"], "cost": 4, "pos": Vector2(1000, -300), "passive": {"beast": 1.0},
+			"text": "시야 바로 밖, 시야 반지름의 1.5배 안에 있는 적이 어두운 그림자로 보입니다."},
+		{"id": "prophet", "name": "예언자", "needs": ["king"], "cost": 8, "pos": Vector2(820, -400), "passive": {"prophet": 1.0},
+			"text": "미래시: 10초에 한 번, 나를 맞힐 공격을 피합니다.\n과거시: 피한 공격의 주인에게 5초 동안 주는 피해가 20% 늘어납니다."},
+		{"id": "meditate", "name": "명상", "needs": ["king"], "cost": 4, "pos": Vector2(600, -400), "passive": {"meditate": 0.25},
+			"text": "3초 동안 움직이지 않고 스킬도 쓰지 않으면 최대 MP의 25%를 회복합니다. 15초에 한 번"},
+		{"id": "slap", "name": "뺨때리기", "needs": ["meditate"], "cost": 4, "pos": Vector2(600, -530), "passive": {"slap": 1.0},
+			"text": "흐트러지는 시간이 5초에서 3초로 줄어듭니다."},
+		{"id": "story", "name": "잇고 이어 나아가는 이야기", "needs": ["king"], "cost": 6, "pos": Vector2(390, -330), "passive": {"story": 0.04},
+			"text": "앞과 다른 스킬로 적을 맞힐 때마다 이야기를 1 얻습니다(최대 5). 1마다 스킬 피해가 4% 늘어납니다.\n6초 동안 잇지 못하면 사라지고, 흐트러짐이 끝나면 바로 5가 됩니다."},
+	]},
 	{"name": "나히아", "stars": []},
 ]
 
@@ -350,6 +381,8 @@ const STRIKES := {
 	"holy": {"name": "성검의 빛", "owner": "taesun", "stat": "mag", "mult": 1.5, "dice": "1d마력 x 1.5", "shape": "arc", "reach": 1.0, "color": Color("ffe08a"), "picture": "holy"},
 	"manifest": {"name": "성검발현", "owner": "taesun", "stat": "mag", "sides": [0.5, 0.6], "flat": [0.5, 0.4], "hits": 2, "mult": 1.5, "dice": "마력/2 + 1d(마력/2)", "shape": "arc", "reach": 1.3, "color": Color("fff6d0"), "picture": "holy_form"},
 	"galla": {"name": "갈라베기", "owner": "unru", "stat": "str+pro", "sides": 0.5, "bonus": 2.0, "mult": 1.5, "dice": "1d((근력+숙련)/2) x 1.5 + 3", "shape": "arc", "reach": 1.0, "color": Color("dff4f8"), "picture": "galla"},
+	"ray": {"name": "빛광선", "owner": "damyeon", "stat": "mag", "mult": 1.5, "dice": "1d마력 x 1.5", "shape": "line", "reach": 1.8, "color": Color("ffe9a8"), "picture": "ray", "push": 60.0,
+		"text": "책장에서 빛이 앞으로 길게 뻗습니다. 사거리가 다른 공격의 1.8배입니다."},
 }
 
 ## 소환이 아닌 Q, E, R 스킬
@@ -444,6 +477,23 @@ const SKILLS := {
 		"text": "체력, 근력, 민첩이 30 늘고, 5초마다 최대 MP의 20 - 1d(숙련/10)%를 잃습니다. MP가 0이 되면 풀립니다.\n망월: 주는 피해 +50%, 공격 중이 아닌 적에게는 +75%. 5초마다 삭월과 번갈아 옵니다.\n삭월: 적이 20%(보스 10%) 느려지고, 적이 우리 편보다 적지 않으면 쿨타임이 25% 빨리 찹니다."},
 	"existence": {"name": "시지프 :: 실존", "owner": "unru", "mp": 0.0, "cooldown": 0.0, "once": true, "picture": "existence",
 		"text": "체력이 10% 이하면 R이 이 스킬로 바뀌고, 흐트러져도 쓸 수 있습니다. 주변에 1d숙련 x 1.5 + 1d마력 + 10 피해를 주고\n준 피해만큼 회복합니다(최대 체력의 50%까지). 쓰지 않은 웨이브에는 죽을 피해를 한 번 체력 1로 버팁니다."},
+	"lightstep": {"name": "고속이동", "owner": "damyeon", "mp": 40.0, "cooldown": 10.0, "picture": "lightstep",
+		"text": "빛이 되어 앞으로 빠르게 가로지릅니다. 그동안 피해를 받지 않고, 지나친 적에게 1d마력 x 2 피해를 줍니다."},
+	"voice": {"name": "성스러운 목소리", "owner": "damyeon", "mp": 30.0, "cooldown": 8.0, "picture": "voice",
+		"text": "시야 안의 모든 적에게 1d마력 x 1.5 피해를 주고, 4초 동안 그 적이 주는 피해를 20% 줄입니다."},
+	"bookmark": {"name": "책갈피", "owner": "damyeon", "mp": 20.0, "cooldown": 4.0, "picture": "bookmark", "cost": "MP는 베낀 스킬과 같음", "again": "쿨타임은 베낀 스킬의 절반",
+		"card_cost": "스킬 셋을 차례로", "card_again": "쿨타임 절반",
+		"text": "꽂아 둔 스킬 셋을 차례로 씁니다. 쓰러뜨린 보스의 스킬을 베낄 수 있고, 빈 장은 기초 마법입니다.\n마력으로 계산하고 위력은 70%입니다. R 스킬을 베끼면 최대 체력의 10%를 잃습니다."},
+	"meteor": {"name": "별똥별", "owner": "damyeon", "mp": 50.0, "cooldown": 15.0, "picture": "meteor",
+		"text": "별똥별 5발이 가까운 적부터 떨어져 작은 원 안에 1d마력 x 1.2 피해를 줍니다. 같은 적에게 겹치면 절반이 됩니다."},
+	"branch": {"name": "지식나무의 가지", "owner": "damyeon", "mp": 50.0, "cooldown": 15.0, "picture": "branch",
+		"text": "가지가 자라난 거대한 나무 도끼를 앞으로 크게 휘둘러 마력 + 1d마력 x 3 피해를 줍니다."},
+	"telekinesis": {"name": "염력", "owner": "damyeon", "mp": 20.0, "cooldown": 4.0, "picture": "telekinesis",
+		"text": "기초 마법. 가장 가까운 적과 그 둘레에 1d마력 x 1.5 피해를 주고 밀쳐냅니다."},
+	"kindle": {"name": "작은 불꽃", "owner": "damyeon", "mp": 20.0, "cooldown": 4.0, "picture": "kindle",
+		"text": "기초 마법. 가장 가까운 적에게 1d마력 x 2 피해와 화상(30%)을 줍니다."},
+	"sparks": {"name": "스파크", "owner": "damyeon", "mp": 20.0, "cooldown": 4.0, "picture": "sparks",
+		"text": "기초 마법. 가까운 적 3명에게 1d마력 피해를 주고 0.5초(보스 0.2초) 동안 기절시킵니다."},
 }
 
 
@@ -502,7 +552,7 @@ static func _effect(star: Dictionary) -> String:
 		return "SPACE 공격: %s 피해%s, 쿨타임 %s초\n%s" % [strike.dice, " %d번" % strike.hits if strike.has("hits") else "", String.num(Balance.STRIKE_COOLDOWN[star.space], 1).trim_suffix(".0"), strike.get("text", "")]
 	if star.has("skill"):
 		var skill: Dictionary = SKILLS[star.skill]
-		return "%s\nMP %d 소모, %s" % [skill.text, roundi(skill.mp), rest(skill)]
+		return "%s\n%s, %s" % [skill.text, skill.get("cost", "MP %d 소모" % roundi(skill.mp)), rest(skill)]
 	return star.get("text", "")
 
 

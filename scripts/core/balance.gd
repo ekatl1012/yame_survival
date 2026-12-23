@@ -5,7 +5,7 @@ class_name Balance
 const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
-	"yap": 2.0, "flame": 2.0, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0} ## SPACE 공격마다의 쿨타임(초)
+	"yap": 2.0, "flame": 2.0, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "ray": 2.5} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -51,6 +51,44 @@ const MP_REGEN_PER_SEC := 1.0
 const MAG_MP_GAIN := 0.1 ## 마력 1마다 늘어나는 MP 회복량
 const WAVE_FATE_POINTS := 2 ## 웨이브를 클리어할 때마다 얻는 운명점
 const POINTS_PER_LEVEL := 5
+
+# --- 이담연 ---
+const COPY_RATIO := 0.7 ## 책갈피로 베낀 스킬의 피해, 회복, 보호막, 지속 시간
+const BACKLASH := 0.1 ## 개연성 후폭풍: R 스킬을 베끼면 잃는 최대 체력의 비율
+const RAGE_TIME := 5.0
+const KING_KILLS := 10 ## 지혜의 왕: 같은 종류를 이만큼 쓰러뜨리면 이해한다.
+const KING_POWER := 0.1
+const BEAST_REACH := 1.5 ## 짐승의 감각: 시야의 이 배수까지 그림자가 보인다.
+const FORESEE_WAIT := 10.0
+const FORETOLD_TIME := 5.0
+const FORETOLD_POWER := 0.2
+const MEDITATE_TIME := 3.0
+const MEDITATE_WAIT := 15.0
+const SLAP_TIME := 3.0 ## 뺨때리기: 흐트러지는 시간
+const STORY_MAX := 5
+const STORY_TIME := 6.0
+const THOUGHT_COST := 0.05
+const THOUGHT_STEP := 5 ## 사고가속: 근력 이만큼마다 한 번
+const THOUGHT_MAX := 5
+const DUST_STOP := 1.0 ## 만상서고의 티끌
+const DUST_STOP_BOSS := 0.3
+const MASS_MP := 5.0
+const MASS_TIME := 2.0
+const MASS_SLOW := 0.2
+const MASS_SLOW_BOSS := 0.1
+const STARLIGHT_EVERY := 3.0
+const LIGHTSTEP_REACH := 3.2 ## 고속이동의 거리(공격 범위의 배수)
+const LIGHTSTEP_TIME := 0.18
+const VOICE_TIME := 4.0
+const VOICE_WEAK := 0.2
+const METEORS := 5
+const METEOR_RADIUS := 26.0
+const BRANCH_REACH := 2.6
+const BLINDFOLD_LINE := 0.4 ## 안대를 벗는 체력의 비율
+const BLINDFOLD_TIME := 8.0
+const BLINDFOLD_EVERY := 2.0 ## 아오와 아카
+const INFINITY_GUARD := 0.8 ## 무하한
+const SHOCK_MP := 30.0
 
 # --- 능력 카드 ---
 const PACT_COST := 0.1 ## 피의 계약 한 장마다 줄어드는 최대 체력의 비율
@@ -286,6 +324,19 @@ const ALLEY := {
 	"lion": {"hp": 8.0, "damage": 2.0, "speed": 1.0, "worth": 10},
 	"chief": {"hp": 7.0, "damage": 2.5, "speed": 0.9, "worth": 10},
 }
+## 태독시의 몹. 들개의 배수, worth는 들개 몇 마리 몫인지
+const RUIN := {
+	"pup": {"hp": 0.8, "damage": 1.0, "speed": 1.2, "worth": 1},
+	"wolf": {"hp": 4.5, "damage": 2.2, "speed": 1.15, "worth": 6},
+	"watcher": {"hp": 14.0, "damage": 2.5, "speed": 0.6, "worth": 14},
+}
+const WATCHERS_MAX := 3 ## 한 웨이브에 나오는 어둠파수꾼
+const PLANT_TIME := 8.0 ## 몸에 심긴 알이 깨어나기까지
+const PLANT_GRIP := 3 ## 어둠파수꾼을 이만큼 맞히면 떨어진다.
+const PLANT_DAMAGE := 0.15 ## 깨어날 때 잃는 최대 체력의 비율
+const EGG_PUPS := 2
+const FLOOR_EGG_TIME := 6.0
+const FLOOR_EGG_HP := 1.5
 ## 시테러. hp와 damage는 들개의 배수, nerve는 신경 손상, worth는 들개 몇 마리 몫인지.
 ## 계열마다 [심해, 부영양, 퇴행]
 const SEABORN := {
@@ -413,6 +464,14 @@ static func alley_stats(kind: String, wave: int) -> Dictionary:
 	for stat in ["hp", "damage", "speed"]:
 		stats[stat] *= ALLEY[kind][stat]
 	stats.xp *= ALLEY[kind].worth
+	return stats
+
+
+static func ruin_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= RUIN[kind][stat]
+	stats.xp *= RUIN[kind].worth
 	return stats
 
 

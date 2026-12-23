@@ -24,6 +24,8 @@ const SHEETS := {
 	"resonance": [7, 0.34], "sharpen": [7, 0.5], "accel": [6, 0.24], "accel_end": [7, 0.4], "grand": [10, 0.75],
 	"holy": [6, 0.3], "aid": [8, 0.6], "help": [6, 0.32], "smoke": [9, 0.8], "holy_form": [9, 0.7], "manifest": [7, 0.36], "release": [10, 0.8], "dark": [6, 0.36],
 	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.75], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
+	"ray": [7, 0.34], "lightstep": [7, 0.36], "voice": [9, 0.7], "meteor": [9, 0.5], "branch": [9, 0.6], "page": [6, 0.4],
+	"telekinesis": [7, 0.4], "kindle": [7, 0.4], "sparks": [6, 0.32], "ray_long": [7, 0.34], "heal": [8, 0.6], "unveil": [8, 0.6], "blindfold_off": [10, 1.1], "tendril": [7, 0.36], "tendril_up": [8, 0.5], "claw": [6, 0.28], "dig": [7, 0.4], "ao": [8, 0.5], "aka": [8, 0.45],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -34,6 +36,8 @@ var summons: Array[Summon] = [] ## 머리 위에 이름과 체력을 보여줄 �
 var enemies: Array[Enemy] = [] ## 머리 위에 상태 이상을 보여줄 적. Game과 같은 목록이다.
 
 var mimic: Mimic ## 그린 연출을 지켜보는 것
+
+const PLANTED := preload("res://assets/ui/planted_egg.png")
 
 var _numbers: Array[Dictionary] = []
 var _busy := false ## 지난 프레임에 그린 것이 있다. 마지막에 한 번 지워야 한다.
@@ -66,9 +70,9 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 
 
 ## 스킬마다 따로 그린 연출. angle은 도는 각도, mirrored는 위아래를 뒤집어 반대로 벤 것처럼 보이게 한다.
-func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false, tint := Color.WHITE) -> void:
 	var data: Array = SHEETS[sheet]
-	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, Color.WHITE, data[0])
+	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
 	s.rotation = angle
 	s.scale = Vector2.ONE * size
 	s.flip_v = mirrored
@@ -105,9 +109,9 @@ func echo(look: Dictionary, from: Vector2, turn: float, shader: Shader) -> void:
 
 
 ## 앞으로 날아가는 연출
-func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float) -> void:
+func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float, tint := Color.WHITE) -> void:
 	var data: Array = SHEETS[sheet]
-	var s := _sprite(load("res://assets/effects/%s.png" % sheet), from, Color.WHITE, data[0])
+	var s := _sprite(load("res://assets/effects/%s.png" % sheet), from, tint, data[0])
 	s.rotation = direction.angle()
 	s.flip_v = direction.x < 0.0 # 왼쪽으로 날아가도 뒤집혀 보이지 않게 한다.
 	_play(s, false, time)
@@ -205,6 +209,9 @@ func _draw() -> void:
 		_draw_shield()
 	for enemy in enemies:
 		_draw_ills(enemy)
+	for enemy in enemies:
+		if enemy is RuinMob and enemy.kind == "watcher":
+			_draw_watcher(enemy)
 	for ally in summons:
 		_draw_ally(ally)
 	for n in _numbers:
@@ -245,6 +252,12 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(Color("f2cf3c"))
 	for i in ills.sin:
 		dots.append(Color("ffffff"))
+	if ills.hushed > 0.0:
+		dots.append(Color("ffe08a"))
+	if ills.heavy > 0.0:
+		dots.append(Color("b89a5a"))
+	if ills.foretold > 0.0:
+		dots.append(Color("d0b0ff"))
 	if ills.bind > 0:
 		dots.append(Color("8a6cf0"))
 	for i in ills.crescendo:
@@ -253,11 +266,26 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(Color("2c5ca8"))
 	if ills.scorch > 0:
 		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(ills.scorch), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
+	if player.passive("king") > 0.0 and not enemy.is_thing:
+		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
 	var at := (enemy.position + Vector2(-2.5 * dots.size(), -enemy.height() - 6.0)).round()
 	for i in dots.size():
 		draw_rect(Rect2(at + Vector2(i * 5, 0), Vector2(5, 5)), UiKit.NIGHT)
 		draw_rect(Rect2(at + Vector2(i * 5 + 1, 1), Vector2(3, 3)), dots[i])
+
+
+## 어둠파수꾼: 머리 위의 큰 체력바와, 몸에 심긴 알이 깨어날 때까지 남은 시간
+func _draw_watcher(enemy: RuinMob) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var at := (enemy.position + Vector2(-26, -enemy.height() - 2.0)).round()
+	draw_rect(Rect2(at, Vector2(52, 6)), UiKit.NIGHT)
+	draw_rect(Rect2(at + Vector2(1, 1), Vector2(50, 4)), Color("3a2030"))
+	draw_rect(Rect2(at + Vector2(1, 1), Vector2(ceilf(50.0 * clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)), 4)), UiKit.HP)
+	if enemy.host:
+		var top := enemy.host.position.round() + Vector2(0, -62)
+		draw_texture(PLANTED, top + Vector2(-15, -9))
+		_draw_text(top + Vector2(8, 3), "%d" % ceili(enemy.egg_left), 32, Color("c8bcff"))
 
 
 func _draw_ally(ally: Summon) -> void:
@@ -279,5 +307,5 @@ func _draw_ally(ally: Summon) -> void:
 func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 1.0) -> void:
 	var font := UiKit.BOLD if font_size >= 32 else UiKit.REGULAR
 	draw_set_transform(at, 0.0, Vector2.ONE * pop / Balance.BASE_ZOOM)
-	draw_string_outline(font, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, 12, UiKit.NIGHT)
-	draw_string(font, Vector2(-200, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 400, font_size, color)
+	draw_string_outline(font, Vector2(-400, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 800, font_size, 12, UiKit.NIGHT)
+	draw_string(font, Vector2(-400, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 800, font_size, color)

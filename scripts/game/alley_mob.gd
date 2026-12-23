@@ -42,7 +42,6 @@ const JADE := Color("8fe6e0")
 
 var kind := ""
 var others: Array[Enemy] ## 필드의 모든 적
-var gone := false ## 터져서 사라졌다. 다음 프레임에 치워진다.
 
 var _habit := {}
 var _wait := randf_range(0.2, 0.8) ## 다음 공격까지 남은 시간(초)

@@ -73,6 +73,15 @@ const ICONS := {
 	"heaven_blade": preload("res://assets/ui/item_heaven_blade.png"),
 	"kynee_eye": preload("res://assets/ui/item_kynee_eye.png"),
 	"matchbox": preload("res://assets/ui/item_matchbox.png"),
+	"primer_book": preload("res://assets/ui/item_primer_book.png"),
+	"clover": preload("res://assets/ui/item_clover.png"),
+	"bookmark_red": preload("res://assets/ui/item_bookmark_red.png"),
+	"silent_needle": preload("res://assets/ui/item_silent_needle.png"),
+	"shock_vest": preload("res://assets/ui/item_shock_vest.png"),
+	"endless_book": preload("res://assets/ui/item_endless_book.png"),
+	"subspace_coat": preload("res://assets/ui/item_subspace_coat.png"),
+	"holy_book": preload("res://assets/ui/item_holy_book.png"),
+	"blindfold": preload("res://assets/ui/item_blindfold.png"),
 }
 
 ## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
@@ -151,6 +160,26 @@ const THEMES := {
 			"text": "SPACE 스킬 공격력 +15%\n공운루의 별 천이성도를 열면 진가가 깨어남:\n회피할 때마다 반격 피해가 1.3배씩 곱해짐(10번까지)\n피해를 받거나 웨이브가 끝나면 처음부터"},
 		{"id": "kynee_eye", "name": "퀴네에", "slot": "head", "owner": "unru", "grade": 5, "effects": {"ambush": [3.0, 3.0]},
 			"text": "웨이브를 시작할 때 3초 동안 은신\n공운루의 별 퀴네에를 열면 진가가 깨어남:\n은신 중 회피할 때마다 은신이 0.5초 늘어나고,\n은신이 끝난 뒤 5초 안에 쓰는 첫 스킬의 피해가 2배씩 곱해짐(4번까지)"},
+	],
+	"taedok": [
+		{"id": "primer_book", "name": "기초 마법서", "slot": "weapon", "owner": "damyeon", "grade": 0, "effects": {"primer": [0.2, 0.2]},
+			"text": "SPACE 스킬이 맞으면 20% 확률로\n가장 가까운 적에게 1d마력 피해를 더 줌"},
+		{"id": "clover", "name": "세잎클로버", "slot": "accessory", "owner": "damyeon", "grade": 0, "effects": {"clover": [1.0, 1.0]},
+			"text": "흐트러지는 시간 1초 감소"},
+		{"id": "bookmark_red", "name": "책갈피", "slot": "accessory", "owner": "damyeon", "grade": 1, "effects": {"cooldown": [0.05, 0.05], "bookmark": [0.1, 0.1]},
+			"text": "스킬 쿨타임 -5%\n이담연의 책갈피로 베낀 스킬이 70% 대신 80%가 됨"},
+		{"id": "silent_needle", "name": "침묵의 실과 바늘", "slot": "accessory", "owner": "damyeon", "grade": 2, "effects": {"guard": [0.05, 0.05], "needle": [1.0, 1.0]},
+			"text": "받는 피해 5% 감소\n적 하나만 맞힌 공격은 피해 +20%\n셋 이상 맞힌 공격은 피해 -10%"},
+		{"id": "shock_vest", "name": "충격 방어구", "slot": "clothes", "owner": "damyeon", "grade": 2, "effects": {"shock": [1.0, 1.0]},
+			"text": "피해를 받을 때마다 MP 3 회복\n최대 체력의 10% 이상이면 6, 25% 이상이면 15\n웨이브마다 한 번, MP가 30 이상일 때 죽을 피해를 받으면\nMP를 1만 남기고 모두 써서 막음"},
+		{"id": "endless_book", "name": "무한의 마법서", "slot": "weapon", "owner": "damyeon", "grade": 3, "raises": {"mag": 10}, "effects": {"space_power": [0.15, 0.15], "free_mass": [1.0, 1.0]},
+			"text": "마력 +10\nSPACE 스킬 공격력 +15%\n이담연의 질량부여에 MP가 들지 않음"},
+		{"id": "subspace_coat", "name": "SSS급 아공간 코트", "slot": "clothes", "owner": "damyeon", "grade": 3, "raises": {"vit": 5, "str": 5, "agi": 5, "mag": 8}, "effects": {"bag": [5.0, 5.0]},
+			"text": "체력, 근력, 민첩 +5, 마력 +8\n가방 5칸 증가"},
+		{"id": "holy_book", "name": "성스러운 빛의 마법서", "slot": "weapon", "owner": "damyeon", "grade": 4, "effects": {"mp_gain": [0.2, 0.2], "holy_star": [1.0, 1.0], "more_meteors": [0.0, 2.0]},
+			"text": "MP 회복량 +20%\nQ/E/R 스킬을 쓸 때마다 가까운 적에게\n별똥별 하나가 떨어져 1d마력 x 1.5 피해\n이담연의 별똥별이 7발이 됨"},
+		{"id": "blindfold", "name": "어떤 최강의 안대(레플리카)", "slot": "head", "owner": "damyeon", "grade": 5, "effects": {"max_mp": [0.3, 0.3], "blindfold": [0.5, 0.5]},
+			"text": "최대 MP +30%, 시야 절반\n웨이브마다 한 번, 체력이 40% 아래로 내려가면 8초 동안 벗음\n육안: 시야 제한이 사라지고 스킬에 MP가 들지 않음\n무하한: 받는 피해 80% 감소\n아오와 아카: 2초마다 적을 끌어당겼다가 1d마력 x 2 피해로 밀쳐냄"},
 	],
 }
 

@@ -10,7 +10,6 @@ const BLINK := 1.5 ## 사라지기 전에 깜박이는 시간(초)
 var family := ""
 var eater: Seaborn
 var others: Array[Enemy] ## 필드의 모든 적
-var gone := false
 
 var _left := Balance.REMAINS_TIME
 var _hits := HITS

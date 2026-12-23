@@ -2,7 +2,9 @@ class_name TrialScreen
 extends Control
 ## 시련을 고르는 화면. 아직 쓰러뜨리지 못한 보스의 시련은 그림자만 보이고 고를 수 없다.
 
-const CARD := Vector2(292, 252)
+const CARD := Vector2(236, 252)
+const COLUMNS := 5
+const GAP := 12
 const FACE := Vector2(88, 76)
 
 
@@ -11,10 +13,11 @@ func _ready() -> void:
 	var v := UiKit.centered(self, 12)
 	v.add_child(UiKit.title("시련", 36))
 	v.add_child(UiKit.title("WAVE %d의 보스를 쓰러뜨릴 때마다 보상이 영구히 쌓입니다" % Trials.LAST, 24, UiKit.MUTED))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	var grid := HFlowContainer.new()
+	grid.alignment = FlowContainer.ALIGNMENT_CENTER
+	grid.custom_minimum_size.x = COLUMNS * CARD.x + (COLUMNS - 1) * GAP
+	grid.add_theme_constant_override("h_separation", GAP)
+	grid.add_theme_constant_override("v_separation", GAP)
 	v.add_child(grid)
 	for trial in Trials.LIST:
 		grid.add_child(_card(trial))

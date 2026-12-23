@@ -16,7 +16,7 @@ const MOBS := {"hp": 3.0, "damage": 2.0, "haste": 1.4}
 const MOB_START := 0.3
 const MOB_FULL := 8
 
-## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈)
+## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈), fate(운명점을 하나 더 얻을 확률 %)
 const LIST: Array[Dictionary] = [
 	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
 	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
@@ -26,6 +26,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s"},
 	{"id": "study", "name": "탐구의 시련", "theme": "terra", "bosses": "yukino+trent", "gain": "mag", "amount": 5.0, "text": "마력 최대치 +%s"},
 	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "boss": {"hp": 2.0, "damage": 1.5, "tempo": 0.7, "interval": 0.7, "hurry": 1.3, "chain": 2}, "mobs": {"hp": 2.0, "damage": 1.5, "haste": 1.25}, "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
+	{"id": "story", "name": "이야기의 시련", "theme": "taedok", "bosses": "damyeon", "boss": {"hp": 2.6, "damage": 1.5, "tempo": 0.75, "interval": 0.7, "hurry": 1.3, "chain": 2}, "gain": "fate", "amount": 1.0, "text": "운명점 1개 추가\n획득 확률 +%s%%"},
 ]
 
 
@@ -74,6 +75,15 @@ static func reward_text(trial: Dictionary, times := 1) -> String:
 ## 최솟값이 오른 주사위의 가장 작은 눈. 가장 큰 눈보다는 늘 작다.
 static func low_face(raised: int, sides: int) -> int:
 	return clampi(1 + raised, 1, maxi(sides - 1, 1))
+
+
+## 운명점을 times번 얻을 때 더 얻는 운명점. 한 번에 하나씩, 확률이 100%를 넘으면 넘은 만큼 하나를 더 노린다.
+static func extra_fate(times := 1) -> int:
+	var chance := bonus("fate") / 100.0
+	var extra := 0
+	for i in times:
+		extra += int(chance + randf())
+	return extra
 
 
 ## 피해 외의 내 주사위
