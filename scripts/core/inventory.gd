@@ -112,6 +112,7 @@ func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
 	var sockets := Items.sockets(item)
 	sockets[socket] = gain
 	item.sockets = sockets
+	item.enhances = Items.enhance_count(item) + 1
 	_apply_enhance()
 	changed.emit()
 	return gain

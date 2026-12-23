@@ -18,12 +18,16 @@ const ROWS := 3 ## 한 번에 보이는 줄. 칸이 더 많으면 스크롤한�
 const CELL := 60
 const GAP := 6
 const SLOT := 50
+const EDGE_SPEED := 420.0 ## 끌어서 고르며 인벤토리 밖으로 나갔을 때 스크롤되는 빠르기
 
 var _player: Player
 var _inventory: Inventory
 var _extracting := false
 var _enhancing := false ## 강화할 아이템을 고르는 중
 var _picked: Array[Dictionary] = []
+var _dragging := false ## 추출할 아이템을 끌어서 고르는 중
+var _drag_adds := true ## 끌어서 지나간 칸을 고르는지, 고른 것을 푸는지. 처음 누른 칸으로 정한다.
+var _drag_from := Vector2.ZERO ## 지난번 마우스 위치. 인벤토리 안의 좌표
 
 var _page: Control ## 프로필 종이. 가방이나 도감을 펼치면 숨긴다.
 var _book_open: BookScreen
@@ -36,12 +40,14 @@ var _cancel: Button
 var _table: Button
 var _enhance: Button
 var _to_dice: Button
+var _all: Button
 var _fate_row: Control
 var _fate := UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
 var _note := PanelContainer.new()
 var _note_text := UiKit.label("", 20)
 var _note_grade := UiKit.label("", 20)
 var _grid := GridContainer.new()
+var _scroll := ScrollContainer.new()
 var _strike: Button
 var _skill_row := UiKit.row(GAP)
 
@@ -69,7 +75,10 @@ func _ready() -> void:
 	body.add_child(top)
 	_note.add_child(UiKit.row(8, [_note_text, _note_grade]))
 	_note.custom_minimum_size.y = 32
-	body.add_child(_note)
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_all = UiKit.paper_button("", _pick_all, Vector2(124, 32))
+	_flatten(_all) # 옆의 안내 줄과 높이를 맞춘다.
+	body.add_child(UiKit.row(6, [_note, _all]))
 	body.add_child(_build_bag())
 	body.add_child(_skill_row)
 	_build_skills()
@@ -186,7 +195,18 @@ func _build_book() -> Control:
 		v.add_child(b)
 	_book = UiKit.paper_button("추출", _on_book, Vector2(76, 84))
 	v.add_child(_book)
+	for b: Button in [_to_dice, _book]: # 추출할 때 종이가 길어지지 않게 한다.
+		_flatten(b, 3)
 	return v
+
+
+## 위아래 여백을 줄여 버튼을 낮춘다.
+func _flatten(b: Button, top := 0) -> void:
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var flat := UiKit.theme().get_stylebox(state, "PaperButton").duplicate()
+		flat.content_margin_top = top
+		flat.content_margin_bottom = 0
+		b.add_theme_stylebox_override(state, flat)
 
 
 ## 글자 위에 그림을 얹는다.
@@ -198,14 +218,13 @@ func _put_icon(b: Button, picture: Texture2D, times := 2) -> void:
 
 
 func _build_bag() -> Control:
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, ROWS * CELL + (ROWS - 1) * GAP)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.custom_minimum_size = Vector2(0, ROWS * CELL + (ROWS - 1) * GAP)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", GAP)
 	_grid.add_theme_constant_override("v_separation", GAP)
-	scroll.add_child(_grid)
-	return scroll
+	_scroll.add_child(_grid)
+	return _scroll
 
 
 func _build_skills() -> void:
@@ -308,6 +327,7 @@ func _open_enhance(item: Dictionary) -> void:
 func _set_extracting(on: bool) -> void:
 	_extracting = on
 	_enhancing = false
+	_dragging = false
 	_picked.clear()
 	_refresh()
 
@@ -316,13 +336,67 @@ func _on_item(item: Dictionary) -> void:
 	if _enhancing:
 		_open_enhance(item)
 		return
-	if not _extracting:
-		_inventory.equip(item)
-	elif _picked_index(item) >= 0:
-		_picked.remove_at(_picked_index(item))
-	else:
-		_picked.append(item)
+	if _extracting: # 누르는 순간 _start_drag가 이미 골랐다.
+		return
+	_inventory.equip(item)
 	_refresh()
+
+
+## 모두 고른다. 이미 모두 골랐으면 모두 푼다.
+func _pick_all() -> void:
+	var is_full := _picked.size() == _inventory.items.size()
+	_picked.clear()
+	if not is_full:
+		_picked.append_array(_inventory.items)
+	_show_picked()
+
+
+## 누른 칸을 고르거나 풀고, 떼기 전까지 지나가는 칸들도 똑같이 한다.
+func _start_drag(item: Dictionary) -> void:
+	if not _extracting:
+		return
+	_dragging = true
+	_drag_adds = _picked_index(item) < 0
+	_drag_from = _grid.get_local_mouse_position()
+	_set_picked(item, _drag_adds)
+	_show_picked()
+
+
+func _set_picked(item: Dictionary, on: bool) -> void:
+	var index := _picked_index(item)
+	if on and index < 0:
+		_picked.append(item)
+	elif not on and index >= 0:
+		_picked.remove_at(index)
+
+
+## 빠르게 끌어도 빠지는 칸이 없도록 지난 위치부터 이어 본다.
+func _drag_to(at: Vector2) -> void:
+	var steps := ceili(_drag_from.distance_to(at) / (CELL / 4.0))
+	for i in steps:
+		var spot := _drag_from.lerp(at, (i + 1.0) / steps)
+		var cell := Vector2i((spot / (CELL + GAP)).floor())
+		var index := cell.y * COLUMNS + cell.x
+		if spot.x >= 0.0 and spot.y >= 0.0 and cell.x < COLUMNS and index < _inventory.items.size():
+			_set_picked(_inventory.items[index], _drag_adds)
+	_drag_from = at
+	if steps > 0:
+		_show_picked()
+
+
+func _process(delta: float) -> void:
+	if not _dragging:
+		return
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_dragging = false
+		return
+	var y := _scroll.get_local_mouse_position().y
+	if y < 0.0 or y > _scroll.size.y:
+		_scroll.scroll_vertical += roundi(EDGE_SPEED * delta) * (-1 if y < 0.0 else 1)
+	# 보이는 칸까지만 고른다.
+	var at := _grid.get_local_mouse_position()
+	at.y = clampf(at.y, _scroll.scroll_vertical + 1.0, _scroll.scroll_vertical + _scroll.size.y - 1.0)
+	_drag_to(at)
 
 
 func _picked_index(item: Dictionary) -> int:
@@ -381,6 +455,7 @@ func _refresh() -> void:
 		parts.icon.modulate = Items.tint(item) if worn else Color(UiKit.FADED, 0.45)
 		parts.button.tooltip_text = Items.describe(item) if worn else ""
 		parts.eye.visible = worn
+		UiKit.enhance_mark(parts.button, item)
 		var shown: bool = slot not in _inventory.hidden
 		parts.eye.icon = UiKit.scaled(EYE if shown else EYE_OFF, 2)
 		parts.eye.tooltip_text = "외형 끄기" if shown else "외형 켜기"
@@ -400,15 +475,25 @@ func _refresh() -> void:
 	_book.text = "운명점" if _extracting else "추출"
 	_book.custom_minimum_size.y = 72 if _extracting else 84
 	_put_icon(_book, FATE if _extracting else BOOK, 2 if _extracting else 3)
-	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
 	_table.visible = not _extracting and not _enhancing
 	_enhance.visible = _table.visible
 	_book.visible = not _enhancing
 	_to_dice.visible = _extracting
 	_fate_row.visible = not _extracting # 큰 버튼 두 개가 들어갈 자리를 낸다. 운명점은 위쪽 HUD에도 보인다.
-	_to_dice.disabled = _picked.is_empty()
+	_all.visible = _extracting
 	_cancel.visible = _extracting or _enhancing
 	_fill_bag()
+	_show_picked()
+
+
+## 고른 칸의 테두리와 버튼만 새로 그린다. 칸을 다시 만들지 않아 끄는 도중에도 부를 수 있다.
+func _show_picked() -> void:
+	for i in _inventory.items.size():
+		var item := _inventory.items[i]
+		UiKit.style_cell(_grid.get_child(i), Items.fill(item), UiKit.GOLD if _picked_index(item) >= 0 else UiKit.INK)
+	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
+	_to_dice.disabled = _picked.is_empty()
+	_all.text = "모두 해제" if _picked.size() == _inventory.items.size() else "모두 선택"
 	_say_hint()
 
 
@@ -422,9 +507,10 @@ func _fill_bag() -> void:
 		var b := _cell(CELL)
 		if i < _inventory.items.size():
 			var item := _inventory.items[i]
-			UiKit.style_cell(b, Items.fill(item), UiKit.GOLD if _picked_index(item) >= 0 else UiKit.INK)
 			UiKit.cell_icon(b, Items.icon(item), Items.tint(item))
+			UiKit.enhance_mark(b, item)
 			b.tooltip_text = Items.describe(item)
+			b.button_down.connect(_start_drag.bind(item))
 			b.pressed.connect(_on_item.bind(item))
 			b.mouse_entered.connect(_describe.bind(item))
 			b.mouse_exited.connect(_say_hint)
@@ -442,15 +528,15 @@ func _say_hint() -> void:
 		_say("강화할 아이템을 누르세요. 가진 강화 주사위 %d개" % _inventory.dice.reduce(func(sum, count): return sum + count))
 	elif _extracting:
 		if _picked.is_empty():
-			_say("추출할 아이템을 고르세요")
+			_say("누르거나 끌어서 추출할 아이템을 고르세요")
 			return
 		var low := 0
 		var high := 0
 		for item in _picked:
 			low += Items.point_range(item)[0]
 			high += Items.point_range(item)[1]
-		var lost := "강화도 사라짐! " if _picked.any(func(item): return item.has("sockets")) else ""
-		_say("%s강화 주사위 %d개 또는 운명점 %d~%d" % [lost, _picked.size(), low, high])
+		var lost := "강화 사라짐! " if _picked.any(func(item): return item.has("sockets")) else ""
+		_say("%s주사위 %d / 운명점 %d~%d" % [lost, _picked.size(), low, high])
 	else:
 		_say("인벤토리 %d / %d" % [_inventory.items.size(), _inventory.capacity()])
 
@@ -463,12 +549,12 @@ func _say(text: String) -> void:
 
 ## 이름 옆에 작게 (등급). 배경과 등급 글자는 등급 색을 따른다.
 func _describe(item: Dictionary) -> void:
-	_say(item.name)
+	_say(Items.full_name(item))
 	_note_grade.text = "(%s)" % Items.GRADES[item.grade].name
 	_note_grade.add_theme_color_override("font_color", Items.color(item))
 	if item.has("sockets"):
 		var sockets := Items.sockets(item)
-		_note_text.text += "  강화 %d/%d" % [sockets.size() - sockets.count({}), sockets.size()]
+		_note_text.text += "  칸 %d/%d" % [sockets.size() - sockets.count({}), sockets.size()]
 	_note.add_theme_stylebox_override("panel", UiKit.box(Items.fill(item), UiKit.INK, false, Vector2(8, 1), 2))
 
 

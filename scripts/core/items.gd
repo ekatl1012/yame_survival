@@ -156,7 +156,7 @@ const THEMES := {
 
 
 ## 하나 뿐인 성냥개비를 쓰고 나면 남는 것. 아무 효과가 없다.
-const MATCHBOX := {"id": "matchbox", "name": "이어져가는 성냥갑", "effects": {}, "text": "성냥개비가 타 버리고 남은 성냥갑\n더는 효과가 없음"}
+const MATCHBOX := {"id": "matchbox", "name": "이어져가는 성냥갑", "slot": "accessory", "effects": {}, "text": "성냥개비가 타 버리고 남은 성냥갑\n더는 효과가 없음"}
 
 
 ## 모든 테마의 아이템
@@ -223,7 +223,18 @@ static func _pick_grade(weights: Array[float]) -> int:
 
 
 static func title(item: Dictionary) -> String:
-	return "%s (%s)" % [item.name, GRADES[item.grade].name]
+	return "%s (%s)" % [full_name(item), GRADES[item.grade].name]
+
+
+## 강화했으면 이름 뒤에 횟수를 붙인다. "신발.N +3"
+static func full_name(item: Dictionary) -> String:
+	var count := enhance_count(item)
+	return item.name + (" +%d" % count if count > 0 else "")
+
+
+## 지금까지 강화한 횟수. 찬 칸에 다시 넣은 것도 센다.
+static func enhance_count(item: Dictionary) -> int:
+	return int(item.get("enhances", 0))
 
 
 ## 아이템 칸의 배경색
@@ -282,7 +293,7 @@ static func enhanced_text(item: Dictionary) -> String:
 ## 효과 설명과 강화
 static func describe(item: Dictionary) -> String:
 	var gains := enhanced_text(item)
-	return item.get("text", "") + ("\n강화: " + gains if gains else "")
+	return item.get("text", "") + ("\n강화 %d번: " % enhance_count(item) + gains if gains else "")
 
 
 static func enhance_range(grade: int) -> Array[int]:

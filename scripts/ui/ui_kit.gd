@@ -227,6 +227,27 @@ static func style_cell(b: Button, fill: Color, line := INK) -> void:
 	b.add_theme_stylebox_override("hover", box(fill.lightened(0.12), line, false, Vector2.ZERO, px))
 
 
+## 아이템 칸의 오른쪽 위에 강화한 횟수를 "+3"으로 적는다. 강화하지 않았으면 지운다.
+static func enhance_mark(b: Button, item: Dictionary) -> void:
+	var count := Items.enhance_count(item)
+	var mark: Label = b.get_node_or_null("Enhances")
+	if mark == null:
+		if count == 0:
+			return
+		mark = label("", 24, GOLD)
+		mark.name = "Enhances"
+		mark.add_theme_color_override("font_outline_color", NIGHT)
+		mark.add_theme_constant_override("outline_size", 6)
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		mark.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mark.offset_right = -4
+		b.add_child(mark)
+	mark.visible = count > 0
+	mark.text = "+%d" % count
+
+
 ## 칸 한가운데에 그림을 놓는다.
 static func cell_icon(b: Button, texture: Texture2D, color := Color.WHITE, times := PX) -> TextureRect:
 	var t := icon(texture, times, color)

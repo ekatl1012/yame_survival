@@ -4,17 +4,15 @@ class_name Trials
 
 const LAST := 10
 
-# 시련의 보스가 얼마나 강한지
-const HP := 2.0
-const DAMAGE := 1.5
-const TEMPO := 0.7 ## 예고에서 공격까지 걸리는 시간의 배수
-const INTERVAL := 0.7 ## 기술과 기술 사이의 간격의 배수
-const HURRY := 1.3 ## 정해진 때마다 쓰는 기믹이 돌아오는 빠르기
+## 시련의 보스가 얼마나 강한지. LIST에 boss가 있으면 그것을 쓴다.
+## tempo는 예고에서 공격까지 걸리는 시간, interval은 기술과 기술 사이 간격의 배수. hurry는 정해진 때마다 쓰는 기믹이 돌아오는 빠르기,
+## chain은 쉬기 전에 이어 쓰는 기술의 최대 수
+const BOSS := {"hp": 3.0, "damage": 2.0, "tempo": 0.62, "interval": 0.55, "hurry": 1.5, "chain": 3}
 const CHAIN_WAIT := 0.15 ## 기술을 이어서 쓸 때의 틈(초)
 
 ## 시련의 몹이 얼마나 강한지. haste는 움직이고 공격하는 빠르기. LIST에 mobs가 있으면 그것을 쓴다.
 ## 맨몸으로 시작하므로 WAVE 1에는 늘어나는 몫의 MOB_START만큼만 강하고, MOB_FULL 웨이브부터 모두 강하다.
-const MOBS := {"hp": 2.0, "damage": 1.5, "haste": 1.25}
+const MOBS := {"hp": 3.0, "damage": 2.0, "haste": 1.4}
 const MOB_START := 0.3
 const MOB_FULL := 8
 
@@ -23,11 +21,11 @@ const LIST: Array[Dictionary] = [
 	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
 	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
 	{"id": "bond", "name": "인연의 시련", "theme": "office", "bosses": "argia+gayeomae", "gain": "grade_3", "amount": 1.0, "text": "신화 등급 아이템\n등장 확률 +%s%%"},
-	{"id": "freedom", "name": "자유의 시련", "theme": "chess", "bosses": "queen", "mobs": {"hp": 2.5, "damage": 1.8, "haste": 1.4}, "gain": "agi", "amount": 5.0, "text": "민첩 최대치 +%s"},
+	{"id": "freedom", "name": "자유의 시련", "theme": "chess", "bosses": "queen", "mobs": {"hp": 3.75, "damage": 2.4, "haste": 1.55}, "gain": "agi", "amount": 5.0, "text": "민첩 최대치 +%s"},
 	{"id": "worth", "name": "자격의 시련", "theme": "terra", "bosses": "ruhen+arganess", "gain": "damage_low", "amount": 5.0, "text": "내 피해 주사위의\n최솟값 +%s"},
 	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s"},
 	{"id": "study", "name": "탐구의 시련", "theme": "terra", "bosses": "yukino+trent", "gain": "mag", "amount": 5.0, "text": "마력 최대치 +%s"},
-	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
+	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "boss": {"hp": 2.0, "damage": 1.5, "tempo": 0.7, "interval": 0.7, "hurry": 1.3, "chain": 2}, "mobs": {"hp": 2.0, "damage": 1.5, "haste": 1.25}, "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
 ]
 
 
@@ -36,6 +34,11 @@ static func find(id: String) -> Dictionary:
 		if trial.id == id:
 			return trial
 	return {}
+
+
+## 지금 시련의 보스에 곱하는 값(BOSS)
+static func boss(key: String) -> float:
+	return find(Waves.trial).get("boss", BOSS)[key]
 
 
 ## 몹 하나를 시련에 맞게 강하게 한다.

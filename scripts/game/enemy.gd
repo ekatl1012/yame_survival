@@ -29,6 +29,7 @@ var always_seen := false ## 시야 밖에서도 보인다.
 var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
 
 var is_boss := false
+var kind_id := "" ## 웨이브 명단(Waves.roster)에 적힌 종류
 var codex: Array[String] = [] ## 처음 보면 도감의 몹에 적을 이름들
 var is_thing := false ## 몹이 아닌 것. 남은 적으로 세지 않는다.
 var faction := "" ## 소속. 손가락이면 finger, 그 가운데 검지면 index

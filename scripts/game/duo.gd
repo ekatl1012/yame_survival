@@ -67,7 +67,7 @@ func _step_joint(delta: float) -> void:
 	if _joint_left > 0.0:
 		_joint_left -= delta
 		return
-	_joint_wait -= delta * (Trials.HURRY if members[0].trial else 1.0)
+	_joint_wait -= delta * (Trials.boss("hurry") if members[0].trial else 1.0)
 	if _joint_wait > 0.0:
 		return
 	_gathering = members.all(func(person): return person.is_able())

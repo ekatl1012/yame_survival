@@ -55,7 +55,7 @@ var _stun_left := 0.0
 var _move_wait := 0.0
 var _road_wait := ROAD_INTERVAL
 var _storm_wait := 3.0 ## 시련에서만 쓰는 어전 대국
-var _tempo := Trials.TEMPO if Waves.trial != "" else 1.0
+var _tempo := Trials.boss("tempo") if Waves.trial != "" else 1.0
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _move := 0.0

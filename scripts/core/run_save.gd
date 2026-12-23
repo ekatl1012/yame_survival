@@ -1,0 +1,160 @@
+class_name RunSave
+## 하던 판을 파일로 남기고 되살린다. 보통 플레이와 시련을 따로 한 판씩 보관한다.
+## 몹은 종류, 자리, 체력만 남기고, 보스전은 그 웨이브가 시작되던 때로 돌아간다.
+
+const VERSION := 1
+const PATHS := {false: "user://run.save", true: "user://run_trial.save"}
+## 되살리지 않는 값: 다른 곳에서 채우거나 보스전에만 쓰는 것
+const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed"]
+
+static var is_resuming := false ## 다음에 열리는 판을 저장한 판으로 시작한다.
+
+
+static func _path() -> String:
+	return PATHS[Waves.trial != ""]
+
+
+static func exists(is_trial: bool) -> bool:
+	return not peek(is_trial).is_empty()
+
+
+## 저장한 판. 없거나 읽을 수 없으면 빈 사전
+static func peek(is_trial: bool) -> Dictionary:
+	var file := FileAccess.open(PATHS[is_trial], FileAccess.READ)
+	if file == null or file.get_length() < 4:
+		return {}
+	var data: Variant = file.get_var()
+	if data is Dictionary and data.get("version") == VERSION and Waves.THEMES.has(data.get("theme")):
+		return data
+	return {}
+
+
+static func write(data: Dictionary) -> bool:
+	var file := FileAccess.open(_path(), FileAccess.WRITE)
+	if file == null:
+		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	return file.store_var(data)
+
+
+static func erase() -> void:
+	if FileAccess.file_exists(_path()):
+		DirAccess.remove_absolute(_path())
+
+
+# --- 담기 ---
+
+## phase는 되살릴 때 이어 갈 곳: start(웨이브의 처음), fight(싸우던 중), cards(카드 고르기)
+static func capture(game: Game, phase: String) -> Dictionary:
+	var player := game.player
+	var data := {
+		"version": VERSION, "phase": phase, "trial": Waves.trial,
+		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
+		"theme": game._theme, "boss_kind": game._boss_kind,
+		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
+		"summoned": game._summoned.duplicate(), "split_used": game._split_used,
+		"stagger_next": game._stagger_next, "xp_rest": game._xp_rest,
+		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
+		"player": _fighter(player),
+		"inventory": _state(player.inventory),
+		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
+		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru),
+		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
+		"blessed": game.summons.find(player.terra.blessed),
+		"enemies": [],
+	}
+	for enemy in game.enemies:
+		if not enemy.is_thing and enemy.kind_id != "":
+			data.enemies.append({"kind": enemy.kind_id, "at": enemy.position, "hp": enemy.hp})
+	return data
+
+
+static func _fighter(fighter: Fighter) -> Dictionary:
+	return {"at": fighter.position, "stats": _state(fighter.stats), "state": _state(fighter)}
+
+
+## 스크립트에 적은 변수 가운데 노드나 다른 객체가 아닌 것들
+static func _state(thing: Object) -> Dictionary:
+	var state := {}
+	for property in thing.get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.name not in SKIPPED:
+			var value: Variant = thing.get(property.name)
+			if _is_plain(value):
+				state[property.name] = value.duplicate(true) if value is Array or value is Dictionary else value
+	return state
+
+
+static func _is_plain(value: Variant) -> bool:
+	if value is Array:
+		return value.all(_is_plain)
+	if value is Dictionary:
+		return value.keys().all(_is_plain) and value.values().all(_is_plain)
+	return typeof(value) not in [TYPE_NIL, TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID]
+
+
+# --- 되살리기 ---
+
+## 플레이어와 바닥에 떨어진 것들을 되살린다. 웨이브와 몹은 Game이 잇는다.
+static func restore(game: Game, data: Dictionary) -> void:
+	var player := game.player
+	game.wave = data.wave
+	game.kills = data.kills
+	game.elapsed = data.elapsed
+	game._theme = data.theme
+	game._boss_kind = data.boss_kind
+	game._stagger_next = data.stagger_next
+	game._xp_rest = data.xp_rest
+	game.orbs._orbs.assign(data.orbs)
+	game.drops._drops.assign(data.drops)
+	_restore_techs(player.techs, data)
+	_apply(player.inventory, data.inventory)
+	_apply(player.stats, data.player.stats)
+	player.inventory.changed.emit()
+	_apply_fighter(player, data.player)
+	_apply(player.office, data.office)
+	_apply(player.terra, data.terra)
+	_apply(player.unru, data.unru)
+	for saved: Dictionary in data.allies:
+		if Techs.SUMMONS.has(saved.kind):
+			_apply_fighter(game.add_ally(saved.kind), saved.state)
+	player.terra.blessed = game.summons[data.blessed] if data.blessed >= 0 and data.blessed < game.summons.size() else null
+
+
+static func _restore_techs(techs: TechTree, data: Dictionary) -> void:
+	for tech in Techs.LIST:
+		for star: Dictionary in tech.stars:
+			if star.id in data.stars:
+				techs._opened[star.id] = star
+	# 연 순서를 되살린다.
+	var opened := techs._opened.duplicate()
+	techs._opened.clear()
+	for id: String in data.stars:
+		if opened.has(id):
+			techs._opened[id] = opened[id]
+	for id: String in data.chosen:
+		if opened.has(id):
+			techs._chosen[opened[id].key] = opened[id]
+	techs.strike = data.strike if Techs.STRIKES.has(data.strike) else Techs.BASIC
+	techs.switches = data.switches
+
+
+static func _apply_fighter(fighter: Fighter, saved: Dictionary) -> void:
+	fighter.position = saved.at
+	_apply(fighter.stats, saved.stats)
+	_apply(fighter, saved.state)
+
+
+## 지금도 있는 변수에만 넣는다. 목록은 함께 쓰는 곳이 있으므로 바꾸지 않고 채운다.
+static func _apply(thing: Object, state: Dictionary) -> void:
+	for property in thing.get_property_list():
+		if not property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE or not state.has(property.name) or property.name in SKIPPED:
+			continue
+		var value: Variant = state[property.name]
+		var now: Variant = thing.get(property.name)
+		if now is Array and value is Array:
+			now.assign(value)
+		elif now is Dictionary and value is Dictionary:
+			now.merge(value, true)
+		elif typeof(now) == typeof(value):
+			thing.set(property.name, value)

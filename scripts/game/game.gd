@@ -44,6 +44,8 @@ var _city := City.new() ## 피스 사무소 테마의 거리
 var _veil := HurtVeil.new()
 var _alley := Alley.new() ## 차이나타운 테마의 골목
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
+var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
+var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
 var _stagger_next := false ## 판 뒤집기에 맞아 다음 웨이브를 흐트러진 채 시작한다.
 var _throne: Sprite2D ## 1막 동안 판 위쪽 끝에 서 있는 퀸
 var _xp_rest := 0.0
@@ -95,7 +97,10 @@ func _ready() -> void:
 	drops.refused.connect(_hud.notice.bind("인벤토리가 가득 찼습니다"))
 	_add_sight()
 	_hud.setup(self)
-	if Waves.trial == "":
+	if RunSave.is_resuming:
+		RunSave.is_resuming = false
+		_resume(RunSave.peek(Waves.trial != ""))
+	elif Waves.trial == "":
 		_start_wave(1)
 	else:
 		_offer_gift()
@@ -111,6 +116,52 @@ func _offer_gift() -> void:
 		get_tree().paused = false
 		get_tree().change_scene_to_file.call_deferred("res://scenes/menu.tscn"))
 	_open(gift)
+
+
+# --- 중간 저장 ---
+
+## 시련을 깨서 끝난 판이 아니면 저장할 수 있다.
+func can_save() -> bool:
+	return not player.dead and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
+
+
+## 보스전은 그 웨이브의 처음부터 다시 한다.
+func save_run() -> bool:
+	_is_saved = RunSave.write(_checkpoint if boss else RunSave.capture(self, "fight" if _wave_running else "cards"))
+	return _is_saved
+
+
+## 저장하면 사라질, 다른 판의 저장된 웨이브. 없으면 0
+func other_save() -> int:
+	return 0 if _is_saved else int(RunSave.peek(Waves.trial != "").get("wave", 0))
+
+
+func _resume(data: Dictionary) -> void:
+	_is_saved = true
+	RunSave.restore(self, data)
+	_camera.reset_smoothing()
+	_show_ground()
+	if data.phase == "start":
+		_start_wave(wave)
+		return
+	_summoned.assign(data.summoned)
+	_split_used = data.split_used
+	if data.phase == "cards":
+		_offer_cards.call_deferred()
+		return
+	to_spawn.assign(data.to_spawn)
+	_spawn_timer = data.spawn_timer
+	_spawn_interval = data.spawn_interval
+	for saved: Dictionary in data.enemies:
+		_add_enemy(saved.kind, saved.at).hp = saved.hp
+	_wave_running = true
+	_hud.banner("WAVE %d" % wave, "이어서 시작")
+
+
+## 판이 끝났으면 저장한 것도 지운다.
+func _drop_save() -> void:
+	if _is_saved:
+		RunSave.erase()
 
 
 func _process(delta: float) -> void:
@@ -234,6 +285,7 @@ func _start_wave(number: int) -> void:
 		_theme = Waves.pick_theme() if trial.is_empty() else str(trial.theme)
 		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
 		_show_ground()
+	_checkpoint = RunSave.capture(self, "start") if Waves.is_boss(wave) else {}
 	to_spawn = Waves.roster(_theme, wave)
 	_spawn_interval = Balance.SPAWN_DURATION / maxi(to_spawn.size(), 1)
 	_spawn_timer = 1.0
@@ -283,6 +335,8 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		"rat", "dart", "lamp", "jiangshi", "lion", "chief": enemy = _alley_mob(kind)
 		_: enemy = _seaborn(kind)
 	enemy.codex = [kind]
+	enemy.kind_id = kind
+	enemy.haste = Balance.late_haste(wave)
 	if Waves.trial != "":
 		Trials.toughen(enemy, wave)
 	if enemy is Seaborn:
@@ -390,14 +444,17 @@ func _finish_wave() -> void:
 	var raised := player.finish_wave(wave)
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
-	player.heal(player.stats.max_hp() * Balance.WAVE_HEAL_RATIO)
 	if Waves.trial != "" and wave >= Trials.LAST:
 		_clear_trial()
 		return
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
 	player.inventory.fate_points += fate
-	_hud.banner("WAVE %d 클리어" % wave, "체력 30%% 회복, 운명점 +%d" % fate)
+	_hud.banner("WAVE %d 클리어" % wave, "운명점 +%d" % fate)
 	await get_tree().create_timer(1.4, false).timeout
+	_offer_cards()
+
+
+func _offer_cards() -> void:
 	var cards := CardScreen.new(player.techs.passive("adventure") > 0.0 and not player.office.adventure_used)
 	cards.adventured.connect(func(): player.office.adventure_used = true)
 	cards.chosen.connect(_on_card)
@@ -408,6 +465,7 @@ func _finish_wave() -> void:
 func _clear_trial() -> void:
 	var trial := Trials.find(Waves.trial)
 	SaveData.add_trial(trial.id)
+	_drop_save()
 	_hud.banner(trial.name, "클리어")
 	await get_tree().create_timer(2.0, false).timeout
 	_hud.visible = false
@@ -499,7 +557,7 @@ func _start_queen() -> void:
 	queen.flipping.connect(func():
 		enemies.erase(boss)
 		_note_at(boss, "받아들일 수 없는"))
-	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.TEMPO if Waves.trial != "" else 1.0)))
+	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Waves.trial != "" else 1.0)))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.fallen.connect(_on_explosion)
 
@@ -1103,15 +1161,19 @@ func is_sealed(key: String) -> bool:
 
 
 func _summon(kind: String) -> void:
-	var ally := Summon.new(player, kind)
 	player.use_mp(Techs.SUMMON_MP)
 	_summoned.append(kind)
+	player.terra.bless(add_ally(kind))
+
+
+func add_ally(kind: String) -> Summon:
+	var ally := Summon.new(player, kind)
 	summons.append(ally)
 	ally.attacked.connect(_on_attack)
 	ally.shocked.connect(_on_shock)
 	ally.died.connect(_on_ally_death.bind(ally))
-	player.terra.bless(ally)
 	_actors.add_child(ally)
+	return ally
 
 
 func use_skill(star: Dictionary) -> void:
@@ -1271,6 +1333,7 @@ func _on_shock(fighter: Fighter) -> void:
 
 func _on_death() -> void:
 	_wave_running = false
+	_drop_save()
 	_hud.visible = false
 	await get_tree().create_timer(1.0).timeout
 	_open(DeathScreen.new(make_record()))
@@ -1313,7 +1376,7 @@ func open_skills(key: String) -> void:
 
 
 func open_pause() -> void:
-	_open(PauseScreen.new())
+	_open(PauseScreen.new(self))
 
 
 ## 화면을 띄우는 동안 게임을 멈춘다. keep_hud가 true면 HUD를 그대로 둔다.

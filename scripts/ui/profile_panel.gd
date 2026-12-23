@@ -94,6 +94,7 @@ func _add_gear(notes: VBoxContainer, record: Dictionary) -> void:
 		if item.is_empty():
 			continue
 		item.grade = worn[slot].grade
+		item.enhances = worn[slot].get("enhances", 0)
 		var cell := PanelContainer.new()
 		cell.add_theme_stylebox_override("panel", UiKit.box(Items.fill(item), UiKit.INK, false, Vector2(6, 6), 2))
 		cell.add_child(UiKit.icon(Items.icon(item), 2, Items.tint(item)))

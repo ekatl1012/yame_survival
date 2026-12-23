@@ -47,6 +47,7 @@ func _refresh() -> void:
 	frame.custom_minimum_size = Vector2(66, 66)
 	UiKit.style_cell(frame, Items.fill(_item))
 	UiKit.cell_icon(frame, Items.icon(_item), Items.tint(_item))
+	UiKit.enhance_mark(frame, _item)
 	var title := UiKit.label(Items.title(_item), 32, UiKit.INK, UiKit.BOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var close := UiKit.paper_button("X", queue_free, Vector2(38, 38))

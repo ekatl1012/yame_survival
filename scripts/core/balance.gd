@@ -49,7 +49,6 @@ const HIT_INVINCIBLE_TIME := 0.35
 const BASE_ZOOM := 3.0
 const MP_REGEN_PER_SEC := 1.0
 const MAG_MP_GAIN := 0.1 ## 마력 1마다 늘어나는 MP 회복량
-const WAVE_HEAL_RATIO := 0.3
 const WAVE_FATE_POINTS := 2 ## 웨이브를 클리어할 때마다 얻는 운명점
 const POINTS_PER_LEVEL := 5
 
@@ -368,6 +367,24 @@ static func xp_to_next(level: int) -> int:
 	return int(10.0 + 5.0 * n + 0.5 * n * n)
 
 
+## 첫 보스 다음부터는 웨이브마다 이만큼씩 더 곱해서 뒤로 갈수록 기하급수적으로 어려워진다.
+const LATE_WAVE := 10
+const LATE_HP := 1.07
+const LATE_DAMAGE := 1.06
+const LATE_BOSS := 0.5 ## 보스는 이미 많이 강해서, 더 곱하는 웨이브의 수를 이만큼만 센다.
+const LATE_HASTE := 0.015 ## 몹이 공격하는 빠르기는 더해서 늘고 LATE_HASTE_MAX에서 멈춘다.
+const LATE_HASTE_MAX := 1.5
+
+
+## 후반 난이도가 붙은 웨이브의 수
+static func late(wave: int) -> int:
+	return maxi(wave - LATE_WAVE, 0)
+
+
+static func late_haste(wave: int) -> float:
+	return minf(1.0 + LATE_HASTE * late(wave), LATE_HASTE_MAX)
+
+
 static func enemy_count(wave: int) -> int:
 	return mini(10 + 3 * (wave - 1), 150)
 
@@ -375,8 +392,8 @@ static func enemy_count(wave: int) -> int:
 static func dog_stats(wave: int) -> Dictionary:
 	var n := wave - 1
 	return {
-		"hp": 4.0 * pow(1.13, n),
-		"damage": 2.5 * pow(1.09, n),
+		"hp": 4.0 * pow(1.13, n) * pow(LATE_HP, late(wave)),
+		"damage": 2.5 * pow(1.09, n) * pow(LATE_DAMAGE, late(wave)),
 		"speed": 54.0 * minf(1.0 + 0.015 * n, 1.6),
 		"xp": 1 + int(n / 2.0),
 	}
@@ -420,11 +437,12 @@ static func boss_xp(wave: int) -> int:
 static func boss_stats(wave: int) -> Dictionary:
 	var stats := dog_stats(wave)
 	var step := clampf(wave / 10.0 - 1.0, 0.0, 9.0)
-	stats.hp *= 40.0 + 10.0 * step
-	stats.damage *= 4.5 * (1.0 + 0.1 * step)
+	var eased := late(wave) * (1.0 - LATE_BOSS)
+	stats.hp *= (40.0 + 10.0 * step) / pow(LATE_HP, eased)
+	stats.damage *= 4.5 * (1.0 + 0.1 * step) / pow(LATE_DAMAGE, eased)
 	if Waves.trial != "":
-		stats.hp *= Trials.HP
-		stats.damage *= Trials.DAMAGE
+		stats.hp *= Trials.boss("hp")
+		stats.damage *= Trials.boss("damage")
 	return stats
 
 const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있다.

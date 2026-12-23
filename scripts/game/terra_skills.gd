@@ -25,7 +25,7 @@ func _roll(skill: String) -> float:
 	return _player.stats.roll_damage("str", dice[0], 0.5) * dice[1]
 
 
-func _is_alive(enemy: Enemy) -> bool:
+func _is_alive(enemy: Variant) -> bool:
 	return is_instance_valid(enemy) and enemy in _game.enemies
 
 

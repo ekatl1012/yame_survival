@@ -20,7 +20,14 @@ func _ready() -> void:
 		grid.add_child(_card(trial))
 	var back := UiKit.button("뒤로", queue_free, 240)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(back)
+	var saved := RunSave.peek(true)
+	if saved.is_empty():
+		v.add_child(back)
+	else:
+		var resume := UiKit.button("이어하기: %s WAVE %d" % [Trials.find(saved.trial).name, saved.wave], func():
+			RunSave.is_resuming = true
+			_start(saved.trial), 0, true)
+		v.add_child(UiKit.row(16, [back, resume]))
 	back.grab_focus()
 
 

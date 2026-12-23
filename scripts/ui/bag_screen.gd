@@ -44,6 +44,7 @@ func _refresh() -> void:
 			var item := _inventory.items[i]
 			UiKit.style_cell(b, Items.fill(item), UiKit.GOLD if is_same(item, _picked) else UiKit.INK)
 			UiKit.cell_icon(b, Items.icon(item), Items.tint(item))
+			UiKit.enhance_mark(b, item)
 			b.pressed.connect(func():
 				_picked = item
 				_refresh())
@@ -70,7 +71,7 @@ func _show_picked() -> void:
 	UiKit.cell_icon(frame, Items.icon(_picked), Items.tint(_picked), 4)
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.add_child(_text(_picked.name, UiKit.INK, UiKit.BOLD))
+	names.add_child(_text(Items.full_name(_picked), UiKit.INK, UiKit.BOLD))
 	names.add_child(_text("%s, %s" % [Items.GRADES[_picked.grade].name, Items.SLOT_NAMES[_picked.slot]], UiKit.FADED))
 	var gap := Control.new() # 닫기 버튼 자리
 	gap.custom_minimum_size.x = 30

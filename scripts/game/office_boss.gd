@@ -32,7 +32,7 @@ var in_gimmick := false ## 때가 되어 쓰는 큰 기술을 쓰는 중. 짝은
 var stains: Stains ## 바닥에 남는 것들. Game이 채운다.
 
 var trial := Waves.trial != "" ## 시련의 보스. 새 기술이 늘고, 예고가 짧고, 기술을 이어서 쓴다.
-var tempo := Trials.TEMPO if Waves.trial != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
+var tempo := Trials.boss("tempo") if Waves.trial != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
 
 var _assist_wait := 0.0
 var _chain := 0 ## 쉬지 않고 이어서 쓸 기술의 수
@@ -101,7 +101,7 @@ func step(delta: float, _alone: bool) -> void:
 	if not can_act:
 		return
 	_run_later(delta)
-	_passive_step(delta * (Trials.HURRY if trial else 1.0))
+	_passive_step(delta * (Trials.boss("hurry") if trial else 1.0))
 	_busy = maxf(_busy - delta, 0.0)
 	if _dash_speed > 0.0:
 		position = position.move_toward(_dash_to, _dash_speed * delta)
@@ -124,15 +124,15 @@ func step(delta: float, _alone: bool) -> void:
 	_sprite.frame = Pose.STRIKE if _strike > 0.0 else Pose.READY if casting else Pose.WALK if walking and fmod(_time, 0.4) < 0.2 else Pose.IDLE
 
 
-## 다음 기술까지의 간격. 시련에서는 한두 번, 2막에는 더 이어서 쓴 뒤에야 쉰다.
+## 다음 기술까지의 간격. 시련에서는 몇 번, 2막에는 더 이어서 쓴 뒤에야 쉰다.
 func _next_wait() -> float:
 	if not trial:
 		return skill_interval
 	if _chain > 0:
 		_chain -= 1
 		return Trials.CHAIN_WAIT
-	_chain = randi_range(1, 2) + (1 if second else 0)
-	return skill_interval * Trials.INTERVAL
+	_chain = randi_range(1, int(Trials.boss("chain"))) + (1 if second else 0)
+	return skill_interval * Trials.boss("interval")
 
 
 ## 플레이어와 알맞은 거리를 유지하며 걷는다. 움직였으면 true.

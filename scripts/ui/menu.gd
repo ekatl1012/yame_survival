@@ -61,11 +61,16 @@ func _show_main() -> void:
 	v.position = Vector2(100, 324)
 	v.add_theme_constant_override("separation", 10)
 	page.add_child(v)
-	var play := UiKit.button("플레이", _play, 360, true)
+	var saved := RunSave.peek(false)
+	var play := UiKit.button("플레이", _play, 360, true) if saved.is_empty() else UiKit.button("이어하기  WAVE %d" % saved.wave, _continue, 360, true)
 	play.custom_minimum_size.y = 76
-	play.add_theme_font_size_override("font_size", 48)
+	play.add_theme_font_size_override("font_size", 48 if saved.is_empty() else 32)
 	v.add_child(play)
-	v.add_child(UiKit.button("시련", func(): _ui.add_child(TrialScreen.new()), 360))
+	var open_trials := func(): _ui.add_child(TrialScreen.new())
+	if saved.is_empty():
+		v.add_child(UiKit.button("시련", open_trials, 360))
+	else:
+		v.add_child(UiKit.row(14, [UiKit.button("새로 시작", _play, 173), UiKit.button("시련", open_trials, 173)]))
 	v.add_child(UiKit.row(14, [
 		UiKit.button("튜토리얼", func(): _ui.add_child(TutorialScreen.new()), 173),
 		UiKit.button("도감", func(): _ui.add_child(CodexScreen.new()), 173),
@@ -82,6 +87,11 @@ func _show_main() -> void:
 func _play() -> void:
 	Waves.trial = ""
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+func _continue() -> void:
+	RunSave.is_resuming = true
+	_play()
 
 
 func _show_customize() -> void:
