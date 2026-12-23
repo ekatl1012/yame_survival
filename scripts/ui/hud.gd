@@ -26,6 +26,8 @@ const BOSS_ICONS := {
 	"hermes": preload("res://assets/ui/count_hermes.png"),
 	"petal": preload("res://assets/ui/petal.png"),
 	"breath": preload("res://assets/ui/count_breath.png"),
+	"blood_shield": preload("res://assets/ui/count_blood_shield.png"),
+	"iron_veil": preload("res://assets/ui/count_iron_veil.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -61,6 +63,7 @@ const COUNTERS := {
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
+const FEATHER := preload("res://assets/ui/item_icarus_wings.png") ## 이카로스의 날개. 장착했을 때만 스킬 칸 옆에 보인다.
 const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
 const SKILL_KEYS: Array[String] = ["skill_q", "skill_e", "skill_r", "attack"]
 
@@ -87,6 +90,8 @@ var _boss_bars: Array[BossBar] = []
 var _charges: Array[TextureRect] = [] ## 퀸에게 남은 기물
 var _profile_button: Button
 var _skills: Array[Control] = []
+var _feather_slot := Control.new()
+var _feather_shade: ColorRect
 var _cells := {} ## 조작 키 -> {panel, icon, shade, state}
 var _banner := UiKit.outlined(UiKit.title("", 84, UiKit.GOLD))
 var _banner_sub := UiKit.outlined(UiKit.title("", 26))
@@ -170,6 +175,8 @@ func setup(game: Game) -> void:
 	for i in 4:
 		_slot(SKILL_KEYS[i], ["Q", "E", "R", "Space"][i], Vector2(503 + i * 72, 632))
 
+	_build_feather_slot()
+
 	_place(_banner, Rect2(0, 132, 1280, 104))
 	_place(_banner_sub, Rect2(0, 234, 1280, 34))
 	_place(_notice, Rect2(0, 562, 1280, 32))
@@ -212,11 +219,40 @@ func _process(_delta: float) -> void:
 	_fate.text = str(p.inventory.fate_points)
 	for key in SKILL_KEYS:
 		_update_slot(key)
+	_feather_slot.visible = p.inventory.effect("feathers") > 0.0
+	_feather_shade.size.y = snappedf(48.0 * p.taehyeon.feather_wait / Balance.FEATHER_EVERY, UiKit.PX)
 	_update_boss()
 	var ready := s.can_invest()
 	_profile_button.text = "+%d" % s.points if ready else ""
 	_profile_button.icon = null if ready else UiKit.scaled(BAG, 2)
 	_profile_button.theme_type_variation = "SmallPrimaryButton" if ready else "SmallButton"
+
+
+## 이카로스의 날개(F) 칸
+func _build_feather_slot() -> void:
+	_feather_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_feather_slot, Rect2(431, 632, 60, 60))
+	var panel := Panel.new()
+	panel.tooltip_text = "이카로스의 날개"
+	panel.size = Vector2(60, 60)
+	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD))
+	_feather_slot.add_child(panel)
+	var icon := UiKit.icon(FEATHER, 2)
+	icon.position = Vector2(0, -4)
+	icon.size = Vector2(60, 60)
+	_feather_slot.add_child(icon)
+	_feather_shade = ColorRect.new()
+	_feather_shade.color = Color(UiKit.NIGHT, 0.7)
+	_feather_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feather_shade.position = Vector2(6, 6)
+	_feather_shade.size = Vector2(48, 0)
+	_feather_slot.add_child(_feather_shade)
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.position = Vector2(-10, 48)
+	holder.size = Vector2(80, 28)
+	holder.add_child(UiKit.keycap("F"))
+	_feather_slot.add_child(holder)
 
 
 func _update_boss() -> void:

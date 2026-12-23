@@ -28,6 +28,8 @@ const BOOK := {
 	"pilhyeon": ["throw", "space_dagger"],
 	"seolui": ["scabbard", "sakjal", "wolnyeo"],
 	"seonghyeon": ["seong_slam", "suplex"],
+	"taehyeon": ["blood_thorn", "blood_chain", "blood_rain"],
+	"rin": ["iron_beads", "iron_dust", "girders"],
 }
 
 var pages: Array[String] = ["", "", ""] ## 책갈피에 꽂은 스킬. 비어 있으면 기초 마법이 나간다.

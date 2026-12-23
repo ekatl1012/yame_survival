@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -356,6 +356,14 @@ const WEB := {
 	"legs": {"hp": 2.6, "damage": 1.6, "speed": 1.1, "worth": 4},
 	"arms": {"hp": 6.5, "damage": 2.1, "speed": 0.75, "worth": 8},
 }
+## 나히아의 몹. 들개의 배수, worth는 들개 몇 마리 몫인지
+const NAHIA := {
+	"rush": {"hp": 1.0, "damage": 1.0, "speed": 1.05, "worth": 1},
+	"flyer": {"hp": 1.0, "damage": 1.3, "speed": 1.0, "worth": 2},
+	"brute": {"hp": 4.0, "damage": 2.0, "speed": 0.9, "worth": 5},
+	"regen": {"hp": 12.0, "damage": 2.5, "speed": 0.7, "worth": 13},
+}
+const REGENS_MAX := 3 ## 한 웨이브에 나오는 재생형
 const WATCHERS_MAX := 3 ## 한 웨이브에 나오는 어둠파수꾼
 const PLANT_TIME := 8.0 ## 몸에 심긴 알이 깨어나기까지
 const PLANT_GRIP := 3 ## 어둠파수꾼을 이만큼 맞히면 떨어진다.
@@ -584,6 +592,103 @@ const SUPLEX_RADIUS := 40.0
 const SUPLEX_BITE := 0.08
 const SUPLEX_BITE_BOSS := 0.01
 const SEONG_CQC_TIME := 5.0
+## 이태현
+const VAMPIRE_CAP := 0.01 ## 흡혈귀: 한 번에 회복하는 최대 체력의 비율
+const THIRST_LINE := 0.4
+const THIRST_HEAL := 0.06
+const THIRST_CAP := 0.02
+const BITE_HEAL := 0.3 ## 흡혈
+const BITE_CAP := 0.05
+const BITE_GAP := 20.0
+const ABSORB_TIME := 8.0
+const ABSORB_SMALL := 2.0 ## 최대 체력이 들개의 이 배수 이하면 작은 몹
+const ABSORB_SPEED := 0.1
+const ABSORB_GUARD := 0.08
+const ABSORB_POWER := 0.1
+const BITE_KILLS := 10
+const BITE_STAT_MAX := 10
+const FLOW_TIME := 5.0 ## 흐르는 피
+const IDEAL_LINES: Array[int] = [40, 70, 100]
+const IDEAL_REACH := 0.2
+const IDEAL_DASH := 46.0
+const IDEAL_DASH_POWER := 0.8
+const UNBROKEN_LINE := 0.5
+const UNBROKEN_TIME := 10.0
+const UNBROKEN_RAISE := 10
+const ALLURE_EVERY := 10.0
+const ALLURE_TIME := 3.0
+const THORN_REACH := 1.9
+const VEIL_SHIELD := 1.5
+const VEIL_TIME := 4.0
+const VEIL_RADIUS := 1.6
+const CHAIN_RADIUS := 2.6
+const CHAIN_SLOW := 0.2
+const CHAIN_TIME := 2.0
+const RAIN_COUNT := 6
+const RAIN_RADIUS := 26.0
+const RAIN_GAP := 0.14
+const DON_TIME := 8.0 ## 찐돈 흉내
+const DON_TIME_IDEAL := 11.0
+const DON_POWER := 4.0
+const DON_POWER_IDEAL := 5.0
+const DON_COOLDOWN := 0.3
+const DON_REACH := 0.2
+const DON_BLOOD := 0.5
+const DON_DASH := 150.0
+const DON_WIDTH := 18.0
+const DON_REST := 5.0 ## 금빛 가시 투구: 이미 3단계일 때 줄어드는 쿨타임(초)
+## 나히아: 시로가네 린
+const SHARDS := 6 ## 바닥에 남길 수 있는 쇳조각
+const SHARDS_MORE := 10
+const SHARD_TIME := 12.0
+const DUST_TIME := 4.0 ## 쇳가루 구름
+const DUST_RADIUS := 44.0
+const DUST_STICK := 6.0
+const DUST_SLOW := 0.15
+const WIRE_TIME := 5.0 ## 철조망
+const WIRE_MIN := 3
+const WIRE_HALF := 5.0
+const WIRE_SLOW := 0.25
+const BEADS := 5
+const BEAD_GAP := 0.07
+const BEAD_SHARDS := 3
+const SPIKE_HOLD := 1.0 ## 사슬촉
+const SPIKE_SLOW := 0.2
+const SPIKE_SLOW_TIME := 2.0
+const RECALL_SPEED := 560.0
+const RECALL_HALF := 9.0
+const RECALL_HITS := 4
+const CRUSH_WAIT := 0.8 ## 짓이기기
+const CRUSH_RADIUS := 66.0
+const CRUSH_SHARD := 0.04
+const GIRDERS := 3
+const GIRDER_GAP := 0.18
+const GIRDER_RADIUS := 42.0
+const GIRDER_SHARD := 0.05
+const SILVER_TIME := 8.0 ## 은백의 무대
+const SILVER_TICK := 0.5
+const SILVER_RADIUS := 56.0
+const SILVER_TOUCH := 15.0
+const SILVER_COOLDOWN := 0.3
+const SILVER_BLAST := 46.0
+const DECEIT_EVERY := 20.0
+const DECEIT_SHARDS := 2
+const ARROGANCE_LINE := 0.7
+const SLOTH_DELAY := 1.5
+const ARMOR_SHARDS := 4
+const LILY_EVERY := 20
+const LILY_EVERY_OWNER := 12
+const LILY_RADIUS := 60.0
+const LILY_POWER := 1.5
+const LILY_HEAL := 0.02
+const LILY_HEAL_OWNER := 0.04
+const FINALE_RAISE := 10
+const POWDER_TIME := 2.0 ## 쇳가루(아이템)
+## 나히아 아이템
+const FEATHER_EVERY := 15.0
+const FEATHER_REACH := 110.0
+const FEATHERS := 12
+const FEATHER_POWER := 2.0
 ## 태독시 아이템
 const NEEDLE_EVERY := 3.0
 const NEEDLE_POISON := 0.3
@@ -657,6 +762,14 @@ static func ruin_stats(kind: String, wave: int) -> Dictionary:
 	return stats
 
 
+static func nahia_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= NAHIA[kind][stat]
+	stats.xp *= NAHIA[kind].worth
+	return stats
+
+
 static func web_stats(kind: String, wave: int) -> Dictionary:
 	var stats := dog_stats(wave)
 	for stat in ["hp", "damage", "speed"]:
@@ -694,4 +807,5 @@ static func boss_stats(wave: int) -> Dictionary:
 		stats.damage *= Trials.boss("damage")
 	return stats
 
-const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있다.
+const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있고, 합리의 시련으로 한계도 오른다.
+const COOLDOWN_MIN := 0.2 ## 쿨타임이 모두 사라져도 같은 스킬 사이에 남는 간격(초)

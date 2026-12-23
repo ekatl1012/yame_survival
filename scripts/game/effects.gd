@@ -33,6 +33,8 @@ const SHEETS := {
 	"yukhap": [6, 0.24], "yukhap_stab": [6, 0.24], "yukhap_cut": [7, 0.3], "scabbard": [6, 0.28], "sakjal": [8, 0.4], "taesan": [8, 0.6], "wolnyeo": [8, 0.5], "charge": [7, 0.5], "plunge": [9, 0.5],
 	"plum_burst": [7, 0.42], "plum_thunder": [6, 0.32], "ice_bloom": [7, 0.5], "breathe_in": [8, 0.9], "breathe": [8, 0.7],
 	"crush": [6, 0.3], "seong_slam": [7, 0.38], "steel_guard": [7, 0.5], "tremor": [7, 0.4], "dragon_claw": [7, 0.4], "suplex": [8, 0.42], "cqc": [8, 0.5], "heart": [8, 0.6],
+	"iron_wire": [7, 0.3], "iron_dust": [8, 0.6], "iron_break": [6, 0.32], "iron_blast": [7, 0.4], "iron_spike": [6, 0.26], "iron_crush": [9, 0.6], "iron_girder": [8, 0.5], "iron_plate": [8, 0.42], "iron_lily": [9, 0.8], "iron_bead": [2, 0.2], "iron_shard": [2, 0.2], "iron_fake": [7, 0.45],
+	"hero_punch": [6, 0.26], "hero_slam": [7, 0.34], "blood_lance": [7, 0.3], "blood_sweep": [7, 0.32], "blood_dash": [6, 0.26], "blood_bite": [7, 0.36], "blood_spill": [6, 0.34], "blood_thorn": [8, 0.45], "blood_chain": [8, 0.45], "blood_spear": [8, 0.42], "blood_veil": [8, 0.5], "blood_burst": [7, 0.4], "blood_charge": [8, 0.45], "allure": [8, 0.7], "feather": [2, 0.35],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -264,6 +266,8 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(SeoluiSkills.POISON_COLOR)
 	if ills.collapse > 0.0:
 		dots.append(SeonghyeonSkills.STEEL)
+	if ills.rust > 0.0:
+		dots.append(Color("aab2c4"))
 	if ills.hushed > 0.0:
 		dots.append(Color("ffe08a"))
 	if ills.heavy > 0.0:

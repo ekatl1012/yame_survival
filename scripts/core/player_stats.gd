@@ -19,6 +19,7 @@ var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
+var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
 var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
 var is_mine := false ## 플레이어 자신의 스탯. 시련의 주사위 보상은 아군에게는 붙지 않는다.
@@ -105,7 +106,7 @@ func die(stat: String, mult := 1.0) -> int:
 
 
 func max_hp() -> float:
-	return total("vit") * 10.0 * (1.0 + bonus.hp) * pow(1.0 - Balance.PACT_COST, bonus.pact) * (1.0 - worn * 0.01)
+	return total("vit") * 10.0 * (1.0 + bonus.hp + gear_hp) * pow(1.0 - Balance.PACT_COST, bonus.pact) * (1.0 - worn * 0.01)
 
 
 func max_mp() -> float:
@@ -272,12 +273,12 @@ func skill_damage_mult() -> float:
 
 ## 스킬 쿨타임에 곱한다.
 func skill_cooldown_mult() -> float:
-	return 1.0 - minf(total("pro") * 0.5 / 100.0, Balance.PRO_COOLDOWN_MAX)
+	return 1.0 - minf(total("pro") * 0.5 / 100.0, Balance.PRO_COOLDOWN_MAX + (Trials.bonus("cooldown") / 100.0 if is_mine else 0.0))
 
 
 func attack_interval(strike: String) -> float:
 	var interval: float = Balance.STRIKE_COOLDOWN[strike] / (1.0 + bonus.haste)
-	return interval if strike == Techs.BASIC else interval * skill_cooldown_mult()
+	return interval if strike == Techs.BASIC else maxf(interval * skill_cooldown_mult(), Balance.COOLDOWN_MIN)
 
 
 func attack_range() -> float:

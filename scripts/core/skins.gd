@@ -5,7 +5,7 @@ extends RefCounted
 const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
 const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
 
-## 갈래의 첫 별 id -> 스킨
+## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다.
 const LIST := {
 	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
 	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
@@ -31,6 +31,9 @@ const LIST := {
 	"pilhyeon": {"name": "표필현", "sheet": preload("res://assets/sprites/boss_pilhyeon.png"), "frames": PEOPLE},
 	"seolui": {"name": "유설의", "sheet": preload("res://assets/sprites/boss_seolui.png"), "frames": PEOPLE},
 	"seonghyeon": {"name": "이성현", "sheet": preload("res://assets/sprites/boss_seonghyeon.png"), "frames": PEOPLE},
+	"taehyeon": {"name": "이태현", "sheet": preload("res://assets/sprites/boss_taehyeon.png"), "frames": PEOPLE},
+	"rin": {"name": "시로가네 린", "sheet": preload("res://assets/sprites/boss_rin.png"), "frames": PEOPLE},
+	"rin_mask": {"name": "시로가네 린(가면)", "sheet": preload("res://assets/sprites/boss_rin_mask.png"), "frames": PEOPLE, "star": "rin"},
 }
 const FACE := 36 ## 얼굴 그림의 한 변(도트)
 const HEAD := 14 ## 머리의 폭(도트)
@@ -42,7 +45,7 @@ static var _faces := {}
 static func finished_by(star: Dictionary, techs: TechTree) -> Array[String]:
 	var list: Array[String] = []
 	for id: String in LIST:
-		var branch := branch_of(id)
+		var branch := branch_of(LIST[id].get("star", id))
 		if star.id in branch and branch.all(func(other): return techs.has(other)):
 			list.append(id)
 	return list

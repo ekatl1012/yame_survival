@@ -67,11 +67,25 @@ const WEB_MIX := {
 	8: {"blade": 30, "legs": 35, "arms": 35},
 	9: {"blade": 25, "legs": 35, "arms": 40},
 }
+
+const NAHIA_MIX := {
+	1: {"rush": 100},
+	2: {"rush": 70, "flyer": 30},
+	3: {"rush": 55, "flyer": 25, "brute": 20},
+	4: {"rush": 40, "flyer": 25, "brute": 35},
+	5: {"rush": 40, "flyer": 25, "brute": 35},
+	6: {"rush": 40, "flyer": 25, "brute": 35},
+	7: {"rush": 25, "flyer": 20, "brute": 25, "regen": 30},
+	8: {"rush": 25, "flyer": 20, "brute": 25, "regen": 30},
+	9: {"rush": 25, "flyer": 20, "brute": 25, "regen": 30},
+}
+const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
 ## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
 const SHARES := {
 	"china": [Balance.ALLEY, "rat"],
 	"taedok": [Balance.RUIN, "pup"],
 	"web": [Balance.WEB, "blade"],
+	"nahia": [Balance.NAHIA, "rush"],
 }
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
@@ -84,6 +98,7 @@ const THEMES := {
 	"china": {"name": "차이나타운", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
 	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon"]},
 	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen"]},
+	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin"]},
 }
 
 
@@ -120,15 +135,15 @@ static func roster(theme: String, wave: int) -> Array[String]:
 	return kinds
 
 
-## 남는 몫은 그 테마의 가장 흔한 몹으로 채운다. 어둠파수꾼은 첫 묶음에서 한 마리, 뒤로 가도 정해진 수까지만 나온다.
+## 남는 몫은 그 테마의 가장 흔한 몹으로 채운다. 드문 몹(RARE)은 뒤로 가도 정해진 수까지만 나온다.
 static func _pieces(mix: Dictionary, dogs: int, share: Array) -> Array[String]:
 	var kinds: Array[String] = []
 	var left := dogs
 	for kind: String in mix:
 		var worth: int = share[0][kind].worth
 		var count := maxi(int(dogs * mix[kind] / 100.0 / worth + (0.5 if kind in Balance.RUIN else 0.0)), 1)
-		if kind == "watcher":
-			count = mini(count, Balance.WATCHERS_MAX)
+		if RARE.has(kind):
+			count = mini(count, RARE[kind])
 		left -= count * worth
 		for i in count:
 			kinds.append(kind)

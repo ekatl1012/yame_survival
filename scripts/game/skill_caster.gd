@@ -15,6 +15,7 @@ const LOOKS := {
 	"kindle": {"head": Color("fff6c0"), "tail": Color("ffb040"), "tail2": Color("e0503a"), "size": 5.0},
 	"freeshot": {"head": Color("ffffff"), "tail": Color("5c6cd8"), "tail2": Color("101430"), "size": 5.0},
 	"needle": {"head": Color("e8ffd0"), "tail": Color("5c9c4c"), "tail2": Color("16201a"), "size": 2.0},
+	"bead": {"head": Color("ffffff"), "tail": Color("9aa4b8"), "tail2": Color("3a4054"), "size": 4.0},
 	"light": {"head": Color("ffffff"), "tail": Color("ffe08a"), "tail2": Color("e0403c"), "size": 4.0},
 }
 

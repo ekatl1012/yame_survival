@@ -7,11 +7,12 @@ const LOCK := preload("res://assets/ui/lock.png")
 const PAPER := Color("ffe9a8")
 const LEFT := 56.0 ## 장 목록이 시작하는 자리
 const LIST_LEFT := 420.0 ## 보스 목록이 시작하는 자리
-const TOP := 118.0
-const ROW := 50.0
+const TOP := 106.0
+const ROW := 48.0
 const COLUMN := 436.0
-const ROWS := 9 ## 한 줄에 세우는 보스의 수
-const CELL := Vector2(48, 48)
+const ROWS := 10 ## 한 줄에 세우는 보스의 수
+const CELL := Vector2(48, 46)
+const NAME_WIDTH := 144.0
 const TEXT_WIDTH := 1160.0
 
 var _player: Player
@@ -31,14 +32,14 @@ func _ready() -> void:
 	UiKit.cover(self, 1.0)
 	z_index = 2 # 밑에 깔린 창의 화살표 단추보다 위
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_place(UiKit.title("책갈피", 48, PAPER), Rect2(0, 20, 1280, 60))
+	_place(UiKit.title("책갈피", 48, PAPER), Rect2(0, 12, 1280, 60))
 	_switches.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_switches, Rect2(0, 80, 1280, 32))
+	_place(_switches, Rect2(0, 70, 1280, 32))
 	for i in Damyeon.PAGES:
 		_add_page(i)
 	_add_bosses()
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_text, Rect2(0, 572, 1280, 80))
+	_place(_text, Rect2(0, 588, 1280, 66))
 	_remove = UiKit.button("빼기", _pull_out)
 	var close := UiKit.button("닫기  Esc", queue_free)
 	for b: Button in [_remove, close]:
@@ -57,7 +58,7 @@ func _add_page(i: int) -> void:
 	var b := _button(func():
 		_page = i
 		_update())
-	_place(b, Rect2(LEFT, TOP + 14 + i * 128, 340, 108))
+	_place(b, Rect2(LEFT, TOP + 26 + i * 128, 340, 108))
 	var number := UiKit.label(str(i + 1), 32, UiKit.GOLD, UiKit.BOLD)
 	_put(b, number, Rect2(18, 0, 30, 108))
 	var picture := UiKit.icon(LOCK, 3)
@@ -78,13 +79,13 @@ func _add_bosses() -> void:
 		var is_known := SaveData.wins(boss) > 0
 		var name_label := UiKit.label(_boss_name(boss) if is_known else "???", 24, UiKit.CREAM if is_known else UiKit.MUTED)
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_place(name_label, Rect2(at, Vector2(122, CELL.y)))
+		_place(name_label, Rect2(at, Vector2(NAME_WIDTH, CELL.y)))
 		for j in Damyeon.BOOK[boss].size():
 			var skill: String = Damyeon.BOOK[boss][j]
 			var b := _button(_pick.bind(skill))
 			b.mouse_entered.connect(_describe.bind(skill))
 			b.mouse_exited.connect(_describe.bind(""))
-			_place(b, Rect2(at + Vector2(122 + j * 56, 0), CELL))
+			_place(b, Rect2(at + Vector2(NAME_WIDTH + j * 56, 0), CELL))
 			_put(b, UiKit.icon(Techs.icon(Techs.SKILLS[skill].picture), 2, Color.WHITE if is_known else Color(0.24, 0.22, 0.24)), Rect2(Vector2.ZERO, CELL))
 			if not is_known:
 				_put(b, UiKit.icon(LOCK, 2, UiKit.MUTED), Rect2(Vector2.ZERO, CELL))

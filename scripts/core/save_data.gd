@@ -18,6 +18,7 @@ const KEYS := {
 	"skill_e": [KEY_E],
 	"skill_r": [KEY_R],
 	"attack": [KEY_SPACE],
+	"item_skill": [KEY_F],
 	"profile": [KEY_C, KEY_I, KEY_TAB],
 	"table": [KEY_T],
 	"pause": [KEY_ESCAPE],

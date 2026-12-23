@@ -49,6 +49,7 @@ const PAGES := {
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"],
+	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"],
 	"": ["telekinesis", "염력"], " ": ["kindle", "작은 불꽃"], "  ": ["sparks", "스파크"],
 }
 
@@ -374,6 +375,17 @@ func _cast_page(page: String) -> void:
 		"seonghyeon": # 같은 자리를 한 번 더 내려찍는다.
 			for i in 2:
 				_after(i * 0.45, func(): _warn_circle(at, 38.0 + i * 14.0, 0.85, 1.7, func(): _effects.play("seong_slam", at, 0.0, (38.0 + i * 14.0) / 44.0)))
+		"rin": # 엇갈려 떨어지는 철골 세 개
+			for i in 3:
+				_after(i * 0.45, func():
+					var spot := _player.position
+					var ray := Vector2.from_angle(randf() * PI)
+					_warn(DangerShape.line(spot - ray * 90.0, spot + ray * 90.0, 13.0), 1.0, 2.2, func(): _effects.play("iron_girder", spot, ray.angle())))
+		"taehyeon": # 그때그때 발밑을 노리는 창 네 자루
+			for i in 4:
+				_after(i * 0.4, func():
+					var spot := _player.position
+					_warn_circle(spot, 25.0, 0.85, 1.6, func(): _effects.play("blood_spear", spot + Vector2(0, -34))))
 		"":
 			_warn_circle(at, 34.0, 0.7, 1.5, func(): _effects.play("telekinesis", at + Vector2(0, -8), 0.0, 1.2), func(fighter: Fighter):
 				if fighter == _player:

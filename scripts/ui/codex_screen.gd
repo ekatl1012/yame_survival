@@ -106,7 +106,7 @@ func _entry(boss: Dictionary) -> Button:
 	b.add_child(face)
 	var name_label := UiKit.label(boss.name, 24, UiKit.INK)
 	# 칸보다 긴 이름은 마지막 띄어쓰기에서 두 줄로 나눈다.
-	if boss.name.contains(" ") and name_label.get_minimum_size().x > PORTRAIT.x:
+	if boss.name.contains(" ") and UiKit.REGULAR.get_string_size(boss.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x > PORTRAIT.x:
 		name_label.text = " ".join(boss.name.split(" ").slice(0, -1)) + "\n" + boss.name.get_slice(" ", boss.name.count(" "))
 		b.custom_minimum_size.y += 28
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

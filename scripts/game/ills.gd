@@ -42,6 +42,9 @@ var tremor := 0 ## 진동
 var tremor_left := 0.0
 var collapse := 0.0 ## 자세가 무너져 더 아프게 맞는 시간
 var poison := 0.0 ## 중독: 앞으로 더 입힐 피해
+var rust := 0.0 ## 쇳가루
+var powder := 0.0 ## 쇳가루(아이템)로 느려진 시간
+var powder_slow := 0.0
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
@@ -96,6 +99,8 @@ func step(delta: float) -> float:
 	taunt = maxf(taunt - delta, 0.0)
 	panic = maxf(panic - delta, 0.0)
 	night = maxf(night - delta, 0.0)
+	rust = maxf(rust - delta * haste, 0.0)
+	powder = maxf(powder - delta * haste, 0.0)
 	whistle = maxf(whistle - delta, 0.0)
 	collapse = maxf(collapse - delta, 0.0)
 	plum_left -= delta

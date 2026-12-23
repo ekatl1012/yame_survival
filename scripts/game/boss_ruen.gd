@@ -9,6 +9,11 @@ signal shaken(power: float)
 const BARE_SHEET := preload("res://assets/sprites/boss_ruen_bare.png")
 ## 무기가 쌓는 헤르메스 -> [예고(초), 피해의 배수]
 const TIERS := {1: [1.15, 1.4], 2: [0.95, 2.2], 3: [0.78, 3.2]}
+## 무기마다 빨간 자리에서 걸어 나와야 하는 가장 먼 거리(도트)
+const WAY_OUT := {"axe": 34.0, "stiletto": 12.0, "bastard": 16.0, "maul": 66.0, "rapier": 12.0, "greatsword": 50.0, "chain": 34.0, "cone": 42.0, "scythe": 88.0}
+const NOTICE := 0.35 ## 빨간 자리를 알아보고 발을 떼는 시간(초)
+const FAIR_SPEED := 86.0 ## 첫 보스 웨이브의 예고는 이 속도(민첩 10)로도 걸어 나올 수 있게 준다.
+const FAIR_SPEED_STEP := 2.0 ## 웨이브마다 그 속도가 빨라져, 예고가 원래 길이로 돌아간다.
 const SIZE := 1.25 ## 테크의 무기보다 이만큼 크다.
 const WALK := 74.0
 const CLOSE_IN := 0.2 ## 짧은 무기를 쓰기 전에 다가서는 시간(초)
@@ -18,6 +23,7 @@ const REPLICA_POWER := 1.2 ## 레플리카의 공격이 더 아픈 정도
 const REPLICA_WARN := 0.72 ## 레플리카에서 무기마다의 예고(초)
 const REPLICA_GAP := 0.84
 const REPLICA_START := 0.9
+const REPLICA_BREATH := 0.12 ## 한 무기가 떨어지고 다음 무기를 겨누기까지의 시간(초)
 const REPLICA_REST := 2.4 ## 레플리카를 다 쓰고 숨을 고르는 시간(초). 때릴 기회다.
 const SECOND_INTERVAL := 1.1
 const RHYTHM := Vector2(0.2, 1.45) ## 다음 무기까지의 간격에 곱하는 값의 범위
@@ -39,6 +45,7 @@ const PIP := Vector2(5, 3)
 var hermes := 0 ## 대행 - 헤르메스
 var is_blue := false ## 레플리카를 쓴 뒤라 푸른빛이 섞인다.
 
+var _fair_speed := FAIR_SPEED
 var _around := 1.0 ## 플레이어 둘레를 도는 방향
 var _turn_wait := 0.0
 
@@ -48,6 +55,12 @@ func _init(kind: String, wave: int) -> void:
 	faction = "index" # 검지
 	keep = 58.0
 	skill_interval = 1.45
+	_fair_speed += FAIR_SPEED_STEP * maxi(wave - 10, 0)
+
+
+## 예고가 그 무기의 자리에서 걸어 나올 시간보다 짧지 않게 한다. 시련에서는 봐주지 않는다.
+func _fair(id: String, time: float) -> float:
+	return time if trial else maxf(time, NOTICE + WAY_OUT[id] / _fair_speed)
 
 
 func status() -> String:
@@ -84,7 +97,7 @@ func _slip() -> void:
 ## 한 무기를 겨누다가 거두고, 자리를 옮기며 다른 무기로 바꿔 쥔다.
 func _switch(arm: Dictionary) -> void:
 	noted.emit(arm.name)
-	_swing(arm.id, TIERS[arm.hermes][0], TIERS[arm.hermes][1])
+	_swing(arm.id, _fair(arm.id, TIERS[arm.hermes][0]), TIERS[arm.hermes][1])
 	_later.clear()
 	_after(randf_range(SWITCH_TIME.x, SWITCH_TIME.y), func():
 		danger.clear(self)
@@ -98,7 +111,7 @@ func _take(arm: Dictionary) -> void:
 	hermes = mini(hermes + arm.hermes, RuenArms.HERMES_MAX)
 	queue_redraw()
 	var tier: Array = TIERS[arm.hermes]
-	_draw_arm(arm.id, tier[0] * randf_range(PACE.x, PACE.y), tier[1])
+	_draw_arm(arm.id, _fair(arm.id, tier[0] * randf_range(PACE.x, PACE.y)), tier[1])
 	if trial and randf() < TWIN:
 		var light := RuenArms.LIST.filter(func(other): return other.hermes == 1 and other.id != arm.id)
 		_after(CLOSE_IN + TWIN_WAIT, _swing.bind(light.pick_random().id, TIERS[1][0], TIERS[1][1]))
@@ -185,11 +198,13 @@ func _replica() -> void:
 	var at := REPLICA_START
 	for i in RuenArms.LIST.size():
 		var arm: Dictionary = RuenArms.LIST[i]
+		var close := CLOSE_IN if _reach_of(arm.id) > 0.0 else 0.0
+		var time := _fair(arm.id, REPLICA_WARN - close)
 		_after(at, func():
 			hermes = RuenArms.HERMES_MAX - 1 - i
 			queue_redraw()
-			_draw_arm(arm.id, REPLICA_WARN - (CLOSE_IN if _reach_of(arm.id) > 0.0 else 0.0), TIERS[arm.hermes][1] * REPLICA_POWER))
-		at += REPLICA_GAP * randf_range(1.0, 1.35) # 순서는 정해져 있어도 박자는 알 수 없다.
+			_draw_arm(arm.id, time, TIERS[arm.hermes][1] * REPLICA_POWER))
+		at += maxf(REPLICA_GAP, close + time + REPLICA_BREATH) * randf_range(1.0, 1.35) # 순서는 정해져 있어도 박자는 알 수 없다.
 	_after(at + 0.1, _finish_replica)
 
 

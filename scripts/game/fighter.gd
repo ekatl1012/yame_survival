@@ -41,7 +41,7 @@ func act(delta: float, speed: float, interval: float) -> void:
 		_invincible = maxf(_invincible - delta, 0.0)
 		hero.set_tint(STUN_COLOR)
 		return
-	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var direction := _steer()
 	if direction != Vector2.ZERO:
 		# 8방향으로 맞춰 공격 방향이 화면에 보이는 방향과 같게 한다.
 		facing = Vector2.from_angle(snappedf(direction.angle(), PI / 4))
@@ -50,6 +50,11 @@ func act(delta: float, speed: float, interval: float) -> void:
 	_invincible = maxf(_invincible - delta, 0.0)
 	hero.set_tint(HURT_COLOR if _invincible > 0.0 else Color.WHITE)
 	_step_attack(delta, interval)
+
+
+## 움직이려는 방향
+func _steer() -> Vector2:
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 
 func _step_attack(delta: float, interval: float) -> void:

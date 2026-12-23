@@ -129,6 +129,7 @@ func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
 func _apply_enhance() -> void:
 	_stats.enhanced.clear()
 	_stats.gear_mp = effect("max_mp")
+	_stats.gear_hp = effect("max_hp")
 	_stats.gear_bag = int(effect("bag"))
 	for item: Dictionary in equipment.values():
 		var raises: Dictionary = item.get("raises", {})

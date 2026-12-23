@@ -27,6 +27,8 @@ var ruen := Ruen.new(self) ## 도시 유람기 2의 뤼엔
 var pilhyeon := Pilhyeon.new(self) ## 태독시의 표필현
 var seolui := Seolui.new(self) ## 태독시의 유설의
 var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
+var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
+var rin := Rin.new(self) ## 나히아의 시로가네 린
 var shaded := 1.0 ## 보스가 부른 밤으로 줄어든 시야의 배수
 var hazed_left := 0.0 ## 환술에 홀려 시야가 줄어든 시간(초)
 var is_entranced := false ## 의식의 세계에 끌려가 움직이거나 공격할 수 없다.
@@ -39,6 +41,11 @@ var _flame_wait := 0.0
 var _flame_ticks := 0
 var _crescendo_left := 0.0
 var _stagger_after := false ## 기절이 끝나면 흐트러진다.
+var rusty_left := 0.0 ## 보스 린의 쇳가루가 묻은 시간(초)
+var tangled_left := 0.0 ## 보스 린의 철사에 걸려 느려진 시간(초)
+var _motion_left := 0.0 ## 쿨타임 없이 쓴 스킬의 동작이 끝날 때까지(초)
+var charmed_left := 0.0 ## 매료에 홀린 시간(초)
+var _charmed_by: Node2D
 var _bleed := 0.0
 var _bleed_left := 0.0
 var _bleed_tick := 0.0
@@ -98,13 +105,17 @@ func _process(delta: float) -> void:
 	ruen.step(delta)
 	seolui.step(delta, position != from)
 	seonghyeon.step(delta)
+	taehyeon.step(delta)
+	rin.step(delta, position != from)
 	if terra.domain_left <= 0.0:
-		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen")) * (1.0 - inventory.effect("slow_mp")) * delta)
+		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen") + rin.rest_mp()) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
 	if passive("undefined") > 0.0:
 		slowed = 0.0
 		snared_left = 0.0
 		dimmed_left = 0.0
+		rusty_left = 0.0
+		tangled_left = 0.0
 	if is_staggered():
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		if not is_staggered():
@@ -119,6 +130,10 @@ func _process(delta: float) -> void:
 	_reflect_wait = maxf(_reflect_wait - delta, 0.0)
 	haste_left = maxf(haste_left - delta, 0.0)
 	snared_left = maxf(snared_left - delta, 0.0)
+	charmed_left = maxf(charmed_left - delta, 0.0)
+	rusty_left = maxf(rusty_left - delta, 0.0)
+	tangled_left = maxf(tangled_left - delta, 0.0)
+	_motion_left = maxf(_motion_left - delta, 0.0)
 	dimmed_left = maxf(dimmed_left - delta, 0.0)
 	hazed_left = maxf(hazed_left - delta, 0.0)
 	_crescendo_left -= delta
@@ -207,6 +222,9 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
+	if attacker and amount > 0.0 and rin.deceives():
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		return false
 	if attacker and (pilhyeon.blocks() or seonghyeon.blocks()):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		return false
@@ -222,7 +240,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit(), Balance.GUARD_MAX))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard(), Balance.GUARD_MAX))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -327,6 +345,7 @@ func _lose(amount: float) -> void:
 		unru.on_hurt()
 		seolui.on_hurt((before - hp) / stats.max_hp())
 		damyeon.absorb(before - hp)
+		taehyeon.on_low(before)
 	if dead:
 		return
 	if crosses_line(before, hp):
@@ -345,6 +364,7 @@ func crosses_line(before: float, after: float) -> bool:
 func lose_hp(amount: float) -> void:
 	var before := hp
 	hp = maxf(hp - amount, minf(hp, 1.0))
+	taehyeon.on_low(before)
 	if crosses_line(before, hp):
 		stagger()
 
@@ -391,7 +411,7 @@ func strike() -> String:
 		return "yap"
 	if terra.holy_left > 0.0:
 		return "manifest"
-	return pilhyeon.knife() if techs.strike == "knife" else techs.strike
+	return pilhyeon.knife() if techs.strike == "knife" else taehyeon.lance() if techs.strike == Taehyeon.FORMS[0] else techs.strike
 
 
 ## 주화입마에 빠졌거나 몸을 숨기고 기다리는 동안에는 스킬을 쓸 수 없다.
@@ -417,7 +437,7 @@ func skill_gear(effect: String, skill: String) -> float:
 ## 지금 SPACE 공격의 쿨타임(초)
 func strike_interval() -> float:
 	var interval := stats.attack_interval(strike())
-	return interval if strike() == Techs.BASIC else interval * (1.0 - passive("cooldown")) * (1.0 - strike_gear("space_cooldown")) * (1.0 - strike_gear("cooldown")) * (1.0 - strike_gear("lantern") * lit)
+	return interval if strike() == Techs.BASIC else maxf(interval * (1.0 - passive("cooldown")) * (1.0 - strike_gear("space_cooldown")) * (1.0 - strike_gear("cooldown")) * (1.0 - strike_gear("lantern") * lit) * taehyeon.strike_rest() * rin.strike_rest(), Balance.COOLDOWN_MIN)
 
 
 ## SPACE 공격 쿨타임이 남은 비율(0~1)
@@ -435,11 +455,17 @@ func _wait_of(skill: String) -> String:
 
 
 func start_cooldown(skill: String) -> void:
-	_skill_waits[_wait_of(skill)] = _full_cooldown(skill) * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+	var wait := _full_cooldown(skill) * stats.skill_cooldown_mult() * (1.0 - passive("cooldown")) * (1.0 - skill_gear("cooldown", skill)) * (1.0 - skill_gear("key_cooldown", skill)) * (1.0 - skill_gear("lantern", skill) * lit)
+	if wait <= Balance.COOLDOWN_MIN and _full_cooldown(skill) > 0.0: # 원래 쿨타임이 없는 스킬은 그대로 둔다.
+		wait = Balance.COOLDOWN_MIN
+		_motion_left = wait
+	_skill_waits[_wait_of(skill)] = wait
 
 
 ## 줄이는 효과를 넣기 전의 쿨타임(초)
 func _full_cooldown(skill: String) -> float:
+	if skill == "false_don":
+		return Techs.SKILLS[skill].cooldown - taehyeon.don_rest()
 	return damyeon.cooldown() if skill == "bookmark" else Techs.SKILLS[skill].cooldown
 
 
@@ -449,6 +475,11 @@ func shorten_cooldown(skill: String, time: float) -> void:
 
 func reset_cooldown(skill: String) -> void:
 	_skill_waits[_wait_of(skill)] = 0.0
+
+
+## 쿨타임이 거의 사라져도 앞 스킬의 동작이 끝나야 다음 스킬을 쓴다.
+func is_in_motion() -> bool:
+	return _motion_left > 0.0
 
 
 ## 쿨타임이 남은 비율(0~1)
@@ -473,11 +504,16 @@ func start_wave(wave: int) -> void:
 	pilhyeon.start_wave()
 	seolui.start_wave()
 	seonghyeon.start_wave()
+	taehyeon.start_wave()
+	rin.start_wave(wave)
 	shaded = 1.0
 	hazed_left = 0.0
 	is_entranced = false
 	slowed = 0.0
 	snared_left = 0.0
+	charmed_left = 0.0
+	rusty_left = 0.0
+	tangled_left = 0.0
 	dimmed_left = 0.0
 	crescendo = 0
 	_bleed = 0.0
@@ -510,8 +546,13 @@ func finish_wave(wave: int) -> Array[String]:
 			raised.append("agi")
 		if techs.passive("dull_shout") > 0.0:
 			raised.append("str")
+		if techs.passive("ideal_touched") > 0.0:
+			raised.append("str")
 		if techs.passive("strongest") > 0.0:
 			change_stats(stats.raise_all.bind(Balance.STRONGEST_RAISE))
+		if techs.passive("silver_finale") > 0.0:
+			for stat in Rin.STATS:
+				change_stats(stats.raise.bind(stat, Balance.FINALE_RAISE))
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
@@ -521,6 +562,8 @@ func finish_wave(wave: int) -> Array[String]:
 	pilhyeon.finish_wave()
 	seolui.finish_wave()
 	seonghyeon.finish_wave()
+	taehyeon.finish_wave()
+	rin.finish_wave()
 	change_stats(func():
 		if pilhyeon.sheds():
 			stats.raise("vit", 1)
@@ -528,6 +571,25 @@ func finish_wave(wave: int) -> Array[String]:
 		for stat in raised:
 			stats.raise(stat, Balance.FIRST_WAVE_RAISE))
 	return raised
+
+
+## 홀려서 time초 동안 who를 향해 걸어간다.
+func charm(who: Node2D, time: float) -> void:
+	if passive("undefined") <= 0.0:
+		_charmed_by = who
+		charmed_left = time
+
+
+func _steer() -> Vector2:
+	if charmed_left <= 0.0 or not is_instance_valid(_charmed_by):
+		return super()
+	return position.direction_to(_charmed_by.position) if position.distance_to(_charmed_by.position) > 30.0 else Vector2.ZERO
+
+
+## 보호막을 얻는다. 이미 있으면 더하지 않고 큰 쪽을 남긴다.
+func raise_shield(amount: float, time: float) -> void:
+	shield = maxf(shield, amount)
+	shield_left = maxf(shield_left, time)
 
 
 ## 늘 붙어 있는 SPACE 스킬 피해의 배수
@@ -548,7 +610,7 @@ func key_power(skill: String) -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit())
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit())
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -651,6 +713,8 @@ func use_mp(amount: float) -> bool:
 ## 스킬을 추가할 때는 is_staggered()가 true이면 발동하지 않게 하고, 패시브는 passive()로 읽는다.
 ## 캐슬링으로 아군과 자리를 바꾸거나, 얼룩진 파편을 쓰면 흐트러지지 않는다.
 func stagger() -> void:
+	if taehyeon.unbroken_left > 0.0: # 꺾이지 않는 마음
+		return
 	if stunned > 0.0: # 신경 손상으로 기절한 동안에는 미룬다.
 		_stagger_after = true
 		return
@@ -702,7 +766,7 @@ func move_speed() -> float:
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= 1.0 + unru.shawl_speed()
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed()) * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed()) * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 

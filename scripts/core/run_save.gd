@@ -59,7 +59,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -120,6 +120,8 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.pilhyeon, data.get("pilhyeon", {}))
 	_apply(player.seolui, data.get("seolui", {}))
 	_apply(player.seonghyeon, data.get("seonghyeon", {}))
+	_apply(player.taehyeon, data.get("taehyeon", {}))
+	_apply(player.rin, data.get("rin", {}))
 	for saved: Dictionary in data.allies:
 		if Techs.SUMMONS.has(saved.kind):
 			_apply_fighter(game.add_ally(saved.kind), saved.state)

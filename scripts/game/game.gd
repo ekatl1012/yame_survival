@@ -35,6 +35,8 @@ var ruen_skills: RuenSkills
 var pilhyeon_skills: PilhyeonSkills
 var seolui_skills: SeoluiSkills
 var seonghyeon_skills: SeonghyeonSkills
+var taehyeon_skills: TaehyeonSkills
+var rin_skills: RinSkills
 
 var _ground := Ground.new()
 var _actors := Node2D.new()
@@ -52,6 +54,7 @@ var _city := City.new() ## 피스 사무소 테마의 거리
 var _veil := HurtVeil.new()
 var _alley := Alley.new() ## 차이나타운 테마의 골목
 var _ruins := Ruins.new() ## 태독시 테마의 멸망한 서울 도심
+var _neon := Neon.new() ## 나히아 테마의 밤거리
 var _webs := Webs.new() ## 거미집 테마의 늘어진 붉은 실
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
@@ -91,7 +94,9 @@ func _ready() -> void:
 	pilhyeon_skills = PilhyeonSkills.new(self)
 	seolui_skills = SeoluiSkills.new(self)
 	seonghyeon_skills = SeonghyeonSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	taehyeon_skills = TaehyeonSkills.new(self)
+	rin_skills = RinSkills.new(self)
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _neon, _shore, stains, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, taehyeon_skills, rin_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -191,6 +196,7 @@ func _process(delta: float) -> void:
 	_alley.follow(player.position, delta)
 	_ruins.follow(player.position, delta)
 	_webs.follow(player.position, delta)
+	_neon.follow(player.position, delta)
 	_shore.follow(player.position, delta)
 	_update_sight(delta)
 	orbs.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
@@ -250,6 +256,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		for key: String in ["skill_q", "skill_e", "skill_r"]:
 			if event.is_action_pressed(key):
 				_cast(key)
+		if event.is_action_pressed("item_skill"):
+			taehyeon_skills.scatter_feathers()
 
 
 ## 시야: 플레이어 둘레의 원 안만 보이고, 밖은 어두워서 적이 보이지 않는다.
@@ -334,6 +342,7 @@ func _show_ground() -> void:
 	_alley.show_street(_theme == "china", _ground.bounds)
 	_ruins.show_street(_theme == "taedok", _ground.bounds)
 	_webs.show_web(_theme == "web", _ground.bounds)
+	_neon.show_street(_theme == "nahia", _ground.bounds)
 	_shore.show_shore(_theme == "terra", _ground.bounds, player.position)
 	_set_darkness(_darkness())
 
@@ -359,8 +368,9 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		"rat", "dart", "lamp", "jiangshi", "lion", "chief": enemy = _alley_mob(kind)
 		"pup", "wolf", "watcher", RuinMob.HATCHED: enemy = _ruin_mob(kind)
 		"blade", "legs", "arms": enemy = _web_mob(kind)
+		"rush", "flyer", "brute", "regen": enemy = _nahia_mob(kind)
 		_: enemy = _seaborn(kind)
-	enemy.codex = [kind.trim_suffix("_hatched")]
+	enemy.codex = ["%s_%s" % [enemy.look, kind] if enemy is NahiaMob else kind.trim_suffix("_hatched")]
 	enemy.kind_id = kind
 	enemy.haste = Balance.late_haste(wave)
 	if Waves.trial != "":
@@ -401,6 +411,13 @@ func _ruin_mob(kind: String) -> RuinMob:
 
 func _web_mob(kind: String) -> WebMob:
 	var enemy := WebMob.new(kind, wave)
+	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
+	return enemy
+
+
+## 생김새는 이 묶음의 끝에 나올 보스를 따른다.
+func _nahia_mob(kind: String) -> NahiaMob:
+	var enemy := NahiaMob.new(kind, NahiaMob.LOOKS.get(_boss_kind, "hero"), wave)
 	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
 	return enemy
 
@@ -467,7 +484,7 @@ func _move_enemies(delta: float) -> void:
 			else:
 				enemy.position = _edge_position()
 	# 몹끼리, 그리고 우리 편과 겹치지 않게 밀어낸다. 체스 기물은 제 칸에 선다.
-	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is RuinMob and not enemy.is_buried)
+	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is NahiaMob or enemy is RuinMob and not enemy.is_buried)
 	for i in dogs.size():
 		var a: Enemy = dogs[i]
 		for j in range(i + 1, dogs.size()):
@@ -605,6 +622,14 @@ func _start_office_boss() -> void:
 			person.flashed.connect(flash)
 		if person is BossSeonghyeon:
 			person.shaken.connect(shake)
+		if person is BossTaehyeon:
+			person.shaken.connect(shake)
+			person.flashed.connect(flash)
+			person.pooled.connect(func(pool: Node2D): add_child(pool))
+		if person is BossRin:
+			person.shaken.connect(shake)
+			person.flashed.connect(flash)
+			person.called.connect(func(thing: Enemy, at: Vector2): _put_enemy(thing, at), CONNECT_DEFERRED)
 		if person is BossPilhyeon:
 			person.shaken.connect(shake)
 			person.posted.connect(_hud.post_note)
@@ -809,6 +834,7 @@ func _on_attack(fighter: Fighter) -> void:
 	swing(fighter)
 	if fighter == player:
 		player.pilhyeon.on_strike(strike)
+		taehyeon_skills.on_strike(strike)
 	if fighter == player and player.strike() != Techs.BASIC:
 		player.office.on_skill()
 		if player.passive("leap") > 0.0 and randf() < Balance.LEAP_CHANCE:
@@ -845,6 +871,7 @@ func swing(fighter: Fighter) -> void:
 			player.damyeon.on_cast()
 			power_up = player.pilhyeon.draw_knife()
 			is_drawn = player.seolui.on_strike(strike)
+			player.taehyeon.ready_drink()
 		if strike == "soul":
 			hits += player.terra.spend_souls(data.sides.size() - 1)
 		if data.has("step"):
@@ -860,7 +887,7 @@ func swing(fighter: Fighter) -> void:
 			player.haste_left = Balance.COWARD_SPEED_TIME
 		if is_skill:
 			player.skill_strikes += 1
-			reach *= (1.0 + player.strike_gear("reach")) * player.seolui.reach() * player.office.reach() * player.terra.blade_reach(data.get("owner", ""))
+			reach *= (1.0 + player.strike_gear("reach")) * player.seolui.reach() * player.office.reach() * player.terra.blade_reach(data.get("owner", "")) * player.taehyeon.reach(strike)
 			is_long = player.strike_gear("long_whip") > 0.0 and player.skill_strikes % Balance.LONG_WHIP_EVERY == 0
 			if is_long:
 				reach *= Balance.LONG_WHIP_REACH
@@ -907,6 +934,7 @@ func swing(fighter: Fighter) -> void:
 				enemy.ills.taunt = Balance.TAUNT_TIME
 			if fighter == player:
 				var before := enemy.hp
+				var was_bleeding := enemy.ills.bleed > 0.0
 				_player_hit(enemy, damage, push, blow)
 				best = maxf(best, before - maxf(enemy.hp, 0.0))
 				if player.strike_gear("ring") > 0.0:
@@ -917,6 +945,7 @@ func swing(fighter: Fighter) -> void:
 					skills.pull(enemy)
 				if is_skill:
 					pilhyeon_skills.on_space_hit(enemy)
+					player.taehyeon.drink(enemy, before - maxf(enemy.hp, 0.0), was_bleeding)
 					if strike == "yukhap":
 						player.seolui.on_yukhap()
 						forms[enemy] = forms.get(enemy, 0) + 1
@@ -942,6 +971,7 @@ func swing(fighter: Fighter) -> void:
 				player.unru.on_space_hit()
 				player.terra.add_horn(player.strike_gear("horn"))
 				damyeon_skills.on_space_hit()
+				rin_skills.on_space_hit(targets)
 			skills.fire_bullet()
 			pilhyeon_skills.fire_freeshot()
 	if fighter == player:
@@ -986,7 +1016,7 @@ func _blow(data: Dictionary) -> Dictionary:
 	return {
 		"skill": true,
 		"leech": gear.effect("skill_leech", Techs.owners(data)),
-		"bleed": data.get("bleed", 0.0) + gear.effect("bleed", Techs.owners(data)),
+		"bleed": data.get("bleed", 0.0) + gear.effect("bleed", Techs.owners(data)) + (gear.effect("lance_bleed") if data.picture == "blood_lance" else 0.0),
 		"tremor": data.get("tremor", 0),
 		"rupture": data.get("rupture", 0.0),
 		"sink": data.has("sink") or gear.effect("sink") > 0.0,
@@ -1025,6 +1055,8 @@ func targets_in(is_hit: Callable, is_attack := true) -> Array[Enemy]:
 	if is_attack:
 		mimic.mark(is_hit)
 		damyeon_skills.scorch_allies(is_hit)
+		if boss is BossRin:
+			(boss as BossRin).strike_iron(is_hit)
 	var found := enemies.filter(func(enemy): return enemy.body().any(is_hit))
 	aimed = found.size()
 	return found
@@ -1047,7 +1079,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = player.passive("leech") + blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy))
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
@@ -1339,6 +1371,8 @@ func cast_block(star: Dictionary) -> String:
 	if star.key == player.pilhyeon.sealed_key:
 		return "아라야사키: 이번 웨이브 동안 봉인되었습니다"
 	if is_sealed(star.key):
+		if boss is BossTaehyeon:
+			return "능력 흡수: 이태현이 훔쳐 간 칸입니다"
 		return "대국: 퀸이 봉인한 칸입니다" if boss is Queen else "아라야사키: 표필현이 봉인한 칸입니다"
 	if star.has("summon"):
 		if summons.any(func(ally): return ally.kind == star.summon):
@@ -1347,6 +1381,8 @@ func cast_block(star: Dictionary) -> String:
 			return "이번 웨이브에는 더 소환할 수 없습니다"
 	elif player.skill_wait(star.skill) > 0.0 and not player.seonghyeon.is_free(star.key) and not (star.skill == "bookmark" and player.damyeon.can_hurry()):
 		return "쿨타임 %.1f초" % player.skill_wait(star.skill)
+	elif player.is_in_motion():
+		return "앞 스킬의 동작이 아직 끝나지 않았습니다"
 	if player.is_staggered() and star.get("skill") != "existence": # 실존만은 흐트러져도 쓴다.
 		return "흐트러져서 스킬을 쓸 수 없습니다"
 	var reason := player.terra.cast_block(star.get("skill", ""))
@@ -1369,6 +1405,12 @@ func _love_block(skill: String) -> String:
 		return "몸을 숨기고 있어 스킬을 쓸 수 없습니다"
 	if skill == "suplex" and not _sees_enemy():
 		return "잡을 적이 보이지 않습니다"
+	if skill == "blood_bite" and not _sees_enemy():
+		return "물 적이 보이지 않습니다"
+	if skill in ["iron_beads", "chain_spike"] and not _sees_enemy():
+		return "맞힐 적이 보이지 않습니다"
+	if skill == "iron_recall" and player.rin.shards.is_empty():
+		return "바닥에 쇳조각이 없습니다"
 	return ""
 
 
@@ -1378,7 +1420,7 @@ func _sees_enemy() -> bool:
 
 ## 퀸이나 표필현, 또는 내 아라야사키가 봉인한 스킬 칸인지
 func is_sealed(key: String) -> bool:
-	return boss is Queen and key in boss.sealed or boss is BossPilhyeon and key == boss.sealed_key or key == player.pilhyeon.sealed_key
+	return boss is Queen and key in boss.sealed or boss is BossPilhyeon and key == boss.sealed_key or boss is BossTaehyeon and key == boss.stolen_key or key == player.pilhyeon.sealed_key
 
 
 func _summon(kind: String) -> void:
@@ -1432,6 +1474,8 @@ func _caster(owner: String) -> SkillCaster:
 		"pilhyeon": return pilhyeon_skills
 		"seolui": return seolui_skills
 		"seonghyeon": return seonghyeon_skills
+		"taehyeon": return taehyeon_skills
+		"rin": return rin_skills
 	return terra_skills if owner in Terra.PEOPLE else skills
 
 
