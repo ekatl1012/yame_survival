@@ -28,6 +28,7 @@ func _init(game: Game) -> void:
 ## 책갈피에 꽂힌 스킬을 쓴다.
 func cast_page(skill: String) -> void:
 	_game.effects.play("page", _player.position + Vector2(0, -36))
+	_player.hero.act("bookmark")
 	if skill in Damyeon.BASICS:
 		cast(skill)
 		return

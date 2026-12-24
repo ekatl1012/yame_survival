@@ -38,6 +38,7 @@ func _init(game: Game, is_copy := false) -> void:
 func cast(skill: String) -> void:
 	if _is_copy:
 		(_stats as CopyStats).ratio = _player.damyeon.copy_ratio()
+	_player.hero.act(skill)
 	call("_cast_" + skill)
 
 

@@ -18,7 +18,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 110.0
 	_skills = [_souls, _shadow]
-	_set_motion(MOVES, ["souls", "souls2", "shadow", "domain", "eclipse", "closing"])
+	_set_motion(MOVES, BossMotion.ROWS.yukino)
 
 
 func _passive_step(delta: float) -> void:

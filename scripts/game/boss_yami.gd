@@ -18,7 +18,7 @@ var _has_atoned := false ## 조감을 되살렸는지
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
-	_set_motion(MOVES, ["step", "breath", "breath2", "danji", "draw", "whirl"])
+	_set_motion(MOVES, BossMotion.ROWS.yami)
 	_skills = [_step_cut, _breath, _danji]
 
 

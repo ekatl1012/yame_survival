@@ -23,7 +23,7 @@ var _floor := Node2D.new()
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
-	_set_motion(MOVES, ["whack", "whack2", "mud", "train", "train2"])
+	_set_motion(MOVES, BossMotion.ROWS.argia)
 	_skills = [_whack, _mud_slam]
 	_floor.top_level = true
 	_floor.z_index = -6

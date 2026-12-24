@@ -20,6 +20,7 @@ const LUNGE := 780.0
 const REST := 1.0 ## 공격한 뒤 멈추는 시간(초)
 const REST_BLOOM := 0.6
 const TRIAL_REST := 0.7 ## 시련에서 멈추는 시간의 배수
+const OPEN_EYE := preload("res://scripts/game/unru_eye.gdshader")
 const COPY_CHANCE := 0.55
 const COPY_WARNING := 0.75
 const COPY_CAP := 0.6 ## 시련에서 베낀 공격 한 방이 깎는 체력의 한도(최대 체력의 비율)
@@ -59,7 +60,7 @@ var _drift := Vector2.ZERO ## 지금 움직이는 속도
 var _sign := Sprite2D.new() ## 머리 위에 뜨는, 베낀 스킬의 그림
 var _sign_left := 0.0
 var _next_copy := 0
-var _own_moves: Array[String] = ["galla", "galla2", "galla3", "snail", "heaven", "copy", "exist", "bloom"]
+var _own_moves: Array[String] = []
 var _sheets := {} ## 불러온 베낀 동작의 그림. 번호 -> Texture2D
 
 
@@ -75,6 +76,7 @@ func _init(kind: String, wave: int) -> void:
 		tempo = TRIAL_TEMPO
 	skill_interval = 1.9
 	_skills = [_galla, _snail, _heaven]
+	_own_moves.assign(BossMotion.ROWS.unru)
 	_set_motion(MOVES, _own_moves)
 	_sign.scale = Vector2.ONE * 0.75
 	_sign.position = Vector2(0, -98)
@@ -396,6 +398,9 @@ func _set_shown(on: bool) -> void:
 
 func _on_second() -> void:
 	noted.emit("개화 E.G.O. 삭망")
+	# 앞머리에 가려져 있던 오른쪽 눈이 드러난다.
+	_motion.material = ShaderMaterial.new()
+	_motion.material.shader = OPEN_EYE
 	_effects.play("syzygy", position + Vector2(0, -62))
 	_is_full = true
 	_moon = MOON_TIME

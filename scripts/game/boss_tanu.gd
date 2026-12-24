@@ -17,7 +17,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 46.0
 	_skills = [_yap, _slam]
-	_set_motion(MOVES, ["yap", "slam", "pound", "bullseye", "unseal"])
+	_set_motion(MOVES, BossMotion.ROWS.tanu)
 
 
 func pair_up() -> void:

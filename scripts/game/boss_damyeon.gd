@@ -86,7 +86,7 @@ func _init(kind: String, wave: int) -> void:
 	_skills = [_ray, _lightstep, _meteor, _branch, _ray]
 	_seen_sheet = _sprite.texture
 	_sprite.texture = BLIND_SHEET
-	_set_motion(BLIND_MOVES, ["ray", "step", "meteor", "branch", "page", "pray", "rise", "ao", "aka", "unveil"])
+	_set_motion(BLIND_MOVES, BossMotion.ROWS.damyeon)
 
 
 func status() -> String:

@@ -36,6 +36,11 @@ var ceres := Ceres.new(self) ## 테라기담 2의 세레스
 var is_facing_one := false ## 시야 안의 적이 하나뿐인지. Game이 채운다.
 var werna := Werna.new(self) ## 테라기담 2의 베르나 메이어
 var stained := "" ## 아야오에게 맞아 묻은 명암(AyaoMob.LIGHT, DARK)
+## 스킨이 가리고 있던 얼굴을 이번 웨이브 동안 드러냈는지. 뤼엔은 흐트러지면 가면을 벗고, 공운루는 삭망을 쓰면 두 눈이 보인다.
+var is_revealed := false:
+	set(value):
+		is_revealed = value
+		hero.set_revealed(value)
 var stained_left := 0.0
 var inked_left := 0.0 ## 먹물 웅덩이를 밟아 느려진 시간(초)
 var shaded := 1.0 ## 보스가 부른 밤으로 줄어든 시야의 배수
@@ -96,6 +101,7 @@ var _skill_waits := {} ## 스킬 -> 남은 쿨타임(초)
 func _ready() -> void:
 	stats.is_mine = true
 	hero.set_look(SaveData.look)
+	hero.ready_motion()
 	inventory.changed.connect(func():
 		hero.set_equipment(inventory.equipment, inventory.hidden)
 		# 강화로 최대치가 오르내려도 회복되지는 않는다.
@@ -591,6 +597,7 @@ func skill_wait_ratio(skill: String) -> float:
 ## 웨이브마다 새로 시작하는 것들
 func start_wave(wave: int) -> void:
 	_wave_time = 0.0
+	is_revealed = false
 	techs.start_wave()
 	harden = 0
 	office.start_wave(wave)
@@ -905,7 +912,14 @@ func stagger() -> void:
 	office.on_stagger()
 	terra.on_stagger()
 	stats.sealed = true
+	reveal("ruen")
 	staggered.emit()
+
+
+## 입은 스킨이 costume이면 가린 얼굴을 드러낸다.
+func reveal(costume: String) -> void:
+	if hero.costume == costume:
+		is_revealed = true
 
 
 func is_staggered() -> bool:

@@ -20,7 +20,7 @@ var _line := Node2D.new()
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
-	_set_motion(MOVES, ["whip", "whip2", "grasp", "bond", "swan", "swan2"])
+	_set_motion(MOVES, BossMotion.ROWS.eka)
 	_skills = [_whip, _grasp]
 	_line.top_level = true
 	_line.z_index = 1

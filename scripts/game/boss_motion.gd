@@ -17,6 +17,40 @@ const BREATH_FRAMES := 8
 const BREATH_STEP := 0.16
 const FOOT := 20.0 ## 그림의 바닥에서 발까지의 도트 수
 
+## 그림마다 위에서부터 들어 있는 동작의 이름. 마지막 줄(걷기와 서기)은 적지 않는다.
+const ROWS := {
+	"arganess": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre"],
+	"argia": ["whack", "whack2", "mud", "train", "train2"],
+	"ceres": ["bang", "pop", "works", "rapid", "rapid2", "holy", "reload", "pull"],
+	"damyeon": ["ray", "step", "meteor", "branch", "page", "pray", "rise", "ao", "aka", "unveil"],
+	"eka": ["whip", "whip2", "grasp", "bond", "swan", "swan2"],
+	"gayeomae": ["cut", "cut2", "cut3", "curtain", "pierce", "cage"],
+	"ieum": ["gold", "crossing", "shot", "carry", "beat", "beat2", "swell", "finale", "arpeggio"],
+	"jogam": ["slam", "stomp", "stomp2", "jab", "jab2", "jab3", "clock", "tick", "tock"],
+	"pilhyeon": ["chop", "slash", "stab", "throw", "dagger", "shade", "shot", "whisper", "note", "araya"],
+	"rei": ["twin", "twin2", "stab", "body", "block", "throw", "catch", "lines", "lines2", "quirk"],
+	"ruen": ["axe", "stiletto", "bastard", "maul", "rapier", "greatsword", "chain", "cone", "scythe", "fork", "spoon"],
+	"ruhen": ["ram", "harden", "burst", "quake"],
+	"seolui": ["yuk1", "yuk2", "yuk3", "sakjal", "scabbard", "dance", "dance2", "plunge", "breath", "petals"],
+	"seonghyeon": ["crush", "slam", "suplex", "guard", "quake", "cut"],
+	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],
+	"taesun": ["cross", "cross2", "appear", "aid", "release", "throw", "rain"],
+	"tanu": ["yap", "slam", "pound", "bullseye", "unseal"],
+	"trent": ["resonance", "accel", "accel2", "accel_end", "rondo", "rondo2", "cross"],
+	"valentina": ["colpi", "colpi2", "coniglio", "elefante", "elefante2", "elefante_end", "disposal", "disposal2", "cervo", "cervo2"],
+	"werna": ["bell", "wrap", "wool", "bloom", "stitch", "needle", "guard"],
+	"yami": ["step", "breath", "breath2", "danji", "draw", "whirl"],
+	"yukino": ["souls", "souls2", "shadow", "domain", "eclipse", "closing"],
+	"rin": ["web", "barbed", "dust", "spike", "beads", "recall", "crush", "girder", "sweep"],
+	"unru": ["galla", "galla2", "galla3", "snail", "heaven", "copy", "exist", "bloom"],
+	"sword": ["cleave"],
+	"spear": ["thrust"],
+	"hammer": ["slam"],
+	"knight": ["lance", "travel"],
+	"bishop": ["coward", "split"],
+	"rook": ["jab", "beat", "stone", "guard"],
+}
+
 enum Stage { NONE, WIND, HIT, REST }
 
 var moves: Array[String] = [] ## 그림의 줄 순서대로 적은 동작의 이름
@@ -28,8 +62,8 @@ var _wind := 1.0 ## 힘을 모으는 시간(초)
 var _idle := 0.0
 
 
-func _init(sheet: Texture2D, names: Array[String]) -> void:
-	moves = names
+func _init(sheet: Texture2D, names: Array) -> void:
+	moves.assign(names)
 	hframes = COLUMNS
 	vframes = names.size() + 1
 	texture = sheet
@@ -49,6 +83,13 @@ func strike(move: String) -> void:
 	_row = moves.find(move)
 	_stage = Stage.HIT
 	_time = 0.0
+
+
+## 휘두른 자세를 그대로 이어 간다. 계속 나가는 공격이 끝날 때까지 부른다.
+func hold(move: String) -> void:
+	if _stage != Stage.HIT or _row != moves.find(move):
+		strike(move)
+	_time = minf(_time, HIT * HIT_STEP)
 
 
 ## 공격이 떨어졌다.

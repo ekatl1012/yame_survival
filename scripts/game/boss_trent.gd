@@ -13,7 +13,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 48.0
 	_skills = [_resonance, _accelerando]
-	_set_motion(MOVES, ["resonance", "accel", "accel2", "accel_end", "rondo", "rondo2", "cross"])
+	_set_motion(MOVES, BossMotion.ROWS.trent)
 
 
 func status() -> String:

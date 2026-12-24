@@ -61,6 +61,7 @@ func _cast_seong_slam() -> void:
 		if not await _wait(Balance.SEONG_SLAM_GAP):
 			return
 		_game.note("한 번 더!", STEEL)
+		_player.hero.act("seong_slam")
 
 
 ## 강화 방어: 끝날 때 남은 보호막이 터진다.

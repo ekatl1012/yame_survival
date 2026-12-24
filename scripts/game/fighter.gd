@@ -135,6 +135,7 @@ func _lose(amount: float) -> void:
 		dead = true
 		hero.set_tint(Color(0.6, 0.55, 0.6))
 		hero.rotation = PI / 2
+		hero.stop_motion()
 		died.emit()
 
 

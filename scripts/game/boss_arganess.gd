@@ -13,7 +13,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 104.0
 	_skills = [_flame, _inferno, _wheel]
-	_set_motion(MOVES, ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre"])
+	_set_motion(MOVES, BossMotion.ROWS.arganess)
 
 
 func hit(amount: float, push: Vector2) -> bool:

@@ -57,7 +57,7 @@ func _init(kind: String, wave: int) -> void:
 	faction = "index" # 검지
 	keep = 58.0
 	skill_interval = 1.45
-	_set_motion(MOVES, ["axe", "stiletto", "bastard", "maul", "rapier", "greatsword", "chain", "cone", "scythe"])
+	_set_motion(MOVES, BossMotion.ROWS.ruen)
 	_fair_speed += FAIR_SPEED_STEP * maxi(wave - 10, 0)
 
 

@@ -12,7 +12,7 @@ const SPEED := 46.0
 var master: BossRin
 var lasts := false ## 시련의 분신
 
-var _motion := BossMotion.new(BossRin.MOVES, BossRin.MOVE_NAMES)
+var _motion := BossMotion.new(BossRin.MOVES, BossMotion.ROWS.rin)
 var _left := LIFE
 var _reflect_wait := 0.0
 var _time := randf() * 3.0

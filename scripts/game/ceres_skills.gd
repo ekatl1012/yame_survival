@@ -145,6 +145,7 @@ func _cast_bang_rapid() -> void:
 		var from := _middle() + Vector2(0, -3 if shot % 2 == 0 else 3)
 		var targets := _line_up(2 if holy else 1)
 		_player.hero.strike()
+		_player.hero.act("bang_rapid")
 		if targets.is_empty():
 			trace(from, from + _player.facing * _range() * 3.0, holy)
 			continue

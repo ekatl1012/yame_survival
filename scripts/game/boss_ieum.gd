@@ -19,7 +19,7 @@ var _sight_line := Node2D.new()
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_skills = [_gold, _crossing, _bullet, _carry]
-	_set_motion(MOVES, ["gold", "crossing", "shot", "carry", "beat", "beat2", "swell", "finale", "arpeggio"])
+	_set_motion(MOVES, BossMotion.ROWS.ieum)
 	_sight_line.top_level = true
 	_sight_line.z_index = 1
 	_sight_line.draw.connect(_draw_aim)

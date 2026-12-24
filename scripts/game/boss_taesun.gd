@@ -30,7 +30,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 60.0
 	_skills = [_smoke, _cross, _aid]
-	_set_motion(MOVES, ["cross", "cross2", "appear", "aid", "release", "throw", "rain"])
+	_set_motion(MOVES, BossMotion.ROWS.taesun)
 
 
 func status() -> String:

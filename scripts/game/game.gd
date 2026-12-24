@@ -968,6 +968,7 @@ func swing(fighter: Fighter) -> void:
 	var is_holy := is_bang and fighter == player and player.ceres.is_holy
 	var is_primed := is_bang and fighter == player and player.ceres.is_primed
 	if fighter == player:
+		player.hero.act("holy_bang" if is_holy else strike)
 		_watch(strike, data, COPY_STRIKE, true)
 	var move := mimic.current()
 	var is_skill := strike != Techs.BASIC

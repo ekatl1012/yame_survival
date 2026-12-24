@@ -12,7 +12,6 @@ enum Kind { NET, SINGLE, HEAVY }
 const MASKED := preload("res://assets/sprites/boss_rin_mask.png")
 const MOVES := preload("res://assets/sprites/move_rin.png")
 const MASKED_MOVES := preload("res://assets/sprites/move_rin_mask.png")
-const MOVE_NAMES: Array[String] = ["web", "barbed", "dust", "spike", "beads", "recall", "crush", "girder", "sweep"]
 const IRON := Color("c4ccdc")
 const TANGLE := 0.3 ## 거미줄에 걸리면 느려지는 비율
 const TANGLE_TIME := 1.5
@@ -135,7 +134,7 @@ func _init(kind: String, wave: int) -> void:
 	skill_interval = 1.5
 	_skills = [_web, _barbed, _dust, _spike, _beads, _recall, _crush, _girders, _sweep]
 	add_child(_floor)
-	_set_motion(MOVES, MOVE_NAMES)
+	_set_motion(MOVES, BossMotion.ROWS.rin)
 
 
 func setup(player: Player, effects: Effects, area: Rect2) -> void:

@@ -99,7 +99,7 @@ func _init(kind: String, wave: int) -> void:
 	skill_interval = 1.5
 	_wait = 0.4 # 선공
 	_skills = [_combo, _throw, _space_dagger, _shades, _bullets, _whisper]
-	_set_motion(MOVES, ["chop", "slash", "stab", "throw", "dagger", "shade", "shot", "whisper", "note", "araya"])
+	_set_motion(MOVES, BossMotion.ROWS.pilhyeon)
 
 
 func status() -> String:

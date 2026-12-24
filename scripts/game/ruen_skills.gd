@@ -54,7 +54,8 @@ func _swing(skill: String, arm: Dictionary, roll: Callable) -> void:
 	var is_blue := _player.ruen.is_blue and not _is_copy
 	var tint := COPY_TINT if _is_copy else Color.WHITE
 	RuenArms.show(_game.effects, arm.id, spot, way, size, is_blue, Vector2.INF, tint)
-	RuenArms.hold(_game.effects, arm.id, spot, way, size, tint)
+	if not _player.hero.act(arm.id): # 뤼엔의 모습이면 무기를 직접 쥐고 휘두른다.
+		RuenArms.hold(_game.effects, arm.id, spot, way, size, tint)
 	_game.shake(arm.hermes * 1.8)
 	if arm.id == "cone":
 		_charge(way, size)

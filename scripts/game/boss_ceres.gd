@@ -26,7 +26,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = Balance.GUN_KEEP
 	_skills = [_bang, _pops, _fireworks, _rapid]
 	_wide = ["_fireworks", "_rapid"]
-	_set_motion(MOVES, ["bang", "pop", "works", "rapid", "rapid2", "holy", "reload", "pull"])
+	_set_motion(MOVES, BossMotion.ROWS.ceres)
 	_lights.top_level = true
 	_lights.z_index = 2
 	_lights.draw.connect(_draw_lights)

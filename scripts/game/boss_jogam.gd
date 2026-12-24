@@ -22,7 +22,7 @@ var _clock := Node2D.new()
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
-	_set_motion(MOVES, ["slam", "stomp", "stomp2", "jab", "jab2", "jab3", "clock", "tick", "tock"])
+	_set_motion(MOVES, BossMotion.ROWS.jogam)
 	_skills = [_slam, _ground, _harpoon]
 	_clock.top_level = true
 	_clock.z_index = -6

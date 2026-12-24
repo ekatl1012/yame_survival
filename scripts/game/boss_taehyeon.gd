@@ -88,7 +88,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = 72.0
 	skill_interval = 1.55
 	_skills = [_lance, _bite, _thorn, _veil, _chains, _rain]
-	_set_motion(MOVES, ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"])
+	_set_motion(MOVES, BossMotion.ROWS.taehyeon)
 
 
 func _trial_skills() -> Array[Callable]:

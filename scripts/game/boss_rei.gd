@@ -69,7 +69,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = 58.0
 	skill_interval = 1.5
 	_skills = [_twin, _stab, _body, _block, _throw, _lines]
-	_set_motion(MOVES, ["twin", "twin2", "stab", "body", "block", "throw", "catch", "lines", "lines2", "quirk"])
+	_set_motion(MOVES, BossMotion.ROWS.rei)
 	_icon.position = Vector2(0, -74)
 	_icon.scale = Vector2.ONE * 1.5
 	_icon.hide()

@@ -20,7 +20,7 @@ var _sin_left := 0.0
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
-	_set_motion(MOVES, ["cut", "cut2", "cut3", "curtain", "pierce", "cage"])
+	_set_motion(MOVES, BossMotion.ROWS.gayeomae)
 	_skills = [_triple, _curtain, _cross]
 
 

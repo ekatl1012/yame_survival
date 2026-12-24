@@ -206,6 +206,7 @@ func shadow(enemy: Enemy, dealt: float, blow: Dictionary) -> void:
 		var shade: HeroSprite = _shades.pop_front() if not _shades.is_empty() else null
 		if shade:
 			shade.strike()
+			shade.act(from)
 		_echoes[from] = {"shade": shade, "left": 1.2}
 	if dealt <= 0.0 or not await _wait(Balance.SHADE_DELAY) or not is_instance_valid(enemy) or enemy not in _game.enemies:
 		return

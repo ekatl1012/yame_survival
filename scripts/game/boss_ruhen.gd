@@ -17,7 +17,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 50.0
 	_skills = [_ram_once, _harden]
-	_set_motion(MOVES, ["ram", "harden", "burst", "quake"])
+	_set_motion(MOVES, BossMotion.ROWS.ruhen)
 
 
 func _passive_step(delta: float) -> void:

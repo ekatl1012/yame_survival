@@ -1,0 +1,65 @@
+class_name SkinMoves
+extends RefCounted
+## 스킨을 입고 그 인물의 스킬을 쓰면 나오는 동작. 보스의 동작 그림을 함께 쓰고, 몸집이 다른 스킨만 따로 그린다.
+
+## 스킨 -> 동작 그림. 없으면 assets/sprites/move_<스킨>.png
+const SHEETS := {
+	"sword": "move_pawn_sword", "spear": "move_pawn_spear", "hammer": "move_pawn_hammer",
+	"knight": "move_piece_knight", "bishop": "move_piece_bishop", "rook": "move_piece_rook",
+	"damyeon": "move_damyeon_blind", "rei": "skin_move_rei",
+}
+## 스킨 -> {스킬(SPACE는 공격의 이름): 동작}. 동작이 하나면 그 이름만 적는다.
+## gap은 여러 동작이 이어질 때 다음 동작까지의 시간(초). 없으면 한 번 쓸 때마다 다음 동작으로 바꿔 가며 쓴다.
+## wind는 힘을 모으는 시간(초), hold는 누르고 있는 동안 그 자세를 이어 가는 스킬.
+const LIST := {
+	"sword": {"cleave": "cleave"},
+	"spear": {"thrust": "thrust"},
+	"hammer": {"slam": "slam"},
+	"knight": {"lance": "lance", "travel": "travel"},
+	"bishop": {"coward": "coward", "split": "split"},
+	"rook": {"jab": "jab", "beat": "beat", "stone": "stone", "guard": "guard"},
+	"yami": {"step": "step", "breath": {"moves": ["breath", "breath2"], "gap": Balance.HIT_GAP * 1.8}, "danji": "danji"},
+	"argia": {"whack": {"moves": ["whack", "whack2"]}, "mud": {"moves": ["mud", "mud"], "gap": 0.3}},
+	"eka": {"whip": {"moves": ["whip", "whip2"]}, "grasp": "grasp", "bond": "bond"},
+	"jogam": {"clock": "slam", "ground": "stomp", "harpoon": {"moves": ["jab"], "wind": Balance.HARPOON_TIME}},
+	"gayeomae": {"cloud": {"moves": ["cut", "cut2", "cut3"], "gap": Balance.HIT_GAP}, "curtain": "curtain", "cloudcut": "pierce"},
+	"ieum": {"gold": "gold", "crossing": "crossing", "carry": "carry"},
+	"tanu": {"yap": "yap", "tanu_slam": "slam", "tanu_heart": {"moves": ["slam", "pound"], "gap": 0.2}, "unpack1": "unseal", "unpack2": "unseal", "unpack3": "unseal", "scent": "yap", "bullseye": "bullseye"},
+	"arganess": {"flame": {"moves": ["flame"], "hold": true}, "inferno": "inferno", "wheel": {"moves": ["wheel"], "wind": 0.6}, "deathfire": "pyre"},
+	"ruhen": {"ram": "ram", "harden_up": "harden", "solid": "burst"},
+	"yukino": {"soul": {"moves": ["souls", "souls2"]}, "grip": "shadow", "eclipse": "eclipse", "total_eclipse": "eclipse", "domain": "domain"},
+	"taesun": {"holy": {"moves": ["cross", "cross2"]}, "manifest": {"moves": ["rain", "release"], "gap": Balance.HIT_GAP}, "aid": "aid", "smoke": "throw", "holy_form": "aid", "release": "release"},
+	"trent": {"resonance": "resonance", "sharpen": "rondo2", "accel": {"moves": ["accel", "accel2", "accel", "accel2", "accel_end"], "gap": 0.13}, "grand": {"moves": ["rondo", "rondo2", "accel_end"], "gap": 0.18}},
+	"unru": {"galla": {"moves": ["galla", "galla2", "galla3"]}, "snail": "snail", "kynee": "heaven", "glance": "copy", "monster": "snail", "syzygy": "bloom", "existence": "exist"},
+	"damyeon": {"ray": "ray", "lightstep": "step", "voice": "rise", "meteor": "meteor", "branch": "branch", "bookmark": "page"},
+	# 은혜와 레플리카는 고른 무기의 이름으로 나온다.
+	"ruen": {"fork_spoon": {"moves": ["fork", "spoon"], "gap": 0.16}, "axe": "axe", "stiletto": "stiletto", "bastard": "bastard", "maul": "maul", "rapier": "rapier", "greatsword": "greatsword", "chain": "chain", "cone": "cone", "scythe": "scythe"},
+	"valentina": {"colpi": {"moves": ["colpi", "colpi2"], "gap": Balance.HIT_GAP}, "coniglio": "coniglio", "cervo": {"moves": ["cervo", "cervo2", "cervo"], "gap": Balance.VALENTINA_GAP},
+		"elefante": {"moves": ["elefante", "elefante2", "elefante", "elefante_end"], "gap": Balance.VALENTINA_GAP}, "disposal": {"moves": ["disposal", "disposal2", "disposal", "disposal2", "disposal"], "gap": Balance.DISPOSAL_GAP}},
+	"pilhyeon": {"knife": "chop", "knife_slash": "slash", "knife_stab": "stab", "throw": "throw", "space_dagger": "dagger", "shade": "shade", "whisper": "whisper", "tale": "note", "arayasaki": "araya"},
+	"seolui": {"yukhap": {"moves": ["yuk1", "yuk2", "yuk3"], "gap": Balance.HIT_GAP}, "scabbard": "scabbard", "sakjal": "sakjal", "taesan": "breath", "seolui_cqc": "petals",
+		"wolnyeo": {"moves": ["dance", "dance2", "dance", "dance2", "dance"], "gap": Balance.WOLNYEO_EVERY}, "plunge": {"moves": ["plunge"], "wind": Balance.PLUNGE_CHARGE + 0.2}},
+	"seonghyeon": {"crush": "crush", "seong_slam": "slam", "suplex": "suplex", "guard_up": "guard", "seong_cqc": "quake"},
+	"taehyeon": {"blood_lance": "stab", "blood_sweep": "sweep", "blood_bite": "bite", "blood_thorn": "thorn", "blood_chain": "chain", "blood_rain": {"moves": ["rain", "rain"], "gap": Balance.RAIN_GAP * 3.0}, "false_don": "charge", "blood_veil": "veil"},
+	"rin": RIN,
+	"rin_mask": RIN,
+	"rei": {"twin_blades": {"moves": ["twin", "twin2"], "gap": Balance.HIT_GAP}, "body_cut": "body", "func_block": "block", "quirk_cut": "quirk"},
+	"werna": {"good_faith": "bell", "bloom_field": "bloom", "warm_wool": "wool", "face_it": "guard", "firm_bandage": "wrap", "stitch": "stitch"},
+	"ceres": {"bang": "bang", "holy_bang": "holy", "bang_bang": {"moves": ["pop", "pop"], "gap": 0.24}, "fireworks": {"moves": ["works", "works"], "gap": 0.36}, "bang_rapid": {"moves": ["rapid", "rapid2"]}},
+}
+const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", "iron_beads": "beads", "chain_spike": "spike", "iron_recall": "recall", "crush_iron": {"moves": ["crush"], "wind": Balance.CRUSH_WAIT}, "girders": "girder", "silver_stage": "sweep"}
+
+
+## 그 스킨이 그 스킬을 쓸 때의 동작. 자기 스킬이 아니면 비어 있다.
+static func find(costume: String, skill: String) -> Dictionary:
+	var entry: Variant = LIST.get(costume, {}).get(skill, {})
+	return {"moves": [entry]} if entry is String else entry
+
+
+static func sheet(costume: String) -> Texture2D:
+	return load("res://assets/sprites/%s.png" % SHEETS.get(costume, "move_" + costume))
+
+
+## 그림의 줄 순서대로 적은 동작의 이름
+static func rows(costume: String) -> Array:
+	return BossMotion.ROWS["rin" if costume == "rin_mask" else costume]

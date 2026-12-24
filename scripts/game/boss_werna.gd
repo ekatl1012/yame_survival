@@ -33,7 +33,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_skills = [_bell, _wrap, _wool, _bloom, _stitch]
 	_wide = ["_bell", "_wool", "_bloom", "_stitch"]
-	_set_motion(MOVES, ["bell", "wrap", "wool", "bloom", "stitch", "needle", "guard"])
+	_set_motion(MOVES, BossMotion.ROWS.werna)
 
 
 func status() -> String:

@@ -247,6 +247,7 @@ func bloom() -> void:
 	is_blooming = true
 	is_full = true
 	_turn_left = Balance.BLOOM_TURN
+	_p.reveal("unru")
 	_p.change_stats(_raise.bind(Balance.BLOOM_RAISE))
 	bloomed.emit(true)
 

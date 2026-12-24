@@ -109,7 +109,7 @@ func setup(player: Player, effects: Effects, area: Rect2) -> void:
 
 
 ## 이어지는 동작을 쓴다. 보스의 _init에서 부른다.
-func _set_motion(sheet: Texture2D, moves: Array[String]) -> void:
+func _set_motion(sheet: Texture2D, moves: Array) -> void:
 	_motion = BossMotion.new(sheet, moves)
 	add_child(_motion)
 	_sprite.visible = false

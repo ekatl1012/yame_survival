@@ -63,7 +63,7 @@ var _couple: Couple
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_skills = [_yukhap, _sakjal, _scabbard, _wolnyeo, _plunge]
-	_set_motion(MOVES, ["yuk1", "yuk2", "yuk3", "sakjal", "scabbard", "dance", "dance2", "plunge", "breath", "petals"])
+	_set_motion(MOVES, BossMotion.ROWS.seolui)
 
 
 func _husband() -> BossSeonghyeon:

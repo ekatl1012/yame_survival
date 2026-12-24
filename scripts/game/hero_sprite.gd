@@ -156,9 +156,12 @@ const ROW_UP := 2
 const GRAY := preload("res://scripts/game/gray.gdshader")
 
 const SKIN := preload("res://scripts/game/skin.gdshader")
+const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": preload("res://assets/sprites/move_ruen_bare.png")} ## 가면을 벗은 뤼엔
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
+const SKIN_FOOT := 3.0 ## 스킨 그림의 바닥에서 발까지의 도트 수
 const CELL_HEIGHT := 42.0
 const WIDEST := 360.0 ## 화면(UI)에서 스킨 한 칸이 이보다 넓어지지 않는다.
+const DRAW_TIME := 0.08 ## 스킬의 동작이 곧바로 떨어지기 전에 무기를 당기는 시간(초)
 const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초)
 
 var costume := "" ## 입은 스킨. 기본 모습이면 빈 문자열
@@ -167,11 +170,15 @@ var _sprites := {}
 var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
+var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
+var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
+var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
 var _eye := Sprite2D.new()
 var _embers := Embers.new()
 var _tassel := HangingTassel.new()
 var _drift := 0.0
+var _is_revealed := false ## 스킨이 가리고 있던 얼굴을 드러냈는지
 var _is_bare := false
 var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
 
@@ -212,17 +219,30 @@ func set_look(look: Dictionary) -> void:
 ## 스킨을 입으면 그림이 통째로 바뀌고, 장비는 보이지 않는다.
 func _wear(id: String) -> void:
 	costume = id if Skins.LIST.has(id) else ""
+	_moves_left.clear()
+	if _motion:
+		_motion.queue_free()
+		_motion = null
 	_layers.visible = costume.is_empty()
 	_skin.visible = not _layers.visible
 	if costume.is_empty():
 		return
 	_skin.texture = Skins.LIST[costume].sheet
 	_skin.hframes = Skins.LIST[costume].frames
-	_skin.offset = Vector2(0, 3 - _skin.texture.get_height() / 2.0)
-	_skin.material = ShaderMaterial.new()
-	_skin.material.shader = SKIN
-	_skin.material.set_shader_parameter("frames", _skin.hframes)
-	_skin.material.set_shader_parameter("cracks", SKIN_CRACKS)
+	_skin.offset = Vector2(0, SKIN_FOOT - _skin.texture.get_height() / 2.0)
+	_skin.material = _skin_material(_skin, SKIN_FOOT)
+	set_revealed(_is_revealed)
+
+
+## foot은 그림의 바닥에서 발까지의 도트 수
+func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = SKIN
+	made.set_shader_parameter("frames", s.hframes)
+	made.set_shader_parameter("rows", s.vframes)
+	made.set_shader_parameter("lift", foot - SKIN_FOOT)
+	made.set_shader_parameter("cracks", SKIN_CRACKS)
+	return made
 
 
 ## 화면(UI)에서 zoom배로 그린다. 스킨은 키가 크고 무기가 길어서 같은 자리에 들어가도록 덜 키운다.
@@ -250,6 +270,81 @@ func set_shader(shader: Shader) -> void:
 ## 공격한 자세를 잠깐 보여준다. 기본 모습에는 그런 그림이 없다.
 func strike() -> void:
 	_strike_left = STRIKE_TIME
+
+
+## 입은 스킨의 인물이 쓰던 스킬이면 그 동작을 한다. 했으면 true. SPACE는 공격의 이름을 준다.
+func act(skill: String) -> bool:
+	var data := SkinMoves.find(costume, skill)
+	if data.is_empty():
+		return false
+	ready_motion()
+	_moves_left.clear()
+	_motion.flip_h = _skin.flip_h
+	if data.has("hold"):
+		_motion.hold(data.moves[0])
+		return true
+	var first := 0
+	if not data.has("gap"):
+		first = _turn % data.moves.size()
+		_turn += 1
+	var wind: float = data.get("wind", DRAW_TIME)
+	_motion.wind(data.moves[first], wind)
+	_moves_left.append({"move": data.moves[first], "wait": wind})
+	if data.has("gap"):
+		for i in range(1, data.moves.size()):
+			_moves_left.append({"move": data.moves[i], "wait": data.gap})
+	_show_motion()
+	return true
+
+
+## 동작 그림을 미리 불러 둔다. 싸우는 중에 처음 부르면 잠깐 멈칫할 수 있다.
+func ready_motion() -> void:
+	if _motion or not SkinMoves.LIST.has(costume):
+		return
+	_motion = BossMotion.new(SkinMoves.sheet(costume), SkinMoves.rows(costume))
+	_motion.material = _skin_material(_motion, BossMotion.FOOT)
+	_motion.visible = false
+	add_child(_motion)
+	set_revealed(_is_revealed)
+
+
+## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보인다. 다른 스킨은 그대로다.
+func set_revealed(on: bool) -> void:
+	_is_revealed = on
+	if costume == "ruen":
+		_skin.texture = BARE_RUEN.sheet if on else Skins.LIST.ruen.sheet
+		if _motion:
+			_motion.texture = BARE_RUEN.moves if on else SkinMoves.sheet("ruen")
+	elif costume == "unru":
+		for s: Sprite2D in [_skin, _motion]:
+			if s and s.material:
+				s.material.set_shader_parameter("eyes_open", on)
+
+
+func stop_motion() -> void:
+	if _motion:
+		_moves_left.clear()
+		_motion.stop()
+		_show_motion()
+
+
+func _step_motion(delta: float) -> void:
+	if not _motion or not _motion.is_acting():
+		return
+	if not _moves_left.is_empty():
+		_moves_left[0].wait -= delta
+		if _moves_left[0].wait <= 0.0:
+			var late: float = _moves_left[0].wait
+			_motion.strike(_moves_left.pop_front().move)
+			if not _moves_left.is_empty():
+				_moves_left[0].wait += late
+	_motion.step(delta, false)
+	_show_motion()
+
+
+func _show_motion() -> void:
+	_motion.visible = _motion.is_acting()
+	_skin.visible = not _motion.visible
 
 
 ## equipment는 {칸: 아이템}. hidden에 든 칸은 장착했어도 그리지 않는다.
@@ -316,7 +411,9 @@ func set_weapon(sheet: Texture2D) -> void:
 
 ## 지금 보이는 겹들. 아래에 깔리는 것부터
 func parts() -> Array:
-	return [_skin] if _skin.visible else _sprites.values()
+	if costume.is_empty():
+		return _sprites.values()
+	return [_motion] if _motion and _motion.visible else [_skin]
 
 
 ## 색을 빼고 흑백으로 그린다.
@@ -327,13 +424,16 @@ func set_gray() -> void:
 ## 흐트러졌을 때 몸에 노란 균열을 보여준다.
 func set_cracked(on: bool) -> void:
 	_sprites.cracks.visible = on
-	if _skin.visible:
-		_skin.material.set_shader_parameter("cracked", on)
+	for s: Sprite2D in [_skin, _motion]:
+		if s and s.material and not costume.is_empty():
+			s.material.set_shader_parameter("cracked", on)
 
 
 ## 균열은 물들이지 않아 맞는 동안에도 노란색으로 보인다.
 func set_tint(color: Color) -> void:
 	_skin.self_modulate = color
+	if _motion:
+		_motion.self_modulate = color
 	for layer: String in _sprites:
 		if layer != "cracks":
 			_sprites[layer].self_modulate = color
@@ -353,8 +453,9 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	if _tassel.visible:
 		_tassel.follow(_sprites.weapon)
 	_strike_left = maxf(_strike_left - delta, 0.0)
-	if _skin.visible:
+	if not costume.is_empty():
 		_animate_skin(facing, moving)
+		_step_motion(delta)
 
 
 ## 천천히 오르내리며 떠다닌다.

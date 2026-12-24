@@ -89,7 +89,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = 66.0
 	skill_interval = 1.7
 	_skills = [_colpi, _coniglio, _elefante]
-	_set_motion(MOVES, ["colpi", "colpi2", "coniglio", "elefante", "elefante2", "elefante_end", "disposal", "disposal2", "cervo", "cervo2"])
+	_set_motion(MOVES, BossMotion.ROWS.valentina)
 	_fair_speed += FAIR_SPEED_STEP * maxi(wave - 10, 0)
 
 
