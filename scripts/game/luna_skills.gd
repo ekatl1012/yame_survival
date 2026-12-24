@@ -16,7 +16,8 @@ func _init(game: Game, is_copy := false) -> void:
 	if is_copy:
 		return
 	var luna := _player.luna
-	luna.noted.connect(func(text): game.note(text, luna.color()))
+	# luna를 붙잡으면 luna가 스스로를 붙잡아 게임이 끝나도 남는다.
+	luna.noted.connect(func(text): game.note(text, _player.luna.color()))
 	luna.shattered.connect(_on_shattered)
 	# 적들이 움직이거나 예고를 살피는 도중에 바뀌지 않게 한 박자 늦게 건다.
 	luna.locked.connect(_on_locked, CONNECT_DEFERRED)
