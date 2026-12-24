@@ -230,7 +230,7 @@ const COUNTER_WAIT := 5.0 ## 피로 물들은 마검
 const BULLSEYE_REACH := 3.4
 ## 아르가네스 - 플레임: 누르고 있는 동안 FLAME_TICK초마다 태운다.
 const FLAME_TICK := 0.2
-const FLAME_MP := 8.0 ## 1초에 쓰는 MP
+const FLAME_MP := 4.0 ## 1초에 쓰는 MP
 const FLAME_START := 4 ## 이만큼 태울 MP가 있어야 켜진다.
 const FLAME_BEAT := 10 ## 이만큼 태울 때마다 SPACE 스킬을 한 번 쓴 것으로 센다.
 const FLAME_POWER := 0.5 / 1.5 ## 한 번 태울 때의 피해(표에 적힌 피해의 배수)
