@@ -21,6 +21,7 @@ const REST_BLOOM := 0.6
 const TRIAL_REST := 0.7 ## 시련에서 멈추는 시간의 배수
 const COPY_CHANCE := 0.55
 const COPY_WARNING := 0.75
+const COPY_CAP := 0.6 ## 베낀 공격 한 방이 깎는 체력의 한도(최대 체력의 비율)
 const PARRY_TIME := 1.5
 const VANISH_TIME := 5.0
 const VANISH_WAIT := 20.0
@@ -212,9 +213,15 @@ func _replay(move: Dictionary) -> void:
 			var outline: Array[PackedVector2Array] = []
 			for points: PackedVector2Array in hit.outline:
 				outline.append(Transform2D(turn, from) * points)
-			_after(hit.age, func(): _warn(DangerShape.traced(outline, from), COPY_WARNING, move.ratio))
+			_after(hit.age, func(): danger.warn_shape(self, DangerShape.traced(outline, from), COPY_WARNING * tempo, _strike_copied.bind(move.ratio)))
 		for look in move.looks:
 			_after(COPY_WARNING + look.age, func(): _effects.echo(look, from, turn, JADE_SHADER)))
+
+
+func _strike_copied(fighters: Array[Fighter], ratio: float) -> void:
+	blow_cap = COPY_CAP
+	_strike_down(fighters, ratio, Callable(), Callable())
+	blow_cap = 0.0
 
 
 ## 플레이어에게서 gap만큼 떨어진 곳으로 순식간에 다가간 뒤 부른다.

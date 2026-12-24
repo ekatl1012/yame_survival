@@ -36,6 +36,9 @@ const SHEETS := {
 	"iron_wire": [7, 0.3], "iron_dust": [8, 0.6], "iron_break": [6, 0.32], "iron_blast": [7, 0.4], "iron_spike": [6, 0.26], "iron_crush": [9, 0.6], "iron_girder": [8, 0.5], "iron_plate": [8, 0.42], "iron_lily": [9, 0.8], "iron_bead": [2, 0.2], "iron_shard": [2, 0.2], "iron_fake": [7, 0.45],
 	"twin_blades": [6, 0.26], "body_cut": [7, 0.34], "func_block": [8, 0.5], "quirk_cut": [8, 0.42], "quirk_line": [7, 0.36], "rei_stab": [6, 0.28], "incision": [6, 0.3], "rei_sword": [1, 0.16],
 	"hero_punch": [6, 0.26], "hero_slam": [7, 0.34], "blood_lance": [7, 0.3], "blood_sweep": [7, 0.32], "blood_dash": [6, 0.26], "blood_bite": [7, 0.36], "blood_spill": [6, 0.34], "blood_thorn": [8, 0.45], "blood_chain": [8, 0.45], "blood_spear": [8, 0.42], "blood_veil": [8, 0.5], "blood_burst": [7, 0.4], "blood_charge": [8, 0.45], "allure": [8, 0.7], "feather": [2, 0.35],
+	"good_faith": [7, 0.42], "face_it": [7, 0.36], "bloom": [7, 0.5], "warm_wool": [8, 0.6], "firm_bandage": [8, 0.45], "stitch": [7, 0.4], "ayao_butt": [6, 0.28], "ayao_flop": [6, 0.34], "ink_splash": [7, 0.42],
+	"bang": [6, 0.22], "bang_holy": [6, 0.26], "bang_hit": [6, 0.26], "bang_hit_holy": [7, 0.34], "pop_bang": [7, 0.36], "firework": [9, 0.6], "sparkle_bomb": [7, 0.38], "tentacle_sense": [8, 0.5], "tentacle_proof": [8, 0.5], "tentacle_descend": [8, 0.55],
+	"bell_ring": [7, 0.45], "holy_beam": [8, 0.45], "wool_burst": [8, 0.45], "star_fall": [9, 0.5],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -50,6 +53,9 @@ var mimic: Mimic ## 그린 연출을 지켜보는 것
 const PETAL := preload("res://assets/ui/petal.png")
 const WATCHED := preload("res://assets/ui/ill_watched.png")
 const EXPOSED := preload("res://assets/ui/ill_exposed.png")
+const STAINED := {"light": preload("res://assets/ui/stain_light.png"), "dark": preload("res://assets/ui/stain_dark.png")}
+const RADIANT := preload("res://assets/ui/ill_radiance.png")
+const WEAKENED := preload("res://assets/ui/ill_frail.png")
 const BLOCKED := preload("res://assets/ui/ill_blocked.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
 
@@ -291,6 +297,11 @@ func _draw_ills(enemy: Enemy) -> void:
 		_draw_text(enemy.position + Vector2(-9, -enemy.height() + 1.0), str(ills.tremor), 24, SeonghyeonSkills.STEEL)
 	if ills.scorch > 0:
 		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(ills.scorch), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
+	if ills.radiance > 0:
+		var side := enemy.position + Vector2(-12, -enemy.height() - 9.0)
+		draw_set_transform(Vector2.ZERO)
+		draw_texture(RADIANT, (side + Vector2(-9, -7)).round())
+		_draw_text(side + Vector2(3, 0), str(ills.radiance), 24, Ceres.RADIANCE)
 	if player.passive("king") > 0.0 and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
@@ -323,7 +334,7 @@ func _draw_icons(top: Vector2, icons: Array[Texture2D]) -> void:
 		at.x += icon.get_width() + 1.0
 
 
-## 보스 레이가 나에게 건 것
+## 보스 레이가 나에게 건 것, 아야오에게서 묻은 명암, 감고 있는 붕대
 func _draw_wounds() -> void:
 	draw_set_transform(Vector2.ZERO)
 	var rei := player.rei
@@ -334,6 +345,12 @@ func _draw_wounds() -> void:
 		icons.append(BLOCKED)
 	if rei.cut_left > 0.0:
 		icons.append(Rei.CUT_ICONS[rei.cut])
+	if player.ceres.weak_left > 0.0:
+		icons.append(WEAKENED)
+	if player.stained_left > 0.0:
+		icons.append(STAINED[player.stained])
+	for i in player.werna.bandage:
+		icons.append(Werna.BANDAGE_ICON)
 	_draw_icons(player.position + Vector2(0, -36), icons)
 
 
@@ -358,7 +375,7 @@ func _draw_ally(ally: Summon) -> void:
 	draw_set_transform(Vector2.ZERO) # 글자를 그리며 바뀐 좌표를 되돌린다.
 	draw_rect(Rect2(at + Vector2(-9, 2), Vector2(18, 3)), UiKit.NIGHT)
 	draw_rect(Rect2(at + Vector2(-8, 3), Vector2(ceilf(16.0 * ally.hp / ally.stats.max_hp()), 1)), UiKit.HP)
-	var guard := ally.shield + ally.plate
+	var guard := ally.shield + ally.plate + ally.cover
 	if guard > 0.0:
 		draw_rect(Rect2(at + Vector2(-9, 5), Vector2(ceilf(minf(guard / ally.stats.max_hp(), 1.0) * 18.0), 1)), Color("9fd0f0"))
 	if ally.nerve > 0.0:

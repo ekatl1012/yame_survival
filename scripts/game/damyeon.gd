@@ -31,6 +31,8 @@ const BOOK := {
 	"taehyeon": ["blood_thorn", "blood_chain", "blood_rain"],
 	"rin": ["iron_beads", "iron_dust", "girders"],
 	"rei": ["body_cut", "func_block", "quirk_cut"],
+	"werna": ["bloom_field", "warm_wool", "firm_bandage", "stitch"],
+	"ceres": ["bang_bang", "fireworks", "bang_rapid"],
 }
 
 var pages: Array[String] = ["", "", ""] ## 책갈피에 꽂은 스킬. 비어 있으면 기초 마법이 나간다.
@@ -253,7 +255,13 @@ func has_backlash(skill: String) -> bool:
 
 
 func mp() -> float:
-	return Techs.SKILLS[current()].mp
+	return copy_mp(current())
+
+
+## 베낀 스킬에 드는 MP. 세레스의 스킬은 탄 대신 한 발마다 MP를 쓴다.
+static func copy_mp(skill: String) -> float:
+	var info: Dictionary = Techs.SKILLS[skill]
+	return info.mp + info.get("ammo", 0) * Balance.COPY_BULLET_MP
 
 
 func cooldown() -> float:

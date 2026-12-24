@@ -114,6 +114,22 @@ const WORN := {
 	"death_whistle": preload("res://assets/sprites/worn_death_whistle.png"),
 	"dread_coat": preload("res://assets/sprites/worn_dread_coat.png"),
 	"freeshot_coat": preload("res://assets/sprites/worn_freeshot_coat.png"),
+	"bandage_roll": preload("res://assets/sprites/worn_bandage_roll.png"),
+	"praise_sticker": preload("res://assets/sprites/worn_praise_sticker.png"),
+	"wool_clothes": preload("res://assets/sprites/worn_wool_clothes.png"),
+	"medicine_bag": preload("res://assets/sprites/worn_medicine_bag.png"),
+	"bell_choker": preload("res://assets/sprites/worn_bell_choker.png"),
+	"fur_boots": preload("res://assets/sprites/worn_fur_boots.png"),
+	"doctor_cap": preload("res://assets/sprites/worn_doctor_cap.png"),
+	"kept_names": preload("res://assets/sprites/worn_kept_names.png"),
+	"shining_shard": preload("res://assets/sprites/worn_shining_shard.png"),
+	"cracker_box": preload("res://assets/sprites/worn_cracker_box.png"),
+	"star_badge": preload("res://assets/sprites/worn_star_badge.png"),
+	"holy_bullet": preload("res://assets/sprites/worn_holy_bullet.png"),
+	"dream_pendant": preload("res://assets/sprites/worn_dream_pendant.png"),
+	"platinum_guns": preload("res://assets/sprites/worn_platinum_guns.png"),
+	"jelly_umbrella": preload("res://assets/sprites/worn_jelly_umbrella.png"),
+	"blue_seed": preload("res://assets/sprites/worn_blue_seed.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [

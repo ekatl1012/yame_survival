@@ -28,10 +28,16 @@ const COLORS := {
 	"knife": Color("b8b4c4"), "throw": Color("b8b4c4"), "space_dagger": Color("b8b4c4"), "shade": Color("b8b4c4"), "whisper": Color("b8b4c4"), "tale": Color("b8b4c4"), "arayasaki": Color("b8b4c4"),
 	"yukhap": Color("e8a4d0"), "scabbard": Color("e8a4d0"), "sakjal": Color("e8a4d0"), "taesan": Color("e8a4d0"), "wolnyeo": Color("e8a4d0"), "plunge": Color("8cc8ff"), "seolui_cqc": Color("e8a4d0"),
 	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
-	"blood_lance": Color("c83040"), "blood_bite": Color("c83040"), "blood_thorn": Color("c83040"), "blood_chain": Color("c83040"), "blood_rain": Color("c83040"), "blood_veil": Color("c83040"), "false_don": Color("c83040"),
+	"blood_lance": Color("b02848"), "blood_bite": Color("b02848"), "blood_thorn": Color("b02848"), "blood_chain": Color("b02848"), "blood_rain": Color("b02848"), "blood_veil": Color("b02848"), "false_don": Color("b02848"),
 	"iron_wire": Color("c4ccdc"), "iron_dust": Color("c4ccdc"), "barbed_wire": Color("c4ccdc"), "iron_beads": Color("c4ccdc"), "chain_spike": Color("c4ccdc"), "iron_recall": Color("c4ccdc"), "crush_iron": Color("c4ccdc"), "girders": Color("c4ccdc"), "silver_stage": Color("c4ccdc"),
-	"twin_blades": Color("e83c8c"), "body_cut": Color("e83c8c"), "func_block": Color("48d8c8"), "quirk_cut": Color("e83c8c"),
+	"twin_blades": Color("f4559c"), "body_cut": Color("f4559c"), "func_block": Color("f4559c"), "quirk_cut": Color("f4559c"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
+	"good_faith": Color("e8c060"), "face_it": Color("e8c060"), "bloom_field": Color("e8c060"), "warm_wool": Color("e8c060"), "firm_bandage": Color("e8c060"), "stitch": Color("e8c060"),
+	"bang": Color("78b8f0"), "bang_bang": Color("78b8f0"), "fireworks": Color("78b8f0"), "bang_rapid": Color("78b8f0"),
+	"unpack2": Color("e0504a"), "unpack3": Color("e0504a"), "scent": Color("e0504a"), "bullseye": Color("e0504a"),
+	"total_eclipse": Color("a48cf0"),
+	"release": Color("b4e4ea"),
+	"telekinesis": Color("f4d070"), "kindle": Color("f4d070"), "sparks": Color("f4d070"),
 }
 
 var star: Dictionary

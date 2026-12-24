@@ -1,0 +1,150 @@
+class_name WernaSkills
+extends SkillCaster
+## 베르나 메이어의 스킬. 방울과 꽃밭과 양털로 돌보고, 붕대와 금빛 실로 꿰맨다.
+
+const THREAD := Color("f2cf5c")
+const THREAD_LIGHT := Color("fff6c8")
+const THREAD_DARK := Color("9c7024")
+const THREAD_TIME := 0.55
+
+var _fields: Array[FlowerField] = []
+var _threads: Array[Dictionary] = [] ## 금빛 실. {from, to, age}
+
+
+func _init(game: Game, is_copy := false) -> void:
+	super(game, is_copy)
+	if not is_copy:
+		_player.werna.noted.connect(func(text): game.note(text, Werna.GOLD))
+		_player.struck_back.connect(_counter, CONNECT_DEFERRED)
+
+
+# --- SPACE ---
+
+## SPACE 스킬을 쓸 때마다 부른다. targets는 맞은 적의 수
+func on_space(strike: String, targets: int) -> void:
+	var werna := _player.werna
+	match strike:
+		"good_faith":
+			if targets > 0:
+				var amount := _stats.roll("mag") * Balance.FAITH_HEAL
+				for ally in werna.team():
+					werna.mend(ally, minf(amount, ally.stats.max_hp() * Balance.FAITH_CAP))
+		"face_it":
+			_player.raise_shield((_stats.roll("mag") + _stats.roll("mag")) * Balance.FACE_SHIELD, Balance.SHIELD_TIME)
+
+
+# --- 메딕 ---
+
+## 이지러진 꽃밭: 체력을 조금 잃고 발밑에 꽃밭을 피운다.
+func _cast_bloom_field() -> void:
+	_player.lose_hp(_player.stats.max_hp() * _stats.other_die(Balance.BLOOM_COST_SIDES) / 100.0)
+	var field := FlowerField.new(Balance.BLOOM_RADIUS, _time(Balance.BLOOM_TIME))
+	field.position = _player.position
+	_fields.append(field)
+	_game.add_child(field)
+	_play("bloom", field.position + Vector2(0, -6))
+
+
+func _step_fields(delta: float) -> void:
+	for field: FlowerField in _fields.duplicate():
+		if field.step(delta):
+			_game.aimed = 1
+			for enemy in _in_circle(field.position, Balance.BLOOM_RADIUS):
+				_hit("bloom_field", enemy, _stats.roll_damage("mag") * 0.6, Vector2.ZERO)
+			var inside := _player.werna.team().filter(func(ally): return ally.position.distance_to(field.position) <= Balance.BLOOM_RADIUS)
+			var healed: Array[Fighter] = []
+			healed.assign(inside)
+			_player.werna.mend_all(Balance.BLOOM_HEAL * _ratio(), healed)
+		if field.left <= 0.0:
+			_fields.erase(field)
+			field.wither()
+
+
+## 따스한 양털: 나와 아군을 감싼다.
+func _cast_warm_wool() -> void:
+	var werna := _player.werna
+	werna.wool_left = _time(Balance.WOOL_TIME + (0.0 if _is_copy else _player.inventory.effect("wool_time")))
+	for ally in werna.team():
+		werna.cover(ally, _stats.roll("mag") * _ratio(), werna.wool_left)
+		_play("warm_wool", ally.position + Vector2(0, -12))
+
+
+# --- 바르하이트 ---
+
+## 단단한 붕대: 붕대를 길게 던지고, 나와 아군에게도 감는다.
+func _cast_firm_bandage() -> void:
+	var length := _range() * Balance.BANDAGE_REACH
+	_play("firm_bandage", _middle(), _player.facing.angle(), length / Balance.BANDAGE_DRAWN)
+	for enemy in _in_front(length, Balance.BANDAGE_HALF_WIDTH):
+		_hit("firm_bandage", enemy, _stats.roll_damage("mag") * 1.6, _player.facing * 90.0)
+	_player.raise_shield(_stats.roll("mag") * _ratio(), Balance.SHIELD_TIME)
+	_player.werna.wrap_bandage(not _is_copy)
+
+
+## 피와 살을 꿰매낸: 가까운 적부터 차례로 금빛 실에 꿰인다.
+func _cast_stitch() -> void:
+	var targets := _seen().filter(func(enemy): return not enemy.is_thing)
+	targets.sort_custom(func(a, b): return a.position.distance_squared_to(_player.position) < b.position.distance_squared_to(_player.position))
+	targets = targets.slice(0, Balance.STITCH_MAX)
+	_game.aimed = targets.size()
+	var from := _middle()
+	for enemy: Enemy in targets:
+		var at := enemy.position + Vector2(0, -10)
+		_threads.append({"from": from, "to": at, "age": 0.0})
+		_play("stitch", at, from.angle_to_point(at))
+		from = at
+	if not targets.is_empty():
+		_threads.append({"from": from, "to": _middle(), "age": 0.0})
+		_game.shake(3.0)
+	for enemy: Enemy in targets:
+		_hit("stitch", enemy, _stats.roll_damage("mag") * 3.0, Vector2.ZERO)
+	var werna := _player.werna
+	if not targets.is_empty():
+		werna.mend_all(Balance.STITCH_HEAL * _ratio(), werna.team(), true)
+	werna.counter_left = _time(Balance.STITCH_COUNTER)
+	werna.counter_ratio = _ratio()
+
+
+## 나를 때린 적을 금빛 바늘로 찌른다.
+func _counter(enemy: Enemy) -> void:
+	if enemy not in _game.enemies:
+		return
+	_threads.append({"from": _middle(), "to": enemy.position + Vector2(0, -10), "age": 0.0})
+	_game.effects.play("stitch", enemy.position + Vector2(0, -10), _middle().angle_to_point(enemy.position))
+	_game.extra_hit(enemy, _player.stats.roll_damage("mag") * _player.werna.counter_ratio * _player.stats.skill_mult() * _player.power(), THREAD)
+
+
+## 베낀 스킬이 효과를 내는 비율
+func _ratio() -> float:
+	return _player.damyeon.copy_ratio() if _is_copy else 1.0
+
+
+# --- 그리기 ---
+
+func _process(delta: float) -> void:
+	super(delta)
+	if not _fields.is_empty():
+		_step_fields(delta)
+	if _threads.is_empty():
+		return
+	for thread in _threads:
+		thread.age += delta
+	_threads = _threads.filter(func(thread): return thread.age < THREAD_TIME)
+	queue_redraw()
+
+
+## 실은 팽팽하게 당겨졌다가 가늘어지며 사라진다.
+func _draw() -> void:
+	super()
+	for thread in _threads:
+		var t: float = thread.age / THREAD_TIME
+		var side: Vector2 = thread.from.direction_to(thread.to).orthogonal()
+		var steps := maxi(int(thread.from.distance_to(thread.to) / 2.0), 1)
+		var reach := minf(t * 4.0, 1.0)
+		for i in int(steps * reach):
+			var k := float(i) / steps
+			var at: Vector2 = thread.from.lerp(thread.to, k) + side * sin(k * PI) * 9.0 * maxf(1.0 - t * 3.0, 0.0)
+			if t > 0.6 and i % 3 == 0:
+				continue
+			draw_rect(Rect2(at.round() + Vector2(0, 1), Vector2(2, 1)), THREAD_DARK)
+			draw_rect(Rect2(at.round(), Vector2(2, 1)), THREAD_LIGHT if i % 7 < 2 or t < 0.12 else THREAD)

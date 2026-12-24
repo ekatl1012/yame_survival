@@ -70,7 +70,7 @@ func _open_vein(skill: String) -> Array[float]:
 ## 체력을 치른다. 맞은 적이 있으면 흐르는 피로 되찾는다.
 func _pay(spent: float, has_hit: bool) -> void:
 	_game.effects.play("blood_spill", _middle())
-	_player.lose_hp(spent, false)
+	_player.lose_hp(spent)
 	if has_hit and not _is_copy:
 		_player.taehyeon.flow_back(spent)
 
@@ -118,7 +118,7 @@ func _cast_blood_rain() -> void:
 func _cast_blood_veil() -> void:
 	var spent := _player.taehyeon.blood_cost("blood_veil")
 	_game.effects.play("blood_spill", _middle())
-	_player.lose_hp(spent, false)
+	_player.lose_hp(spent)
 	_player.raise_shield(spent * Balance.VEIL_SHIELD, Balance.VEIL_TIME)
 	_player.taehyeon.veil_left = Balance.VEIL_TIME
 	_game.effects.play("blood_veil", _middle())
@@ -138,7 +138,7 @@ func _burst_veil() -> void:
 
 func _cast_false_don() -> void:
 	var spent := _player.taehyeon.blood_cost("false_don")
-	_player.lose_hp(spent, false)
+	_player.lose_hp(spent)
 	if _player.is_staggered():
 		return
 	_player.taehyeon.start_don()

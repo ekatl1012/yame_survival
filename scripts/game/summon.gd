@@ -9,6 +9,8 @@ var title: String
 
 var plate := 0.0 ## 부숴지지 않는 방패로 받은 방패
 var shield := 0.0 ## 성검의 빛으로 받은 보호막
+var cover := 0.0 ## 베르나의 스킬로 받은 보호막
+var cover_left := 0.0
 var aid_left := 0.0 ## 성검의 빛으로 강해진 시간(초)
 
 var _master: Player
@@ -39,6 +41,9 @@ func _process(delta: float) -> void:
 	aid_left = maxf(aid_left - delta, 0.0)
 	if aid_left <= 0.0:
 		shield = 0.0
+	cover_left = maxf(cover_left - delta, 0.0)
+	if cover_left <= 0.0:
+		cover = 0.0
 
 
 ## 모두를 지키고자 하기에: 플레이어가 대신 맞는다.
@@ -56,13 +61,26 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		amount -= share
 		if share > 0.0:
 			_master.take_damage(share, attacker)
-	return super(_absorb(amount, attacker), attacker)
+	var taken := amount * _master.werna.share() # 기억할 마음
+	if taken > 0.0:
+		amount -= taken
+		_master.lose_hp(taken)
+	return super(_absorb(amount * (1.0 - _master.werna.ally_guard()), attacker), attacker)
+
+
+## 보호막을 얻는다. 이미 있으면 큰 쪽을 남긴다.
+func raise_cover(amount: float, time: float) -> void:
+	cover = maxf(cover, amount)
+	cover_left = maxf(cover_left, time)
 
 
 ## 보호막과 방패로 막고 남은 피해
 func _absorb(amount: float, attacker: Enemy) -> float:
 	var blocked := minf(shield, amount)
 	shield -= blocked
+	amount -= blocked
+	blocked = minf(cover, amount)
+	cover -= blocked
 	amount -= blocked
 	if plate <= 0.0:
 		return amount

@@ -52,6 +52,7 @@ var no_make := 0.0 ## 아래 넷은 개성 절단으로 잘린 것: 생성, 제�
 var no_control := 0.0
 var no_boost := 0.0
 var no_core := 0.0
+var radiance := 0 ## 광휘
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
@@ -61,6 +62,8 @@ var _burn_left := 0.0
 var _poison_left := 0.0
 var _bind_wait := 0.0
 var _tick := TICK
+var _radiance_power := 0.0 ## 광휘 하나가 한 번에 주는 피해
+var _radiance_wait := 0.0
 
 
 func add_bleed(amount: float) -> void:
@@ -88,6 +91,26 @@ func add_poison(amount: float) -> void:
 func add_bind(amount: int) -> void:
 	bind = amount
 	_bind_wait = Balance.BIND_TICK
+
+
+func add_radiance(count: int, power: float) -> void:
+	if radiance <= 0:
+		_radiance_wait = 1.0
+	radiance = mini(radiance + count, Balance.RADIANCE_MAX)
+	_radiance_power = power
+
+
+## 광휘: 1초마다 피해를 주고 줄어든다. 이번에 들어갈 피해를 돌려준다.
+func shine(delta: float) -> float:
+	if radiance <= 0:
+		return 0.0
+	_radiance_wait -= delta
+	if _radiance_wait > 0.0:
+		return 0.0
+	_radiance_wait += 1.0
+	var damage := radiance * _radiance_power
+	radiance = int(radiance * Balance.RADIANCE_KEEP)
+	return damage
 
 
 ## 시간을 보내고, 이번에 들어갈 피해를 돌려준다.

@@ -3,10 +3,10 @@ class_name Balance
 
 # --- 플레이어 ---
 const BASE_MOVE_SPEED := 78.0
-const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
+const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -234,6 +234,7 @@ const FLAME_MP := 0.08 ## 1초에 쓰는 MP(최대 MP의 비율)
 const FLAME_START := 4 ## 이만큼 태울 MP가 있어야 켜진다.
 const FLAME_BEAT := 8 ## 이만큼 태울 때마다 SPACE 스킬을 한 번 쓴 것으로 센다.
 const FLAME_POWER := 0.4 / 1.5 ## 한 번 태울 때의 피해(표에 적힌 피해의 배수)
+const FLAME_PUSH := 180.0 ## 추악하고 미천한 것: 한 번 태울 때 밀어내는 힘
 const FLAME_SCORCH := 2
 const SCORCH_MAX := 99 ## 소각 손상
 const SCORCH_STEP := 30 ## 이만큼 쌓일 때마다 피해가 늘어난다.
@@ -364,6 +365,24 @@ const NAHIA := {
 	"brute": {"hp": 4.0, "damage": 2.0, "speed": 0.9, "worth": 5},
 	"regen": {"hp": 12.0, "damage": 2.5, "speed": 0.7, "worth": 13},
 }
+## 계원의 아야오. 값은 들개의 배수이고 worth는 들개 몇 마리 몫인지
+const GARDEN := {
+	"ayao": {"hp": 1.0, "damage": 1.0, "speed": 1.05, "worth": 1},
+	"hopper": {"hp": 0.8, "damage": 1.2, "speed": 1.1, "worth": 2},
+	"inky": {"hp": 1.0, "damage": 1.2, "speed": 0.8, "worth": 2},
+	"curled": {"hp": 3.5, "damage": 1.8, "speed": 0.8, "worth": 4},
+	"giant": {"hp": 9.0, "damage": 2.5, "speed": 0.65, "worth": 10},
+}
+const GIANTS_MAX := 3 ## 한 웨이브에 나오는 큰 아야오
+const PACK_REACH := 90.0 ## 무리: 이 안의 다른 아야오를 센다.
+const PACK_POWER := 0.04
+const PACK_MAX := 0.2
+const LIGHT_POWER := 0.1 ## 명암: 빛이면 더 아프게 때리고, 어둠이면 덜 다친다.
+const DARK_GUARD := 0.2
+const CURL_GUARD := 0.5
+const STAINED_TIME := 5.0 ## 나에게 묻은 명암
+const STAINED_POWER := 0.1
+const INK_SLOW := 0.3
 const REGENS_MAX := 3 ## 한 웨이브에 나오는 재생형
 const WATCHERS_MAX := 3 ## 한 웨이브에 나오는 어둠파수꾼
 const PLANT_TIME := 8.0 ## 몸에 심긴 알이 깨어나기까지
@@ -692,6 +711,92 @@ const DEV_ROOM := 150 ## 모든 아이템이 들어가게 늘린 인벤토리 �
 
 const RECOVERY_CAP := 0.03 ## 리커버리 프로텍트가 공격 한 번에 회복할 수 있는 최대 체력의 비율
 
+## 테라기담 2: 베르나 메이어
+const MEND_CAP := 0.02 ## 베르나의 별로 1초 동안 회복할 수 있는 최대 체력의 비율. 피와 살을 꿰매낸만 빠진다.
+const FAITH_HEAL := 0.15 ## 믿는 선의
+const FAITH_CAP := 0.005
+const FACE_SHIELD := 0.4 ## 마주할 의지
+const BLOOM_COST_SIDES := 3 ## 이지러진 꽃밭
+const BLOOM_TIME := 5.0
+const BLOOM_RADIUS := 64.0
+const BLOOM_HEAL := 0.012
+const WOOL_TIME := 6.0 ## 따스한 양털
+const WOOL_GUARD := 0.1
+const BANDAGES := 3 ## 단단한 붕대
+const BANDAGE_TIME := 3.0
+const BANDAGE_HEAL := 0.015
+const BANDAGE_REACH := 3.6 ## 기본 공격 거리의 배수
+const BANDAGE_HALF_WIDTH := 13.0
+const BANDAGE_DRAWN := 160.0 ## 그림에 그려진 길이
+const STITCH_MAX := 8 ## 피와 살을 꿰매낸
+const STITCH_HEAL := 0.05
+const STITCH_COUNTER := 4.0
+const STITCH_COUNTER_WAIT := 0.5
+const DOCTOR_PENALTY := 0.2 ## 군의관
+const DOCTOR_STEP := 5.0 ## 숙련 이만큼마다 1%p씩 덜 줄어든다.
+const DOCTOR_CARE := 0.25
+const MEMORY_CARE := 0.25 ## 기억할 마음
+const LONGING_MAX := 10 ## 반짝이는 동경
+const LONGING_TIME := 3.0
+const LONG_VEIL_WAIT := 5.0
+const LONG_VEIL_TIME := 5.0
+const LONG_VEIL_RATIO := 0.005
+const SHINE_RATIO := 0.1 ## 반짝임 속 스테이지
+const SHINE_CAP := 0.02
+const LOVE_CARE := 0.25 ## 초록빛 노래
+const RESIST_TIME := 20.0
+const BEAT_TIME := 5.0 ## 성광소야곡
+const GUIDES_MAX := 5
+const GUIDE_HEAL := 0.002
+const BEAT_SHIELD := 0.03
+const BEAT_GUARD := 0.05
+const BEATING_RATIO := 0.5 ## 이어지는 박동
+const BEATING_CAP := 0.1
+const BEATING_TIME := 5.0
+const REGAINED_RAISE := 15
+const PRAISE_RAISE := 6 ## 칭찬 스티커
+const FIFTH_STRIKE := 5 ## 신성탄(아이템)
+const KIT_LINE := 0.4 ## 약품 가방
+const NAMES_TIME := 3.0 ## 잊지 않은 이름들
+
+## 테라기담 2: 세레스
+const MAGAZINE := 6
+const RELOAD_TIME := 2.0
+const WEAK_TIME := 4.0 ## 재장전 뒤의 취약
+const WEAK_HURT := 0.15
+const QUICK_RELOAD := 1.2 ## 빠른 손
+const QUICK_WEAK := 0.08
+const HOLY_EVERY := 3 ## 신성탄이 돌아오는 재장전의 횟수
+const HOLY_POWER := 0.15
+const SANCT_MAX := 3 ## 신성
+const SANCT_TIME := 10.0
+const SANCT_HEAL := 0.003
+const RADIANCE_MAX := 20 ## 광휘
+const RADIANCE_POWER := 0.05 ## 중첩 하나가 1초마다 주는 피해(민첩의 비율)
+const RADIANCE_KEEP := 2.0 / 3.0
+const RADIANCE_MORE := 2 ## Q/E/R이 맞은 적에게 더 쌓이는 광휘
+const CHARIOT_LINE := 5 ## 전차
+const CHARIOT_POWER := 0.1
+const CHOICE_TIME := 5.0 ## 선택의 결과
+const CHOICE_ALLY := 0.03
+const CHOICE_HEAL := 0.01
+const CHOICE_SELF := 0.01
+const CHOICE_FLOOR := 0.1
+const POP_REACH := 3.4 ## 펑!펑!과 불꽃놀이!가 닿는 거리(기본 공격 거리의 배수)
+const POP_RADIUS := 40.0
+const POP_MORE := 0.2
+const FIREWORK_RADIUS := 72.0
+const RAPID_MORE := 0.05
+const RAPID_GAP := 0.09
+const BOMB_CHANCE := 0.25 ## 반짝!펑!
+const BOMB_RADIUS := 26.0
+const BOMB_RADIANCE := 3
+const BOMB_HEAL := 0.003
+const SPARKLE_RADIANCE := 2 ## 반짝반짝!
+const SPARKLE_POWER := 0.1
+const LAST_SHOT_RAISE := 15
+const COPY_BULLET_MP := 10.0 ## 이담연이 베낀 세레스의 스킬이 한 발에 쓰는 MP
+
 ## 나히아: 키리사키 레이
 const REI_WATCH_TIME := 8.0 ## 관찰
 const REI_WATCH_DEEP := 12.0
@@ -821,6 +926,14 @@ static func nahia_stats(kind: String, wave: int) -> Dictionary:
 	return stats
 
 
+static func garden_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= GARDEN[kind][stat]
+	stats.xp *= GARDEN[kind].worth
+	return stats
+
+
 static func web_stats(kind: String, wave: int) -> Dictionary:
 	var stats := dog_stats(wave)
 	for stat in ["hp", "damage", "speed"]:
@@ -860,3 +973,120 @@ static func boss_stats(wave: int) -> Dictionary:
 
 const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있고, 합리의 시련으로 한계도 오른다.
 const COOLDOWN_MIN := 0.2 ## 쿨타임이 모두 사라져도 같은 스킬 사이에 남는 간격(초)
+
+# --- 보스 베르나와 세레스 ---
+
+const GUN_AMMO := 6 ## 세레스의 탄창
+const GUN_RELOAD := 2.5
+const GUN_RELOAD_HURT := 1.3 ## 재장전하는 동안 받는 피해의 배수
+const GUN_HOLY_EVERY := 3 ## 이만큼 재장전할 때마다 첫 발이 신성탄
+const GUN_HOLY_EVERY_TRIAL := 2
+const GUN_KEEP := 118.0 ## 세레스가 거리를 두는 정도
+const GUN_BANG_TIME := 0.6 ## 탕!
+const GUN_BANG := Vector2(330, 7) ## 길이, 폭의 절반
+const GUN_BANG_POWER := 1.4
+const GUN_POP_TIME := 0.9 ## 펑!펑!
+const GUN_POP_GAP := 0.35
+const GUN_POP_RADIUS := 34.0
+const GUN_POP_AHEAD := 46.0 ## 둘째 원이 움직이는 쪽으로 앞선 거리
+const GUN_POP_POWER := 1.7
+const GUN_WORK_TIME := 1.2 ## 불꽃놀이!
+const GUN_WORK_GAP := 0.3
+const GUN_WORK_RADIUS := 44.0
+const GUN_WORK_FAR := 74.0 ## 바깥 원 넷이 가운데에서 떨어진 거리
+const GUN_WORK_POWER := 2.2
+const GUN_RAPID := 5 ## 탕!탕!탕!탕!탕!...+
+const GUN_RAPID_TIME := 1.0
+const GUN_RAPID_GAP := 0.3
+const GUN_RAPID_TURN := 16.0 ## 띠와 띠 사이의 각도
+const GUN_RAPID_POWER := 1.4
+const GUN_HOLY_TIME := 1.0 ## 신성탄
+const GUN_HOLY_HALF := 21.0
+const GUN_HOLY_POWER := 3.0
+const GUN_RADIANCE_MAX := 5 ## 세레스의 총에 맞아 나에게 쌓이는 광휘
+const GUN_RADIANCE := 0.004 ## 중첩 하나가 1초마다 깎는 최대 체력의 비율
+const GUN_ALONE_POWER := 1.15 ## 베르나가 먼저 쓰러졌을 때
+const GUN_ALONE_TIME := 5.0
+const GUN_ALONE_LOSS := 0.01
+
+const MEDIC_BELL_TIME := 1.0 ## 방울 소리
+const MEDIC_BELL := Vector2(32, 96) ## 고리의 안쪽과 바깥쪽 반지름
+const MEDIC_BELL_POWER := 2.0
+const MEDIC_WRAP_TIME := 0.8 ## 단단한 붕대
+const MEDIC_WRAP := Vector2(230, 10)
+const MEDIC_WRAP_POWER := 1.7
+const MEDIC_WRAP_SLOW := 2.0 ## 맞으면 30% 느려지는 시간(초)
+const MEDIC_BANDAGE := 3
+const MEDIC_BANDAGE_TRIAL := 5
+const MEDIC_BANDAGE_TICK := 3.0
+const MEDIC_BANDAGE_HEAL := 0.004
+const MEDIC_WOOL_TIME := 1.0 ## 따스한 양털
+const MEDIC_WOOL := Vector2(320, 14)
+const MEDIC_WOOL_GAP := 52.0 ## 뭉치와 뭉치 사이
+const MEDIC_WOOL_POWER := 2.0
+const MEDIC_FIELD_TIME := 1.1 ## 이지러진 꽃밭
+const MEDIC_FIELD_LAST := 5.0
+const MEDIC_FIELD_RADIUS := 34.0
+const MEDIC_FIELD_FAR := 88.0
+const MEDIC_FIELD_POWER := 1.8
+const MEDIC_FIELD_TICK := 0.8 ## 꽃밭에 서 있을 때 1초마다 주는 피해의 배수
+const MEDIC_FIELD_HEAL := 0.003
+const MEDIC_STITCH_TIME := 1.3 ## 피와 살을 꿰매낸
+const MEDIC_STITCH_HALF := 8.0
+const MEDIC_STITCH_POWER := 2.4
+const MEDIC_STANCE := 2.0
+const MEDIC_COUNTER_TIME := 0.7
+const MEDIC_COUNTER_REST := 0.5
+const MEDIC_COUNTER := Vector2(260, 8)
+const MEDIC_COUNTER_POWER := 1.5
+const MEDIC_ALONE_INTERVAL := 0.85 ## 세레스가 먼저 쓰러졌을 때
+
+const PAIR_INTERVAL := 0.6 ## 기술과 기술 사이 간격의 배수
+const PAIR_JOINT_INTERVAL := 12.0 ## 합동기 간격(초)
+const PAIR_TEMPO := 0.85 ## 시련이 아닐 때 예고에서 공격까지 걸리는 시간의 배수
+const PAIR_CROWD := 0.3 ## 짝이 넓은 기술을 쓰는 동안 넓은 기술이 겹칠 확률
+const PAIR_CROWD_TRIAL := 0.5
+const PAIR_TREAT_LINE := 0.75 ## 야전 치료
+const PAIR_TREAT_MOBS := 4
+const PAIR_TREAT_TIME := 8.0
+const PAIR_TREAT_HEAL := 0.005
+const PAIR_MEMORY_LINE := 0.25 ## 눈앞의 기억과 마주하기
+const PAIR_MEMORY_ROUNDS := 3
+const PAIR_MEMORY_TIME := 2.5
+const PAIR_MEMORY_POWER := 3.0
+const PAIR_MEMORY_REACH := 55.0 ## 가까운 안전한 자리까지의 거리
+const PAIR_FACE_RADIUS := 27.0
+const PAIR_FACE_STUN := 4.0
+const PAIR_RIBBON_TIME := 5.0 ## 별빛 붕대
+const PAIR_RIBBON := Vector2(96, 9)
+const PAIR_RIBBON_POWER := 2.0
+const PAIR_CRACKER_TIME := 0.9 ## 양털 폭죽
+const PAIR_CRACKER_GAP := 0.8
+const PAIR_CRACKER_RADIUS := 48.0
+const PAIR_CRACKER_POWER := 2.4
+const PAIR_BACK_TIME := 4.0 ## 등을 맡기다
+const PAIR_BACK_GAP := 0.75
+const PAIR_BACK_ANGLE := 1.0 ## 막는 방향의 폭(라디안)
+const PAIR_BACK_TURN := 1.1
+const PAIR_CARE_TIME := 6.0 ## 시련: 살리는 손
+const PAIR_CARE_HITS := 4
+const PAIR_CARE_HP := 0.3
+const PAIR_SONG_LINE := 0.75 ## 시련: 성광소야곡
+const PAIR_SONG_TIME := 5.0
+const PAIR_SONG_SHIELD := 0.03
+const PAIR_STARS := 4
+const PAIR_STAR_TIME := 1.0
+const PAIR_STAR_RADIUS := 26.0
+const PAIR_STAR_POWER := 1.6
+
+# --- 계원의 아이템 ---
+
+const CRACKER_WAIT := 1.0 ## 반짝이는 폭죽 상자
+const CRACKER_POWER := 0.3
+const CRACKER_SCORCH := 2
+const JELLY_WAIT := 2.0 ## 해파리 우산
+const JELLY_PROOF := 0.35 ## 존재증명이 나올 확률. 나머지는 지각
+const JELLY_DESCEND := 0.1 ## 강림ㅡ강명이 나올 확률
+const JELLY_POWER := {"sense": 0.5, "proof": 0.6, "descend": 2.5}
+const JELLY_HEAL := 0.005
+const JELLY_MP := 5.0

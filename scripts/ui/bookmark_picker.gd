@@ -9,11 +9,13 @@ const LEFT := 56.0 ## 장 목록이 시작하는 자리
 const LIST_LEFT := 420.0 ## 보스 목록이 시작하는 자리
 const TOP := 106.0
 const ROW := 48.0
-const COLUMN := 436.0
-const ROWS := 10 ## 한 줄에 세우는 보스의 수
+const COLUMN := 440.0 ## 왼쪽 줄에서 오른쪽 줄까지
+const LIST_WIDTH := 852.0
+const LIST_HEIGHT := 418.0 ## 한 번에 보이는 높이. 더 많으면 휠로 넘긴다.
 const CELL := Vector2(48, 46)
-const NAME_WIDTH := 144.0
+const NAME_WIDTH := 160.0
 const TEXT_WIDTH := 1160.0
+const TEXT_TOP := 528.0 ## 스킬 설명. 네 줄까지 들어간다.
 
 var _player: Player
 var _page := 0 ## 지금 고른 장
@@ -39,7 +41,7 @@ func _ready() -> void:
 		_add_page(i)
 	_add_bosses()
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_text, Rect2(0, 588, 1280, 66))
+	_place(_text, Rect2(0, TEXT_TOP, 1280, 124))
 	_remove = UiKit.button("빼기", _pull_out)
 	var close := UiKit.button("닫기  Esc", queue_free)
 	for b: Button in [_remove, close]:
@@ -72,20 +74,29 @@ func _add_page(i: int) -> void:
 
 ## 보스마다 한 줄씩, 베낄 수 있는 스킬을 늘어놓는다.
 func _add_bosses() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_place(scroll, Rect2(LIST_LEFT, TOP, LIST_WIDTH, LIST_HEIGHT))
+	var list := Control.new()
+	list.mouse_filter = Control.MOUSE_FILTER_PASS # 휠이 스크롤까지 닿게 한다.
+	var rows := ceili(Damyeon.BOOK.size() / 2.0)
+	list.custom_minimum_size = Vector2(LIST_WIDTH - 24.0, rows * ROW)
+	scroll.add_child(list)
 	var i := 0
 	for boss: String in Damyeon.BOOK:
-		var at := Vector2(LIST_LEFT + floorf(i / float(ROWS)) * COLUMN, TOP + (i % ROWS) * ROW)
+		var at := Vector2(floorf(i / float(rows)) * COLUMN, (i % rows) * ROW)
 		i += 1
 		var is_known := SaveData.wins(boss) > 0
 		var name_label := UiKit.label(_boss_name(boss) if is_known else "???", 24, UiKit.CREAM if is_known else UiKit.MUTED)
 		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_place(name_label, Rect2(at, Vector2(NAME_WIDTH, CELL.y)))
+		_put(list, name_label, Rect2(at, Vector2(NAME_WIDTH, CELL.y)))
 		for j in Damyeon.BOOK[boss].size():
 			var skill: String = Damyeon.BOOK[boss][j]
 			var b := _button(_pick.bind(skill))
 			b.mouse_entered.connect(_describe.bind(skill))
 			b.mouse_exited.connect(_describe.bind(""))
-			_place(b, Rect2(at + Vector2(NAME_WIDTH + j * 56, 0), CELL))
+			_put(list, b, Rect2(at + Vector2(NAME_WIDTH + j * 56, 0), CELL))
+			b.mouse_filter = Control.MOUSE_FILTER_PASS
 			_put(b, UiKit.icon(Techs.icon(Techs.SKILLS[skill].picture), 2, Color.WHITE if is_known else Color(0.24, 0.22, 0.24)), Rect2(Vector2.ZERO, CELL))
 			if not is_known:
 				_put(b, UiKit.icon(LOCK, 2, UiKit.MUTED), Rect2(Vector2.ZERO, CELL))
@@ -106,7 +117,7 @@ func _button(action: Callable) -> Button:
 	return b
 
 
-func _put(b: Button, c: Control, rect: Rect2) -> void:
+func _put(b: Control, c: Control, rect: Rect2) -> void:
 	c.position = rect.position
 	c.size = rect.size
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -158,7 +169,7 @@ func _describe(skill: String) -> void:
 		state = ", %d장에 꽂혀 있음" % (_player.damyeon.pages.find(skill) + 1)
 	elif _player.damyeon.pages[_page] != "" and _player.techs.switches <= 0:
 		state = ", 다음 웨이브에 바꿀 수 있음"
-	_text.text = "%s: MP %d, 쿨타임 %s초%s%s\n%s" % [info.name, roundi(info.mp), String.num(info.cooldown / 2.0, 1).trim_suffix(".0"),
+	_text.text = "%s: MP %d, 쿨타임 %s초%s%s\n%s" % [info.name, roundi(Damyeon.copy_mp(skill)), String.num(info.cooldown / 2.0, 1).trim_suffix(".0"),
 		", 최대 체력의 10%를 잃음" if _player.damyeon.has_backlash(skill) else "", state, UiKit.wrap(info.text.replace("\n", " "), TEXT_WIDTH)]
 
 

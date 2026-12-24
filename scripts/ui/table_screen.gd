@@ -13,10 +13,18 @@ const SOUL := preload("res://scripts/ui/soul.gdshader")
 const PX := float(UiKit.PX)
 const CENTER := Vector2(640, 372)
 const ORBIT := Vector2(420, 208)
-const ROOT_AT := Vector2(640, 540) ## 별자리의 뿌리가 처음에 놓이는 화면 위치
+const ROOT_AT := Vector2(640, 345) ## 별자리의 뿌리가 처음에 놓이는 화면 위치
 const VIEW := Rect2(24, 114, 1232, 488) ## 끌어도 별과 이름이 이 안에는 걸쳐 있게 한다.
 const SCREEN := Rect2(0, 0, 1280, 720)
-const ZOOMS := [0.5, 1.0, 1.5, 2.0] ## 도트 글자가 뭉개지지 않는 배율만 쓴다.
+## 배율은 0.1배를 한 칸으로 센다.
+const ZOOM_ONE := 10
+const ZOOM_LOW := 5
+const ZOOM_LOWEST := 3 ## 큰 별자리는 한눈에 들어올 때까지 이만큼 더 줄일 수 있다.
+const ZOOM_HIGH := 20
+## 글자가 커지고 작아지는 배율(칸)과 그때의 글자 크기. 어중간한 배율에서도 글꼴의 도트가 뭉개지지 않는 크기만 쓴다.
+const TEXT_STEPS := [[20, 2.0], [15, 1.5], [8, 1.0], [0, 0.5]]
+const NAMES_FROM := 4 ## 이보다 멀리서 보면 큰 별의 이름만 적는다.
+const TEXT_ROOM := 1.25 ## 별보다 글자가 덜 작아질 때 이름이 차지하는 폭의 배수
 const ZOOM_KEYS := {KEY_EQUAL: 1, KEY_PLUS: 1, KEY_KP_ADD: 1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1}
 const PAN_SPEED := 720.0
 const LIGHT := Color("dfe6ff")
@@ -35,14 +43,17 @@ const BURST_TIME := 0.7 ## 별을 새길 때 빛이 퍼지는 시간
 
 var _player: Player
 var _soul := Node2D.new()
-var _stars: Array[Dictionary] = [] ## {pos, links, big, phase, star}
+var _stars: Array[Dictionary] = [] ## {pos, links, big, phase, star, button, label}
 var _mark := Sprite2D.new() ## 빛이 닿으면 영혼의 가슴에 새겨지는 별
 var _maps: Array[Dictionary] = [] ## 첫 화면의 작은 별자리들
 var _hovered := -1
 var _thread := 0.0 ## 가리킨 별에서 빛이 흘러간 정도(0~1)
 var _time := 0.0
 var _pan := Vector2.ZERO ## 별자리를 옮겨 놓은 거리
+var _step := ZOOM_ONE ## 지금 배율의 칸 수
 var _zoom := 1.0
+var _unit := PX ## 지금 배율에서 도트 한 칸의 크기. 화면의 점에 맞아떨어지게 정수로만 쓴다.
+var _names := {} ## 별의 자리: 이름이 놓인 범위. 빛줄기는 이름 뒤에서 흐려진다.
 var _view := SCREEN ## 별자리가 걸쳐 있어야 하는 화면 범위
 var _reach := SCREEN ## 지금 별자리의 별과 이름이 놓인 범위
 var _bars: Array[ColorRect] = [] ## 글자 뒤를 가려 주는 위아래 띠
@@ -139,9 +150,9 @@ func _clear() -> void:
 		old.queue_free()
 	_stars.clear()
 	_maps.clear()
+	_names.clear()
 	_hovered = -1
-	_zoom = 1.0
-	_nodes.scale = Vector2.ONE
+	_set_step(ZOOM_ONE)
 	_view = SCREEN
 	_reach = SCREEN
 	_move_to(Vector2.ZERO)
@@ -212,6 +223,7 @@ func _show_tech(index: int) -> void:
 		var half := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x / 2.0 if star.get("big", false) \
 				else UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / 2.0
 		var around := Rect2(star.pos - Vector2(half, 36), Vector2(half * 2.0, 98)) # 별과 그 아래 이름
+		around = around.grow_individual(half * (TEXT_ROOM - 1.0), 0, half * (TEXT_ROOM - 1.0), 0)
 		_reach = around if _reach == Rect2() else _reach.merge(around)
 	_move_to(ROOT_AT)
 
@@ -221,21 +233,57 @@ func _move_to(pan: Vector2) -> void:
 	var low := _view.end - _reach.end * _zoom
 	var high := _view.position - _reach.position * _zoom
 	pan.x = clampf(pan.x, low.x, high.x) if low.x <= high.x else (low.x + high.x) / 2.0 # 다 보이면 가운데에 둔다.
-	pan.y = clampf(pan.y, low.y, maxf(low.y, high.y))
+	pan.y = clampf(pan.y, low.y, high.y) if low.y <= high.y else (low.y + high.y) / 2.0
 	_pan = pan.round()
 	_nodes.position = _pan
 
 
 ## 한 단계 키우거나(1) 줄인다(-1). at에 있던 별은 그 자리에 남는다.
 func _zoom_by(step: int, at: Vector2) -> void:
-	var lowest := 1 if _view == SCREEN else 0 # 한 화면에 다 들어온 곳은 더 줄이지 않는다.
-	var zoom: float = ZOOMS[clampi(ZOOMS.find(_zoom) + step, lowest, ZOOMS.size() - 1)]
-	var pan := at - (at - _pan) * zoom / _zoom
-	_zoom = zoom
-	_nodes.scale = Vector2.ONE * zoom
+	var before := _zoom
+	_set_step(clampi(_step + step, _lowest_step(), ZOOM_HIGH))
+	var pan := at - (at - _pan) * _zoom / before
 	if _open_tech < 0:
-		_bars[0].visible = zoom > 1.0 # 커진 별이 제목과 겹치지 않게 한다.
+		_bars[0].visible = _step > ZOOM_ONE # 커진 별이 제목과 겹치지 않게 한다.
 	_move_to(pan)
+
+
+## 가장 멀리서 보는 배율의 칸 수. 첫 화면은 이미 다 들어와 있으니 줄이지 않는다.
+func _lowest_step() -> int:
+	if _view == SCREEN:
+		return ZOOM_ONE
+	var low := ZOOM_LOW
+	while low > ZOOM_LOWEST and (_reach.size.x * low > _view.size.x * ZOOM_ONE or _reach.size.y * low > _view.size.y * ZOOM_ONE):
+		low -= 1
+	return low
+
+
+## 배율을 정하고 별과 이름을 그에 맞춰 놓는다.
+func _set_step(step: int) -> void:
+	_step = step
+	_zoom = float(step) / ZOOM_ONE
+	_unit = maxf(1.0, roundf(PX * _zoom))
+	for star in _stars:
+		_fit_star(star)
+
+
+## 자리는 배율대로 옮기고, 글자는 또렷한 크기 가운데 하나로 적는다.
+func _fit_star(star: Dictionary) -> void:
+	var at: Vector2 = (star.pos * _zoom).round()
+	var b: Button = star.button
+	b.size = (Vector2(190, 98) if star.big else Vector2(108, 82)) * _zoom
+	b.position = at - Vector2(b.size.x / 2.0, (40 if star.big else 34) * _zoom)
+	var text: float = TEXT_STEPS.filter(func(t): return _step >= t[0])[0][1]
+	var font_size := int((32 if star.big else 24) * text)
+	var l: Label = star.label
+	l.visible = star.big or _step >= NAMES_FROM
+	l.add_theme_font_size_override("font_size", font_size)
+	# 라벨의 크기는 글자를 줄인 뒤 늦게 바뀌므로, 가운데 자리를 글꼴의 폭으로 직접 잡는다.
+	var font := l.get_theme_font("font")
+	var wide := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var high := font.get_height(font_size)
+	l.position = (at + Vector2(-wide / 2.0, (26 if star.big else 14) * _zoom + (36 * text - high) / 2.0)).round()
+	_names[star.pos] = Rect2(l.position, Vector2(wide, high)) if l.visible else Rect2()
 
 
 ## 빈 하늘을 끌거나 휠을 굴려 별자리를 옮긴다. Shift를 누르고 굴리면 옆으로 가고, Ctrl을 누르고 굴리면 커지거나 작아진다.
@@ -260,8 +308,6 @@ func _add_star(at: Vector2, links: Array, text: String, big: bool, action := Cal
 	b.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	b.size = Vector2(108, 82) if not big else Vector2(190, 98)
-	b.position = at - Vector2(b.size.x / 2.0, 34 if not big else 40)
 	b.mouse_entered.connect(func():
 		_hovered = index
 		_thread = 0.0
@@ -278,11 +324,12 @@ func _add_star(at: Vector2, links: Array, text: String, big: bool, action := Cal
 		l.add_theme_font_override("font", UiKit.REGULAR)
 		l.add_theme_font_size_override("font_size", 24)
 	l.add_theme_color_override("font_outline_color", Color("0b0e28"))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.size = Vector2(400, 36)
-	l.position = at + Vector2(-200, 26 if big else 14)
 	_nodes.add_child(l)
-	_stars.append({"pos": at, "links": links, "big": big, "phase": randf() * TAU, "star": star})
+	_stars.append({"pos": at, "links": links, "big": big, "phase": randf() * TAU, "star": star, "button": b, "label": l})
+	_fit_star(_stars[index])
 
 
 # --- 테크 열기 ---
@@ -364,7 +411,7 @@ func _process(delta: float) -> void:
 	var engraved := _hovered >= 0 and _thread >= 1.0
 	_mark.modulate.a = move_toward(_mark.modulate.a, 1.0 if engraved else 0.0, delta * 3.0)
 	_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
-	_soul.scale = Vector2.ONE * _zoom
+	_soul.scale = Vector2.ONE * snappedf(_zoom, 0.25) # 영혼의 도트도 고른 크기로만 커진다.
 	_soul.position = _pan + (CENTER + Vector2(0, snappedf(sin(_time * 1.3) * 7.0, PX))) * _zoom
 	queue_redraw()
 
@@ -379,7 +426,7 @@ func _draw() -> void:
 				for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 					_dot(Vector2(t.x, t.y) + side * PX, Color(LIGHT, 0.4))
 	_draw_shooting_star()
-	draw_set_transform(_pan, 0.0, Vector2.ONE * _zoom)
+	draw_set_transform(_pan)
 	if _open_tech < 0:
 		_draw_soul_light()
 	for i in _stars.size():
@@ -397,6 +444,16 @@ func _dot(at: Vector2, color: Color) -> void:
 	draw_rect(Rect2(at.snappedf(PX), Vector2.ONE * PX), color)
 
 
+## 별자리 위의 자리에 지금 배율의 도트 한 칸을 찍는다. shift는 옆으로 비켜난 칸 수
+func _spark(at: Vector2, color: Color, shift := Vector2.ZERO) -> void:
+	draw_rect(Rect2((at * _zoom).snappedf(_unit) + shift * _unit, Vector2.ONE * _unit), color)
+
+
+## 별자리 위의 자리에 둥근 빛을 그린다.
+func _glow(at: Vector2, glow: Vector2, color: Color) -> void:
+	draw_texture_rect(GLOW, Rect2((at - glow / 2.0) * _zoom, glow * _zoom), false, color)
+
+
 func _draw_shooting_star() -> void:
 	var t := fmod(_time, 6.0) / 0.7
 	if t < 1.0:
@@ -410,44 +467,50 @@ func _draw_shooting_star() -> void:
 func _draw_soul_light() -> void:
 	var pulse := 1.0 + 0.05 * sin(_time * 1.3)
 	var glow := Vector2(384, 432) * pulse
-	draw_texture_rect(GLOW, Rect2(CENTER - glow / 2.0, glow), false, Color(0.5, 0.52, 1.0, 0.5))
+	_glow(CENTER, glow, Color(0.5, 0.52, 1.0, 0.5))
 	for w in _wisps:
 		var rise := fmod(w.y + _time * 0.11, 1.0)
 		var at := CENTER + Vector2(w.x * (1.0 - rise * 0.5) + sin(_time + w.z) * 9.0, 110.0 - rise * 260.0)
-		_dot(at, Color(LIGHT, sin(rise * PI) * 0.75))
+		_spark(at, Color(LIGHT, sin(rise * PI) * 0.75))
 
 
 ## 별과 이어진 곳 사이의 빛줄기. 가리키면 별에서 빛이 흘러 새겨진다.
 func _draw_thread(star: Dictionary, to: Vector2, hovered: bool) -> void:
-	var from: Vector2 = star.pos
-	var length := from.distance_to(to)
+	var from: Vector2 = star.pos * _zoom
+	var way := to * _zoom - from
+	var length := way.length()
 	var engraved := _is_engraved(star)
-	var toward := (to - from) / length
 	# 별과 영혼, 글자를 가리지 않게 양 끝을 비운다.
-	var end := length - (72.0 if _open_tech < 0 else 24.0)
-	var at := 28.0
+	var end := length - (72.0 if _open_tech < 0 else 24.0) * _zoom
+	var name_box: Rect2 = _names.get(star.pos, Rect2())
+	var next_box: Rect2 = _names.get(to, Rect2())
+	var bright := 0.55 if _step >= ZOOM_ONE else 0.75 # 멀리서 보면 점이 작아지는 만큼 밝힌다.
+	var at := (28.0 if _open_tech < 0 else 24.0) * _zoom
 	while at < end:
 		var part := at / end
 		var lit := engraved or hovered and part <= _thread
-		var color := Color(LIGHT, 0.5 + 0.25 * sin(_time * 2.0 - part * 9.0))
+		var color := Color(LIGHT, bright + 0.2 * sin(_time * 2.0 - part * 9.0))
 		if lit:
 			color = Color(UiKit.GOLD, 0.95)
-		_dot(from + toward * at, color)
-		at += PX * (1.0 if lit else 2.0)
+		var spot := (from + way * at / length).snappedf(_unit)
+		if name_box.has_point(spot) or next_box.has_point(spot):
+			color.a *= 0.4
+		draw_rect(Rect2(spot, Vector2.ONE * _unit), color)
+		at += _unit * (1.0 if lit else 2.0)
 
 
 func _draw_map(map: Dictionary) -> void:
 	for ends: Array in map.threads:
 		var length: float = ends[0].distance_to(ends[1])
 		for step in range(0, int(length), 5):
-			_dot(ends[0].lerp(ends[1], step / length), Color(UiKit.GOLD, 0.45))
+			_spark(ends[0].lerp(ends[1], step / length), Color(UiKit.GOLD, 0.45))
 	for i in map.dots.size():
 		var at: Vector2 = map.dots[i]
 		var shine := 0.5 + 0.5 * sin(_time * 1.6 + i * 1.7)
-		draw_texture_rect(GLOW, Rect2(at - Vector2.ONE * 15.0, Vector2.ONE * 30.0), false, Color(UiKit.GOLD, 0.25 + 0.2 * shine))
-		_dot(at, UiKit.CREAM)
+		_glow(at, Vector2.ONE * 30.0, Color(UiKit.GOLD, 0.25 + 0.2 * shine))
+		_spark(at, UiKit.CREAM)
 		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			_dot(at + side * PX, UiKit.GOLD)
+			_spark(at, UiKit.GOLD, side)
 
 
 ## 새긴 별인지. 첫 화면에서는 별을 하나라도 새긴 테크인지
@@ -461,10 +524,10 @@ func _is_engraved(star: Dictionary) -> bool:
 func _draw_burst() -> void:
 	var fade := 1.0 - _burst
 	var glow := Vector2.ONE * (120.0 + 260.0 * _burst)
-	draw_texture_rect(GLOW, Rect2(_burst_at - glow / 2.0, glow), false, Color(UiKit.GOLD, fade))
+	_glow(_burst_at, glow, Color(UiKit.GOLD, fade))
 	for i in 24:
 		var far := (150.0 if i % 2 == 0 else 95.0) * sqrt(_burst)
-		_dot(_burst_at + Vector2.from_angle(TAU * i / 24.0) * far, Color(UiKit.CREAM, fade))
+		_spark(_burst_at + Vector2.from_angle(TAU * i / 24.0) * far, Color(UiKit.CREAM, fade))
 
 
 func _draw_star(star: Dictionary, hovered: bool) -> void:
@@ -476,9 +539,9 @@ func _draw_star(star: Dictionary, hovered: bool) -> void:
 	elif not star.star.is_empty() and not _player.techs.is_reachable(star.star):
 		color = DIM.darkened(0.25) # 아직 열 수 없는 별은 흐리다.
 	var glow := Vector2.ONE * (144.0 if star.big else 84.0) * (1.25 if hovered else 1.0)
-	draw_texture_rect(GLOW, Rect2(star.pos - glow / 2.0, glow), false, Color(color, 0.32 + 0.16 * shine))
-	var side := texture.get_size() * PX
-	draw_texture_rect(texture, Rect2((star.pos - side / 2.0).snappedf(PX), side), false, color)
+	_glow(star.pos, glow, Color(color, 0.32 + 0.16 * shine))
+	var side := texture.get_size() * _unit
+	draw_texture_rect(texture, Rect2((star.pos * _zoom - side / 2.0).round(), side), false, color)
 
 
 # --- 닫기 ---

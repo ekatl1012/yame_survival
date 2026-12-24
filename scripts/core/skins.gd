@@ -35,6 +35,8 @@ const LIST := {
 	"rin": {"name": "시로가네 린", "sheet": preload("res://assets/sprites/boss_rin.png"), "frames": PEOPLE},
 	"rin_mask": {"name": "시로가네 린(가면)", "sheet": preload("res://assets/sprites/boss_rin_mask.png"), "frames": PEOPLE, "star": "rin"},
 	"rei": {"name": "키리사키 레이", "sheet": preload("res://assets/sprites/boss_rei.png"), "frames": PEOPLE},
+	"werna": {"name": "베르나 메이어", "sheet": preload("res://assets/sprites/boss_werna.png"), "frames": PEOPLE},
+	"ceres": {"name": "세레스", "sheet": preload("res://assets/sprites/boss_ceres.png"), "frames": PEOPLE},
 }
 const FACE := 36 ## 얼굴 그림의 한 변(도트)
 const HEAD := 14 ## 머리의 폭(도트)

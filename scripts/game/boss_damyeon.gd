@@ -50,6 +50,7 @@ const PAGES := {
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
+	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
 	"": ["telekinesis", "염력"], " ": ["kindle", "작은 불꽃"], "  ": ["sparks", "스파크"],
 }
 
@@ -390,6 +391,15 @@ func _cast_page(page: String) -> void:
 				_after(i * 0.4, func():
 					var spot := _player.position
 					_warn_circle(spot, 25.0, 0.85, 1.6, func(): _effects.play("blood_spear", spot + Vector2(0, -34))))
+		"werna": # 맞으면 붕대에 감겨 느려진다.
+			_warn(DangerShape.line(from, from + way * Balance.MEDIC_WRAP.x, Balance.MEDIC_WRAP.y), 0.85, 1.9, func(): _effects.play("firm_bandage", from + CHEST, way.angle(), Balance.MEDIC_WRAP.x / Balance.BANDAGE_DRAWN), func(fighter: Fighter):
+				if fighter == _player:
+					_player.tangled_left = Balance.MEDIC_WRAP_SLOW)
+		"ceres": # 바깥의 넷이 차례로 터지고 가운데가 마지막에 터진다.
+			var turn := randf() * TAU
+			for i in 5:
+				var spot := at + (Vector2.ZERO if i == 4 else Vector2.from_angle(turn + TAU * i / 4.0) * 62.0)
+				_warn_circle(spot, 34.0, 0.9 + i * 0.25, 1.8, func(): _effects.play("firework", spot, 0.0, 34.0 / BossCeres.WORK_DRAWN))
 		"":
 			_warn_circle(at, 34.0, 0.7, 1.5, func(): _effects.play("telekinesis", at + Vector2(0, -8), 0.0, 1.2), func(fighter: Fighter):
 				if fighter == _player:

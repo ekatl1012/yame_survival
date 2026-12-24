@@ -60,10 +60,16 @@ const COUNTERS := {
 	"freeshot": ["마탄", preload("res://assets/ui/count_freeshot.png")],
 	"dullard": ["검술 둔재", preload("res://assets/ui/count_dullard.png")],
 	"forge": ["대장간", preload("res://assets/ui/count_forge.png")],
+	"frontline": ["반짝이는 동경", preload("res://assets/ui/count_longing.png")],
+	"serenade": ["길잡이별", preload("res://assets/ui/count_guide.png")],
+	"love_story": ["저항", preload("res://assets/ui/count_resist.png")],
+	"sanctity": ["신성", preload("res://assets/ui/count_sanct.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
 const FEATHER := preload("res://assets/ui/item_icarus_wings.png") ## 이카로스의 날개. 장착했을 때만 스킬 칸 옆에 보인다.
+const AMMO := {"silver": preload("res://assets/ui/ammo_silver.png"), "holy": preload("res://assets/ui/ammo_holy.png"), "empty": preload("res://assets/ui/ammo_empty.png")} ## 세레스의 탄창
+const AMMO_STEP := 14.0
 const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
 const SKILL_KEYS: Array[String] = ["skill_q", "skill_e", "skill_r", "attack"]
 
@@ -92,6 +98,7 @@ var _profile_button: Button
 var _skills: Array[Control] = []
 var _feather_slot := Control.new()
 var _feather_shade: ColorRect
+var _magazine := Control.new() ## 세레스의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
 var _cells := {} ## 조작 키 -> {panel, icon, shade, state}
 var _banner := UiKit.outlined(UiKit.title("", 84, UiKit.GOLD))
 var _banner_sub := UiKit.outlined(UiKit.title("", 26))
@@ -176,6 +183,9 @@ func setup(game: Game) -> void:
 		_slot(SKILL_KEYS[i], ["Q", "E", "R", "Space"][i], Vector2(503 + i * 72, 632))
 
 	_build_feather_slot()
+	_magazine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_magazine.draw.connect(_draw_magazine)
+	_place(_magazine, Rect2(503, 604, 276, 22))
 
 	_place(_banner, Rect2(0, 132, 1280, 104))
 	_place(_banner_sub, Rect2(0, 234, 1280, 34))
@@ -221,11 +231,31 @@ func _process(_delta: float) -> void:
 		_update_slot(key)
 	_feather_slot.visible = p.inventory.effect("feathers") > 0.0
 	_feather_shade.size.y = snappedf(48.0 * p.taehyeon.feather_wait / Balance.FEATHER_EVERY, UiKit.PX)
+	_magazine.visible = _uses_ammo()
+	_magazine.queue_redraw()
 	_update_boss()
 	var ready := s.can_invest()
 	_profile_button.text = "+%d" % s.points if ready else ""
 	_profile_button.icon = null if ready else UiKit.scaled(BAG, 2)
 	_profile_button.theme_type_variation = "SmallPrimaryButton" if ready else "SmallButton"
+
+
+## 장착한 스킬 가운데 탄을 쓰는 것이 있는지
+func _uses_ammo() -> bool:
+	var p := _game.player
+	return p.techs.strike == "bang" or SKILL_KEYS.any(func(key): return key != "attack" and Ceres.need(p.techs.skill_on(key).get("skill", "")) > 0)
+
+
+## 남은 탄. 재장전하는 동안에는 왼쪽부터 어둡게 차오른다.
+func _draw_magazine() -> void:
+	var ceres := _game.player.ceres
+	var count := ceres.size()
+	var filling := ceres.reload_left > 0.0
+	var full := int(ceres.reload_ratio() * count) if filling else ceres.ammo
+	var left := roundf((_magazine.size.x - count * AMMO_STEP) / 2.0)
+	for i in count:
+		var kind := "empty" if i >= full else "holy" if ceres.is_holy and not filling else "silver"
+		_magazine.draw_texture_rect(AMMO[kind], Rect2(left + i * AMMO_STEP, 0, 12, 20), false, Color(1, 1, 1, 0.55) if filling and i < full else Color.WHITE)
 
 
 ## 이카로스의 날개(F) 칸
@@ -354,6 +384,10 @@ func _count(id: String) -> String:
 		"bloom_ego": return _game.player.unru.moon_text()
 		"hermes": return str(_game.player.ruen.hermes)
 		"story": return str(_game.player.damyeon.story)
+		"frontline": return str(_game.player.werna.longing)
+		"serenade": return str(_game.player.werna.guides)
+		"love_story": return str(_game.player.werna.resist)
+		"sanctity": return str(_game.player.ceres.sanctity)
 		"thrill": return str(_game.player.pilhyeon.thrill)
 		"glimpse": return str(_game.player.pilhyeon.glimpses)
 		"song": return Pilhyeon.SONGS[_game.player.pilhyeon.song][1] if _game.player.pilhyeon.song >= 0 else "-"

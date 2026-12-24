@@ -26,6 +26,10 @@ static func line(from: Vector2, to: Vector2, half_width: float) -> DangerShape:
 	return _make([PackedVector2Array([from + side, to + side, to - side, from - side])], [PackedVector2Array([from, to, to, from])], "line")
 
 
+static func circle(center: Vector2, radius: float) -> DangerShape:
+	return _make([_circle(center, radius)], [_repeat(center, CIRCLE_POINTS)])
+
+
 static func ring(center: Vector2, inner: float, outer: float) -> DangerShape:
 	return _make([_circle(center, outer), _circle(center, inner)], [_circle(center, inner), _circle(center, inner)])
 

@@ -27,6 +27,8 @@ var danger: Danger
 var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리 편에게 밀리지 않는다.
 var always_seen := false ## 시야 밖에서도 보인다.
 var revealed := false ## 깊은 투시: 관찰이 붙어 시야 밖에서도 보인다. Game이 매 프레임 채운다.
+var seed_slow := 0.0 ## 검푸른 씨앗으로 느려진 비율. Game이 매 프레임 채운다.
+var blow_cap := 0.0 ## 플레이어가 한 방에 잃는 체력의 한도(최대 체력의 비율). 0이면 한도가 없다.
 var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
 
 var relentless := false ## 은신, 보호막, 피해 감소처럼 피해를 막는 것을 모두 무시하고 때린다.
@@ -126,7 +128,7 @@ func resist(_is_magic: bool) -> float:
 
 ## 움직임의 빠르기. 침잠과 진창으로 느려진다.
 func pace() -> float:
-	var slow := 0.0
+	var slow := seed_slow
 	if ills.sink > 0.0:
 		slow = Balance.SINK_SLOW_BOSS if is_boss else Balance.SINK_SLOW
 	if ills.mud > 0.0:

@@ -79,13 +79,26 @@ const NAHIA_MIX := {
 	8: {"rush": 25, "flyer": 20, "brute": 25, "regen": 30},
 	9: {"rush": 25, "flyer": 20, "brute": 25, "regen": 30},
 }
-const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
+
+const GARDEN_MIX := {
+	1: {"ayao": 100},
+	2: {"ayao": 70, "hopper": 30},
+	3: {"ayao": 55, "hopper": 25, "inky": 20},
+	4: {"ayao": 40, "hopper": 25, "inky": 15, "curled": 20},
+	5: {"ayao": 35, "hopper": 25, "inky": 15, "curled": 25},
+	6: {"ayao": 35, "hopper": 25, "inky": 15, "curled": 25},
+	7: {"ayao": 25, "hopper": 20, "inky": 15, "curled": 20, "giant": 20},
+	8: {"ayao": 25, "hopper": 20, "inky": 15, "curled": 20, "giant": 20},
+	9: {"ayao": 20, "hopper": 20, "inky": 15, "curled": 20, "giant": 25},
+}
+const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
 ## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
 const SHARES := {
 	"china": [Balance.ALLEY, "rat"],
 	"taedok": [Balance.RUIN, "pup"],
 	"web": [Balance.WEB, "blade"],
 	"nahia": [Balance.NAHIA, "rush"],
+	"garden": [Balance.GARDEN, "ayao"],
 }
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
@@ -99,6 +112,7 @@ const THEMES := {
 	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon"]},
 	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen"]},
 	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei"]},
+	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres"]},
 }
 
 
@@ -115,8 +129,9 @@ static func starts_block(wave: int) -> bool:
 	return wave % BLOCK == 1
 
 
+## 보스가 아직 없는 테마는 나오지 않는다.
 static func pick_theme() -> String:
-	return THEMES.keys().pick_random()
+	return THEMES.keys().filter(func(theme): return not THEMES[theme].bosses.is_empty()).pick_random()
 
 
 static func pick_boss(theme: String) -> String:
