@@ -1137,7 +1137,7 @@ func _on_flamed(is_beat: bool) -> void:
 	var data: Dictionary = Techs.STRIKES[Player.FLAME]
 	var amp: float = (player.stats.total("mag") * player.strike_gear("mag_dice") + player.strike_gear("dice_plus")) * player.stats.strike_mult(Player.FLAME)
 	var blow := {"scorch": Balance.FLAME_SCORCH, "burns": true, "owner": data.owner, "magic": true, "from": Player.FLAME, "leech": player.inventory.effect("skill_leech", data.owner)}
-	var targets := targets_in(func(at: Vector2): return at.distance_to(origin) <= Enemy.RADIUS or in_line(at - origin, player.facing, length))
+	var targets := targets_in(func(at: Vector2): return at.distance_to(origin) <= Enemy.RADIUS or in_line(at - origin, player.facing, length, Balance.FLAME_HALF_WIDTH))
 	var power := player.space_power() * (1.0 + (player.passive("fork") if targets.size() >= 2 else 0.0)) * player.damyeon.needle(targets.size()) * Balance.FLAME_POWER
 	for enemy in targets:
 		_player_hit(enemy, (player.stats.roll_strike(Player.FLAME, 1.0 + player.strike_gear("space_stat")) + amp) * power, player.facing * Balance.FLAME_PUSH * player.passive("vile"), blow)
@@ -1434,7 +1434,7 @@ func _in_reach(strike: String, offset: Vector2, direction: Vector2, reach: float
 	reach *= data.reach
 	match data.shape:
 		"line":
-			return in_line(offset, direction, reach * Balance.THRUST_REACH)
+			return in_line(offset, direction, reach * Balance.THRUST_REACH, data.get("half_width", Balance.THRUST_HALF_WIDTH))
 		"circle":
 			return offset.distance_to(direction * reach * Balance.SLAM_FORWARD) <= reach * Balance.SLAM_RADIUS + Enemy.RADIUS
 	return distance <= reach + Enemy.RADIUS and absf(direction.angle_to(offset)) <= deg_to_rad(data.get("angle", Balance.ATTACK_HALF_ANGLE))

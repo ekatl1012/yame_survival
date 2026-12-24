@@ -226,7 +226,7 @@ func _stop_flame(interval: float) -> void:
 
 ## 한 번 태울 때 쓰는 MP
 func _flame_cost() -> float:
-	return 0.0 if damyeon.blind_left > 0.0 else stats.max_mp() * Balance.FLAME_MP * Balance.FLAME_TICK
+	return 0.0 if damyeon.blind_left > 0.0 else Balance.FLAME_MP * Balance.FLAME_TICK
 
 
 ## 불줄기가 닿는 거리
