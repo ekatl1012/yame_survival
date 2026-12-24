@@ -162,8 +162,14 @@ func _use_gimmick() -> bool:
 
 func _use_skill() -> void:
 	if _vanish_wait > 0.0 and not copies.is_empty() and randf() < COPY_CHANCE:
-		_replay(copies[_next_copy % copies.size()])
-		_next_copy += 1
+		var index := _next_copy % copies.size()
+		var move: Dictionary = copies[index]
+		_replay(move)
+		if Techs.SKILLS.get(move.id, {}).get("once", false): # 웨이브마다 한 번인 스킬은 베껴서도 한 번만 쓴다.
+			copies.remove_at(index)
+			_next_copy = index
+		else:
+			_next_copy += 1
 		return
 	super()
 

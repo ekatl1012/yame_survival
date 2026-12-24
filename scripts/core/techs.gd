@@ -643,7 +643,7 @@ const STRIKES := {
 	"gold": {"name": "횡베기", "owner": "ieum", "stat": "mag", "mult": 1.5, "dice": "1d마력 x 1.5", "shape": "arc", "reach": 1.0, "color": Color("f2cf5c"), "picture": "gold", "bleed": 0.3,
 		"text": "출혈(30%)."},
 	"yap": {"name": "얍!", "owner": "tanu", "stat": "str", "count": 2, "sides": 0.5, "mult": 1.5, "dice": "2d(근력/2) x 1.5", "shape": "arc", "reach": 1.0, "color": Color("d8a860"), "picture": "yap"},
-	"flame": {"name": "아르가네스 - 플레임", "owner": "arganess", "stat": "mag", "mult": 1.5, "dice": "0.2초마다 1d마력 x 0.5", "shape": "line", "reach": 1.6, "half_width": Balance.FLAME_HALF_WIDTH, "color": Color("5cb8ff"), "picture": "flame", "scorch": 10, "burns": true,
+	"flame": {"name": "아르가네스 - 플레임", "owner": "arganess", "stat": "mag", "mult": 1.5, "dice": "0.2초마다 1d마력 x 0.7", "shape": "line", "reach": 2.24, "half_width": Balance.FLAME_HALF_WIDTH, "color": Color("5cb8ff"), "picture": "flame", "scorch": 10, "burns": true,
 		"text": "누르고 있는 동안 불꽃을 계속 뿜습니다. 1초마다 MP를 4 쓰고 소각 손상 10을 줍니다.\n손을 떼거나 MP가 떨어지면 꺼지고, 쿨타임이 지나야 다시 켤 수 있습니다."},
 	"ram": {"name": "들이받기", "owner": "ruhen", "stat": "mag+vit+pro", "mult": 1.0, "dice": "1d(마력+체력+숙련)", "shape": "line", "reach": 0.9, "color": Color("a8c0a0"), "picture": "ram", "step": 34.0, "push": 220.0, "taunt": true,
 		"text": "짧게 돌진해 들이받고 도발합니다. 피해를 받을 때마다 남은 쿨타임이 1초 줄어듭니다."},

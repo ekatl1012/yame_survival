@@ -2,7 +2,7 @@ class_name FlameJet
 extends Node2D
 ## 아르가네스 - 플레임: 누르고 있는 동안 끊기지 않고 뿜어 나오는 푸른 불줄기. 불티 하나하나가 앞으로 날아가며 퍼지고 식는다.
 
-const PER_SECOND := 480.0
+const PER_SECOND := 640.0
 const LIFE := 0.34 ## 불티가 끝까지 날아가는 시간(초)
 const SPREAD := 0.14 ## 좌우로 벌어지는 각도(라디안)
 const COLORS: Array[Color] = [Color("ffffff"), Color("bfe8ff"), Color("6cc4ff"), Color("2f7cf0"), Color("1c3fae"), Color("14205c")]
@@ -39,7 +39,7 @@ func _spit() -> void:
 	var length := _player.flame_length()
 	var way := _player.facing.rotated(randfn(0.0, SPREAD))
 	var life := LIFE * randf_range(0.75, 1.1)
-	_sparks.append({"pos": _player.position + MUZZLE + _player.facing * 9.0 + _player.facing.orthogonal() * randf_range(-6, 6), "speed": way * length / LIFE * randf_range(0.95, 1.2), "age": 0.0, "life": life, "size": randf_range(0.8, 1.25)})
+	_sparks.append({"pos": _player.position + MUZZLE + _player.facing * 9.0 + _player.facing.orthogonal() * randf_range(-8, 8), "speed": way * length / LIFE * randf_range(0.95, 1.2), "age": 0.0, "life": life, "size": randf_range(0.8, 1.25)})
 
 
 ## 식은 불티를 먼저, 뜨거운 불티를 위에 그린다.
