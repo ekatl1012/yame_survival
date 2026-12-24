@@ -354,6 +354,7 @@ func _start_wave(number: int) -> void:
 	_wave_running = true
 	_summoned.clear()
 	split_used = false
+	player.floor_cap = Balance.MOB_BLOW_CAP.x + Balance.MOB_BLOW_CAP.y * wave if Trials.active() == "" else 0.0
 	player.start_wave(wave)
 	if player.inventory.effect("ambush") > 0.0: # 퀴네에를 쓰고 있으면 숨은 채로 시작한다.
 		unru_skills.hide_player(player.inventory.effect("ambush"))
@@ -505,6 +506,8 @@ func _seaborn(kind: String) -> Seaborn:
 func _put_enemy(enemy: Enemy, at: Vector2) -> void:
 	enemy.danger = danger
 	enemy.position = at
+	if not enemy.is_boss:
+		enemy.blow_cap = player.floor_cap
 	enemies.append(enemy)
 	_actors.add_child(enemy)
 

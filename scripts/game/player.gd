@@ -57,6 +57,7 @@ var _charmed_by: Node2D
 var _recovery_left := 0.0 ## 이번 공격으로 리커버리 프로텍트가 더 회복할 수 있는 양
 var _bleed := 0.0
 var _bleed_left := 0.0
+var floor_cap := 0.0 ## 바닥에 남은 불과 얼룩, 몹의 공격 한 번이 깎는 체력의 한도. 웨이브마다 Game이 정하고, 0이면 한도가 없다.
 var _blow_room := INF ## 방금 맞은 공격이 아직 더 깎을 수 있는 체력
 var _bleed_tick := 0.0
 var radiance := 0 ## 보스 세레스의 총에 맞아 쌓인 광휘
@@ -304,13 +305,11 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 
 ## 보스와 몹의 공격은 한 번에 깎는 체력에 한도가 있다.
 func _capped(amount: float, attacker: Enemy) -> float:
-	var cap := attacker.blow_cap if attacker else 0.0
-	if attacker == null and Trials.active() == "": # 바닥에 남은 불과 얼룩
-		cap = Balance.MOB_BLOW_CAP
+	var cap := attacker.blow_cap if attacker else floor_cap
 	if cap <= 0.0:
 		_blow_room = INF
 		return amount
-	_blow_room = stats.max_hp() * cap
+	_blow_room = cap
 	return beside_blow(amount)
 
 

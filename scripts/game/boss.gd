@@ -13,7 +13,7 @@ func _init(wave: int, texture: Texture2D, frames: int, shadow_texture: Texture2D
 	on_board = true
 	always_seen = true
 	if Trials.active() == "":
-		blow_cap = Balance.BOSS_BLOW_CAP
+		blow_cap = Balance.BOSS_BLOW_CAP.x + Balance.BOSS_BLOW_CAP.y * wave
 
 
 ## alone은 보스가 내보낸 몹이 모두 쓰러졌는지

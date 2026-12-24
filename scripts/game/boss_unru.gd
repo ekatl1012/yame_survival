@@ -21,7 +21,7 @@ const REST_BLOOM := 0.6
 const TRIAL_REST := 0.7 ## 시련에서 멈추는 시간의 배수
 const COPY_CHANCE := 0.55
 const COPY_WARNING := 0.75
-const COPY_CAP := 0.6 ## 베낀 공격 한 방이 깎는 체력의 한도(최대 체력의 비율)
+const COPY_CAP := 0.6 ## 시련에서 베낀 공격 한 방이 깎는 체력의 한도(최대 체력의 비율)
 const PARRY_TIME := 1.5
 const VANISH_TIME := 5.0
 const VANISH_WAIT := 20.0
@@ -220,7 +220,8 @@ func _replay(move: Dictionary) -> void:
 
 func _strike_copied(fighters: Array[Fighter], ratio: float) -> void:
 	var usual := blow_cap
-	blow_cap = COPY_CAP
+	if trial:
+		blow_cap = _player.stats.max_hp() * COPY_CAP
 	_strike_down(fighters, ratio, Callable(), Callable())
 	blow_cap = usual
 

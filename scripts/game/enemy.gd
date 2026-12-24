@@ -28,7 +28,7 @@ var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리
 var always_seen := false ## 시야 밖에서도 보인다.
 var revealed := false ## 깊은 투시: 관찰이 붙어 시야 밖에서도 보인다. Game이 매 프레임 채운다.
 var seed_slow := 0.0 ## 검푸른 씨앗으로 느려진 비율. Game이 매 프레임 채운다.
-var blow_cap := 0.0 ## 플레이어가 한 방에 잃는 체력의 한도(최대 체력의 비율). 0이면 한도가 없다.
+var blow_cap := 0.0 ## 플레이어가 한 방에 잃는 체력의 한도. 0이면 한도가 없다.
 var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
 
 var relentless := false ## 은신, 보호막, 피해 감소처럼 피해를 막는 것을 모두 무시하고 때린다.
@@ -54,8 +54,6 @@ func _init(data: Dictionary, texture: Texture2D, frames: int, shadow_texture := 
 	damage = data.damage
 	speed = data.speed * randf_range(0.9, 1.1)
 	xp = data.xp
-	if Trials.active() == "":
-		blow_cap = Balance.MOB_BLOW_CAP
 	var shadow := Sprite2D.new()
 	shadow.texture = shadow_texture
 	shadow.z_index = -1

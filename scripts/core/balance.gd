@@ -868,10 +868,10 @@ const LATE_DAMAGE := 1.06
 const LATE_BOSS := 0.5 ## 보스는 이미 많이 강해서, 더 곱하는 웨이브의 수를 이만큼만 센다.
 const BOSS_CALM := 1.04 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 공격력을 이만큼 나눈다.
 const BOSS_TOUGH := 0.6 ## 보통 보스전: 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
-const BOSS_BLOW_CAP := 0.6 ## 보통 보스전: 보스의 공격 한 번이 깎는 체력의 한도(최대 체력의 비율)
+const BOSS_BLOW_CAP := Vector2(60, 11.5) ## 시련이 아닌 곳에서 보스의 공격 한 번이 깎는 체력의 한도: 처음 값, 웨이브마다 느는 값
 const MOB_CALM := 1.04 ## 시련이 아닌 곳의 몹: 11웨이브부터 웨이브마다 공격력을 이만큼 나눈다.
 const MOB_TOUGH := 0.6 ## 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
-const MOB_BLOW_CAP := 0.3 ## 시련이 아닌 곳에서 몹의 공격 한 번이 깎는 체력의 한도(최대 체력의 비율)
+const MOB_BLOW_CAP := Vector2(30, 5.75) ## 시련이 아닌 곳에서 몹의 공격 한 번이 깎는 체력의 한도: 처음 값, 웨이브마다 느는 값
 const LATE_HASTE := 0.015 ## 몹이 공격하는 빠르기는 더해서 늘고 LATE_HASTE_MAX에서 멈춘다.
 const LATE_HASTE_MAX := 1.5
 
