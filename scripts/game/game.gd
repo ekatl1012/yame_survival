@@ -37,6 +37,7 @@ var valentina_skills: ValentinaSkills
 var pilhyeon_skills: PilhyeonSkills
 var seolui_skills: SeoluiSkills
 var seonghyeon_skills: SeonghyeonSkills
+var jinyeong_skills: JinyeongSkills
 var taehyeon_skills: TaehyeonSkills
 var rin_skills: RinSkills
 var rei_skills: ReiSkills
@@ -57,6 +58,8 @@ var _spawn_interval := 1.0
 var _wave_running := false
 var _summoned: Array[String] = [] ## 이번 웨이브에 이미 소환한 아군
 var split_used := false ## 이번 웨이브에 좌우로 갈라 내려찍기를 썼다.
+var _cards: Array = [] ## 이번 웨이브의 보상으로 나온 카드들(Cards.LIST)
+var _dice_won := 0 ## 이번 웨이브에서 얻은 YAME DICE
 var _theme := "" ## 이번 10웨이브 묶음의 테마(Waves.THEMES)
 var _boss_kind := "" ## 그 묶음의 끝에 나올 보스. 둘이 함께면 +로 잇는다.
 var _city := City.new() ## 피스 사무소 테마의 거리
@@ -115,6 +118,7 @@ func _ready() -> void:
 	pilhyeon_skills = PilhyeonSkills.new(self)
 	seolui_skills = SeoluiSkills.new(self)
 	seonghyeon_skills = SeonghyeonSkills.new(self)
+	jinyeong_skills = JinyeongSkills.new(self)
 	taehyeon_skills = TaehyeonSkills.new(self)
 	rin_skills = RinSkills.new(self)
 	rei_skills = ReiSkills.new(self)
@@ -124,7 +128,7 @@ func _ready() -> void:
 	sienaid_skills = SienaidSkills.new(self)
 	vector_skills = VectorSkills.new(self)
 	dabi_skills = DabiSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -155,7 +159,7 @@ func _ready() -> void:
 		if SaveData.is_dev:
 			_fill_dev()
 		if Waves.trial == "":
-			_start_wave(1)
+			_enter_wave(1)
 		else:
 			_offer_gift()
 
@@ -262,7 +266,10 @@ func _process(delta: float) -> void:
 	mimic.step(enemy_delta)
 	if boss:
 		_step_boss(enemy_delta)
-	danger.step(enemy_delta, _fighters())
+	var targets := _fighters()
+	if sienaid_skills.partner():
+		targets.append(sienaid_skills.partner())
+	danger.step(enemy_delta, targets)
 	stains.step(enemy_delta, _fighters())
 	_puddles.step(enemy_delta, player)
 	_smoke.step(enemy_delta, player)
@@ -355,12 +362,29 @@ func _update_sight(delta: float) -> void:
 
 # --- 웨이브 ---
 
-func _start_wave(number: int) -> void:
+## 웨이브에 들어가기 전에, YAME DICE가 있으면 쓸지 묻는다. 새 테마 앞에서는 테마를, 보스전 앞에서는 히든 시련의 확률을 정한다.
+func _enter_wave(number: int) -> void:
+	if Waves.trial == "" and SaveData.yame_dice > 0:
+		if Waves.starts_block(number):
+			var picker := ThemePicker.new()
+			picker.answered.connect(func(theme: String): _start_wave(number, theme))
+			_open(picker)
+			return
+		if Waves.is_boss(number) and Trials.hidden_for(_theme, _boss_kind) != "":
+			var picker := HiddenPicker.new()
+			picker.answered.connect(func(dice: int): _start_wave(number, "", dice))
+			_open(picker)
+			return
+	_start_wave(number)
+
+
+## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
+func _start_wave(number: int, picked := "", dice := 0) -> void:
 	wave = number
 	var is_new_theme := _theme.is_empty() or Waves.starts_block(wave)
 	if is_new_theme:
 		var trial := Trials.find(Waves.trial)
-		_theme = Waves.pick_theme() if trial.is_empty() else str(trial.theme)
+		_theme = (picked if picked else Waves.pick_theme()) if trial.is_empty() else str(trial.theme)
 		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
 		_elvenheim.forget()
 		player.sienaid.start_theme(_theme == Sienaid.HOME)
@@ -368,7 +392,7 @@ func _start_wave(number: int) -> void:
 	Waves.hidden = ""
 	if Waves.is_boss(wave) and Waves.trial == "":
 		if _offer.is_empty():
-			_offer = Trials.hidden_for(_theme, _boss_kind) if randf() < Trials.HIDDEN_CHANCE else NO_OFFER
+			_offer = Trials.hidden_for(_theme, _boss_kind) if randf() < Trials.hidden_chance(dice) else NO_OFFER
 	else:
 		_offer = ""
 	_checkpoint = RunSave.capture(self, "start") if Waves.is_boss(wave) else {}
@@ -670,14 +694,26 @@ func _finish_wave() -> void:
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
 	var extra := Trials.extra_fate()
 	player.inventory.fate_points += fate + extra
-	_hud.banner("WAVE %d 클리어" % wave, "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else ""))
+	if Waves.trial == "" and wave % Balance.DICE_WAVES == 0:
+		_win_dice()
+	_hud.banner("WAVE %d 클리어" % wave, "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "") + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
+	_dice_won = 0
+	_cards = Cards.draw(3).map(func(card): return card.id)
 	await get_tree().create_timer(1.4, false).timeout
 	_offer_cards()
 
 
+func _win_dice() -> void:
+	SaveData.add_dice()
+	_dice_won += 1
+
+
 func _offer_cards() -> void:
-	var cards := CardScreen.new(player.techs.passive("adventure") > 0.0 and not player.office.adventure_used)
+	if _cards.is_empty(): # 카드를 적어 두지 않던 때에 저장한 판
+		_cards = Cards.draw(3).map(func(card): return card.id)
+	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used)
 	cards.adventured.connect(func(): player.office.adventure_used = true)
+	cards.dealt.connect(func(ids): _cards = ids)
 	cards.chosen.connect(_on_card)
 	_open(cards)
 
@@ -703,7 +739,7 @@ func _on_card(card: Dictionary) -> void:
 
 func _next_wave() -> void:
 	if is_inside_tree():
-		_start_wave(wave + 1)
+		_enter_wave(wave + 1)
 
 
 # --- 보스전 ---
@@ -933,6 +969,8 @@ func _on_boss_fallen(player_hit := false) -> void:
 		SaveData.add_win(id)
 	_drop_boss_xp(body.position)
 	var loot := Items.roll_boss(_theme, wave, Waves.hidden != "")
+	if Waves.hidden != "": # 보통 플레이에서 뜬 시련도 시련이다.
+		_win_dice()
 	Waves.hidden = ""
 	_offer = ""
 	for i in loot.size():
@@ -1143,6 +1181,8 @@ func swing(fighter: Fighter) -> void:
 				var was_bleeding := enemy.ills.bleed > 0.0
 				_player_hit(enemy, damage, push, blow)
 				best = maxf(best, before - maxf(enemy.hp, 0.0))
+				if strike == "sie_light":
+					player.sienaid.on_blade(before - maxf(enemy.hp, 0.0))
 				if enemy.hp < before:
 					struck.append(enemy)
 					if is_skill and player.vector.wets(strike):
@@ -1199,6 +1239,7 @@ func swing(fighter: Fighter) -> void:
 			player.ruen.on_used(data.get("owner", ""))
 			player.seonghyeon.on_used(data.get("owner", ""))
 		mimic.finish()
+		jinyeong_skills.on_space()
 
 
 ## 플레임이 한 번 태운다. 정해진 박자에만 스킬을 한 번 쓴 것으로 세고, 그 사이에는 불길만 닿는다.
@@ -1292,6 +1333,9 @@ func _scatter() -> Vector2:
 ## 플레이어의 공격에만 붙는 패시브를 더해서 때린다. 쓰러뜨렸으면 true.
 func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool:
 	if enemy == player.pilhyeon.whisper: # 의식의 세계에서는 서로 공격할 수 없다.
+		return false
+	if enemy is BossJinyeong and enemy.returns():
+		enemy.turn_back(damage * player.power())
 		return false
 	var is_sure: bool = blow.has("skill") and blow.get("from", "") == player.pilhyeon.sure_skill
 	if not is_sure and _is_dodged(enemy):
@@ -1665,6 +1709,8 @@ func cast_block(star: Dictionary) -> String:
 	if reason.is_empty():
 		reason = vector_skills.cast_block(star.get("skill", "")) + dabi_skills.cast_block(star.get("skill", ""))
 	if reason.is_empty():
+		reason = player.jinyeong.cast_block(star.get("skill", ""))
+	if reason.is_empty():
 		reason = player.valentina.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
 		return "MP가 모자랍니다"
@@ -1756,6 +1802,7 @@ func _caster(owner: String) -> SkillCaster:
 		"pilhyeon": return pilhyeon_skills
 		"seolui": return seolui_skills
 		"seonghyeon": return seonghyeon_skills
+		Jinyeong.ID: return jinyeong_skills
 		"taehyeon": return taehyeon_skills
 		"rin": return rin_skills
 		"rei": return rei_skills
@@ -1808,7 +1855,7 @@ func free_cast(key: String) -> bool:
 	var star := player.skill_on(key)
 	if star.is_empty() or star.has("summon") or star.skill in ["seolui_cqc", "bookmark"] or Techs.SKILLS[star.skill].has("once"):
 		return false
-	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill)).is_empty():
+	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill)).is_empty():
 		return false
 	_caster(Techs.SKILLS[star.skill].owner).cast(star.skill)
 	return true
@@ -1872,7 +1919,7 @@ func _on_ally_death(ally: Summon) -> void:
 
 
 func _on_xp(amount: int) -> void:
-	_xp_rest += amount * player.passive("xp")
+	_xp_rest += amount * (player.passive("xp") + Trials.bonus("xp") / 100.0)
 	var extra := int(_xp_rest) # 소수점은 다음 구슬로 넘긴다.
 	_xp_rest -= extra
 	var gained := player.stats.add_xp(amount + extra)

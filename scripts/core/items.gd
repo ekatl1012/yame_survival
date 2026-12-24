@@ -40,6 +40,11 @@ const SLOT_ICONS := {
 }
 
 const ICONS := {
+	"white_tee": preload("res://assets/ui/item_white_tee.png"),
+	"white_sneakers": preload("res://assets/ui/item_white_sneakers.png"),
+	"star_shard": preload("res://assets/ui/item_star_shard.png"),
+	"blue_star_ring": preload("res://assets/ui/item_blue_star_ring.png"),
+	"star_breaker": preload("res://assets/ui/item_star_breaker.png"),
 	"shard_sword": preload("res://assets/ui/item_shard_sword.png"),
 	"cigar": preload("res://assets/ui/item_cigar.png"),
 	"red_hat": preload("res://assets/ui/item_red_hat.png"),
@@ -320,6 +325,16 @@ const THEMES := {
 			"text": "근력 +10\nSPACE 스킬 공격력 +15%\n이성현의 순정강철이 10초 대신 6초마다 막아 줌"},
 		{"id": "couple_ring", "name": "커플링", "slot": "accessory", "owner": "seolui+seonghyeon", "grade": 4, "raises": {"vit": 10}, "effects": {"couple_ring": [0.2, 0.2]},
 			"text": "체력 +10\n유설의와 이성현의 스킬을 번갈아 쓰면\n그 스킬의 피해 +20%"},
+		{"id": "white_tee", "name": "흰 티셔츠", "slot": "clothes", "owner": "jinyeong", "grade": 0, "effects": {"guard": [0.02, 0.02]},
+			"text": "받는 피해 2% 감소"},
+		{"id": "white_sneakers", "name": "흰 운동화", "slot": "shoes", "owner": "jinyeong", "grade": 1, "effects": {"speed": [0.05, 0.05], "iai_reach": [0.2, 0.2]},
+			"text": "이동속도 +5%\n이진영ㅡ발도가 20% 더 멀리 감"},
+		{"id": "star_shard", "name": "별의 파편", "slot": "accessory", "owner": "jinyeong", "grade": 2, "raises": {"pro": 4}, "effects": {"star_power": [0.2, 0.2]},
+			"text": "숙련 +4\n파성 피해 +20%"},
+		{"id": "blue_star_ring", "name": "푸른 별의 반지", "slot": "accessory", "owner": "jinyeong", "grade": 3, "raises": {"agi": 8}, "effects": {"giant_more": [2.0, 2.0]},
+			"text": "민첩 +8\n전인화가 10초 대신 12초 동안 이어짐"},
+		{"id": "star_breaker", "name": "별 부수는 대검", "slot": "weapon", "owner": "jinyeong", "grade": 4, "raises": {"str": 10}, "effects": {"space_power": [0.15, 0.15], "quick_star": [1.0, 1.0]},
+			"text": "근력 +10\nSPACE 스킬 공격력 +15%\n파성이 5번째 대신 4번째 SPACE마다 터짐"},
 	],
 	"nahia": [
 		{"id": "icarus_wings", "name": "이카로스의 날개", "slot": "accessory", "owner": "taehyeon", "grade": 4, "effects": {"speed": [0.08, 0.08], "feathers": [1.0, 1.0]},
@@ -477,7 +492,7 @@ const THEMES := {
 		{"id": "leaf_earring", "name": "초록 잎 귀걸이", "slot": "accessory", "owner": "sienaid", "grade": 1, "raises": {"agi": 2}, "effects": {"heal_more": [0.05, 0.05]},
 			"text": "민첩 +2\n받는 회복 +5%"},
 		{"id": "somania_rosary", "name": "여신의 묵주", "slot": "accessory", "owner": "sienaid", "grade": 2, "effects": {"shield_more": [0.15, 0.15], "holy_start": [15.0, 15.0]},
-			"text": "내가 얻는 보호막 +15%\n시에나이드는 신성력 40으로 웨이브를 시작"},
+			"text": "내가 얻는 보호막 +15%\n시에나이드는 웨이브를 시작할 때 신성력이 40보다 적으면 40으로 참"},
 		{"id": "somania_robe", "name": "소마니아 신관복", "slot": "clothes", "owner": "sienaid", "grade": 3, "raises": {"vit": 8, "mag": 8}, "effects": {"robe_guard": [0.04, 0.04]},
 			"text": "체력, 마력 +8씩\n받는 피해 -4%"},
 		{"id": "gungnir", "name": "궁니르", "slot": "weapon", "owner": "sienaid", "grade": 4, "raises": {"mag": 15}, "effects": {"r_power": [0.12, 0.12], "spear_power": [0.13, 0.13]},

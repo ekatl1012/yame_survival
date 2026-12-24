@@ -29,6 +29,7 @@ const BOOK := {
 	"pilhyeon": ["throw", "space_dagger"],
 	"seolui": ["scabbard", "sakjal", "wolnyeo"],
 	"seonghyeon": ["seong_slam", "suplex"],
+	"jinyeong": ["jin_crescent"],
 	"taehyeon": ["blood_thorn", "blood_chain", "blood_rain"],
 	"rin": ["iron_beads", "iron_dust", "girders"],
 	"rei": ["body_cut", "func_block", "quirk_cut"],

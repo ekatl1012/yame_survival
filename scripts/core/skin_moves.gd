@@ -41,6 +41,7 @@ const LIST := {
 	"seolui": {"yukhap": {"moves": ["yuk1", "yuk2", "yuk3"], "gap": Balance.HIT_GAP}, "scabbard": "scabbard", "sakjal": "sakjal", "taesan": "breath", "seolui_cqc": "petals",
 		"wolnyeo": {"moves": ["dance", "dance2", "dance", "dance2", "dance"], "gap": Balance.WOLNYEO_EVERY}, "plunge": {"moves": ["plunge"], "wind": Balance.PLUNGE_CHARGE + 0.2}},
 	"seonghyeon": {"crush": "crush", "seong_slam": "slam", "suplex": "suplex", "guard_up": "guard", "seong_cqc": "quake"},
+	"jinyeong": {"jin_iai": "iai", "jin_crescent": {"moves": ["crescent", "crescent2"]}, "jin_small": "shrink", "jin_giant": "call", "jin_wheel": "wheel"},
 	"taehyeon": {"blood_lance": "stab", "blood_sweep": "sweep", "blood_bite": "bite", "blood_thorn": "thorn", "blood_chain": "chain", "blood_rain": {"moves": ["rain", "rain"], "gap": Balance.RAIN_GAP * 3.0}, "false_don": "charge", "blood_veil": "veil"},
 	"rin": RIN,
 	"rin_mask": RIN,

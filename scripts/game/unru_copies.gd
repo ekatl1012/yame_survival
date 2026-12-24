@@ -1,7 +1,7 @@
 class_name UnruCopies
 extends RefCounted
 ## 공운루가 베낀 공격을 되돌려 쓸 때의 동작. 몸짓은 그 공격의 주인을 그대로 따라 한다.
-## 그림은 주인끼리 묶어 다섯 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
+## 그림은 주인끼리 묶어 일곱 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
 
 const PATH := "res://assets/sprites/move_unru_copy%d.png"
 ## 그림마다 위에서부터 들어 있는 동작의 이름
@@ -21,6 +21,11 @@ const SHEETS: Array[Array] = [
 	["taehyeon_stab", "taehyeon_sweep", "taehyeon_bite", "taehyeon_thorn", "taehyeon_chain", "taehyeon_rain", "taehyeon_charge", "rin_web",
 		"rin_barbed", "rin_spike", "rin_girder", "rei_twin", "rei_twin2", "rei_body", "rei_quirk", "werna_bell",
 		"werna_wool", "werna_stitch", "werna_guard", "ceres_bang", "ceres_pop", "ceres_rapid"],
+	["luna_slash", "luna_beam", "luna_medusa", "luna_unlock", "luna_stab", "luna_gaze", "vector_blade", "vector_spear",
+		"vector_shot", "vector_prison", "vector_ripper", "vector_ripper2", "dabi_toss", "dabi_spread", "dabi_run", "dabi_inferno"],
+	["sienaid_slash", "sienaid_slash2", "sienaid_seal", "sienaid_bless", "sienaid_heal", "sienaid_field", "sienaid_gungnir", "sienaid_breath",
+		"sienaid_judge", "do_draw", "do_release", "jinyeong_iai", "jinyeong_crescent", "jinyeong_crescent2", "jinyeong_shrink", "jinyeong_call",
+		"jinyeong_wheel"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -50,6 +55,7 @@ const MOVES := {
 	"yukhap": ["seolui_yuk1", "seolui_yuk2", "seolui_yuk3"], "yukhap_stab": ["seolui_yuk2"], "yukhap_cut": ["seolui_yuk3"], "scabbard": ["seolui_scab"], "sakjal": ["seolui_sakjal"],
 	"taesan": ["seolui_scab"], "wolnyeo": ["seolui_dance"], "plunge": ["seolui_plunge"], "seolui_cqc": ["seolui_scab", "seolui_yuk2"],
 	"crush": ["seonghyeon_crush"], "seong_slam": ["seonghyeon_slam"], "guard_up": ["seonghyeon_guard"], "suplex": ["seonghyeon_suplex"], "seong_cqc": ["seonghyeon_suplex", "seonghyeon_slam"],
+	"jin_iai": ["jinyeong_iai"], "jin_crescent": ["jinyeong_crescent", "jinyeong_crescent2"], "jin_small": ["jinyeong_shrink"], "jin_giant": ["jinyeong_call"], "jin_wheel": ["jinyeong_wheel"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],
 	"blood_rain": ["taehyeon_rain"], "false_don": ["taehyeon_charge"], "blood_veil": ["taehyeon_rain"],
 	"iron_wire": ["rin_web"], "iron_dust": ["rin_web"], "barbed_wire": ["rin_barbed"], "iron_beads": ["rin_spike"], "chain_spike": ["rin_spike"], "iron_recall": ["rin_barbed"],
@@ -57,11 +63,11 @@ const MOVES := {
 	"twin_blades": ["rei_twin", "rei_twin2"], "body_cut": ["rei_body"], "func_block": ["rei_quirk"], "quirk_cut": ["rei_quirk"],
 	"good_faith": ["werna_bell"], "bloom_field": ["werna_wool"], "warm_wool": ["werna_wool"], "face_it": ["werna_guard"], "firm_bandage": ["werna_guard"], "stitch": ["werna_stitch"],
 	"bang": ["ceres_bang"], "bang_bang": ["ceres_pop"], "fireworks": ["ceres_pop"], "bang_rapid": ["ceres_rapid"],
-	"luna_dagger": ["pilhyeon_chop"], "luna_beam": ["damyeon_ray"], "luna_medusa": ["pilhyeon_whisper"], "luna_unseal": ["taesun_release"], "luna_chaos": ["pilhyeon_stab"], "luna_gaze": ["pilhyeon_whisper"],
-	"do_slash": ["yami_step"], "sie_light": ["damyeon_ray"], "do_wave": ["seolui_yuk3"], "do_call": ["pilhyeon_araya"], "sie_seal": ["damyeon_page"], "sie_guard": ["taesun_cross2"], "sie_heal": ["taesun_cross2"],
-	"sie_gungnir": ["pilhyeon_throw"], "sie_breath": ["arganess_inferno"], "sie_inferno": ["arganess_pyre"],
-	"water_blade": ["yami_step"], "water_spear": ["chess_spear"], "vector_shot": ["damyeon_ray"], "water_prison": ["pilhyeon_whisper"], "vector_ripper": ["pilhyeon_stab", "rei_twin", "pilhyeon_stab", "rei_twin2"],
-	"dabi_toss": ["taesun_throw"], "dabi_spread": ["arganess_flame"], "dabi_run": ["damyeon_step"], "dabi_inferno": ["arganess_inferno"],
+	"luna_dagger": ["luna_slash"], "luna_beam": ["luna_beam"], "luna_medusa": ["luna_medusa"], "luna_unseal": ["luna_unlock"], "luna_chaos": ["luna_stab"], "luna_gaze": ["luna_gaze"],
+	"do_slash": ["do_draw"], "sie_light": ["sienaid_slash", "sienaid_slash2"], "do_wave": ["do_release"], "do_call": ["sienaid_field"], "sie_seal": ["sienaid_seal"], "sie_guard": ["sienaid_bless"], "sie_heal": ["sienaid_heal"],
+	"sie_gungnir": ["sienaid_gungnir"], "sie_breath": ["sienaid_breath"], "sie_inferno": ["sienaid_judge"],
+	"water_blade": ["vector_blade"], "water_spear": ["vector_spear"], "vector_shot": ["vector_shot"], "water_prison": ["vector_prison"], "vector_ripper": ["vector_ripper", "vector_ripper2"],
+	"dabi_toss": ["dabi_toss"], "dabi_spread": ["dabi_spread"], "dabi_run": ["dabi_run"], "dabi_inferno": ["dabi_inferno"],
 }
 
 

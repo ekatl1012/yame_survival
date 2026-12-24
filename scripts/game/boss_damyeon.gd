@@ -51,7 +51,7 @@ const PAGES := {
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
 	"valentina": ["elefante", "세치오나투라 디 엘레판테"],
-	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"],
+	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
 	"luna": ["luna_medusa", "메두사의 눈"],
@@ -400,6 +400,13 @@ func _cast_page(page: String) -> void:
 		"seonghyeon": # 같은 자리를 한 번 더 내려찍는다.
 			for i in 2:
 				_after(i * 0.45, func(): _warn_circle(at, 38.0 + i * 14.0, 0.85, 1.7, func(): _effects.play("seong_slam", at, 0.0, (38.0 + i * 14.0) / 44.0)))
+		"jinyeong": # 둘을 날리고, 이어서 더 큰 하나를 날린다.
+			for i in 3:
+				var half := 24.0 if i == 2 else 13.0
+				_after(i * 0.4, func():
+					var start := position
+					var ray := _aim()
+					_warn(DangerShape.line(start, start + ray * 230.0, half), 0.8, 1.5, func(): _effects.fly("jin_crescent", start + CHEST * 0.5, ray, 210.0, 0.32, Color.WHITE, half / BossJinyeong.CRESCENT_DRAWN * 1.3)))
 		"rin": # 엇갈려 떨어지는 철골 세 개
 			for i in 3:
 				_after(i * 0.45, func():

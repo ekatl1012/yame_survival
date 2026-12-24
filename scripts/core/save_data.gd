@@ -6,6 +6,7 @@ const DEV_PATH := "user://dev.json" ## 개발자 모드의 기록. 원래 기록
 const DEV_KEY := "5104faf5721a6b9ce0bbe5833c2c3a9bb0c91eb533bcc4dbb448fbef3e9b7d71"
 const DEV_SALT := "yame-campfire"
 const DEV_ROUNDS := 30000
+const DEV_DICE := 99 ## 개발자 모드에서 켤 때마다 채워 주는 YAME DICE
 const PALETTES := {
 	"hair": ["2b2530", "6b3f2a", "a8683a", "e0b060", "f1e3c0", "b8bcc8", "b23a3a", "e07a9a", "7a4fa8", "3f6fc0", "3f9a8a", "6fa04a"],
 	"skin": ["fbe3cf", "f2c9a1", "e0ac7e", "c98f62", "a56c45", "7d4e33", "5a3627", "d9c0c8", "b7cbb0", "a9bfe0", "c7b0de", "9a9aa6"],
@@ -35,6 +36,7 @@ var nickname := ""
 var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다. 입은 스킨은 look.costume
 var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
+var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높일 때 쓴다. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 
 
@@ -118,11 +120,25 @@ func wins(boss: String) -> int:
 
 func add_trial(id: String) -> void:
 	trials[id] = trial_clears(id) + 1
-	save_file()
+	add_dice()
 
 
 func trial_clears(id: String) -> int:
 	return int(trials.get(id, 0))
+
+
+func add_dice() -> void:
+	yame_dice += 1
+	save_file()
+
+
+## YAME DICE를 count개 쓴다. 모자라면 false
+func spend_dice(count := 1) -> bool:
+	if yame_dice < count:
+		return false
+	yame_dice -= count
+	save_file()
+	return true
 
 
 func _path() -> String:
@@ -146,6 +162,7 @@ func open_dev(password: String) -> bool:
 		defeated[boss.id] = maxi(wins(boss.id), 1)
 		if boss.id not in met.boss:
 			met.boss.append(boss.id)
+	yame_dice = maxi(yame_dice, DEV_DICE)
 	save_file()
 	return true
 
@@ -170,6 +187,7 @@ func _forget() -> void:
 	skins.clear()
 	met = {"mob": [], "boss": [], "item": [], "ill": []}
 	trials = {}
+	yame_dice = 0
 	defeated = {}
 
 
@@ -178,7 +196,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "skins": skins, "met": met}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "skins": skins, "met": met}, "\t"))
 
 
 func load_file() -> void:
@@ -210,5 +228,10 @@ func load_file() -> void:
 	for boss: String in defeated: # 도감을 나누기 전에 쓰러뜨린 보스
 		if boss not in met.boss:
 			met.boss.append(boss)
+	if data.has("yame_dice"):
+		yame_dice = maxi(int(data.yame_dice), 0)
+	else: # YAME DICE가 생기기 전에 깬 시련도 쳐 준다.
+		for id: String in trials:
+			yame_dice += trial_clears(id)
 	if data.get("records") is Array:
 		records = data.records.filter(func(r): return r is Dictionary)

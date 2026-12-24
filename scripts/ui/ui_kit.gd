@@ -3,6 +3,7 @@ class_name UiKit
 ## 화면 부품은 모두 도트로 그린다. 도트 한 칸은 PX 크기로, 게임 속 도트와 같다.
 
 ## 굵은 고딕(Gothic A1)을 도트로 바꾼 글꼴
+const YAME_DICE := preload("res://assets/ui/yame_dice.png")
 const REGULAR := preload("res://assets/fonts/YameHeadlineDot12.ttf") ## 본문. 12의 배수 크기에서 선명
 const BOLD := preload("res://assets/fonts/YameHeadlineDot16.ttf") ## 제목, 버튼. 16의 배수 크기에서 선명
 
@@ -209,6 +210,23 @@ static func button(text: String, action: Callable, width := 0, primary := false)
 
 
 ## 키 이름표. 어떤 키를 누르면 되는지 버튼 옆에 붙인다.
+## YAME DICE를 하나 쓰는 버튼. 하나도 없으면 누를 수 없다.
+static func dice_button(text: String, action: Callable) -> Button:
+	var b := button(text, action)
+	b.icon = YAME_DICE
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_meta("text", text)
+	count_dice(b)
+	return b
+
+
+## 버튼에 적힌, 남은 YAME DICE의 수를 고쳐 적는다.
+static func count_dice(b: Button) -> void:
+	b.text = "%s  (남은 YAME DICE %d개)" % [b.get_meta("text"), SaveData.yame_dice]
+	b.disabled = SaveData.yame_dice <= 0
+
+
 static func paper_button(text: String, action: Callable, min_size: Vector2) -> Button:
 	var b := button(text, action)
 	b.theme_type_variation = "PaperButton"

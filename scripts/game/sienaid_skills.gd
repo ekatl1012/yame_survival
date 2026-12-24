@@ -20,6 +20,7 @@ func _init(game: Game, is_copy := false) -> void:
 		return
 	_player.sienaid.noted.connect(func(text): game.note(text, Sienaid.GOLD))
 	_player.sienaid.returned.connect(_on_returned)
+	game.danger.landed.connect(_player.sienaid.on_attempt)
 	_player.sienaid.risen.connect(func(): game.effects.play("elf_revive", _player.position + Vector2(0, RISE_LIFT)))
 
 
@@ -75,6 +76,9 @@ func _cast_sie_heal() -> void:
 	for ally: Summon in _game.summons:
 		ally.heal(minf(value * _player.care(), ally.stats.max_hp() * Balance.SIE_HEAL_CAP))
 		_play("sie_heal", ally.position + Vector2(0, -9))
+	if _player.sienaid.is_out():
+		_player.sienaid.heal_do(minf(value * _player.care(), _player.sienaid.do_max_hp() * Balance.SIE_HEAL_CAP))
+		_play("sie_heal", _do.position + Vector2(0, -9))
 	if _player.passive("purity") > 0.0:
 		for enemy in _in_circle(_player.position, Balance.SIE_WIDE_RADIUS):
 			if Sienaid.is_monster(enemy):
@@ -135,13 +139,18 @@ func _cast_do_wave() -> void:
 	var length := _range() * Balance.DO_WAVE_REACH
 	_play("do_wave", _middle() + _player.facing * length / 2.0, _player.facing.angle(), length / WAVE_DRAWN, false, _player.facing.x < 0.0)
 	_game.shake(3.0)
+	var dealt := 0.0
 	for enemy in _in_front(length, Balance.DO_WAVE_HALF):
+		var before := enemy.hp
 		_hit("do_wave", enemy, (_stats.roll_damage("str") * 0.8 + _stats.roll_damage("mag") * 1.8) * _power, _player.facing * 120.0)
+		dealt += maxf(before - maxf(enemy.hp, 0.0), 0.0)
+	if not _is_copy:
+		_player.sienaid.on_blade(dealt)
 
 
 ## 도[刀]: 검이 사람이 되어 함께 싸운다.
 func _cast_do_call() -> void:
-	_player.sienaid.call_do(Balance.DO_TIME)
+	_player.sienaid.call_do()
 
 
 func _appear() -> void:
@@ -149,6 +158,11 @@ func _appear() -> void:
 	_do.struck.connect(_on_do_struck)
 	_game._actors.add_child(_do)
 	_play("do_appear", _do.position + Vector2(0, -14))
+
+
+## 적의 공격에 맞을 수 있는, 사람으로 나온 도. 없으면 null
+func partner() -> DoAlly:
+	return _do if is_instance_valid(_do) and _player.sienaid.is_out() else null
 
 
 func _on_returned() -> void:

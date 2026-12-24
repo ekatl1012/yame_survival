@@ -29,6 +29,7 @@ var valentina := Valentina.new(self) ## 도시 유람기 2의 발렌치나
 var pilhyeon := Pilhyeon.new(self) ## 태독시의 표필현
 var seolui := Seolui.new(self) ## 태독시의 유설의
 var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
+var jinyeong := Jinyeong.new(self) ## 태독시의 이진영
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
 var rin := Rin.new(self) ## 나히아의 시로가네 린
 var rei := Rei.new(self) ## 나히아의 키리사키 레이
@@ -138,6 +139,7 @@ func _process(delta: float) -> void:
 	valentina.step(delta)
 	seolui.step(delta, position != from)
 	seonghyeon.step(delta)
+	jinyeong.step(delta)
 	taehyeon.step(delta)
 	rin.step(delta, position != from)
 	rei.step(delta)
@@ -264,7 +266,7 @@ func flame_length() -> float:
 
 
 func take_damage(amount: float, attacker: Enemy = null) -> bool:
-	if dead or _invincible > 0.0:
+	if dead or _invincible > 0.0 or jinyeong.vanish_left > 0.0:
 		return false
 	if attacker and attacker.relentless: # 무엇으로도 피하거나 막지 못한다.
 		super(_capped(amount * attacker.force() * (1.0 + damyeon.rage()), attacker), attacker)
@@ -450,7 +452,7 @@ func _step_regen(delta: float) -> void:
 
 
 func take_sure_damage(amount: float) -> void:
-	if office.untouchable <= 0.0:
+	if office.untouchable <= 0.0 and jinyeong.vanish_left <= 0.0:
 		super(amount)
 
 
@@ -545,6 +547,7 @@ func gain_tech(star: Dictionary) -> void:
 	for effect: String in star.get("bonus", {}):
 		change_stats(func(): stats.bonus[effect] += star.bonus[effect])
 	change_stats(func(): stats.diagonal = techs.passive("diagonal"))
+	jinyeong.on_open(star)
 
 
 ## 테크 패시브의 값. 흐트러진 동안에는 봉인되어 0이다.
@@ -575,7 +578,7 @@ func is_silenced() -> bool:
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
 func skill_on(key: String) -> Dictionary:
-	return luna.active(valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key))))))
+	return jinyeong.active(luna.active(valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key)))))))
 
 
 ## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
@@ -600,6 +603,8 @@ func strike_wait() -> float:
 
 
 func skill_wait(skill: String) -> float:
+	if skill == "jin_iai":
+		return jinyeong.draw_rest
 	return _skill_waits.get(_wait_of(skill), 0.0)
 
 
@@ -644,6 +649,8 @@ func is_in_motion() -> bool:
 func skill_wait_ratio(skill: String) -> float:
 	if skill == "sharpen":
 		return terra.sharpen_wait / float(Balance.SHARPEN_HITS)
+	if skill == "jin_iai":
+		return jinyeong.draw_rest / Balance.IAI_REST
 	if skill in unru.used:
 		return 1.0
 	return clampf(skill_wait(skill) / maxf(_full_cooldown(skill), 0.1), 0.0, 1.0)
@@ -664,6 +671,7 @@ func start_wave(wave: int) -> void:
 	pilhyeon.start_wave()
 	seolui.start_wave()
 	seonghyeon.start_wave()
+	jinyeong.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
 	rei.clear()
@@ -754,6 +762,7 @@ func finish_wave(wave: int) -> Array[String]:
 	pilhyeon.finish_wave()
 	seolui.finish_wave()
 	seonghyeon.finish_wave()
+	jinyeong.finish_wave()
 	taehyeon.finish_wave()
 	rin.finish_wave()
 	rei.clear()

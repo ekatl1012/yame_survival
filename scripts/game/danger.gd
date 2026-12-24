@@ -3,9 +3,11 @@ extends RefCounted
 ## 적의 공격 예고. 맞을 자리가 먼저 붉어지고, 시간이 다 되면 그 안에 있는 우리 편이 맞는다.
 ## 적이 주는 모든 피해는 여기를 거친다.
 
+signal landed(owner: Enemy) ## 적의 공격이 떨어졌다. 아무도 맞지 않았어도 부른다.
 signal evaded(owner: Enemy, shape: String) ## 플레이어가 붉은 자리에 있다가 떨어지기 전에 빠져나왔거나, 숨은 채로 맞지 않았다.
 
 const FLASH_TIME := 0.12
+const SMALL_EDGES: Array[Vector2] = [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)] ## 소인화하면 이만큼 안쪽까지 들어가야 맞는다.
 
 var zones: Array[Dictionary] = [] ## {owner, cells, center, radius, shape, safe, left, total, land, touched}. touched는 플레이어가 들어온 적이 있는지
 var moving: Array[Dictionary] = [] ## 움직이는 자리 {shape, center, radius, warned}. shape이 null이면 원. 닿았는지는 만든 쪽이 확인한다. warned면 아직 예고일 뿐이다.
@@ -82,10 +84,12 @@ func step(delta: float, fighters: Array[Fighter]) -> void:
 		var flash: Dictionary = zone.duplicate()
 		flash.left = FLASH_TIME
 		flashes.append(flash)
-		var hit := fighters.filter(func(fighter): return not fighter.dead and covers(zone, fighter.position))
+		var hit := fighters.filter(func(fighter): return not fighter.dead and _catches(zone, fighter))
 		if player.is_hidden() and not (zone.owner and zone.owner.relentless):
 			hit.erase(player)
 		zone.land.call(hit)
+		if zone.owner and not zone.get("faint", false):
+			landed.emit(zone.owner)
 		if zone.touched and zone.owner and player not in hit and not player.dead:
 			evaded.emit(zone.owner, _kind_of(zone))
 
@@ -94,6 +98,13 @@ static func _kind_of(zone: Dictionary) -> String:
 	if zone.shape:
 		return zone.shape.kind
 	return "circle" if zone.radius > 0.0 else "cells"
+
+
+## 소인화한 플레이어는 작아진 몸이 모두 들어가야 맞는다.
+static func _catches(zone: Dictionary, fighter: Fighter) -> bool:
+	if not covers(zone, fighter.position):
+		return false
+	return not (fighter is Player and fighter.jinyeong.is_small()) or SMALL_EDGES.all(func(edge): return covers(zone, fighter.position + edge))
 
 
 static func covers(zone: Dictionary, at: Vector2) -> bool:

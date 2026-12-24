@@ -35,6 +35,8 @@ const BOSS_ICONS := {
 const COUNTERS := {
 	"shard": ["얼룩진 파편", preload("res://assets/ui/shard.png")],
 	"harden": ["굳음", preload("res://assets/ui/harden.png")],
+	"star_break": ["파성", preload("res://assets/ui/count_star_break.png")],
+	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
 	"train": ["티켓", preload("res://assets/ui/count_ticket.png")],
@@ -438,6 +440,8 @@ func _count(id: String) -> String:
 		"shard": return str(_game.player.shards)
 		"harden": return str(_game.player.harden)
 		"train": return str(office.tickets)
+		"star_break": return "%d/%d" % [_game.player.jinyeong.strikes, _game.player.jinyeong.burst_every()]
+		"jin_form": return "%d초" % ceili(_game.player.jinyeong.giant_left if _game.player.jinyeong.is_giant() else _game.player.jinyeong.small_left) if _game.player.jinyeong.is_small() else "-"
 		"white_night": return "강림" if office.advent else str(ceili(office.faith))
 		"apocalypse": return str(office.eggs)
 		"orchestra": return str(office.movement)
@@ -465,7 +469,7 @@ func _count(id: String) -> String:
 		"karma": return str(_game.player.sienaid.good)
 		"do_stack": return str(_game.player.sienaid.stacks)
 		"sie_bless": return "%d초" % ceili(_game.player.sienaid.bless_left) if _game.player.sienaid.bless_left > 0.0 else "-"
-		"do_call": return "%d초" % ceili(_game.player.sienaid.do_left)
+		"do_call": return "%d" % ceili(_game.player.sienaid.do_hp())
 		"judge", "guard", "guide": return _game.player.favor.text(id)
 		"chase": return "+%d%%  %d초" % [_game.player.chase, ceili(_game.player.chase_left)]
 		"thrill": return str(_game.player.pilhyeon.thrill)

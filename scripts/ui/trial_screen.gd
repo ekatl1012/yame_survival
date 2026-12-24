@@ -12,8 +12,8 @@ const FACE := Vector2(88, 68)
 func _ready() -> void:
 	UiKit.cover(self, 0.92)
 	var v := UiKit.centered(self, 12)
-	v.add_child(UiKit.title("시련", 36))
-	v.add_child(UiKit.title("WAVE %d의 보스를 쓰러뜨릴 때마다 보상이 영구히 쌓입니다" % Trials.LAST, 24, UiKit.MUTED))
+	v.add_child(UiKit.row(10, [UiKit.title("시련", 36), UiKit.icon(UiKit.YAME_DICE, 1), UiKit.title("%d개" % SaveData.yame_dice, 24, UiKit.GOLD)]))
+	v.add_child(UiKit.title("보스를 깰 때마다 영구 보상과 YAME DICE 1개. 잠긴 시련은 그 보스를 잡으면 열림", 24, UiKit.MUTED))
 	var grid := HFlowContainer.new()
 	grid.alignment = FlowContainer.ALIGNMENT_CENTER
 	grid.custom_minimum_size.x = COLUMNS * CARD.x + (COLUMNS - 1) * GAP
@@ -69,7 +69,8 @@ func _card(trial: Dictionary) -> Button:
 			face.modulate = Color.WHITE if is_open else Color(0.0, 0.0, 0.0, 0.7)
 			faces.add_child(face)
 	v.add_child(_text(Trials.reward_text(trial), UiKit.GOLD if is_open else UiKit.MUTED))
-	v.add_child(_text("깬 횟수 %d" % SaveData.trial_clears(trial.id) if is_open else "보스 처치 시 열림", UiKit.MUTED))
+	var state := "%d번 깸" % SaveData.trial_clears(trial.id) if is_open else "잠김"
+	v.add_child(_text("%s / %s" % [state, Trials.most_text(trial)], UiKit.MUTED))
 	for child: Control in v.get_children() + faces.get_children():
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b

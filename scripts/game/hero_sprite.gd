@@ -20,6 +20,11 @@ const TEXTURES := {
 ## 따로 그린 모습이 있는 아이템. 없는 아이템은 칸마다 같은 그림을 등급 색으로 물들인다.
 ## 캐릭터보다 큰 그림은 둘레의 여백이 고르게 늘어나 있어 자리를 따로 맞추지 않는다.
 const WORN := {
+	"white_tee": preload("res://assets/sprites/worn_white_tee.png"),
+	"white_sneakers": preload("res://assets/sprites/worn_white_sneakers.png"),
+	"star_shard": preload("res://assets/sprites/worn_star_shard.png"),
+	"blue_star_ring": preload("res://assets/sprites/worn_blue_star_ring.png"),
+	"star_breaker": preload("res://assets/sprites/worn_star_breaker.png"),
 	"shard_sword": preload("res://assets/sprites/worn_shard_sword.png"),
 	"shard_spear": preload("res://assets/sprites/worn_shard_spear.png"),
 	"shard_hammer": preload("res://assets/sprites/worn_shard_hammer.png"),
@@ -188,6 +193,8 @@ const SKIN := preload("res://scripts/game/skin.gdshader")
 const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": preload("res://assets/sprites/move_ruen_bare.png")} ## 가면을 벗은 뤼엔
 const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": preload("res://assets/sprites/move_luna_free.png")} ## 자물쇠를 푼 루나
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": preload("res://assets/sprites/move_sienaid_bare.png")} ## 도를 내보내 빈손인 시에나이드
+const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": preload("res://assets/sprites/move_jinyeong_s.png")} ## 소인화한 이진영
+const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
 const SKIN_FOOT := 3.0 ## 스킨 그림의 바닥에서 발까지의 도트 수
 const CELL_HEIGHT := 42.0
@@ -210,6 +217,7 @@ var _embers := Embers.new()
 var _tassel := HangingTassel.new()
 var _drift := 0.0
 var _is_revealed := false ## 스킨이 가리고 있던 얼굴을 드러냈는지
+var _is_small := false ## 소인화로 작아져 있는지
 var _is_bare := false
 var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
 
@@ -256,6 +264,7 @@ func _wear(id: String) -> void:
 		_motion = null
 	_layers.visible = costume.is_empty()
 	_skin.visible = not _layers.visible
+	_fit()
 	if costume.is_empty():
 		return
 	_skin.texture = Skins.LIST[costume].sheet
@@ -263,6 +272,7 @@ func _wear(id: String) -> void:
 	_skin.offset = Vector2(0, SKIN_FOOT - _skin.texture.get_height() / 2.0)
 	_skin.material = _skin_material(_skin, SKIN_FOOT)
 	set_revealed(_is_revealed)
+	_fit()
 
 
 ## foot은 그림의 바닥에서 발까지의 도트 수
@@ -337,6 +347,7 @@ func ready_motion() -> void:
 	_motion.visible = false
 	add_child(_motion)
 	set_revealed(_is_revealed)
+	_fit()
 
 
 ## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보이고, 루나는 자물쇠를 풀고, 시에나이드는 검을 내려놓는다. 다른 스킨은 그대로다.
@@ -358,6 +369,25 @@ func set_revealed(on: bool) -> void:
 		for s: Sprite2D in [_skin, _motion]:
 			if s and s.material:
 				s.material.set_shader_parameter("eyes_open", on)
+
+
+## 소인화: 몸이 작아진다. 이진영은 작아진 모습을 따로 그렸고, 다른 모습은 그대로 줄인다.
+func set_small(on: bool) -> void:
+	if on != _is_small:
+		_is_small = on
+		_fit()
+
+
+func _fit() -> void:
+	var is_drawn := costume == Jinyeong.ID
+	var size := Vector2.ONE * (SMALL_SIZE if _is_small and not is_drawn else 1.0)
+	for part: Node2D in [_layers, _skin, _motion, _eye, _embers]:
+		if part:
+			part.scale = size
+	if is_drawn:
+		_skin.texture = SMALL_JINYEONG.sheet if _is_small else Skins.LIST.jinyeong.sheet
+		if _motion:
+			_motion.texture = SMALL_JINYEONG.moves if _is_small else SkinMoves.sheet(Jinyeong.ID)
 
 
 func stop_motion() -> void:

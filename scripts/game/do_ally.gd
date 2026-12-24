@@ -1,6 +1,7 @@
 class_name DoAlly
-extends Node2D
-## 사람으로 나온 도. 스스로 가까운 적에게 다가가 벤다. 적이 노리지 않고, 다치지도 않는다.
+extends Fighter
+## 사람으로 나온 도. 스스로 가까운 적에게 다가가 벤다. 적이 노리지는 않지만, 공격이 떨어지는 자리에 있으면 다친다.
+## 체력은 Sienaid가 들고 있고, 다하면 검으로 돌아간다.
 
 signal struck(enemy: Enemy, way: Vector2)
 
@@ -19,13 +20,11 @@ var _target: Enemy
 
 
 func _init(player: Player, enemies: Array[Enemy]) -> void:
+	super()
 	_player = player
 	_enemies = enemies
+	hero.visible = false
 	position = player.position + BESIDE
-	var shadow := Sprite2D.new()
-	shadow.texture = Fighter.SHADOW
-	shadow.z_index = -1
-	add_child(shadow)
 	_motion = BossMotion.new(SkinMoves.sheet(ID), SkinMoves.rows(ID))
 	add_child(_motion)
 	_motion.strike("appear")
@@ -36,6 +35,9 @@ func _process(delta: float) -> void:
 		return
 	var from := position
 	_wait = maxf(_wait - delta, 0.0)
+	_invincible = maxf(_invincible - delta, 0.0)
+	_motion.modulate = HURT_COLOR if _invincible > 0.0 else Color.WHITE
+	queue_redraw()
 	if _wind > 0.0:
 		_wind -= delta
 		if _wind <= 0.0:
@@ -84,3 +86,28 @@ func _strike() -> void:
 	_motion.land()
 	if is_instance_valid(_target) and _target in _enemies:
 		struck.emit(_target, position.direction_to(_target.position))
+
+
+# --- 맞을 때 ---
+
+func take_damage(amount: float, attacker: Enemy = null) -> bool:
+	if dead or _invincible > 0.0 or not _player.sienaid.is_out():
+		return false
+	_player.sienaid.on_attacked(attacker)
+	return super(amount * (attacker.force() if attacker else 1.0), attacker)
+
+
+func _lose(amount: float) -> void:
+	_player.sienaid.hurt_do(amount)
+
+
+## 검이 사람이 된 것이라 신경 손상을 받지 않는다.
+func add_nerve(_amount: float) -> void:
+	pass
+
+
+## 머리 위의 체력
+func _draw() -> void:
+	var at := Vector2(-9, -62)
+	draw_rect(Rect2(at, Vector2(18, 3)), UiKit.NIGHT)
+	draw_rect(Rect2(at + Vector2.ONE, Vector2(ceilf(16.0 * _player.sienaid.do_left), 1)), UiKit.HP)

@@ -6,7 +6,7 @@ const KEYS := [
 	[["W", "A", "S", "D"], "이동 (방향키도 됩니다)"],
 	[["Space"], "공격. 누르고 있으면 반복"],
 	[["Q", "E", "R"], "스킬. TABLE에서 열면 생김"],
-	[["F"], "이카로스의 날개를 장착했을 때 깃털"],
+	[["F"], "깃털 (이카로스의 날개 장착)"],
 	[["C"], "프로필, 가방, 도감"],
 	[["T"], "TABLE (스킬 테크)"],
 	[["Esc"], "일시정지, 창 닫기"],
@@ -17,7 +17,8 @@ const RULES := [
 	["성장", "레벨이 오르면 프로필에서 스탯을 올리고, 웨이브를 넘길 때마다 받는 운명점으로 TABLE의 별을 엽니다."],
 	["흐트러짐", "체력이 70%, 40%, 10% 아래로 내려가거나 MP가 0이 되면 5초간 느려지고 스킬을 쓸 수 없습니다."],
 	["아이템", "프로필에서 장착하거나, 추출해서 운명점이나 강화 주사위로 바꿉니다."],
-	["죽으면 처음부터", "레벨, 아이템, 운명점, 테크가 모두 사라집니다. 도감과 스킨은 남습니다."],
+	["YAME DICE", "시련을 깨거나 30, 60, 90...웨이브를 깨면 하나씩 받습니다. 보상 카드를 다시 굴리거나, 다음 테마를 고르거나, 히든 시련의 확률을 높일 때 씁니다."],
+	["죽으면 처음부터", "레벨, 아이템, 운명점, 테크가 모두 사라집니다. 도감, 스킨, YAME DICE는 남습니다."],
 ]
 
 
@@ -29,7 +30,7 @@ func _fill() -> void:
 static func write(book: BookScreen) -> void:
 	var left := book.left
 	book._heading(left, "조작")
-	left.add_theme_constant_override("separation", 14)
+	left.add_theme_constant_override("separation", 4)
 	for line: Array in KEYS:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)

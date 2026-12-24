@@ -134,7 +134,7 @@ const THEMES := {
 	"terra": {"name": "테라기담 1", "ground": preload("res://assets/sprites/shore.png"), "mix": SEABORN_MIX,
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
 	"china": {"name": "홍원", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
-	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon"]},
+	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong"]},
 	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen", "valentina"]},
 	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
 	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres"]},

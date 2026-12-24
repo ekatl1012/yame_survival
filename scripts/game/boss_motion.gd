@@ -38,6 +38,7 @@ const ROWS := {
 	"ruhen": ["ram", "harden", "burst", "quake"],
 	"seolui": ["yuk1", "yuk2", "yuk3", "sakjal", "scabbard", "dance", "dance2", "plunge", "breath", "petals"],
 	"seonghyeon": ["crush", "slam", "suplex", "guard", "quake", "cut"],
+	"jinyeong": ["iai", "crescent", "crescent2", "call", "burst", "fan", "flow", "wheel", "shrink"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],
 	"taesun": ["cross", "cross2", "appear", "aid", "release", "throw", "rain"],
 	"tanu": ["yap", "slam", "pound", "bullseye", "unseal"],

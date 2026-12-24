@@ -22,7 +22,7 @@ var faith := 0 ## 시에나이드ㅡ신앙
 var good := 0 ## 카르마 - 선
 var stacks := 0 ## 축적
 var bless_left := 0.0 ## 여신의 축복이 끝날 때까지(초)
-var do_left := 0.0 ## 도가 검으로 돌아올 때까지(초)
+var do_left := 0.0 ## 사람으로 나온 도에게 남은 체력의 비율. 0이면 검으로 돌아와 있다.
 
 var is_home := false ## 엘븐하임에 있는지
 var has_risen := false ## 이 테마에서 이미 되살아났는지
@@ -40,10 +40,7 @@ func _init(player: Player) -> void:
 func step(delta: float) -> void:
 	bless_left = maxf(bless_left - delta, 0.0)
 	_hit_wait = maxf(_hit_wait - delta, 0.0)
-	if do_left > 0.0:
-		do_left = 0.0 if _p.is_staggered() else maxf(do_left - delta, 0.0)
-		if do_left <= 0.0:
-			returned.emit()
+	do_left = minf(do_left, 1.0)
 	if _p.hero.costume == ID and _p.is_revealed != is_out(): # 도가 나와 있는 동안에는 빈손이다.
 		_p.is_revealed = is_out()
 	if _p.passive("holiness") > 0.0:
@@ -59,7 +56,7 @@ func step(delta: float) -> void:
 func start_wave() -> void:
 	good = 0
 	if has_holiness():
-		holiness = Balance.HOLINESS_START + _p.inventory.effect("holy_start")
+		holiness = maxf(holiness, Balance.HOLINESS_START + _p.inventory.effect("holy_start")) # 남은 신성력은 다음 웨이브로 이어진다.
 
 
 func start_theme(at_home: bool) -> void:
@@ -108,9 +105,9 @@ func spend(skill: String) -> float:
 
 ## 지금 그 스킬을 쓸 수 없는 까닭
 func cast_block(skill: String) -> String:
+	if skill == "do_call" and is_out():
+		return "도가 이미 나와 있습니다"
 	var info: Dictionary = Techs.SKILLS.get(skill, {})
-	if skill == "do_wave" and is_out():
-		return "도가 사람으로 나와 있어 검이 없습니다"
 	if holiness < info.get("holy", 0):
 		return "신성력이 모자랍니다"
 	if faith < info.get("faith", 0):
@@ -131,12 +128,21 @@ func on_skill_hit(enemy: Enemy) -> void:
 		_gain_faith()
 
 
-## 나나 아군이 공격받았다. 때린 적에게 악이 쌓인다.
+## 나나 아군이 맞았다. 때린 적에게 악이 쌓인다.
 func on_attacked(attacker: Enemy) -> void:
+	_stain(attacker, Balance.EVIL_STRUCK)
+
+
+## 적의 공격이 떨어졌다. 빗나갔어도 악이 쌓인다. 맞힌 공격은 on_attacked에서 이미 세었다.
+func on_attempt(attacker: Enemy) -> void:
+	_stain(attacker, Balance.KARMA_STEP)
+
+
+func _stain(attacker: Enemy, amount: int) -> void:
 	if attacker == null or attacker.is_thing or attacker.ills.evil_wait > 0.0 or _p.passive("karma") <= 0.0:
 		return
 	attacker.ills.evil_wait = Balance.EVIL_WAIT
-	attacker.ills.evil = maxi(mini(attacker.ills.evil + Balance.KARMA_STEP, Balance.KARMA_MAX), attacker.ills.evil)
+	attacker.ills.evil = maxi(mini(attacker.ills.evil + amount, Balance.KARMA_MAX), attacker.ills.evil)
 
 
 ## 여신의 가호를 썼다. value는 나온 보호막의 값
@@ -167,8 +173,38 @@ func is_out() -> bool:
 	return do_left > 0.0
 
 
-func call_do(time: float) -> void:
-	do_left = time
+## 전진패도로 피해를 줬다. 도가 나와 있으면 그 일부를 신성력으로 얻는다.
+func on_blade(dealt: float) -> void:
+	if is_out() and dealt > 0.0:
+		gain_holiness(dealt * Balance.DO_HOLY)
+
+
+func call_do() -> void:
+	do_left = 1.0
+
+
+func do_max_hp() -> float:
+	return _p.stats.max_hp() * Balance.DO_HP
+
+
+func do_hp() -> float:
+	return do_max_hp() * do_left
+
+
+func heal_do(amount: float) -> void:
+	if is_out():
+		do_left = minf(do_left + amount / do_max_hp(), 1.0)
+
+
+## 도가 다친다. 체력이 다하면 검으로 돌아오고, 쿨타임은 이때부터 센다.
+func hurt_do(amount: float) -> void:
+	if not is_out():
+		return
+	do_left = maxf(do_left - amount / do_max_hp(), 0.0)
+	if not is_out():
+		_p.start_cooldown("do_call")
+		noted.emit("도[刀] 귀환")
+		returned.emit()
 
 
 ## 검이 손에 없는 동안 도[刀]의 SPACE는 신성력의 빛이 된다.

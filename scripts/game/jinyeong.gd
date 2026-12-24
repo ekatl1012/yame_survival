@@ -1,0 +1,136 @@
+class_name Jinyeong
+extends RefCounted
+## 태독시의 이진영 테크로 쌓이는 상태들: 발도를 다시 쓸 수 있을 때까지, 파성, 소인화와 전인화, 청륜.
+## 스킬과 연출은 JinyeongSkills가 맡는다.
+
+signal noted(text: String)
+signal grown ## 소인화가 끝나 원래대로 돌아왔다.
+
+const ID := "jinyeong"
+const STARS: Array[String] = ["jinyeong", "last_scruple", "jin_iai", "jin_crescent", "star_break", "jin_small", "jin_giant", "jin_wheel"]
+
+var draw_rest := 0.0 ## 발도를 다시 쓸 수 있을 때까지. SPACE나 발도를 쓸 때마다 처음부터 센다.
+var strikes := 0 ## 파성: 마지막으로 터진 뒤 SPACE를 쓴 수
+var small_left := 0.0 ## 소인화. 전인화 동안에는 줄지 않는다.
+var giant_left := 0.0 ## 전인화
+var has_wheeled := false ## 이번 전인화에 청륜을 썼다.
+var vanish_left := 0.0 ## 청륜을 놓고 피해를 받지 않는 동안
+
+var _p: Player
+
+
+func _init(player: Player) -> void:
+	_p = player
+
+
+func step(delta: float) -> void:
+	draw_rest = maxf(draw_rest - delta, 0.0)
+	vanish_left = maxf(vanish_left - delta, 0.0)
+	_p.hero.set_small(is_small())
+	if giant_left > 0.0:
+		giant_left = maxf(giant_left - delta, 0.0)
+		if giant_left <= 0.0:
+			end()
+	elif small_left > 0.0:
+		small_left = maxf(small_left - delta, 0.0)
+		if small_left <= 0.0:
+			end()
+
+
+func start_wave() -> void:
+	draw_rest = 0.0
+
+
+func finish_wave() -> void:
+	vanish_left = 0.0
+	if is_small():
+		end()
+
+
+# --- 별 ---
+
+## 마지막 양심: 이진영의 별을 모두 열면 첫 별이 깎은 숙련과 민첩이 돌아온다.
+func on_open(star: Dictionary) -> void:
+	if star.id not in STARS or not STARS.all(_p.techs.has):
+		return
+	_p.change_stats(func():
+		for stat: String in _p.techs.star(ID).gain:
+			_p.stats.raise(stat, -_p.techs.star(ID).gain[stat]))
+	noted.emit("마지막 양심")
+
+
+## 소인화하면 전인화로, 전인화하면 청륜으로 바뀐다.
+func active(star: Dictionary) -> Dictionary:
+	if star.get("id", "") != "jin_small" or not is_small():
+		return star
+	if is_giant() and _p.techs.has("jin_wheel"):
+		return _p.techs.star("jin_wheel")
+	return _p.techs.star("jin_giant") if _p.techs.has("jin_giant") else star
+
+
+## 지금 그 스킬을 쓸 수 없는 까닭. 쓸 수 있으면 빈 문자열.
+func cast_block(skill: String) -> String:
+	if skill == "jin_small" and is_small():
+		return "이미 작아져 있습니다"
+	if skill == "jin_giant" and (is_giant() or not is_small()):
+		return "소인화한 동안에만 쓸 수 있습니다" if not is_small() else "이미 전인화했습니다"
+	if skill == "jin_wheel" and (has_wheeled or not is_giant()):
+		return "전인화마다 한 번만 쓸 수 있습니다"
+	return ""
+
+
+# --- SPACE ---
+
+## SPACE 공격을 할 때마다 부른다. 빗나간 것도 센다. 이번에 파성이 터지면 true.
+func on_space() -> bool:
+	draw_rest = Balance.IAI_REST
+	if _p.passive("star_break") <= 0.0:
+		return false
+	strikes += 1
+	if strikes < burst_every():
+		return false
+	strikes = 0
+	return true
+
+
+## 몇 번째 SPACE마다 파성이 터지는지
+func burst_every() -> int:
+	return Balance.STAR_BREAK_EVERY - int(_p.inventory.effect("quick_star"))
+
+
+# --- 소인화와 전인화 ---
+
+func is_small() -> bool:
+	return small_left > 0.0
+
+
+func is_giant() -> bool:
+	return giant_left > 0.0
+
+
+func shrink() -> void:
+	small_left = Balance.SMALL_TIME
+	_resize(Balance.SMALL_STATS)
+
+
+func enlarge() -> void:
+	giant_left = Balance.GIANT_TIME + _p.inventory.effect("giant_more")
+	has_wheeled = false
+	_resize(Balance.SMALL_STATS * Balance.GIANT_STATS)
+
+
+## 원래대로 돌아온다. 소인화의 쿨타임은 이때부터 센다.
+func end() -> void:
+	small_left = 0.0
+	giant_left = 0.0
+	_resize(1.0)
+	_p.hero.set_small(false)
+	_p.start_cooldown("jin_small")
+	grown.emit()
+
+
+## 모든 스탯을 한꺼번에 줄이거나 늘린다. 체력은 비율을 지켜서 회복되거나 다치지 않는다.
+func _resize(stature: float) -> void:
+	var ratio := _p.hp / _p.stats.max_hp()
+	_p.stats.stature = stature
+	_p.hp = ratio * _p.stats.max_hp()

@@ -22,8 +22,9 @@ const LIST: Array[Dictionary] = [
 ]
 
 
-static func draw(count: int) -> Array[Dictionary]:
-	var pool := LIST.duplicate()
+## except에 적힌 카드는 빼고 뽑는다.
+static func draw(count: int, except: Array = []) -> Array[Dictionary]:
+	var pool := LIST.filter(func(card): return card.id not in except)
 	pool.shuffle()
 	return pool.slice(0, count)
 

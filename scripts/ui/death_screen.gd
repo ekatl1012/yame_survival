@@ -19,8 +19,8 @@ func _ready() -> void:
 	else:
 		v.add_theme_constant_override("separation", 12)
 		v.add_child(UiKit.title(_cleared.name + " 클리어", 48, UiKit.GOLD))
-		v.add_child(UiKit.title(_reward(1), 32))
-		v.add_child(UiKit.title("지금까지 %d번 깨서 %s" % [SaveData.trial_clears(_cleared.id), _reward(SaveData.trial_clears(_cleared.id))], 24, UiKit.MUTED))
+		v.add_child(UiKit.row(12, [UiKit.title(_reward(1), 32), UiKit.icon(UiKit.YAME_DICE, 1), UiKit.title("YAME DICE +1", 32, UiKit.GOLD)]))
+		v.add_child(UiKit.title("지금까지 %d번 깨서 %s (적용 횟수 %s)" % [SaveData.trial_clears(_cleared.id), _reward(SaveData.trial_clears(_cleared.id)), Trials.most_text(_cleared)], 24, UiKit.MUTED))
 	v.add_child(ProfilePanel.new(_record))
 	var save := UiKit.button("프로필 저장", Callable(), 240)
 	var retry := UiKit.button("다시 하기" if _cleared.is_empty() else "다시 도전", func(): get_tree().reload_current_scene(), 240, true)

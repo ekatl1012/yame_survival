@@ -49,6 +49,7 @@ const SHEETS := {
 	"water_blade": [7, 0.32], "water_spear": [8, 0.42], "vector_muzzle": [5, 0.22], "vector_hit": [6, 0.28], "water_prison": [10, 2.0], "vector_ripper": [6, 0.26], "vector_dash": [5, 0.24], "steam": [8, 0.5],
 	"dabi_toss": [8, 0.4], "dabi_spread": [7, 0.36], "dabi_catch": [6, 0.32], "dabi_run": [7, 0.42], "dabi_inferno": [9, 0.6], "dabi_unstable": [9, 0.55],
 	"paleer_blade": [7, 0.32], "paleer_spear": [7, 0.36], "paleer_bubble": [7, 0.42], "paleer_slash": [6, 0.26], "paleer_splash": [7, 0.36], "paleer_steam": [8, 0.5], "paleer_fire": [8, 0.45],
+	"jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -146,10 +147,11 @@ func echo(look: Dictionary, from: Vector2, turn: float, shader: Shader) -> void:
 
 
 ## 앞으로 날아가는 연출
-func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float, tint := Color.WHITE) -> void:
+func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float, tint := Color.WHITE, size := 1.0) -> void:
 	var data: Array = SHEETS[sheet]
 	var s := _sprite(load("res://assets/effects/%s.png" % sheet), from, tint, data[0])
 	s.rotation = direction.angle()
+	s.scale = Vector2.ONE * size
 	s.flip_v = direction.x < 0.0 # 왼쪽으로 날아가도 뒤집혀 보이지 않게 한다.
 	_play(s, false, time)
 	s.create_tween().tween_property(s, "position", from + direction * length, time)

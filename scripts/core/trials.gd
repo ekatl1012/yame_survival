@@ -11,6 +11,8 @@ const BOSS := {"hp": 3.0, "damage": 2.0, "tempo": 0.62, "interval": 0.55, "hurry
 ## 둘이 함께 싸우는 피스 사무소와 테라기담 1의 보스, 그리고 퀸. 체력과 피해는 그대로 두고, 예고를 보고 피할 틈을 준다.
 const BOSS_FAIR := {"hp": 3.0, "damage": 2.0, "tempo": 1.15, "interval": 0.8, "hurry": 1.1, "chain": 1}
 const HIDDEN_CHANCE := 0.05 ## 보통 플레이의 보스전마다 시련에 도전할지 묻는 확률
+const DICE_CHANCE := 0.1 ## YAME DICE 하나마다 그 확률에 더하는 값
+const DICE_MOST := 9 ## 보스전 하나에 쓸 수 있는 YAME DICE
 const CHAIN_WAIT := 0.15 ## 기술을 이어서 쓸 때의 틈(초)
 
 ## 시련의 몹이 얼마나 강한지. haste는 움직이고 공격하는 빠르기. LIST에 mobs가 있으면 그것을 쓴다.
@@ -20,7 +22,7 @@ const MOB_START := 0.3
 const MOB_FULL := 8
 
 ## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈), fate(운명점을 하나 더 얻을 확률 %), composure(흐트러진 동안 줄어드는 피해 %). healthy(체력이 절반 이상인 적에게 늘어나는 피해 %), rude(체력이 절반 이하인 적에게 늘어나는 피해 %), haughty(내 체력이 절반 이상일 때 늘어나는 피해 %), cooldown(숙련으로 줄일 수 있는 쿨타임의 한계 %). max는 쌓이는 값의 한도.
-## regen은 1초마다 저절로 회복하는 최대 체력(%), mending은 받는 회복이 늘어나는 비율(%), mp_cost는 줄어드는 MP 소모량(%). chase는 적을 처치할 때마다 겹치는 피해의 한도(%). favor는 여신의 축복의 세기(Favor가 깬 횟수를 직접 읽는다). then이 있으면 max까지 쌓은 다음부터 그것이 대신 쌓인다
+## regen은 1초마다 저절로 회복하는 최대 체력(%), mending은 받는 회복이 늘어나는 비율(%), mp_cost는 줄어드는 MP 소모량(%), xp는 늘어나는 경험치(%). chase는 적을 처치할 때마다 겹치는 피해의 한도(%). favor는 여신의 축복의 세기(Favor가 깬 횟수를 직접 읽는다). then이 있으면 max까지 쌓은 다음부터 그것이 대신 쌓인다
 const LIST: Array[Dictionary] = [
 	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "boss": BOSS_FAIR, "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
 	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "boss": BOSS_FAIR, "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
@@ -33,6 +35,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "story", "name": "이야기의 시련", "theme": "taedok", "bosses": "damyeon", "boss": {"hp": 2.6, "damage": 1.5, "tempo": 0.75, "interval": 0.7, "hurry": 1.3, "chain": 2}, "gain": "fate", "amount": 1.0, "text": "운명점 1개 추가\n획득 확률 +%s%%"},
 	{"id": "fear", "name": "공포의 시련", "theme": "taedok", "bosses": "pilhyeon", "boss": {"hp": 2.8, "damage": 1.7, "tempo": 0.68, "interval": 0.55, "hurry": 1.5, "chain": 3}, "gain": "healthy", "amount": 1.0, "text": "체력 50%% 이상인\n적에게 피해 +%s%%"},
 	{"id": "love", "name": "사랑의 시련", "theme": "taedok", "bosses": "seolui+seonghyeon", "boss": {"hp": 2.8, "damage": 1.9, "tempo": 0.66, "interval": 0.6, "hurry": 1.5, "chain": 3}, "gain": "vit", "amount": 5.0, "text": "체력 스탯\n최대치 +%s"},
+	{"id": "scruple", "name": "양심의 시련", "theme": "taedok", "bosses": "jinyeong", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "xp", "amount": 1.0, "max": 25.0, "text": "얻는 경험치\n+%s%%"},
 	{"id": "dream", "name": "꿈의 시련", "theme": "nahia", "bosses": "taehyeon", "boss": {"hp": 2.7, "damage": 1.8, "tempo": 0.66, "interval": 0.55, "hurry": 1.5, "chain": 3}, "gain": "str", "amount": 5.0, "text": "근력 스탯\n최대치 +%s"},
 	{"id": "reason", "name": "합리의 시련", "theme": "nahia", "bosses": "rin", "boss": {"hp": 3.6, "damage": 2.4, "tempo": 0.58, "interval": 0.48, "hurry": 1.5, "chain": 4}, "mobs": {"hp": 3.5, "damage": 2.3, "haste": 1.5}, "gain": "cooldown", "amount": 1.0, "max": 25.0, "text": "스킬 쿨타임 감소율\n최대치 +%s%%"},
 	{"id": "scorn", "name": "멸시의 시련", "theme": "nahia", "bosses": "rei", "gain": "haughty", "amount": 1.0, "max": 25.0, "text": "체력 50%% 이상일 때\n주는 피해 +%s%%"},
@@ -51,6 +54,11 @@ static func find(id: String) -> Dictionary:
 		if trial.id == id:
 			return trial
 	return {}
+
+
+## YAME DICE를 dice개 썼을 때 보스전에서 시련에 도전할지 물을 확률
+static func hidden_chance(dice := 0) -> float:
+	return HIDDEN_CHANCE + DICE_CHANCE * dice
 
 
 ## 지금 시련의 난이도로 싸우는지. 메뉴에서 고른 시련이거나 보스전에서 받아들인 시련이다.
@@ -136,6 +144,23 @@ static func _fill(text: String, amount: float) -> String:
 ## times번 깼을 때 쌓이는 값. max가 적힌 시련은 거기서 멈춘다.
 static func _total(trial: Dictionary, times: int) -> float:
 	return minf(trial.amount * times, trial.get("max", INF))
+
+
+## 보상이 더 쌓이지 않게 되는 횟수. 한도가 없으면 0
+static func most_times(trial: Dictionary) -> int:
+	var times := 0
+	var stage := trial
+	while not stage.is_empty():
+		if not stage.has("max"):
+			return 0
+		times += ceili(stage.max / stage.amount)
+		stage = stage.get("then", {})
+	return times
+
+
+static func most_text(trial: Dictionary) -> String:
+	var most := most_times(trial)
+	return "최대 %d" % most if most > 0 else "무제한"
 
 
 ## 최솟값이 오른 주사위의 가장 작은 눈. 가장 큰 눈보다는 늘 작다.

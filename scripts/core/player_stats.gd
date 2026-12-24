@@ -21,6 +21,7 @@ var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
 var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
+var stature := 1.0 ## 소인화와 전인화: 모든 스탯에 곱한다. 최대 MP는 그대로다.
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
 var is_mine := false ## 플레이어 자신의 스탯. 시련의 주사위 보상은 아군에게는 붙지 않는다.
 var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
@@ -85,8 +86,8 @@ func total(stat: String) -> float:
 		return sum
 	var value := raw(stat)
 	if diagonal <= 0.0 or _is_sealed(stat):
-		return value
-	return value * (1.0 + diagonal if int(value) % 2 == 0 else 1.0 - diagonal)
+		return value * stature
+	return value * stature * (1.0 + diagonal if int(value) % 2 == 0 else 1.0 - diagonal)
 
 
 func _is_sealed(stat: String) -> bool:
@@ -113,7 +114,7 @@ func max_hp() -> float:
 
 
 func max_mp() -> float:
-	return total("mag") * 10.0 * (1.0 + bonus.mp + gear_mp)
+	return total("mag") / stature * 10.0 * (1.0 + bonus.mp + gear_mp)
 
 
 ## MP가 회복되는 모든 양에 곱한다.

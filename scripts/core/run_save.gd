@@ -54,13 +54,13 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"theme": game._theme, "tree": game._elvenheim.tree, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
 		"summoned": game._summoned.duplicate(), "split_used": game.split_used,
-		"stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
+		"cards": game._cards.duplicate(), "stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
 		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
 		"player": _fighter(player),
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -107,6 +107,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game._boss_kind = data.boss_kind
 	game._stagger_next = data.stagger_next
 	game._offer = data.get("offer", "")
+	game._cards.assign(data.get("cards", []))
 	game._xp_rest = data.xp_rest
 	game.orbs._orbs.assign(data.orbs)
 	game.drops._drops.assign(data.drops)
@@ -124,6 +125,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.pilhyeon, data.get("pilhyeon", {}))
 	_apply(player.seolui, data.get("seolui", {}))
 	_apply(player.seonghyeon, data.get("seonghyeon", {}))
+	_apply(player.jinyeong, data.get("jinyeong", {}))
 	_apply(player.taehyeon, data.get("taehyeon", {}))
 	_apply(player.rin, data.get("rin", {}))
 	_apply(player.rei, data.get("rei", {}))
@@ -152,8 +154,12 @@ static func _restore_techs(techs: TechTree, data: Dictionary) -> void:
 		if opened.has(id):
 			techs._opened[id] = opened[id]
 	for id: String in data.chosen:
-		if opened.has(id):
+		if opened.has(id) and not techs._chosen.has(opened[id].key):
 			techs._chosen[opened[id].key] = opened[id]
+	# 저장한 뒤에 스킬의 키가 바뀌어 빈 칸이 생겼으면, 그 키의 연 스킬을 넣는다.
+	for star: Dictionary in opened.values():
+		if star.has("key") and techs.skill_on(star.key).is_empty():
+			techs.choose(star)
 	techs.strike = data.strike if Techs.STRIKES.has(data.strike) else Techs.BASIC
 	techs.switches = data.switches
 
