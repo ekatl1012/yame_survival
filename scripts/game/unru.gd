@@ -98,6 +98,7 @@ func finish_wave() -> void:
 
 ## shape는 빠져나온 자리의 모양. 숨은 채 몸으로 흘린 공격이면 빈 문자열.
 func on_evade(attacker: Enemy, shape: String) -> void:
+	_p.valentina.on_avoid()
 	if _p.inventory.effect("shawl") > 0.0:
 		_shawl_left = Balance.SHAWL_TIME
 	if not _p.techs.has("unru") or _p.is_staggered():
@@ -205,7 +206,7 @@ func on_cast(skill := "") -> void:
 		cast_power *= pow(2.0, ambush)
 		noted.emit("퀴네에 x%d" % int(pow(2.0, ambush)))
 		ambush = 0
-	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner in ["unru", Pilhyeon.ID]:
+	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner in ["unru", Pilhyeon.ID, Valentina.ID]:
 		used.append(skill)
 
 

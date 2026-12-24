@@ -14,7 +14,11 @@ const SKILL_WAIT := 1.6
 const SAME_HIT := 0.08 ## 이 시간 안에 찾은 자리들은 한 번에 때린 것으로 본다.
 const MAX_HITS := 4
 
+const STRIKE_QUIET := 0.2 ## 베끼지 않을 때: 마지막으로 닿은 자리에서 이만큼 잠잠하면 끝난 공격으로 보고 곧바로 알린다.
+const SKILL_QUIET := 0.55
+
 var is_on := false
+var is_copying := true ## 거짓이면 베끼지 않고 빗나간 것만 알린다.
 
 var _known: Array[String] = [] ## 이미 베낀 공격. 같은 것은 한 번만 베낀다.
 var _open: Array[Dictionary] = [] ## 빗나갔는지 아직 모르는 공격들
@@ -22,8 +26,9 @@ var _now := {} ## 지금 나가고 있는 공격
 var _frame := -1 ## _now가 정해진 프레임. 지난 프레임의 것은 끝난 것으로 본다.
 
 
-func start() -> void:
+func start(copies := true) -> void:
 	is_on = true
+	is_copying = copies
 	_known.clear()
 	_open.clear()
 	_now = {}
@@ -41,7 +46,7 @@ func begin(id: String, title: String, icon: String, ratio: float, is_strike: boo
 	if not is_on or _open.any(func(move): return move.id == id):
 		return
 	resume({"id": id, "title": title, "icon": icon, "ratio": ratio, "from": player.position, "turn": player.facing.angle(),
-		"age": 0.0, "wait": STRIKE_WAIT if is_strike else SKILL_WAIT, "landed": false, "paid": false, "marks": [], "looks": []})
+		"age": 0.0, "wait": STRIKE_WAIT if is_strike else SKILL_WAIT, "quiet": STRIKE_QUIET if is_strike else SKILL_QUIET, "landed": false, "paid": false, "marks": [], "looks": []})
 	_open.append(_now)
 
 
@@ -92,13 +97,18 @@ func hurry(id: String, is_paid := false) -> void:
 func step(delta: float) -> void:
 	for move in _open:
 		move.age += delta
-	for move in _open.filter(func(m): return m.age >= m.wait):
+	for move in _open.filter(func(m): return m.age >= m.wait or (not is_copying and _is_quiet(m))):
 		_open.erase(move)
 		if not move.landed and not move.marks.is_empty():
-			if move.id not in _known:
+			if is_copying and move.id not in _known:
 				_copy(move)
 			if not move.paid:
 				missed.emit()
+
+
+## 더 닿을 자리가 없는 공격인지
+func _is_quiet(move: Dictionary) -> bool:
+	return not move.marks.is_empty() and move.age - move.marks[-1].age >= move.quiet
 
 
 func _copy(move: Dictionary) -> void:

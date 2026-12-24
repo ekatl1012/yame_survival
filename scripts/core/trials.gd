@@ -19,7 +19,7 @@ const MOBS := {"hp": 3.0, "damage": 2.0, "haste": 1.4}
 const MOB_START := 0.3
 const MOB_FULL := 8
 
-## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈), fate(운명점을 하나 더 얻을 확률 %), composure(흐트러진 동안 줄어드는 피해 %). healthy(체력이 절반 이상인 적에게 늘어나는 피해 %), haughty(내 체력이 절반 이상일 때 늘어나는 피해 %), cooldown(숙련으로 줄일 수 있는 쿨타임의 한계 %). max는 쌓이는 값의 한도.
+## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈), fate(운명점을 하나 더 얻을 확률 %), composure(흐트러진 동안 줄어드는 피해 %). healthy(체력이 절반 이상인 적에게 늘어나는 피해 %), rude(체력이 절반 이하인 적에게 늘어나는 피해 %), haughty(내 체력이 절반 이상일 때 늘어나는 피해 %), cooldown(숙련으로 줄일 수 있는 쿨타임의 한계 %). max는 쌓이는 값의 한도.
 ## regen은 1초마다 저절로 회복하는 최대 체력(%), mending은 받는 회복이 늘어나는 비율(%). then이 있으면 max까지 쌓은 다음부터 그것이 대신 쌓인다
 const LIST: Array[Dictionary] = [
 	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "boss": BOSS_FAIR, "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
@@ -37,6 +37,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "reason", "name": "합리의 시련", "theme": "nahia", "bosses": "rin", "boss": {"hp": 3.6, "damage": 2.4, "tempo": 0.58, "interval": 0.48, "hurry": 1.5, "chain": 4}, "mobs": {"hp": 3.5, "damage": 2.3, "haste": 1.5}, "gain": "cooldown", "amount": 1.0, "max": 25.0, "text": "스킬 쿨타임 감소율\n최대치 +%s%%"},
 	{"id": "scorn", "name": "멸시의 시련", "theme": "nahia", "bosses": "rei", "gain": "haughty", "amount": 1.0, "max": 25.0, "text": "체력 50%% 이상일 때\n주는 피해 +%s%%"},
 	{"id": "doubt", "name": "불신의 시련", "theme": "web", "bosses": "ruen", "boss": {"hp": 3.6, "damage": 1.7, "tempo": 0.68, "interval": 0.5, "hurry": 1.5, "chain": 3}, "gain": "composure", "amount": 2.0, "max": 50.0, "text": "흐트러진 동안\n받는 피해 -%s%%"},
+	{"id": "rude", "name": "무례의 시련", "theme": "web", "bosses": "valentina", "boss": {"hp": 3.4, "damage": 1.7, "tempo": 0.75, "interval": 0.55, "hurry": 1.0, "chain": 2}, "gain": "rude", "amount": 1.0, "text": "체력 50%% 이하인\n적에게 피해 +%s%%"},
 	{"id": "overcome", "name": "극복의 시련", "theme": "garden", "bosses": "werna+ceres", "boss": {"hp": 3.0, "damage": 2.0, "tempo": 0.72, "interval": 0.5, "hurry": 1.5, "chain": 3}, "gain": "regen", "amount": 0.5, "max": 2.0, "text": "1초마다 최대 체력의\n%s%% 자연 회복",
 		"then": {"gain": "mending", "amount": 1.0, "max": 25.0, "text": "받는 회복\n+%s%%"}},
 ]

@@ -210,7 +210,7 @@ func roll_strike(strike: String, stat_mult := 1.0, turn := 0) -> float:
 	always_most = was_most
 	if strike == "lance":
 		dice = maxi(dice * 3 - randi_range(1, die(data.stat, stat_mult)), 1)
-	return (dice + _flat(data, turn) + data.get("bonus", 0.0)) * strike_mult(strike)
+	return (dice + _flat(data, turn) + _part(data, "bonus", 0.0, turn)) * strike_mult(strike)
 
 
 ## 날이 늘 서 있는 공격(edge)은 주사위가 이보다 작게 나오지 않는다.
@@ -238,7 +238,7 @@ func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 	if strike == "lance":
 		low = maxi(low * 3 - die(data.stat, stat_mult), 1)
 		top = top * 3 - 1
-	var flat: float = _flat(data, 0) + data.get("bonus", 0.0)
+	var flat: float = _flat(data, 0) + _part(data, "bonus", 0.0, 0)
 	return [(low + flat) * strike_mult(strike), (top + flat) * strike_mult(strike)]
 
 

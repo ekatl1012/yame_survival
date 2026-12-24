@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -459,6 +459,26 @@ const EXIST_HEAL := 0.5
 const EXIST_FLAT := 10
 const EXIST_TIME := 1.0 ## 실존으로 버틴 뒤 피해를 받지 않는 시간
 const EXIST_RADIUS := 1.9 ## 공격 범위의 배수
+# --- 발렌치나 ---
+const CONIGLIO_REACH := 4.35 ## 코닐리오가 베는 직선의 길이(공격 범위의 배수)
+const CONIGLIO_HALF := 13.0 ## 그 직선 폭의 절반
+const CONIGLIO_RIDE := 0.75 ## 직선에서 직접 달려 나가는 몫
+const CONIGLIO_TIME := 0.16
+const CERVO_REACH := 1.61 ## 체르보의 반지름(공격 범위의 배수)
+const ELEFANTE_REACH := 1.78 ## 엘레판테의 반지름(공격 범위의 배수)
+const ELEFANTE_STEP := 0.4 ## 엘레판테가 한 번 벨 때마다 나아가는 거리(공격 범위의 배수)
+const ELEFANTE_TIME := 0.1
+const DISPOSAL_REACH := 9.13 ## 처분이 베는 직선의 길이(공격 범위의 배수)
+const DISPOSAL_HALF := 15.0
+const DISPOSAL_RIDE := 0.5 ## 직선에서 직접 오가는 몫
+const DISPOSAL_GAP := 0.09 ## 한 번 지나갈 때마다 걸리는 시간(초)
+const DISPOSAL_CROSS := 0.35 ## 멈춰 선 뒤 붉은 십자가 터지기까지(초)
+const VALENTINA_GAP := 0.14 ## 이어 베는 베기와 베기 사이(초)
+const HUNT_WAIT := 1.0 ## 사냥 표식이 다른 적에게 옮겨 가기까지(초)
+const HUNT_CELLS := 2 ## 사냥 표식의 폭발이 닿는 칸. 2면 5x5칸
+const HAT_TIME := 3.0 ## 챙 넓은 붉은 모자
+const DIM_TIME := 5.0 ## 불완전한 예지안
+
 # --- 태독시: 표필현 ---
 const FEAR_TIME := 6.0 ## 공포가 새로 쌓이지 않으면 사라지기까지의 시간(초)
 const FEAR_POWER := 0.02 ## 공포 1마다 표필현의 스킬에 더 받는 피해

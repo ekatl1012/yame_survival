@@ -5,7 +5,7 @@ extends Boss
 enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
-	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "taehyeon": "이태현", "rin": "시로가네 린", "rei": "키리사키 레이", "werna": "베르나 메이어", "ceres": "세레스"}
+	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "valentina": "발렌치나", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "taehyeon": "이태현", "rin": "시로가네 린", "rei": "키리사키 레이", "werna": "베르나 메이어", "ceres": "세레스"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -14,7 +14,7 @@ const SHEETS := {
 	"tanu": preload("res://assets/sprites/boss_tanu.png"), "taesun": preload("res://assets/sprites/boss_taesun.png"),
 	"yukino": preload("res://assets/sprites/boss_yukino.png"), "trent": preload("res://assets/sprites/boss_trent.png"),
 	"unru": preload("res://assets/sprites/boss_unru.png"), "damyeon": preload("res://assets/sprites/boss_damyeon.png"),
-	"ruen": preload("res://assets/sprites/boss_ruen.png"), "pilhyeon": preload("res://assets/sprites/boss_pilhyeon.png"),
+	"ruen": preload("res://assets/sprites/boss_ruen.png"), "valentina": preload("res://assets/sprites/boss_valentina.png"), "pilhyeon": preload("res://assets/sprites/boss_pilhyeon.png"),
 	"seolui": preload("res://assets/sprites/boss_seolui.png"), "seonghyeon": preload("res://assets/sprites/boss_seonghyeon.png"),
 	"taehyeon": preload("res://assets/sprites/boss_taehyeon.png"),
 	"rin": preload("res://assets/sprites/boss_rin.png"),
@@ -26,6 +26,9 @@ const STRIKE_TIME := 0.3
 const GUARD_CHANCE := 0.3 ## 원호 방어와 원호 공격을 할 확률(시련)
 const ASSIST_REST := 1.5 ## 원호 공격을 한 뒤 다시 할 수 있을 때까지(초)
 const CHEST := Vector2(0, -14)
+const GHOST_SPEED := 260.0 ## 이보다 빠르게 움직이면 잔상을 남긴다.
+const GHOST_GAP := 0.03
+const GHOST_TIME := 0.26
 
 var second := false ## 2막
 var second_line := 0.5 ## 체력이 이 비율 아래로 내려가면 2막
@@ -56,6 +59,9 @@ var _later: Array[Dictionary] = [] ## {left, call}
 var _time := 0.0
 var _dash_to := Vector2.ZERO
 var _dash_speed := 0.0
+var _motion: BossMotion ## 이어지는 동작. 없으면 자세 그림 다섯 장으로만 움직인다.
+var _ghost_wait := 0.0
+var _was := Vector2.INF ## 지난 프레임의 자리
 
 
 static func create(kind: String, wave: int) -> OfficeBoss:
@@ -74,6 +80,7 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"unru": return BossUnru.new(kind, wave)
 		"damyeon": return BossDamyeon.new(kind, wave)
 		"ruen": return BossRuen.new(kind, wave)
+		"valentina": return BossValentina.new(kind, wave)
 		"pilhyeon": return BossPilhyeon.new(kind, wave)
 		"seolui": return BossSeolui.new(kind, wave)
 		"seonghyeon": return BossSeonghyeon.new(kind, wave)
@@ -101,14 +108,29 @@ func setup(player: Player, effects: Effects, area: Rect2) -> void:
 		_skills.append_array(_trial_skills())
 
 
+## 이어지는 동작을 쓴다. 보스의 _init에서 부른다.
+func _set_motion(sheet: Texture2D, moves: Array[String]) -> void:
+	_motion = BossMotion.new(sheet, moves)
+	add_child(_motion)
+	_sprite.visible = false
+
+
+## time초(배수를 곱하기 전) 뒤에 떨어질 공격의 동작을 시작한다.
+func _act(move: String, time: float) -> void:
+	if _motion:
+		_motion.wind(move, time * tempo)
+
+
 func step(delta: float, _alone: bool) -> void:
 	var can_act := _tick(delta)
+	_leave_ghost(delta)
 	_time += delta
 	_assist_wait -= delta
 	_strike = maxf(_strike - delta, 0.0)
 	knockback = Vector2.ZERO
 	if _stagger > 0.0:
 		_stagger -= delta
+		_show_motion(false)
 		_sprite.frame = Pose.STAGGER
 		_sprite.position.x = roundf(sin(_time * 40.0)) if _stagger > stagger_time - 0.4 else 0.0
 		_sprite.modulate *= Color(1.0, 0.85, 0.5)
@@ -143,9 +165,49 @@ func step(delta: float, _alone: bool) -> void:
 				_wait = 0.1
 		else:
 			walking = _walk(delta)
-	if absf(_player.position.x - position.x) > 3.0 and not casting:
+	if absf(_player.position.x - position.x) > 3.0 and not casting and not (_motion and _motion.is_acting()):
 		_sprite.flip_h = _player.position.x < position.x
 	_sprite.frame = Pose.STRIKE if _strike > 0.0 else Pose.READY if casting else Pose.WALK if walking and fmod(_time, 0.4) < 0.2 else Pose.IDLE
+	if _motion:
+		_show_motion(true)
+		_motion.step(delta, walking or _dash_speed > 0.0)
+
+
+func _show_motion(on: bool) -> void:
+	if not _motion:
+		return
+	_sprite.visible = not on
+	_motion.visible = on
+	_motion.modulate = _sprite.modulate
+	_motion.flip_h = _sprite.flip_h
+	if not on:
+		_motion.stop()
+
+
+## 빠르게 움직인 자리에 잔상을 남긴다.
+func _leave_ghost(delta: float) -> void:
+	var speed := position.distance_to(_was) / maxf(delta, 0.001) if _was.is_finite() else 0.0
+	_was = position
+	_ghost_wait -= delta
+	if speed < GHOST_SPEED or _ghost_wait > 0.0 or not visible:
+		return
+	_ghost_wait = GHOST_GAP
+	var from: Sprite2D = _motion if _motion and _motion.visible else _sprite
+	var ghost := Sprite2D.new()
+	for key in ["texture", "hframes", "vframes", "frame", "offset", "flip_h"]:
+		ghost.set(key, from.get(key))
+	ghost.top_level = true
+	ghost.position = position
+	ghost.z_index = -1
+	ghost.modulate = Color(_ghost_color(), 0.55)
+	add_child(ghost)
+	var tween := ghost.create_tween()
+	tween.tween_property(ghost, "modulate:a", 0.0, GHOST_TIME)
+	tween.tween_callback(ghost.queue_free)
+
+
+func _ghost_color() -> Color:
+	return Color(0.7, 0.75, 0.95)
 
 
 ## 다음 기술까지의 간격. 시련에서는 몇 번, 2막에는 더 이어서 쓴 뒤에야 쉰다.
@@ -326,6 +388,8 @@ func _warn_circle(center: Vector2, radius: float, time: float, ratio: float, sho
 
 func _strike_down(fighters: Array[Fighter], ratio: float, show: Callable, after: Callable) -> void:
 	_strike = STRIKE_TIME
+	if _motion:
+		_motion.land()
 	if show.is_valid():
 		show.call()
 	var hit_player := false
@@ -447,6 +511,8 @@ func _stop() -> void:
 	_later.clear()
 	_busy = 0.0
 	_dash_speed = 0.0
+	if _motion:
+		_motion.stop()
 
 
 ## 무대에 남긴 것을 치운다.

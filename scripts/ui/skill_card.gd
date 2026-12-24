@@ -29,6 +29,7 @@ const COLORS := {
 	"yukhap": Color("e8a4d0"), "scabbard": Color("e8a4d0"), "sakjal": Color("e8a4d0"), "taesan": Color("e8a4d0"), "wolnyeo": Color("e8a4d0"), "plunge": Color("8cc8ff"), "seolui_cqc": Color("e8a4d0"),
 	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
 	"blood_lance": Color("b02848"), "blood_bite": Color("b02848"), "blood_thorn": Color("b02848"), "blood_chain": Color("b02848"), "blood_rain": Color("b02848"), "blood_veil": Color("b02848"), "false_don": Color("b02848"),
+	"colpi": Color("f0b030"), "coniglio": Color("f0b030"), "cervo": Color("f0b030"), "elefante": Color("f0b030"), "disposal": Color("f0b030"),
 	"iron_wire": Color("c4ccdc"), "iron_dust": Color("c4ccdc"), "barbed_wire": Color("c4ccdc"), "iron_beads": Color("c4ccdc"), "chain_spike": Color("c4ccdc"), "iron_recall": Color("c4ccdc"), "crush_iron": Color("c4ccdc"), "girders": Color("c4ccdc"), "silver_stage": Color("c4ccdc"),
 	"twin_blades": Color("f4559c"), "body_cut": Color("f4559c"), "func_block": Color("f4559c"), "quirk_cut": Color("f4559c"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),

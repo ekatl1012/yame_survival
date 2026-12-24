@@ -54,6 +54,7 @@ var no_boost := 0.0
 var no_core := 0.0
 var radiance := 0 ## 광휘
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
+var hunted := 0 ## 사냥 표식. 붙어 있으면 1
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
 var _bleed_left := 0.0

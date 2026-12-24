@@ -24,6 +24,8 @@ const SAFE := 34.0 ## 채찍이 닿지 않는 원의 반지름
 const SAFE_AWAY := Vector2(24.0, 52.0) ## 그 원이 플레이어에게서 떨어진 거리의 범위
 const DRAWN := {"stiletto": 76.0, "rapier": 256.0, "cone": 236.0} ## 그림 속 길이
 
+const CHEST := Vector2(0, -14) ## 맞은 연출이 놓일 높이
+
 const SPIRAL_TURNS := 2.25
 const SPIRAL_CORE := 5.0
 const SPIRAL_BAND := 0.62 ## 감긴 줄과 줄 사이에서 띠가 차지하는 몫
@@ -68,7 +70,21 @@ static func horn(from: Vector2, to: Vector2, half_width: float) -> DangerShape:
 
 ## 무기의 연출. to는 찌르는 무기의 끝. is_blue면 레플리카를 쓴 뒤라 푸른빛이 섞인다.
 static func show(effects: Effects, id: String, from: Vector2, way: Vector2, size: float, is_blue: bool, to := Vector2.INF, tint := Color.WHITE) -> void:
-	var sheet := "arm_" + id + ("_blue" if is_blue else "")
+	_play(effects, "arm_" + id + ("_blue" if is_blue else ""), id, from, way, size, to, tint)
+
+
+## 휘두르는 사람의 그림에 무기가 없을 때, 검은 무기를 잠깐 보여 준다. 채찍은 자국만으로 보인다.
+static func hold(effects: Effects, id: String, from: Vector2, way: Vector2, size: float, tint := Color.WHITE) -> void:
+	if id != "chain":
+		_play(effects, "arm_hold_" + id, id, from, way, size, Vector2.INF, tint)
+
+
+## 무기에 맞은 자리의 섬광
+static func burst(effects: Effects, at: Vector2, is_blue: bool, tint := Color.WHITE) -> void:
+	effects.play("arm_hit" + ("_blue" if is_blue else ""), at + CHEST, randf_range(-0.35, 0.35), 1.0, false, randf() < 0.5, tint)
+
+
+static func _play(effects: Effects, sheet: String, id: String, from: Vector2, way: Vector2, size: float, to: Vector2, tint: Color) -> void:
 	if CIRCLES.has(id):
 		effects.play(sheet, center(id, from, way, size), way.angle(), size, false, way.x < 0.0, tint)
 	elif LINES.has(id):

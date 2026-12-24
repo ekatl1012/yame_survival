@@ -25,7 +25,7 @@ var board := Board.new()
 var boss: Boss ## 보스전이 아니면 null
 var duo: Duo ## 퀸이 아닌 보스전에서 싸우는 사람들
 var stains := Stains.new(danger)
-var mimic := Mimic.new() ## 보스 공운루와 싸우는 동안 빗나간 공격을 베낀다.
+var mimic := Mimic.new() ## 보스 공운루와 싸우는 동안 빗나간 공격을 베낀다. 보스 발렌치나에게는 빗나간 것만 알린다.
 
 var chess_skills: ChessSkills
 var skills: OfficeSkills
@@ -33,6 +33,7 @@ var terra_skills: TerraSkills
 var unru_skills: UnruSkills
 var damyeon_skills: DamyeonSkills
 var ruen_skills: RuenSkills
+var valentina_skills: ValentinaSkills
 var pilhyeon_skills: PilhyeonSkills
 var seolui_skills: SeoluiSkills
 var seonghyeon_skills: SeonghyeonSkills
@@ -62,6 +63,7 @@ var _neon := Neon.new() ## 나히아 테마의 밤거리
 var _garden := Garden.new() ## 계원 테마의 정원
 var _puddles := InkPuddles.new() ## 먹물 아야오가 남긴 웅덩이
 var _webs := Webs.new() ## 거미집 테마의 늘어진 붉은 실
+var _boss_room := BossRoom.new() ## 뤼엔의 잿빛 홀과 발렌치나의 붉은 방
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
@@ -100,6 +102,7 @@ func _ready() -> void:
 	unru_skills = UnruSkills.new(self)
 	damyeon_skills = DamyeonSkills.new(self)
 	ruen_skills = RuenSkills.new(self)
+	valentina_skills = ValentinaSkills.new(self)
 	pilhyeon_skills = PilhyeonSkills.new(self)
 	seolui_skills = SeoluiSkills.new(self)
 	seonghyeon_skills = SeonghyeonSkills.new(self)
@@ -108,7 +111,7 @@ func _ready() -> void:
 	rei_skills = ReiSkills.new(self)
 	werna_skills = WernaSkills.new(self)
 	ceres_skills = CeresSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _neon, _garden, _shore, stains, _puddles, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _shore, stains, _puddles, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -388,11 +391,13 @@ func _offer_trial() -> void:
 
 ## 테마의 바닥을 깐다. 보스전에는 무대 안에만 있다.
 func _show_ground() -> void:
-	_ground.show_floor(Waves.THEMES[_theme].ground, board.area() if board.bounds.has_area() else Rect2())
+	var room := _boss_kind if board.bounds.has_area() and BossRoom.ROOMS.has(_boss_kind) else ""
+	_ground.show_floor(BossRoom.ROOMS[room].floor if room else Waves.THEMES[_theme].ground, board.area() if board.bounds.has_area() else Rect2())
 	_city.show_street(_theme == "office", _ground.bounds)
 	_alley.show_street(_theme == "china", _ground.bounds)
 	_ruins.show_street(_theme == "taedok", _ground.bounds)
-	_webs.show_web(_theme == "web", _ground.bounds)
+	_webs.show_web(_theme == "web" and not room, _ground.bounds)
+	_boss_room.show_room(room, _ground.bounds)
 	_neon.show_street(_theme == "nahia", _ground.bounds)
 	_garden.show_garden(_theme == "garden", _ground.bounds)
 	_shore.show_shore(_theme == "terra", _ground.bounds, player.position)
@@ -707,6 +712,11 @@ func _start_office_boss() -> void:
 			person.shaken.connect(shake)
 		if person is BossRuen:
 			person.shaken.connect(shake)
+		if person is BossValentina: # 베끼지는 않고, 빗나간 공격만 알려 준다.
+			person.shaken.connect(shake)
+			person.mimic = mimic
+			mimic.start(false)
+			mimic.missed.connect(person.on_missed)
 		if person is BossSeolui:
 			person.shaken.connect(shake)
 			person.flashed.connect(flash)
@@ -1217,7 +1227,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy)) * player.valentina.gear_ratio(blow.get("owner", ""))
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
@@ -1237,6 +1247,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	player.heal(damage * leech)
 	player.terra.on_hit(minf(damage, maxf(enemy.hp, 0.0)), blow.has("skill"))
 	var was_bursting := enemy.ills.burst > 0.0
+	var is_prey: bool = enemy.ills.hunted > 0 and blow.get("owner", "") == Valentina.ID
 	var before := enemy.hp
 	var sips := player.rei.sips(enemy)
 	var is_down := _land_blow(enemy, damage, push, blow)
@@ -1266,6 +1277,8 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.ruen.is_taught = player.inventory.effect("lesson") > 0.0
 		if player.inventory.effect("whiskey") > 0.0:
 			ruen_skills.blast(enemy.position)
+		if is_prey:
+			valentina_skills.burst(enemy.position)
 	if is_down and blow.has("skill"):
 		player.gain_mp(player.inventory.effect("mana_kill"))
 		if player.inventory.effect("blue_blast") > 0.0:
@@ -1424,7 +1437,7 @@ func _in_reach(strike: String, offset: Vector2, direction: Vector2, reach: float
 			return in_line(offset, direction, reach * Balance.THRUST_REACH)
 		"circle":
 			return offset.distance_to(direction * reach * Balance.SLAM_FORWARD) <= reach * Balance.SLAM_RADIUS + Enemy.RADIUS
-	return distance <= reach + Enemy.RADIUS and absf(direction.angle_to(offset)) <= deg_to_rad(Balance.ATTACK_HALF_ANGLE)
+	return distance <= reach + Enemy.RADIUS and absf(direction.angle_to(offset)) <= deg_to_rad(data.get("angle", Balance.ATTACK_HALF_ANGLE))
 
 
 func in_line(offset: Vector2, direction: Vector2, length: float, half_width := Balance.THRUST_HALF_WIDTH) -> bool:
@@ -1560,6 +1573,8 @@ func cast_block(star: Dictionary) -> String:
 		reason = _love_block(star.get("skill", ""))
 	if reason.is_empty():
 		reason = player.ceres.cast_block(star.get("skill", ""))
+	if reason.is_empty():
+		reason = player.valentina.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
 		return "MP가 모자랍니다"
 	return reason
@@ -1641,6 +1656,7 @@ func _caster(owner: String) -> SkillCaster:
 		"unru": return unru_skills
 		"damyeon": return damyeon_skills
 		"ruen": return ruen_skills
+		Valentina.ID: return valentina_skills
 		"pilhyeon": return pilhyeon_skills
 		"seolui": return seolui_skills
 		"seonghyeon": return seonghyeon_skills

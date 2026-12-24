@@ -54,6 +54,7 @@ const COUNTERS := {
 	"ambush": ["퀴네에", preload("res://assets/ui/item_kynee_eye.png")],
 	"story": ["이야기", preload("res://assets/ui/count_story.png")],
 	"hermes": ["대행 [헤르메스]", preload("res://assets/ui/count_hermes.png")],
+	"foresight": ["예지안", preload("res://assets/ui/foresight.png")],
 	"thrill": ["흥분도", preload("res://assets/ui/count_thrill.png")],
 	"glimpse": ["순간포착", preload("res://assets/ui/count_glimpse.png")],
 	"song": ["칼의 노래", preload("res://assets/ui/count_song.png")],
@@ -68,6 +69,7 @@ const COUNTERS := {
 }
 
 const FEATHER := preload("res://assets/ui/item_icarus_wings.png") ## 이카로스의 날개. 장착했을 때만 스킬 칸 옆에 보인다.
+const FORESIGHT_HOT := preload("res://assets/ui/foresight_hot.png") ## 예지안이 0일 때
 const AMMO := {"silver": preload("res://assets/ui/ammo_silver.png"), "holy": preload("res://assets/ui/ammo_holy.png"), "empty": preload("res://assets/ui/ammo_empty.png")} ## 세레스의 탄창
 const AMMO_STEP := 14.0
 const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
@@ -139,11 +141,12 @@ func setup(game: Game) -> void:
 	counters.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for id: String in COUNTERS:
 		var number := UiKit.outlined(UiKit.label("", 24, UiKit.CREAM, UiKit.BOLD))
-		var row := UiKit.row(6, [UiKit.icon(COUNTERS[id][1], 2), number])
+		var icon := UiKit.icon(COUNTERS[id][1], 2)
+		var row := UiKit.row(6, [icon, number])
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.tooltip_text = COUNTERS[id][0]
 		counters.add_child(row)
-		_counters[id] = {"row": row, "number": number}
+		_counters[id] = {"row": row, "number": number, "icon": icon}
 	_place(counters, Rect2(33, 144, 300, 160))
 
 	# 가운데 위: 웨이브
@@ -226,6 +229,9 @@ func _process(_delta: float) -> void:
 		_counters[id].row.visible = p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0
 		if _counters[id].row.visible:
 			_counters[id].number.text = _count(id)
+	if _counters.foresight.row.visible:
+		var is_hot := p.valentina.foresight <= 0 and p.techs.has("foresight")
+		_counters.foresight.icon.texture = UiKit.scaled(FORESIGHT_HOT if is_hot else COUNTERS.foresight[1], 2)
 	_fate.text = str(p.inventory.fate_points)
 	for key in SKILL_KEYS:
 		_update_slot(key)
@@ -383,6 +389,7 @@ func _count(id: String) -> String:
 		"ambush": return "x%d" % int(pow(2.0, _game.player.unru.ambush))
 		"bloom_ego": return _game.player.unru.moon_text()
 		"hermes": return str(_game.player.ruen.hermes)
+		"foresight": return str(_game.player.valentina.foresight)
 		"story": return str(_game.player.damyeon.story)
 		"frontline": return str(_game.player.werna.longing)
 		"serenade": return str(_game.player.werna.guides)

@@ -231,6 +231,21 @@ const LIST: Array[Dictionary] = [
 			"text": "Q/E/R 스킬이 적중할 때마다 대행 [헤르메스]를 1 얻습니다(최대 9).\n한 번에 여럿을 맞혀도 1입니다."},
 		{"id": "replica", "name": "Furious / Replica", "needs": ["hermes", "castle_fall"], "cost": 9, "pos": Vector2(505, 210), "key": "skill_r", "skill": "replica", "follows": "castle_fall",
 			"quote": "격정의 마음을 모방하겠소."},
+		{"id": "thumb", "name": "엄지", "needs": ["finger"], "cost": 3, "pos": Vector2(-95, 215), "big": true, "gain": {"str": 5},
+			"text": "근력이 5 증가합니다."},
+		{"id": "valentina", "name": "발렌치나", "needs": ["thumb"], "cost": 4, "pos": Vector2(-150, 315), "big": true, "gain": {"pro": 10},
+			"text": "숙련이 10 증가합니다."},
+		{"id": "colpi", "name": "콜피 디 탈리오", "needs": ["valentina"], "cost": 3, "pos": Vector2(15, 395), "space": "colpi"},
+		{"id": "coniglio", "name": "[Q] 세치오나투라 디 코닐리오", "needs": ["colpi"], "cost": 4, "pos": Vector2(170, 455), "key": "skill_q", "skill": "coniglio"},
+		{"id": "cervo", "name": "[E] 세치오나투라 디 체르보", "needs": ["coniglio"], "cost": 6, "pos": Vector2(80, 540), "key": "skill_e", "skill": "cervo"},
+		{"id": "elefante", "name": "[R] 세치오나투라 디 엘레판테", "needs": ["cervo"], "cost": 7, "pos": Vector2(190, 620), "key": "skill_r", "skill": "elefante"},
+		{"id": "foresight", "name": "예지안", "needs": ["valentina"], "cost": 8, "pos": Vector2(-305, 330), "passive": {"foresight": 3.0},
+			"text": "웨이브를 시작할 때 예지안이 3이 됩니다.\n공격을 받으면 예지안을 1 잃고 그 공격을 무효로 합니다. 회피한 것으로 칩니다."},
+		{"id": "disposal", "name": "[R] 처분", "needs": ["foresight"], "cost": 9, "pos": Vector2(-430, 415), "key": "skill_r", "skill": "disposal"},
+		{"id": "ticket", "name": "황금 티켓", "needs": ["valentina"], "cost": 4, "pos": Vector2(-200, 430), "passive": {"ticket": 1.0},
+			"text": "흐트러질 경우 즉시 회복합니다."},
+		{"id": "cake", "name": "사라진 케이크", "needs": ["ticket"], "cost": 6, "pos": Vector2(-275, 525), "passive": {"cake": 1.0},
+			"text": "웨이브마다 처음 흐트러질 때부터 그 웨이브가 끝날 때까지 무작위 적 하나에게 사냥 표식이 붙습니다.\n그 적을 발렌치나의 스킬로 쓰러뜨리면 5x5칸이 터져 1d(근력+숙련) 피해를 줍니다.\n표식이 붙은 적이 쓰러지면 1초 뒤 다른 적에게 옮겨 갑니다."},
 	]},
 	{"name": "테라기담 1", "stars": [
 		{"id": "terra", "name": "테라기담 1", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "passive": {"cooldown": 0.05},
@@ -603,6 +618,7 @@ const BASIC := "basic"
 ## bleed와 rupture는 입힌 피해에서 출혈과 파열이 되는 비율, sink는 침잠, push는 밀쳐내는 힘.
 ## forms는 베기마다 모양이 다른 공격에서 차례로 나가는 공격들, tremor는 진동.
 ## 여러 번 베는 공격은 sides와 flat(스탯에서 그대로 더하는 비율)을 베기마다의 배열로 적을 수 있다. scorch는 소각 손상, taunt는 도발. bonus는 mult를 곱하기 전에 더하는 값.
+## 부채꼴의 폭이 다르면 angle(좌우 각도), 베기마다 그림이 다르면 sheets에 차례로 적는다. 여러 번 벨 때는 bonus도 배열로 적을 수 있다.
 ## shape는 arc(부채꼴), line(찌르기), circle(앞쪽 원)이고 reach는 공격 범위의 배수.
 const STRIKES := {
 	"basic": {"name": "기본 공격", "stat": "str", "mult": 1.0, "dice": "1d근력", "shape": "arc", "reach": 1.0, "color": Color.WHITE, "picture": "basic"},
@@ -639,6 +655,8 @@ const STRIKES := {
 	"galla": {"name": "갈라베기", "owner": "unru", "stat": "str+pro", "sides": 0.5, "bonus": 2.0, "mult": 1.5, "dice": "1d((근력+숙련)/2) x 1.5 + 3", "shape": "arc", "reach": 1.0, "color": Color("dff4f8"), "picture": "galla"},
 	"fork_spoon": {"name": "포크 숟가락", "owner": "ruen", "stat": "agi", "mult": 1.0, "dice": "1d민첩", "shape": "arc", "reach": 1.0, "color": Color("aebccc"), "picture": "fork_spoon",
 		"text": "포크로 찌르고 숟가락으로 후려칩니다. 대행 [헤르메스]는 얻지 않습니다."},
+	"colpi": {"name": "콜피 디 탈리오", "owner": "valentina", "stat": "pro", "mult": 0.5, "hits": 2, "bonus": [0.0, 20.0], "dice": "1d숙련 / 2", "shape": "arc", "angle": 42.0, "reach": 1.35, "color": Color("f2c84c"), "picture": "colpi", "sheets": ["val_colpi", "val_colpi2"], "push": 70.0,
+		"text": "정면의 좁은 부채꼴을 두 번 벱니다. 두 번째 베기의 피해는 10 늘어납니다."},
 	"ray": {"name": "빛광선", "owner": "damyeon", "stat": "mag", "mult": 1.5, "dice": "1d마력 x 1.5", "shape": "line", "reach": 1.8, "color": Color("ffe9a8"), "picture": "ray", "push": 60.0,
 		"text": "책장에서 빛이 앞으로 길게 뻗습니다. 사거리가 다른 공격의 1.8배입니다."},
 	"knife": {"name": "식칼", "owner": "pilhyeon", "stat": "agi", "edge": 0.334, "mult": 1.2, "dice": "1d민첩 x 1.2, x 1.2, x 1.5", "shape": "circle", "reach": 0.9, "color": Color("d8dce8"), "picture": "knife",
@@ -766,6 +784,14 @@ const SKILLS := {
 		"text": "세 무기 중 하나가 나갑니다. 적중하면 50% 확률로 대행 [헤르메스]를 1 더 얻습니다.\n랜스(끝까지 돌진): 4d근력 + 50\n채찍(가까운 원 하나를 뺀 시야 전체): 4d체력 + 50\n낫(아주 넓은 반원): 4d민첩 + 70"},
 	"replica": {"name": "[Furioso-Replica]", "owner": "ruen", "mp": 100.0, "cooldown": 24.0, "picture": "replica",
 		"text": "대행 [헤르메스]가 9이면 R 스킬이 이것으로 바뀝니다. 쓰면 대행 [헤르메스]가 0이 됩니다.\n아홉 무기를 차례로 모두 휘두릅니다: 9d(민첩+근력) x 0.8 + 40"},
+	"coniglio": {"name": "세치오나투라 디 코닐리오", "owner": "valentina", "mp": 30.0, "cooldown": 8.0, "picture": "coniglio",
+		"text": "바라보는 쪽으로 빠르게 돌진하며 직선을 두 번 베어 모두 2d(근력+숙련) + 20 피해를 줍니다. 돌진하는 동안에는 다치지 않습니다."},
+	"cervo": {"name": "세치오나투라 디 체르보", "owner": "valentina", "mp": 40.0, "cooldown": 10.0, "picture": "cervo",
+		"text": "제자리에서 둘레를 세 번 이어 베어 모두 2d숙련 + 1d근력 + 30 피해를 줍니다."},
+	"elefante": {"name": "세치오나투라 디 엘레판테", "owner": "valentina", "mp": 50.0, "cooldown": 15.0, "picture": "elefante",
+		"text": "앞으로 나아가며 둘레를 네 번 베어 모두 2d숙련 + 3d근력 + 80 피해를 줍니다. 나아가는 동안에는 다치지 않습니다."},
+	"disposal": {"name": "처분", "owner": "valentina", "mp": 50.0, "cooldown": 0.0, "once": true, "picture": "disposal",
+		"text": "예지안이 0일 때만 쓸 수 있습니다. 긴 직선을 순식간에 다섯 번 오가며 베어 모두 5d(근력+숙련) x 2 + 80 피해를 줍니다. 그동안 다치지 않습니다.\n엘레판테도 열었다면 R 스킬은 예지안이 0일 때 처분으로 바뀌고, 한 번 쓰면 엘레판테로 돌아옵니다."},
 	"lightstep": {"name": "고속이동", "owner": "damyeon", "mp": 40.0, "cooldown": 10.0, "picture": "lightstep",
 		"text": "빛이 되어 앞으로 빠르게 가로지릅니다. 그동안 피해를 받지 않고, 지나친 적에게 1d마력 x 2 피해를 줍니다."},
 	"voice": {"name": "성스러운 목소리", "owner": "damyeon", "mp": 30.0, "cooldown": 8.0, "picture": "voice",

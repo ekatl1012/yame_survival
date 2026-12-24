@@ -48,6 +48,7 @@ const PAGES := {
 	"gayeomae": ["cloudcut", "구름베기"], "eka": ["grasp", "알고서도 붙잡는"], "ieum": ["crossing", "베어가르기"], "tanu": ["tanu_slam", "타누ㅡ내려찍기!"],
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
+	"valentina": ["elefante", "세치오나투라 디 엘레판테"],
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
@@ -364,6 +365,11 @@ func _cast_page(page: String) -> void:
 		"ruen":
 			var reach: float = RuenArms.ARCS.scythe[0]
 			_warn(DangerShape.arc(from, way, reach, deg_to_rad(RuenArms.ARCS.scythe[1])), 0.95, 2.6, func(): RuenArms.show(_effects, "scythe", from, way, 1.0, false))
+		"valentina":
+			for i in 3:
+				var spot := from + way * BossValentina.ELEFANTE_STEP * (i + 0.5)
+				var sheet := "val_elefante_end" if i == 2 else "val_elefante"
+				_warn_circle(spot, 46.0, 0.95 + i * 0.25, 1.6, func(): _effects.play(sheet, spot, way.angle(), 46.0 / BossValentina.DRAWN.val_elefante, false, i % 2 == 1))
 		"pilhyeon":
 			for i in 3:
 				var ray := way.rotated((i - 1) * 0.3)

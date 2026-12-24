@@ -7,6 +7,8 @@ extends OfficeBoss
 signal shaken(power: float)
 
 const BARE_SHEET := preload("res://assets/sprites/boss_ruen_bare.png")
+const MOVES := preload("res://assets/sprites/move_ruen.png")
+const BARE_MOVES := preload("res://assets/sprites/move_ruen_bare.png")
 ## 무기가 쌓는 헤르메스 -> [예고(초), 피해의 배수]
 const TIERS := {1: [1.15, 1.4], 2: [0.95, 2.2], 3: [0.78, 3.2]}
 ## 무기마다 빨간 자리에서 걸어 나와야 하는 가장 먼 거리(도트)
@@ -55,6 +57,7 @@ func _init(kind: String, wave: int) -> void:
 	faction = "index" # 검지
 	keep = 58.0
 	skill_interval = 1.45
+	_set_motion(MOVES, ["axe", "stiletto", "bastard", "maul", "rapier", "greatsword", "chain", "cone", "scythe"])
 	_fair_speed += FAIR_SPEED_STEP * maxi(wave - 10, 0)
 
 
@@ -155,22 +158,25 @@ static func _reach_of(id: String) -> float:
 func _swing(id: String, time: float, ratio: float) -> void:
 	var from := position
 	var way := _aim()
+	if absf(way.x) > 0.05:
+		_sprite.flip_h = way.x < 0.0
+	_act(id, time)
 	var show := func(to := Vector2.INF): RuenArms.show(_effects, id, from, way, SIZE, is_blue, to)
 	match id:
 		"axe", "maul":
 			_warn_circle(RuenArms.center(id, from, way, SIZE), RuenArms.CIRCLES[id][1] * SIZE, time, ratio, func():
 				show.call()
 				if id == "maul":
-					shaken.emit(4.0))
+					shaken.emit(4.0), _burst)
 		"bastard":
-			_warn(RuenArms.spiral(RuenArms.center(id, from, way, SIZE), way, RuenArms.CIRCLES[id][1] * SIZE), time, ratio, show)
+			_warn(RuenArms.spiral(RuenArms.center(id, from, way, SIZE), way, RuenArms.CIRCLES[id][1] * SIZE), time, ratio, show, _burst)
 		"stiletto", "rapier":
 			var to: Vector2 = from + way * RuenArms.LINES[id][0] * SIZE
-			_warn(DangerShape.line(from, to, RuenArms.LINES[id][1] * SIZE), time, ratio, show.bind(to))
+			_warn(DangerShape.line(from, to, RuenArms.LINES[id][1] * SIZE), time, ratio, show.bind(to), _burst)
 		"greatsword", "scythe":
 			_warn(DangerShape.arc(from, way, RuenArms.ARCS[id][0] * SIZE, deg_to_rad(RuenArms.ARCS[id][1])), time, ratio, func():
 				show.call()
-				shaken.emit(3.0))
+				shaken.emit(3.0), _burst)
 		"chain":
 			_whip(time, ratio)
 		"cone": # 무대 끝까지 돌진한다.
@@ -178,7 +184,7 @@ func _swing(id: String, time: float, ratio: float) -> void:
 			_warn(RuenArms.horn(from, to, RuenArms.LINES.cone[1] * SIZE), time, ratio, func():
 				show.call(to)
 				_dash(to, CHARGE_SPEED)
-				shaken.emit(4.0))
+				shaken.emit(4.0), _burst)
 
 
 ## 플레이어 가까이의 원 하나만 빼고 무대 전체를 후려친다.
@@ -187,7 +193,12 @@ func _whip(time: float, ratio: float) -> void:
 	var spot := RuenArms.safe_spot(_player.position).clamp(inner.position, inner.end)
 	_warn(DangerShape.outside(_area, spot, RuenArms.SAFE), time, ratio, func():
 		RuenArms.show(_effects, "chain", spot, Vector2.RIGHT, 1.0, is_blue)
-		shaken.emit(5.0))
+		shaken.emit(5.0), _burst)
+
+
+## 맞은 우리 편에게 튀는 섬광
+func _burst(fighter: Fighter) -> void:
+	RuenArms.burst(_effects, fighter.position, is_blue)
 
 
 # --- 퓨리오소 - 레플리카 ---
@@ -235,6 +246,7 @@ func _stop() -> void:
 func _on_second() -> void:
 	_effects.shatter(position + Vector2(0, -40))
 	_sprite.texture = BARE_SHEET
+	_motion.texture = BARE_MOVES
 	skill_interval = SECOND_INTERVAL
 
 

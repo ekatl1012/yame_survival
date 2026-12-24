@@ -3,6 +3,7 @@ extends SkillCaster
 ## 뤼엔의 Q/E/R 스킬: 카두세우스의 아홉 무기 가운데 하나가 무작위로 나간다. 거미집 아이템의 추가 피해도 여기서 준다.
 
 const GROUPS := {"wave_grace": ["axe", "stiletto", "bastard"], "castle_grace": ["rapier", "maul", "greatsword"], "castle_fall": ["cone", "chain", "scythe"]}
+const BURSTS := 6 ## 한 번 휘두를 때 맞은 섬광을 보여 줄 적의 수
 const LINE_COLOR := Color("cfe4f4")
 const ECHO_COLOR := Color("9cc4ff")
 const DRUNK_COLOR := Color("f0a840")
@@ -50,11 +51,18 @@ func _swing(skill: String, arm: Dictionary, roll: Callable) -> void:
 	var way := _player.facing
 	var size := _range() / Balance.ATTACK_RANGE * (1.0 if _is_copy else 1.0 + _player.skill_gear("reach", skill))
 	var spot := RuenArms.safe_spot(_player.position) if arm.id == "chain" else from
-	RuenArms.show(_game.effects, arm.id, spot, way, size, _player.ruen.is_blue and not _is_copy, Vector2.INF, COPY_TINT if _is_copy else Color.WHITE)
+	var is_blue := _player.ruen.is_blue and not _is_copy
+	var tint := COPY_TINT if _is_copy else Color.WHITE
+	RuenArms.show(_game.effects, arm.id, spot, way, size, is_blue, Vector2.INF, tint)
+	RuenArms.hold(_game.effects, arm.id, spot, way, size, tint)
 	_game.shake(arm.hermes * 1.8)
 	if arm.id == "cone":
 		_charge(way, size)
+	var bursts := BURSTS
 	for enemy in _reached(arm.id, from, way, size, spot):
+		if bursts > 0:
+			bursts -= 1
+			RuenArms.burst(_game.effects, enemy.position, is_blue, tint)
 		_hit(skill, enemy, roll.call(), way * 60.0 * arm.hermes)
 
 

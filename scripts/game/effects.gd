@@ -26,9 +26,11 @@ const SHEETS := {
 	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.75], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
 	"ray": [7, 0.34], "lightstep": [7, 0.36], "voice": [9, 0.7], "meteor": [9, 0.5], "branch": [9, 0.6], "page": [6, 0.4],
 	"telekinesis": [7, 0.4], "kindle": [7, 0.4], "sparks": [6, 0.32], "ray_long": [7, 0.34], "heal": [8, 0.6], "unveil": [8, 0.6], "blindfold_off": [10, 1.1], "tendril": [7, 0.36], "tendril_up": [8, 0.5], "claw": [6, 0.28], "dig": [7, 0.4], "ao": [8, 0.5], "aka": [8, 0.45],
-	"fork_spoon": [7, 0.32], "arm_axe": [7, 0.34], "arm_stiletto": [7, 0.36], "arm_bastard": [8, 0.45], "arm_maul": [8, 0.5], "arm_rapier": [8, 0.45], "arm_greatsword": [8, 0.42], "arm_chain": [8, 0.5], "arm_cone": [8, 0.4], "arm_scythe": [8, 0.45],
-	"arm_axe_blue": [7, 0.34], "arm_stiletto_blue": [7, 0.36], "arm_bastard_blue": [8, 0.45], "arm_maul_blue": [8, 0.5], "arm_rapier_blue": [8, 0.45], "arm_greatsword_blue": [8, 0.42], "arm_chain_blue": [8, 0.5], "arm_cone_blue": [8, 0.4], "arm_scythe_blue": [8, 0.45],
+	"fork_spoon": [7, 0.32], "arm_axe": [10, 0.45], "arm_stiletto": [10, 0.45], "arm_bastard": [10, 0.5], "arm_maul": [10, 0.55], "arm_rapier": [10, 0.5], "arm_greatsword": [10, 0.5], "arm_chain": [10, 0.55], "arm_cone": [10, 0.5], "arm_scythe": [10, 0.55],
+	"arm_axe_blue": [10, 0.45], "arm_stiletto_blue": [10, 0.45], "arm_bastard_blue": [10, 0.5], "arm_maul_blue": [10, 0.55], "arm_rapier_blue": [10, 0.5], "arm_greatsword_blue": [10, 0.5], "arm_chain_blue": [10, 0.55], "arm_cone_blue": [10, 0.5], "arm_scythe_blue": [10, 0.55],
+	"arm_hit": [10, 0.45], "arm_hit_blue": [10, 0.45], "arm_hold_axe": [6, 0.24], "arm_hold_stiletto": [6, 0.24], "arm_hold_bastard": [6, 0.24], "arm_hold_maul": [6, 0.24], "arm_hold_rapier": [6, 0.24], "arm_hold_greatsword": [6, 0.24], "arm_hold_cone": [6, 0.24], "arm_hold_scythe": [6, 0.24],
 	"web_stab": [6, 0.3], "web_slash": [6, 0.32], "whiskey": [8, 0.45], "star_cut": [7, 0.35],
+	"val_colpi": [8, 0.34], "val_colpi2": [8, 0.34], "val_coniglio": [8, 0.36], "val_cervo": [9, 0.42], "val_elefante": [9, 0.44], "val_elefante_end": [9, 0.5], "val_disposal": [8, 0.32], "val_cross": [9, 0.55], "hunt_blast": [8, 0.45], "foresight_block": [8, 0.4],
 	"knife": [7, 0.32], "knife_slash": [7, 0.3], "knife_stab": [7, 0.3], "shade_cut": [6, 0.26], "space_cut": [8, 0.4], "puff": [7, 0.4], "scare": [7, 0.42], "mind": [8, 0.5], "grasp_dark": [7, 0.4], "hat_slash": [7, 0.34], "static": [6, 0.36], "shadow_burst": [7, 0.4], "arayasaki": [9, 0.55],
 	"yukhap": [6, 0.24], "yukhap_stab": [6, 0.24], "yukhap_cut": [7, 0.3], "scabbard": [6, 0.28], "sakjal": [8, 0.4], "taesan": [8, 0.6], "wolnyeo": [8, 0.5], "charge": [7, 0.5], "plunge": [9, 0.5],
 	"plum_burst": [7, 0.42], "plum_thunder": [6, 0.32], "ice_bloom": [7, 0.5], "breathe_in": [8, 0.9], "breathe": [8, 0.7],
@@ -56,6 +58,7 @@ const EXPOSED := preload("res://assets/ui/ill_exposed.png")
 const STAINED := {"light": preload("res://assets/ui/stain_light.png"), "dark": preload("res://assets/ui/stain_dark.png")}
 const RADIANT := preload("res://assets/ui/ill_radiance.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
+const HUNTED := preload("res://assets/ui/ill_hunted.png")
 const BLOCKED := preload("res://assets/ui/ill_blocked.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
 
@@ -72,6 +75,9 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 	var data: Dictionary = Techs.STRIKES[kind]
 	var size := reach / Balance.ATTACK_RANGE # 그림은 data.reach까지 넣은 크기로 그려져 있다.
 	reach *= data.reach
+	if data.has("sheets"): # 베기마다 그림이 따로 있다.
+		play(data.sheets[turn % data.sheets.size()], origin, direction.angle(), size, gray, direction.x < 0.0)
+		return
 	if SHEETS.has(kind):
 		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
 		var angle := 0.0 if data.shape == "circle" else direction.angle()
@@ -307,6 +313,8 @@ func _draw_ills(enemy: Enemy) -> void:
 	draw_set_transform(Vector2.ZERO)
 	var top := enemy.position + Vector2(0, -enemy.height() - 15.0)
 	var icons: Array[Texture2D] = [] # 레이가 남긴 것은 작은 그림으로
+	if ills.hunted > 0:
+		icons.append(HUNTED)
 	if ills.watched > 0.0:
 		icons.append(WATCHED)
 	if ills.exposed > 0.0:
@@ -330,7 +338,7 @@ func _draw_icons(top: Vector2, icons: Array[Texture2D]) -> void:
 		width += icon.get_width() + 1.0
 	var at := (top - Vector2(width / 2.0, 4.5)).round()
 	for icon in icons:
-		draw_texture(icon, at)
+		draw_texture(icon, at - Vector2(0, maxf(icon.get_height() - 9.0, 0.0))) # 큰 그림은 위로 자란다.
 		at.x += icon.get_width() + 1.0
 
 

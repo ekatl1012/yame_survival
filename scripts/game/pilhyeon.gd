@@ -150,6 +150,8 @@ func power_against(enemy: Enemy, owner: String) -> float:
 		total += passive("swift") * Balance.SWIFT_FULL
 	if enemy.hp >= enemy.max_hp * 0.5:
 		total += Trials.bonus("healthy") / 100.0
+	if enemy.hp <= enemy.max_hp * 0.5:
+		total += Trials.bonus("rude") / 100.0
 	return total
 
 

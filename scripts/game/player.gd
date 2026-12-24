@@ -25,6 +25,7 @@ var unru := Unru.new(self) ## 도시 유람기 2의 공운루
 var damyeon := Damyeon.new(self) ## 태독시의 이담연
 var is_flaming := false ## 플레임을 뿜고 있다.
 var ruen := Ruen.new(self) ## 도시 유람기 2의 뤼엔
+var valentina := Valentina.new(self) ## 도시 유람기 2의 발렌치나
 var pilhyeon := Pilhyeon.new(self) ## 태독시의 표필현
 var seolui := Seolui.new(self) ## 태독시의 유설의
 var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
@@ -118,6 +119,7 @@ func _process(delta: float) -> void:
 	pilhyeon.is_still = position == from
 	damyeon.step(delta, position != from)
 	ruen.step(delta)
+	valentina.step(delta)
 	seolui.step(delta, position != from)
 	seonghyeon.step(delta)
 	taehyeon.step(delta)
@@ -253,9 +255,11 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	if attacker and amount > 0.0 and rin.deceives():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
+		valentina.on_avoid()
 		return false
 	if attacker and (pilhyeon.blocks() or seonghyeon.blocks()):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
+		valentina.on_avoid()
 		return false
 	if attacker:
 		amount *= attacker.force()
@@ -267,8 +271,13 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
 	if attacker and office.swan_blocks():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
+		valentina.on_avoid()
 		reflected.emit(amount, attacker)
 		return true
+	if attacker and amount > 0.0 and valentina.foresees():
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		unru.on_evade(attacker, "")
+		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
 	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness())
@@ -505,7 +514,7 @@ func is_silenced() -> bool:
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
 func skill_on(key: String) -> Dictionary:
-	return ruen.active(unru.active(terra.active(techs.skill_on(key))))
+	return valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key)))))
 
 
 ## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
@@ -589,6 +598,7 @@ func start_wave(wave: int) -> void:
 	unru.start_wave(wave)
 	damyeon.start_wave()
 	ruen.start_wave()
+	valentina.start_wave()
 	pilhyeon.start_wave()
 	seolui.start_wave()
 	seonghyeon.start_wave()
@@ -662,6 +672,7 @@ func finish_wave(wave: int) -> Array[String]:
 	unru.finish_wave()
 	damyeon.finish_wave()
 	ruen.finish_wave()
+	valentina.finish_wave()
 	pilhyeon.finish_wave()
 	seolui.finish_wave()
 	seonghyeon.finish_wave()
@@ -752,7 +763,7 @@ func recover(dealt: float) -> void:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power()) * rei.hindered() * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * shade()
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power()) * rei.hindered() * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * shade()
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -860,9 +871,14 @@ func stagger() -> void:
 	if stunned > 0.0: # 신경 손상으로 기절한 동안에는 미룬다.
 		_stagger_after = true
 		return
+	valentina.on_stagger()
 	if ruen.on_stagger(): # 파도치는 가면
 		stagger_left = 0.0
 		masked.emit()
+		return
+	if techs.has("ticket"): # 황금 티켓
+		stagger_left = 0.0
+		valentina.noted.emit("황금 티켓")
 		return
 	if techs.passive("castling") > 0.0 and not _castling_used and not allies.is_empty():
 		_castling_used = true
@@ -907,7 +923,7 @@ func move_speed() -> float:
 	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + (rush if rush_left > 0.0 else 0.0))
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
-	base *= 1.0 + unru.shawl_speed()
+	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
 	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed()) * rei.drag() * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * (1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 

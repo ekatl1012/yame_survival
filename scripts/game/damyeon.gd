@@ -25,6 +25,7 @@ const BOOK := {
 	"yukino": ["grip"],
 	"unru": ["snail", "kynee"],
 	"ruen": ["wave_grace", "castle_grace", "castle_fall"],
+	"valentina": ["coniglio", "cervo", "elefante"],
 	"pilhyeon": ["throw", "space_dagger"],
 	"seolui": ["scabbard", "sakjal", "wolnyeo"],
 	"seonghyeon": ["seong_slam", "suplex"],
