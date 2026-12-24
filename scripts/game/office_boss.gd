@@ -5,7 +5,7 @@ extends Boss
 enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
-	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "taehyeon": "이태현", "rin": "시로가네 린"}
+	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "taehyeon": "이태현", "rin": "시로가네 린", "rei": "키리사키 레이"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -18,6 +18,7 @@ const SHEETS := {
 	"seolui": preload("res://assets/sprites/boss_seolui.png"), "seonghyeon": preload("res://assets/sprites/boss_seonghyeon.png"),
 	"taehyeon": preload("res://assets/sprites/boss_taehyeon.png"),
 	"rin": preload("res://assets/sprites/boss_rin.png"),
+	"rei": preload("res://assets/sprites/boss_rei.png"),
 }
 const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
@@ -35,8 +36,8 @@ var left_alone := false ## 짝이 먼저 쓰러졌다.
 var in_gimmick := false ## 때가 되어 쓰는 큰 기술을 쓰는 중. 짝은 끝날 때까지 기다린다.
 var stains: Stains ## 바닥에 남는 것들. Game이 채운다.
 
-var trial := Waves.trial != "" ## 시련의 보스. 새 기술이 늘고, 예고가 짧고, 기술을 이어서 쓴다.
-var tempo := Trials.boss("tempo") if Waves.trial != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
+var trial := Trials.active() != "" ## 시련의 보스. 새 기술이 늘고, 예고가 짧고, 기술을 이어서 쓴다.
+var tempo := Trials.boss("tempo") if Trials.active() != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
 
 var _assist_wait := 0.0
 var _chain := 0 ## 쉬지 않고 이어서 쓸 기술의 수
@@ -45,6 +46,7 @@ var _effects: Effects
 var _area: Rect2 ## 무대
 var _skills: Array[Callable] = []
 var _wait := 1.8 ## 다음 기술까지 남은 시간(초)
+var _locked := "" ## 생성 절단으로 잠긴 기술
 var _last := -1 ## 방금 쓴 기술. 두 번 이어서 쓰지 않는다.
 var _busy := 0.0 ## 기술을 쓰느라 서 있는 시간(초)
 var _stagger := 0.0
@@ -76,6 +78,7 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"seonghyeon": return BossSeonghyeon.new(kind, wave)
 		"taehyeon": return BossTaehyeon.new(kind, wave)
 		"rin": return BossRin.new(kind, wave)
+		"rei": return BossRei.new(kind, wave)
 	return BossIeum.new(kind, wave)
 
 
@@ -127,8 +130,14 @@ func step(delta: float, _alone: bool) -> void:
 		if _wait <= 0.0 and duo and duo.holds(self):
 			_wait = 0.1
 		if _wait <= 0.0:
-			_wait = _next_wait()
-			_use_skill()
+			if ills.no_core <= 0.0:
+				_wait = _next_wait()
+				_use_skill()
+			elif _use_gimmick(): # 핵심 절단: 체력에 따라 쓰는 기믹만 나온다.
+				in_gimmick = true
+				_wait = _next_wait()
+			else:
+				_wait = 0.1
 		else:
 			walking = _walk(delta)
 	if absf(_player.position.x - position.x) > 3.0 and not casting:
@@ -164,10 +173,23 @@ func _use_skill() -> void:
 		in_gimmick = true
 		return
 	var pick := randi() % _skills.size()
-	if pick == _last:
+	while _skills.size() > 1 and (pick == _last or _skills.size() > 2 and is_locked(_skills[pick].get_method())):
 		pick = (pick + 1) % _skills.size()
 	_last = pick
 	_skills[pick].call()
+
+
+## 생성 절단: 기술 하나가 잠긴다.
+func lock_skill() -> void:
+	_locked = _skill_names().pick_random()
+
+
+func is_locked(skill: String) -> bool:
+	return ills.no_make > 0.0 and skill == _locked
+
+
+func _skill_names() -> Array:
+	return _skills.map(func(skill): return String(skill.get_method()))
 
 
 func is_casting() -> bool:

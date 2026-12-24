@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -684,6 +684,56 @@ const LILY_HEAL := 0.02
 const LILY_HEAL_OWNER := 0.04
 const FINALE_RAISE := 10
 const POWDER_TIME := 2.0 ## 쇳가루(아이템)
+
+## 개발자 모드
+const DEV_POINTS := 999 ## 처음부터 가진 운명점과 스탯 포인트
+const DEV_ROOM := 150 ## 모든 아이템이 들어가게 늘린 인벤토리 칸
+
+const RECOVERY_CAP := 0.03 ## 리커버리 프로텍트가 공격 한 번에 회복할 수 있는 최대 체력의 비율
+
+## 나히아: 키리사키 레이
+const REI_WATCH_TIME := 8.0 ## 관찰
+const REI_WATCH_DEEP := 12.0
+const EXPOSE_TIME := 10.0 ## 약점 식별
+const VITAL_SPOT := 1.0 / 0.75 ## 급소: 두 번째 베기의 1d근력 x 0.75가 x 1.0이 된다.
+const SCORN_LINE := 0.5 ## 약자 멸시
+const SCORN_WEAK := 0.05
+const SCORN_LEECH := 0.1
+const SCORN_CAP := 0.01
+const SCORN_CAP_MORE := 0.02
+const CUT_DRAWN := 80.0 ## 베는 그림에 그려진 반지름
+const BLOCK_DRAWN := 84.0
+const BODY_CUT_REACH := 1.8 ## 기본 공격 거리의 배수
+const BODY_CUT_ANGLE := 65.0
+const BODY_CUT_MORE := 0.3
+const INCISION_COUNT := 3
+const INCISION_REACH := 160.0
+const FUNC_BLOCK_REACH := 1.8
+const FUNC_BLOCK_TIME := 5.0
+const FUNC_BLOCK_WEAK := 0.2
+const FUNC_BLOCK_SLOW := 0.3
+const FUNC_BLOCK_SLOW_BOSS := 0.15
+const QUIRK_CUT_REACH := 2.2
+const QUIRK_CUT_ANGLE := 80.0
+const QUIRK_CUT_REST := 15.0 ## 쿨타임을 아무리 줄여도 이보다 짧아지지 않는다.
+const CUT_STEP := 10.0 ## 마력 이만큼마다 1초
+const CUT_MIN := 3.0
+const CUT_MAX := 10.0
+const CUT_HURT := 0.1
+const CUT_SLOW := 0.2
+const CUT_STUN := 1.5
+const CUT_WEAK_BOSS := 0.5
+const CUT_CORE_BOSS := 3.0
+const BETRAY_REACH := 30.0 ## 제어를 잃은 몹이 다른 몹을 때리는 거리
+const BETRAY_REACH_BOARD := 72.0
+const BETRAY_INTERVAL := 1.0
+const BETRAY_POWER := 2.0
+const PERFECT_RAISE := 15
+## 보스 레이가 나에게 거는 것
+const REI_BLOCK_WEAK := 0.2
+const REI_BLOCK_SLOW := 0.3
+const CUT_BOSS_TIME := {"make": 5.0, "control": 2.5, "boost": 3.0, "core": 3.0}
+const CUT_BOSS_HURT := 0.1
 ## 나히아 아이템
 const FEATHER_EVERY := 15.0
 const FEATHER_REACH := 110.0
@@ -802,7 +852,7 @@ static func boss_stats(wave: int) -> Dictionary:
 	var eased := late(wave) * (1.0 - LATE_BOSS)
 	stats.hp *= (40.0 + 10.0 * step) / pow(LATE_HP, eased)
 	stats.damage *= 4.5 * (1.0 + 0.1 * step) / pow(LATE_DAMAGE, eased)
-	if Waves.trial != "":
+	if Trials.active() != "":
 		stats.hp *= Trials.boss("hp")
 		stats.damage *= Trials.boss("damage")
 	return stats

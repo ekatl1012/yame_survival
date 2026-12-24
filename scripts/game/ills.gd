@@ -45,6 +45,13 @@ var poison := 0.0 ## 중독: 앞으로 더 입힐 피해
 var rust := 0.0 ## 쇳가루
 var powder := 0.0 ## 쇳가루(아이템)로 느려진 시간
 var powder_slow := 0.0
+var watched := 0.0 ## 관찰
+var exposed := 0.0 ## 약점 식별
+var blocked := 0.0 ## 기능 차단
+var no_make := 0.0 ## 아래 넷은 개성 절단으로 잘린 것: 생성, 제어, 강화, 핵심
+var no_control := 0.0
+var no_boost := 0.0
+var no_core := 0.0
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
@@ -102,6 +109,13 @@ func step(delta: float) -> float:
 	rust = maxf(rust - delta * haste, 0.0)
 	powder = maxf(powder - delta * haste, 0.0)
 	whistle = maxf(whistle - delta, 0.0)
+	watched = maxf(watched - delta, 0.0)
+	exposed = maxf(exposed - delta, 0.0)
+	blocked = maxf(blocked - delta, 0.0)
+	no_make = maxf(no_make - delta, 0.0)
+	no_control = maxf(no_control - delta, 0.0)
+	no_boost = maxf(no_boost - delta, 0.0)
+	no_core = maxf(no_core - delta, 0.0)
 	collapse = maxf(collapse - delta, 0.0)
 	plum_left -= delta
 	if plum_left <= 0.0:
@@ -141,6 +155,15 @@ func step(delta: float) -> float:
 	_bleed_left -= TICK
 	_spore_left -= TICK
 	return from_bleed + from_spore + from_burn + from_poison
+
+
+## 개성 절단으로 잘린 것들
+func cuts() -> Array[String]:
+	var list: Array[String] = []
+	for kind in Rei.CUTS:
+		if get("no_" + kind) > 0.0:
+			list.append(kind)
+	return list
 
 
 ## 남은 시간 동안 고르게 나눈 이번 몫

@@ -40,7 +40,7 @@ func _room(item: Dictionary) -> int:
 
 
 func capacity() -> int:
-	return _stats.bag_size()
+	return _stats.bag_size() + (Balance.DEV_ROOM if SaveData.is_dev else 0)
 
 
 func is_full() -> bool:

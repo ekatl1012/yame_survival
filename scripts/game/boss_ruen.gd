@@ -80,13 +80,17 @@ func _use_skill() -> void:
 		in_gimmick = true
 		_replica()
 		return
-	var arm: Dictionary = RuenArms.LIST.pick_random()
+	var arm: Dictionary = RuenArms.LIST.filter(func(one): return not is_locked(one.id)).pick_random()
 	var use := _switch.bind(arm) if randf() < (TRIAL_SWITCH if trial else SWITCH) else _take.bind(arm)
 	if randf() < SLIP:
 		_slip()
 		_after(SLIP_TIME, use)
 	else:
 		use.call()
+
+
+func _skill_names() -> Array:
+	return RuenArms.LIST.map(func(arm): return arm.id)
 
 
 ## 플레이어 둘레의 아무 쪽으로나 순식간에 파고든다.

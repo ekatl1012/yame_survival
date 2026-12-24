@@ -29,6 +29,7 @@ var seolui := Seolui.new(self) ## 태독시의 유설의
 var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
 var rin := Rin.new(self) ## 나히아의 시로가네 린
+var rei := Rei.new(self) ## 나히아의 키리사키 레이
 var shaded := 1.0 ## 보스가 부른 밤으로 줄어든 시야의 배수
 var hazed_left := 0.0 ## 환술에 홀려 시야가 줄어든 시간(초)
 var is_entranced := false ## 의식의 세계에 끌려가 움직이거나 공격할 수 없다.
@@ -46,6 +47,7 @@ var tangled_left := 0.0 ## 보스 린의 철사에 걸려 느려진 시간(초)
 var _motion_left := 0.0 ## 쿨타임 없이 쓴 스킬의 동작이 끝날 때까지(초)
 var charmed_left := 0.0 ## 매료에 홀린 시간(초)
 var _charmed_by: Node2D
+var _recovery_left := 0.0 ## 이번 공격으로 리커버리 프로텍트가 더 회복할 수 있는 양
 var _bleed := 0.0
 var _bleed_left := 0.0
 var _bleed_tick := 0.0
@@ -107,6 +109,7 @@ func _process(delta: float) -> void:
 	seonghyeon.step(delta)
 	taehyeon.step(delta)
 	rin.step(delta, position != from)
+	rei.step(delta)
 	if terra.domain_left <= 0.0:
 		gain_mp(Balance.MP_REGEN_PER_SEC * (1.0 + passive("mp_regen") + rin.rest_mp()) * (1.0 - inventory.effect("slow_mp")) * delta)
 	hp = minf(hp, stats.max_hp())
@@ -116,6 +119,7 @@ func _process(delta: float) -> void:
 		dimmed_left = 0.0
 		rusty_left = 0.0
 		tangled_left = 0.0
+		rei.clear()
 	if is_staggered():
 		stagger_left = maxf(stagger_left - delta, 0.0)
 		if not is_staggered():
@@ -230,6 +234,8 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	if attacker:
 		amount *= attacker.force()
+		if attacker.ills.no_boost > 0.0 and not attacker.is_boss: # 강화 절단
+			amount = minf(amount, 1.0)
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
 	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity())
 	if is_staggered():
@@ -240,7 +246,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard(), Balance.GUARD_MAX))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker), Balance.GUARD_MAX))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -361,11 +367,12 @@ func crosses_line(before: float, after: float) -> bool:
 
 
 ## 내 스킬로 체력을 잃는다. 이것으로는 쓰러지지 않고, 맞았을 때의 효과도 일어나지 않는다.
-func lose_hp(amount: float) -> void:
+## can_stagger가 거짓이면 흐트러지는 선을 지나도 흐트러지지 않는다.
+func lose_hp(amount: float, can_stagger := true) -> void:
 	var before := hp
 	hp = maxf(hp - amount, minf(hp, 1.0))
 	taehyeon.on_low(before)
-	if crosses_line(before, hp):
+	if can_stagger and crosses_line(before, hp):
 		stagger()
 
 
@@ -405,7 +412,7 @@ func drop_chance() -> float:
 
 ## 지금 나가는 SPACE 공격. 흐트러지면 기본 공격으로 바뀐다.
 func strike() -> String:
-	if is_staggered() or is_silenced():
+	if is_staggered() or is_silenced() or rei.locks("attack"):
 		return Techs.BASIC
 	if terra.is_countering:
 		return "yap"
@@ -459,6 +466,8 @@ func start_cooldown(skill: String) -> void:
 	if wait <= Balance.COOLDOWN_MIN and _full_cooldown(skill) > 0.0: # 원래 쿨타임이 없는 스킬은 그대로 둔다.
 		wait = Balance.COOLDOWN_MIN
 		_motion_left = wait
+	if skill == "quirk_cut":
+		wait = maxf(wait, Balance.QUIRK_CUT_REST)
 	_skill_waits[_wait_of(skill)] = wait
 
 
@@ -466,6 +475,8 @@ func start_cooldown(skill: String) -> void:
 func _full_cooldown(skill: String) -> float:
 	if skill == "false_don":
 		return Techs.SKILLS[skill].cooldown - taehyeon.don_rest()
+	if skill == "body_cut":
+		return Techs.SKILLS[skill].cooldown - inventory.effect("body_cut_rest")
 	return damyeon.cooldown() if skill == "bookmark" else Techs.SKILLS[skill].cooldown
 
 
@@ -506,6 +517,7 @@ func start_wave(wave: int) -> void:
 	seonghyeon.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
+	rei.clear()
 	shaded = 1.0
 	hazed_left = 0.0
 	is_entranced = false
@@ -553,6 +565,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("silver_finale") > 0.0:
 			for stat in Rin.STATS:
 				change_stats(stats.raise.bind(stat, Balance.FINALE_RAISE))
+		if techs.passive("perfect_cut") > 0.0:
+			for stat in Rei.STATS:
+				change_stats(stats.raise.bind(stat, Balance.PERFECT_RAISE))
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
@@ -564,6 +579,7 @@ func finish_wave(wave: int) -> Array[String]:
 	seonghyeon.finish_wave()
 	taehyeon.finish_wave()
 	rin.finish_wave()
+	rei.clear()
 	change_stats(func():
 		if pilhyeon.sheds():
 			stats.raise("vit", 1)
@@ -581,6 +597,8 @@ func charm(who: Node2D, time: float) -> void:
 
 
 func _steer() -> Vector2:
+	if rei.is_cut("control") and allies.is_empty(): # 제어 절단: 아군이 없으면 움직임이 뒤집힌다.
+		return -super()
 	if charmed_left <= 0.0 or not is_instance_valid(_charmed_by):
 		return super()
 	return position.direction_to(_charmed_by.position) if position.distance_to(_charmed_by.position) > 30.0 else Vector2.ZERO
@@ -608,9 +626,23 @@ func key_power(skill: String) -> float:
 			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * unru.cast_power * seolui.skill_power()
 
 
+## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
+func ready_leech() -> void:
+	_recovery_left = stats.max_hp() * Balance.RECOVERY_CAP
+	rei.ready_sip()
+
+
+## 리커버리 프로텍트: 실제로 깎은 체력의 일부를 회복한다. 쓰러뜨리고 남은 피해는 세지 않는다.
+func recover(dealt: float) -> void:
+	var amount := minf(dealt * passive("leech"), _recovery_left)
+	if amount > 0.0:
+		_recovery_left -= amount
+		heal(amount)
+
+
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit())
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power()) * rei.hindered() * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit())
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -766,7 +798,7 @@ func move_speed() -> float:
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= 1.0 + unru.shawl_speed()
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed()) * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed()) * rei.drag() * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 
@@ -776,7 +808,7 @@ func speed_ratio() -> float:
 
 
 func sight() -> float:
-	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * shaded * damyeon.sight() * pilhyeon.sight()
+	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * (1.0 + inventory.effect("sight")) * shaded * damyeon.sight() * pilhyeon.sight()
 
 
 ## 정해진 양을 회복한다. 마력이 높을수록 많이 회복한다.

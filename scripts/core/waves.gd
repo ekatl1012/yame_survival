@@ -98,10 +98,11 @@ const THEMES := {
 	"china": {"name": "차이나타운", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
 	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon"]},
 	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen"]},
-	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin"]},
+	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei"]},
 }
 
 
+static var hidden := "" ## 보통 플레이의 보스전에서 받아들인 시련. 그 싸움이 끝나면 비운다.
 static var trial := "" ## 도전하는 시련(Trials.LIST의 id). 보통 플레이에서는 비어 있다.
 
 

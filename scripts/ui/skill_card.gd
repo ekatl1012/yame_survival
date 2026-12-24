@@ -30,6 +30,7 @@ const COLORS := {
 	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
 	"blood_lance": Color("c83040"), "blood_bite": Color("c83040"), "blood_thorn": Color("c83040"), "blood_chain": Color("c83040"), "blood_rain": Color("c83040"), "blood_veil": Color("c83040"), "false_don": Color("c83040"),
 	"iron_wire": Color("c4ccdc"), "iron_dust": Color("c4ccdc"), "barbed_wire": Color("c4ccdc"), "iron_beads": Color("c4ccdc"), "chain_spike": Color("c4ccdc"), "iron_recall": Color("c4ccdc"), "crush_iron": Color("c4ccdc"), "girders": Color("c4ccdc"), "silver_stage": Color("c4ccdc"),
+	"twin_blades": Color("e83c8c"), "body_cut": Color("e83c8c"), "func_block": Color("48d8c8"), "quirk_cut": Color("e83c8c"),
 	"holy": Color("b4e4ea"), "aid": Color("b4e4ea"), "smoke": Color("b4e4ea"), "holy_form": Color("b4e4ea"),
 }
 

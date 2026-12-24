@@ -161,6 +161,9 @@ func _use_skill() -> void:
 	if _queue.is_empty():
 		_plan()
 	var skill: Callable = _queue.pop_front()
+	if is_locked(skill.get_method()):
+		_wait = 0.5
+		return
 	var kind := _kind_of(skill)
 	if kind == Kind.HEAVY and not _spin.is_empty(): # 도는 거미줄이 사라진 뒤에 떨어뜨린다.
 		_queue.push_front(skill)

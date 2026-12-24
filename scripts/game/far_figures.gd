@@ -26,7 +26,7 @@ func _draw() -> void:
 	if not _danger.is_busy():
 		return
 	var figures: Array[Node2D] = []
-	figures.append_array(_enemies.filter(func(enemy): return enemy.always_seen and enemy.is_visible_in_tree()))
+	figures.append_array(_enemies.filter(func(enemy): return (enemy.always_seen or enemy.revealed) and enemy.is_visible_in_tree()))
 	figures.append_array(_summons)
 	figures.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for figure in figures:

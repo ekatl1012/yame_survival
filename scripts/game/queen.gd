@@ -55,7 +55,7 @@ var _stun_left := 0.0
 var _move_wait := 0.0
 var _road_wait := ROAD_INTERVAL
 var _storm_wait := 3.0 ## 시련에서만 쓰는 어전 대국
-var _tempo := Trials.boss("tempo") if Waves.trial != "" else 1.0
+var _tempo := Trials.boss("tempo") if Trials.active() != "" else 1.0
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _move := 0.0
@@ -95,7 +95,7 @@ func step(delta: float, alone: bool) -> void:
 			if _move > 0.0:
 				_move = maxf(_move - delta, 0.0)
 				position = _from.lerp(_to, 1.0 - _move / MOVE_TIME)
-			elif can_act and danger.left(self) <= 0.0 and not _player.is_hidden():
+			elif can_act and ills.no_core <= 0.0 and danger.left(self) <= 0.0 and not _player.is_hidden():
 				_duel()
 	_sprite.frame = 1 if act == Act.STUNNED or act == Act.FLIP else 0
 	# 뒤에 선 플레이어가 가려지지 않게 비쳐 보인다.

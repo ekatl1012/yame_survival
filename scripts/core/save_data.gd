@@ -2,6 +2,10 @@ extends Node
 ## 외형과 저장한 캐릭터 프로필을 파일로 보관하고, 조작 키를 등록한다. (자동 로드)
 
 const PATH := "user://save.json"
+const DEV_PATH := "user://dev.json" ## 개발자 모드의 기록. 원래 기록은 건드리지 않는다.
+const DEV_KEY := "5104faf5721a6b9ce0bbe5833c2c3a9bb0c91eb533bcc4dbb448fbef3e9b7d71"
+const DEV_SALT := "yame-campfire"
+const DEV_ROUNDS := 30000
 const PALETTES := {
 	"hair": ["2b2530", "6b3f2a", "a8683a", "e0b060", "f1e3c0", "b8bcc8", "b23a3a", "e07a9a", "7a4fa8", "3f6fc0", "3f9a8a", "6fa04a"],
 	"skin": ["fbe3cf", "f2c9a1", "e0ac7e", "c98f62", "a56c45", "7d4e33", "5a3627", "d9c0c8", "b7cbb0", "a9bfe0", "c7b0de", "9a9aa6"],
@@ -24,6 +28,7 @@ const KEYS := {
 	"pause": [KEY_ESCAPE],
 }
 
+var is_dev := false ## 개발자 모드. 게임을 끄면 풀린다.
 var look: Dictionary = DEFAULT_LOOK.duplicate()
 var records: Array = []
 var nickname := ""
@@ -120,8 +125,56 @@ func trial_clears(id: String) -> int:
 	return int(trials.get(id, 0))
 
 
+func _path() -> String:
+	return DEV_PATH if is_dev else PATH
+
+
+# --- 개발자 모드 ---
+
+## 비밀번호가 맞으면 개발자 모드를 켠다. 저장소가 공개라 비밀번호는 해시로만 견준다.
+func open_dev(password: String) -> bool:
+	if hash_key(password) != DEV_KEY:
+		return false
+	var kept := {"look": look.duplicate(), "nickname": nickname}
+	is_dev = true
+	_forget()
+	look = kept.look
+	nickname = kept.nickname
+	load_file()
+	skins.assign(Skins.LIST.keys())
+	for boss: Dictionary in Codex.BOSSES:
+		defeated[boss.id] = maxi(wins(boss.id), 1)
+		if boss.id not in met.boss:
+			met.boss.append(boss.id)
+	save_file()
+	return true
+
+
+func close_dev() -> void:
+	is_dev = false
+	_forget()
+	load_file()
+
+
+static func hash_key(password: String) -> String:
+	var key := DEV_SALT + password
+	for i in DEV_ROUNDS:
+		key = (key + DEV_SALT).sha256_text()
+	return key
+
+
+func _forget() -> void:
+	look = DEFAULT_LOOK.duplicate()
+	nickname = ""
+	records = []
+	skins.clear()
+	met = {"mob": [], "boss": [], "item": [], "ill": []}
+	trials = {}
+	defeated = {}
+
+
 func save_file() -> bool:
-	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	var file := FileAccess.open(_path(), FileAccess.WRITE)
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
@@ -129,13 +182,13 @@ func save_file() -> bool:
 
 
 func load_file() -> void:
-	if not FileAccess.file_exists(PATH):
+	if not FileAccess.file_exists(_path()):
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	var data = JSON.parse_string(FileAccess.get_file_as_string(_path()))
 	if not data is Dictionary:
 		# 손상된 파일을 덮어쓰지 않도록 따로 남겨 둔다.
-		DirAccess.rename_absolute(PATH, PATH + ".broken")
-		push_error("저장 파일을 읽을 수 없어 save.json.broken으로 옮겼습니다.")
+		DirAccess.rename_absolute(_path(), _path() + ".broken")
+		push_error("저장 파일을 읽을 수 없어 %s.broken으로 옮겼습니다." % _path())
 		return
 	var saved_look = data.get("look")
 	if saved_look is Dictionary:

@@ -26,6 +26,7 @@ const GRADE_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.0, 0.997, 0.003] ## 나
 const BOSS_WEIGHTS := {2: [25.0, 1.5], 3: [10.0, 2.0], 4: [1.99, 1.0], 5: [0.01, 0.11]}
 const BOSS_MAX_STEP := 9
 const BOSS_EXTRA_CHANCES: Array[float] = [0.25, 0.01] ## 하나씩 더 나올 확률. 서로 따로 굴린다.
+const HIDDEN_WEIGHTS := {4: 80.0, 5: 20.0} ## 보스전에서 받아들인 시련을 깼을 때: 전설, 특이
 
 ## 장착 칸. 순서대로 프로필 창에 나온다.
 const SLOTS: Array[String] = ["head", "clothes", "shoes", "weapon", "accessory"]
@@ -124,6 +125,14 @@ const ICONS := {
 	"silver_shoes": preload("res://assets/ui/item_silver_shoes.png"),
 	"villain_dress": preload("res://assets/ui/item_villain_dress.png"),
 	"iron_lily": preload("res://assets/ui/item_iron_lily.png"),
+	"newsboy_cap": preload("res://assets/ui/item_newsboy_cap.png"),
+	"black_loafers": preload("res://assets/ui/item_black_loafers.png"),
+	"dark_ribbon": preload("res://assets/ui/item_dark_ribbon.png"),
+	"scalpel": preload("res://assets/ui/item_scalpel.png"),
+	"surgeon_coat": preload("res://assets/ui/item_surgeon_coat.png"),
+	"jet_blades": preload("res://assets/ui/item_jet_blades.png"),
+	"piercing_eye": preload("res://assets/ui/item_piercing_eye.png"),
+	"severed_quirk": preload("res://assets/ui/item_severed_quirk.png"),
 	"death_whistle": preload("res://assets/ui/item_death_whistle.png"),
 	"dread_coat": preload("res://assets/ui/item_dread_coat.png"),
 	"freeshot_coat": preload("res://assets/ui/item_freeshot_coat.png"),
@@ -297,6 +306,22 @@ const THEMES := {
 			"text": "최대 체력 +8%\n쇳조각이 4개 이상이면\n받는 피해 3% 추가 감소"},
 		{"id": "iron_lily", "name": "철 백합", "slot": "accessory", "owner": "rin", "grade": 5, "raises": {"vit": 8, "str": 8, "agi": 8, "mag": 8, "pro": 8}, "effects": {"lily": [1.0, 1.0]},
 			"text": "모든 스탯 +8\n철 백합이 쇳조각 12개마다 피고\n회복이 4%로 늘어남"},
+		{"id": "newsboy_cap", "name": "검은 헌팅캡", "slot": "head", "owner": "rei", "grade": 0, "effects": {"sight": [0.05, 0.05], "watch_time": [2.0, 2.0]},
+			"text": "시야 +5%\n관찰이 2초 더 이어짐"},
+		{"id": "black_loafers", "name": "검은 로퍼", "slot": "shoes", "owner": "rei", "grade": 0, "effects": {"speed": [0.04, 0.04], "scorn_speed": [0.03, 0.03]},
+			"text": "이동속도 +4%\n체력이 50% 이상이면 +7%"},
+		{"id": "dark_ribbon", "name": "검붉은 리본", "slot": "accessory", "owner": "rei", "grade": 1, "effects": {"max_mp": [0.08, 0.08], "scorn_cap": [0.005, 0.005]},
+			"text": "최대 MP +8%\n약자 멸시로 회복하는 한도가\n최대 체력의 0.5% 늘어남"},
+		{"id": "scalpel", "name": "수술용 메스", "slot": "weapon", "owner": "rei", "grade": 1, "effects": {"q_power": [0.07, 0.07], "body_cut_rest": [1.0, 1.0]},
+			"text": "Q 스킬 공격력 +7%\n육체 절단의 쿨타임 -1초"},
+		{"id": "surgeon_coat", "name": "집도의의 롱코트", "slot": "clothes", "owner": "rei", "grade": 2, "effects": {"max_hp": [0.08, 0.08], "scorn_guard": [0.03, 0.03]},
+			"text": "최대 체력 +8%\n체력이 50% 이상이면\n받는 피해 3% 감소"},
+		{"id": "jet_blades", "name": "칠흑의 쌍검", "slot": "weapon", "owner": "rei", "grade": 3, "raises": {"str": 5, "mag": 5}, "effects": {"reach": [0.1, 0.2]},
+			"text": "근력, 마력 +5\nSPACE 스킬 범위 +10%\n쌍검술이면 +20%"},
+		{"id": "piercing_eye", "name": "꿰뚫어 보는 눈", "slot": "accessory", "owner": "rei", "grade": 4, "raises": {"str": 6, "mag": 6}, "effects": {"watch_guard": [0.03, 0.03]},
+			"text": "근력, 마력 +6\n관찰이 붙은 적에게 받는 피해가\n10%가 아니라 13% 줄어듦"},
+		{"id": "severed_quirk", "name": "잘라낸 개성", "slot": "accessory", "owner": "rei", "grade": 5, "raises": {"vit": 8, "str": 8, "agi": 8, "mag": 8, "pro": 8}, "effects": {"cut_time": [2.0, 2.0]},
+			"text": "모든 스탯 +8\n개성 절단의 효과가\n2초 더 이어짐(최대 12초)"},
 	],
 	"web": [
 		{"id": "torn_primer", "name": "찢어진 교본의 옷", "slot": "clothes", "owner": "", "grade": 1, "effects": {"lesson": [0.05, 0.05]},
@@ -344,8 +369,10 @@ static func roll(theme: String) -> Dictionary:
 
 
 ## 보스를 처치했을 때 나오는 아이템들. 1개는 반드시, 나머지는 확률로 더 나온다.
-static func roll_boss(theme: String, wave: int) -> Array[Dictionary]:
-	var items: Array[Dictionary] = [_make(theme, _pick_grade(with_trials(boss_weights(wave))))]
+## 보스전에서 받아들인 시련을 깼으면 그 1개가 HIDDEN_WEIGHTS대로 나온다.
+static func roll_boss(theme: String, wave: int, is_hidden := false) -> Array[Dictionary]:
+	var weights := _hidden_weights(theme) if is_hidden else with_trials(boss_weights(wave))
+	var items: Array[Dictionary] = [_make(theme, _pick_grade(weights))]
 	for chance in BOSS_EXTRA_CHANCES:
 		if randf() < chance:
 			items.append(_make(theme, _pick_grade(with_trials(boss_weights(wave)))))
@@ -361,6 +388,26 @@ static func _kept_grade(theme: String, grade: int) -> int:
 	var grades: Array = THEMES[theme].map(func(item): return item.grade)
 	var lower := grades.filter(func(kept): return kept <= grade)
 	return grades.min() if lower.is_empty() else lower.max()
+
+
+## 받아들인 시련을 깼을 때 줄 수 있는 등급들
+static func hidden_grades(theme: String) -> Array:
+	return HIDDEN_WEIGHTS.keys().filter(func(grade): return THEMES[theme].any(func(item): return item.grade == grade))
+
+
+## 받아들인 시련을 깼을 때 그 등급이 나올 확률(%)
+static func hidden_chance(theme: String, grade: int) -> int:
+	var sum := 0.0
+	for kept: int in hidden_grades(theme):
+		sum += HIDDEN_WEIGHTS[kept]
+	return roundi(HIDDEN_WEIGHTS[grade] / sum * 100.0)
+
+
+static func _hidden_weights(theme: String) -> Array[float]:
+	var weights: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for grade: int in hidden_grades(theme):
+		weights[grade] = HIDDEN_WEIGHTS[grade]
+	return weights
 
 
 static func boss_weights(wave: int) -> Array[float]:

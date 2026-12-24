@@ -34,6 +34,7 @@ const SHEETS := {
 	"plum_burst": [7, 0.42], "plum_thunder": [6, 0.32], "ice_bloom": [7, 0.5], "breathe_in": [8, 0.9], "breathe": [8, 0.7],
 	"crush": [6, 0.3], "seong_slam": [7, 0.38], "steel_guard": [7, 0.5], "tremor": [7, 0.4], "dragon_claw": [7, 0.4], "suplex": [8, 0.42], "cqc": [8, 0.5], "heart": [8, 0.6],
 	"iron_wire": [7, 0.3], "iron_dust": [8, 0.6], "iron_break": [6, 0.32], "iron_blast": [7, 0.4], "iron_spike": [6, 0.26], "iron_crush": [9, 0.6], "iron_girder": [8, 0.5], "iron_plate": [8, 0.42], "iron_lily": [9, 0.8], "iron_bead": [2, 0.2], "iron_shard": [2, 0.2], "iron_fake": [7, 0.45],
+	"twin_blades": [6, 0.26], "body_cut": [7, 0.34], "func_block": [8, 0.5], "quirk_cut": [8, 0.42], "quirk_line": [7, 0.36], "rei_stab": [6, 0.28], "incision": [6, 0.3], "rei_sword": [1, 0.16],
 	"hero_punch": [6, 0.26], "hero_slam": [7, 0.34], "blood_lance": [7, 0.3], "blood_sweep": [7, 0.32], "blood_dash": [6, 0.26], "blood_bite": [7, 0.36], "blood_spill": [6, 0.34], "blood_thorn": [8, 0.45], "blood_chain": [8, 0.45], "blood_spear": [8, 0.42], "blood_veil": [8, 0.5], "blood_burst": [7, 0.4], "blood_charge": [8, 0.45], "allure": [8, 0.7], "feather": [2, 0.35],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
@@ -47,6 +48,9 @@ var enemies: Array[Enemy] = [] ## 머리 위에 상태 이상을 보여줄 적. 
 var mimic: Mimic ## 그린 연출을 지켜보는 것
 
 const PETAL := preload("res://assets/ui/petal.png")
+const WATCHED := preload("res://assets/ui/ill_watched.png")
+const EXPOSED := preload("res://assets/ui/ill_exposed.png")
+const BLOCKED := preload("res://assets/ui/ill_blocked.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
 
 var _numbers: Array[Dictionary] = []
@@ -224,6 +228,7 @@ func _draw() -> void:
 			_draw_watcher(enemy)
 	for ally in summons:
 		_draw_ally(ally)
+	_draw_wounds()
 	for n in _numbers:
 		var t: float = n.age / n.time
 		var pop := 1.0 + 0.5 * maxf(1.0 - t * 6.0, 0.0)
@@ -289,12 +294,47 @@ func _draw_ills(enemy: Enemy) -> void:
 	if player.passive("king") > 0.0 and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
+	var top := enemy.position + Vector2(0, -enemy.height() - 15.0)
+	var icons: Array[Texture2D] = [] # 레이가 남긴 것은 작은 그림으로
+	if ills.watched > 0.0:
+		icons.append(WATCHED)
+	if ills.exposed > 0.0:
+		icons.append(EXPOSED)
+	if ills.blocked > 0.0:
+		icons.append(BLOCKED)
+	for kind in ills.cuts():
+		icons.append(Rei.CUT_ICONS[kind])
+	_draw_icons(top - Vector2(0, 10.0 if ills.plum > 0 else 0.0), icons)
 	for i in ills.plum: # 매화는 꽃잎으로
 		draw_texture(PETAL, (enemy.position + Vector2((i - ills.plum / 2.0) * 9.0, -enemy.height() - 16.0)).round())
 	var at := (enemy.position + Vector2(-2.5 * dots.size(), -enemy.height() - 6.0)).round()
 	for i in dots.size():
 		draw_rect(Rect2(at + Vector2(i * 5, 0), Vector2(5, 5)), UiKit.NIGHT)
 		draw_rect(Rect2(at + Vector2(i * 5 + 1, 1), Vector2(3, 3)), dots[i])
+
+
+func _draw_icons(top: Vector2, icons: Array[Texture2D]) -> void:
+	var width := -1.0
+	for icon in icons:
+		width += icon.get_width() + 1.0
+	var at := (top - Vector2(width / 2.0, 4.5)).round()
+	for icon in icons:
+		draw_texture(icon, at)
+		at.x += icon.get_width() + 1.0
+
+
+## 보스 레이가 나에게 건 것
+func _draw_wounds() -> void:
+	draw_set_transform(Vector2.ZERO)
+	var rei := player.rei
+	var icons: Array[Texture2D] = []
+	if rei.exposed_left > 0.0:
+		icons.append(EXPOSED)
+	if rei.blocked_left > 0.0:
+		icons.append(BLOCKED)
+	if rei.cut_left > 0.0:
+		icons.append(Rei.CUT_ICONS[rei.cut])
+	_draw_icons(player.position + Vector2(0, -36), icons)
 
 
 ## 어둠파수꾼: 머리 위의 큰 체력바와, 몸에 심긴 알이 깨어날 때까지 남은 시간

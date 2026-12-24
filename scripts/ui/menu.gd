@@ -6,6 +6,7 @@ const SCENE_ZOOM := 7.0
 const HERO_ZOOM := 5.0
 const LOGO := preload("res://assets/ui/logo_pixel.png")
 const TITLE := preload("res://assets/ui/title_pixel.png")
+const LOCK := preload("res://assets/ui/lock.png")
 const PART_NAMES := {"hair": "머리색", "skin": "피부색", "eyes": "눈동자색"}
 
 var _ui := Control.new()
@@ -79,9 +80,25 @@ func _show_main() -> void:
 	v.add_child(UiKit.button("커스터마이징", _show_customize, 360))
 	play.grab_focus()
 
-	var version := UiKit.label("v" + Updater.current_version(), 20, UiKit.MUTED)
+	var version := UiKit.label("v" + Updater.current_version() + ("   개발자 모드" if SaveData.is_dev else ""), 20, UiKit.MUTED)
 	version.position = Vector2(480, 668)
 	page.add_child(version)
+	page.add_child(_dev_lock())
+
+
+## 구석에 희미하게 놓인 자물쇠. 비밀번호를 넣으면 개발자 모드가 켜진다.
+func _dev_lock() -> Button:
+	var b := Button.new()
+	b.icon = UiKit.scaled(LOCK, 2)
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.position = Vector2(1230, 670)
+	b.modulate = UiKit.GOLD if SaveData.is_dev else Color(1, 1, 1, 0.22)
+	b.pressed.connect(func():
+		var screen := DevScreen.new()
+		screen.changed.connect(_show_main)
+		_ui.add_child(screen))
+	return b
 
 
 func _play() -> void:

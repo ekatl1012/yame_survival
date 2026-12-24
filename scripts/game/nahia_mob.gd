@@ -22,7 +22,7 @@ const SHEETS := {
 	},
 }
 ## 보스 -> 그 앞에 나오는 몹의 생김새
-const LOOKS := {"taehyeon": "hero", "rin": "villain"}
+const LOOKS := {"taehyeon": "hero", "rin": "villain", "rei": "villain"}
 ## trigger 안에 상대가 들어오면 공격하고, stay보다 가까이 가지는 않는다. push는 맞았을 때 밀리는 정도. warn은 예고(초)
 const HABITS := {
 	"rush": {"trigger": 54.0, "stay": 26.0, "push": 1.0, "interval": 1.0, "warn": 0.6},

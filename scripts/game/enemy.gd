@@ -26,6 +26,7 @@ var knockback := Vector2.ZERO
 var danger: Danger
 var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리 편에게 밀리지 않는다.
 var always_seen := false ## 시야 밖에서도 보인다.
+var revealed := false ## 깊은 투시: 관찰이 붙어 시야 밖에서도 보인다. Game이 매 프레임 채운다.
 var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
 
 var relentless := false ## 은신, 보호막, 피해 감소처럼 피해를 막는 것을 모두 무시하고 때린다.
@@ -41,6 +42,7 @@ var ills := Ills.new()
 
 var _sprite := Sprite2D.new()
 var _flash := 0.0
+var _betray_wait := 0.0 ## 제어를 잃은 동안 다음에 때릴 때까지(초)
 var _stun := 0.0 ## 기절이 풀릴 때까지 남은 시간(초)
 
 
@@ -141,6 +143,10 @@ func pace() -> float:
 		slow = maxf(slow, Balance.DUST_SLOW)
 	if ills.powder > 0.0:
 		slow = maxf(slow, ills.powder_slow)
+	if ills.blocked > 0.0:
+		slow = maxf(slow, Balance.FUNC_BLOCK_SLOW_BOSS if is_boss else Balance.FUNC_BLOCK_SLOW)
+	if ills.no_make > 0.0:
+		slow = maxf(slow, Balance.CUT_SLOW)
 	if ills.bind > 0:
 		slow = maxf(slow, Balance.BIND_SLOW_BOSS if is_boss else Balance.BIND_SLOW)
 	if ills.night > 0.0:
@@ -156,7 +162,8 @@ func pace() -> float:
 
 ## 이 적이 주는 피해에 곱하는 값
 func force() -> float:
-	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0)
+	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0) \
+			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0)
 
 
 ## 공격에 맞는다. 쓰러지면 true.
@@ -194,6 +201,39 @@ func flee(from: Vector2, delta: float) -> void:
 	var way := from.direction_to(position)
 	position += way * speed * Balance.PANIC_SPEED * pace() * delta
 	_sprite.frame = int(ills.panic * 8.0) % 2
+	if absf(way.x) > 0.2:
+		_sprite.flip_h = way.x < 0.0
+
+
+## 제어 절단: 다른 몹을 뒤쫓는다. 이번에 때렸으면 true. 칸에 서는 몹은 제자리에서 때린다.
+func betray(prey: Enemy, delta: float) -> bool:
+	if not _tick(delta):
+		return false
+	_betray_wait -= delta * pace()
+	if prey == null:
+		return false
+	var way := position.direction_to(prey.position)
+	if absf(way.x) > 0.2:
+		_sprite.flip_h = way.x < 0.0
+	if position.distance_to(prey.position) > (Balance.BETRAY_REACH_BOARD if on_board else Balance.BETRAY_REACH):
+		if not on_board:
+			position += way * speed * pace() * delta
+			_sprite.frame = int(ills.no_control * 6.0) % 2
+		return false
+	if _betray_wait > 0.0:
+		return false
+	_betray_wait = Balance.BETRAY_INTERVAL
+	return true
+
+
+## 핵심 절단: 공격하지 못하고 걷기만 한다.
+func shuffle_to(target: Fighter, delta: float) -> void:
+	if not _tick(delta) or on_board:
+		return
+	var way := position.direction_to(target.position)
+	if position.distance_to(target.position) > 28.0:
+		position += way * speed * pace() * delta
+	_sprite.frame = int(ills.no_core * 5.0) % 2
 	if absf(way.x) > 0.2:
 		_sprite.flip_h = way.x < 0.0
 

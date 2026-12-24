@@ -3,6 +3,7 @@ class_name RunSave
 ## 몹은 종류, 자리, 체력만 남기고, 보스전은 그 웨이브가 시작되던 때로 돌아간다.
 
 const VERSION := 1
+const DEV_PATHS := {false: "user://dev_run.save", true: "user://dev_run_trial.save"}
 const PATHS := {false: "user://run.save", true: "user://run_trial.save"}
 ## 되살리지 않는 값: 다른 곳에서 채우거나 보스전에만 쓰는 것
 const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed", "shaded", "is_entranced", "stage", "whisper"]
@@ -10,8 +11,8 @@ const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed", "shaded", "i
 static var is_resuming := false ## 다음에 열리는 판을 저장한 판으로 시작한다.
 
 
-static func _path() -> String:
-	return PATHS[Waves.trial != ""]
+static func _path(is_trial := Waves.trial != "") -> String:
+	return (DEV_PATHS if SaveData.is_dev else PATHS)[is_trial]
 
 
 static func exists(is_trial: bool) -> bool:
@@ -20,7 +21,7 @@ static func exists(is_trial: bool) -> bool:
 
 ## 저장한 판. 없거나 읽을 수 없으면 빈 사전
 static func peek(is_trial: bool) -> Dictionary:
-	var file := FileAccess.open(PATHS[is_trial], FileAccess.READ)
+	var file := FileAccess.open(_path(is_trial), FileAccess.READ)
 	if file == null or file.get_length() < 4:
 		return {}
 	var data: Variant = file.get_var()
@@ -53,13 +54,13 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"theme": game._theme, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
 		"summoned": game._summoned.duplicate(), "split_used": game.split_used,
-		"stagger_next": game._stagger_next, "xp_rest": game._xp_rest,
+		"stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
 		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
 		"player": _fighter(player),
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -104,6 +105,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game._theme = data.theme
 	game._boss_kind = data.boss_kind
 	game._stagger_next = data.stagger_next
+	game._offer = data.get("offer", "")
 	game._xp_rest = data.xp_rest
 	game.orbs._orbs.assign(data.orbs)
 	game.drops._drops.assign(data.drops)
@@ -122,6 +124,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.seonghyeon, data.get("seonghyeon", {}))
 	_apply(player.taehyeon, data.get("taehyeon", {}))
 	_apply(player.rin, data.get("rin", {}))
+	_apply(player.rei, data.get("rei", {}))
 	for saved: Dictionary in data.allies:
 		if Techs.SUMMONS.has(saved.kind):
 			_apply_fighter(game.add_ally(saved.kind), saved.state)

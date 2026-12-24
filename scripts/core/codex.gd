@@ -160,7 +160,19 @@ const BOSSES := [
 		["기만", "체력이 75% 아래로 내려가면 가짜 둘과 섞입니다. 허리의 사슬이 흔들리는 쪽이 진짜입니다."],
 		["오만", "흐트러진 뒤 가면을 쓰고 기술을 더 자주, 이어서 씁니다."],
 		["태만", "체력이 25% 아래로 내려가면 쇠 장막을 두릅니다. 6초 안에 깨면 3초 동안 기절하고, 못 깨면 철골 여덟 개가 떨어집니다."],
+	]},	{"id": "rei", "name": "키리사키 레이", "theme": "nahia", "sheet": preload("res://assets/sprites/boss_rei.png"), "frames": 5, "notes": [
+		["쌍검술", "다가와서 엇갈려 두 번 벱니다. 등 뒤로 돌거나 멀리 물러나세요."],
+		["약점 식별", "가는 띠를 따라 찔러 들어옵니다. 맞으면 6초 동안 육체 절단에 30% 더 아프게 맞습니다."],
+		["육체 절단", "앞쪽 반원을 크게 가릅니다. 가장 아픈 기술이니 뒤로 돌아가세요."],
+		["기능 차단", "레이를 둘러싼 원입니다. 맞으면 4초 동안 약하고 느려집니다."],
+		["칼 던지기", "갈라지는 두 줄로 칼을 던집니다. 0.5초 뒤 같은 길로 돌아옵니다."],
+		["절개선", "무대를 가로지르는 세 줄이 차례로 터집니다. 줄 사이로 들어가세요."],
+		["개성 절단", "굵은 띠에 맞으면 머리 위에 보이던 것을 잃습니다. 생성은 스킬 하나, 제어는 움직임, 강화는 피해, 핵심은 모든 스킬입니다."],
+		["투시", "체력이 75% 아래로 내려가면 움직이는 쪽을 앞서 노립니다. 방향을 자주 바꾸세요."],
+		["약자 멸시", "흐트러진 뒤에는 체력이 절반 아래인 상대를 더 아프게 베고 체력을 되찾습니다."],
+		["완벽한 집도", "체력이 25% 아래로 내려가면 네 방향에서 하나씩 잘라 냅니다. 모두 피하면 3초 동안 기절합니다."],
 	]},
+
 	{"id": "ruen", "name": "뤼엔", "theme": "web", "sheet": preload("res://assets/sprites/boss_ruen.png"), "frames": 5, "notes": [
 		["카두세우스", "신탁 단말기에서 아홉 무기 가운데 하나를 무작위로 꺼냅니다. 순서도 박자도 정해져 있지 않습니다."],
 		["바꿔 쥐기", "겨누던 무기를 거두고 자리를 옮겨 다른 무기를 꺼내기도 합니다. 이름보다 빨간 자리를 보세요."],
@@ -378,6 +390,14 @@ const ILLS := [
 		"text": "6초 동안 15% 느려집니다. 내게 묻으면 보스 린의 사슬촉과 쇠구슬이 휘어 옵니다."},
 	{"id": "poison", "name": "중독", "icon": preload("res://assets/ui/ill_poison.png"), "color": Color("9ad05c"), "on": "적",
 		"text": "독침이 준 피해의 30%가 3초에 걸쳐 한 번 더 들어옵니다."},
+	{"id": "watched", "name": "관찰", "icon": preload("res://assets/ui/ill_watched.png"), "color": Color("48d8c8"), "on": "적",
+		"text": "레이의 투시로 붙습니다. 관찰이 붙은 적에게 받는 피해가 줄어듭니다."},
+	{"id": "exposed", "name": "약점 식별", "icon": preload("res://assets/ui/ill_exposed.png"), "color": Color("e83c8c"), "on": "나와 적",
+		"text": "적에게 붙으면 내가 주는 피해가 10% 늘어납니다. 내게 붙으면 보스 레이의 육체 절단이 30% 더 아픕니다."},
+	{"id": "blocked", "name": "기능 차단", "icon": preload("res://assets/ui/ill_blocked.png"), "color": Color("8a7cb0"), "on": "나와 적",
+		"text": "주는 피해가 20% 줄고 30% 느려집니다. 보스는 15%만 느려집니다."},
+	{"id": "quirk", "name": "개성 절단", "icon": preload("res://assets/ui/cut_core.png"), "color": Color("e83c8c"), "on": "나와 적",
+		"text": "생성, 제어, 강화, 핵심 가운데 하나를 잃습니다.\n적은 다치고 느려지거나, 서로 싸우거나, 피해가 1이 되거나, 공격하지 못합니다."},
 ]
 
 
@@ -446,6 +466,9 @@ static func has_ill(id: String, player: Player, enemies: Array[Enemy]) -> bool:
 		"nerve": return player.nerve > 0.0
 		"snare": return player.snared_left > 0.0
 		"dim": return player.dimmed_left > 0.0
+		"quirk": return player.rei.cut_left > 0.0 or enemies.any(func(enemy): return not enemy.ills.cuts().is_empty())
+		"exposed": if player.rei.exposed_left > 0.0: return true
+		"blocked": if player.rei.blocked_left > 0.0: return true
 		"bleed": if player.is_bleeding(): return true
 		"mud": if player.slowed > 0.0: return true
 		"crescendo": if player.crescendo > 0: return true

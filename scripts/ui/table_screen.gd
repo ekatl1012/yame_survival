@@ -14,12 +14,15 @@ const PX := float(UiKit.PX)
 const CENTER := Vector2(640, 372)
 const ORBIT := Vector2(420, 208)
 const ROOT_AT := Vector2(640, 540) ## 별자리의 뿌리가 처음에 놓이는 화면 위치
-const VIEW := Rect2(120, 150, 1040, 390) ## 끌어도 별들이 이 안에는 걸쳐 있게 한다.
+const VIEW := Rect2(24, 114, 1232, 488) ## 끌어도 별과 이름이 이 안에는 걸쳐 있게 한다.
+const SCREEN := Rect2(0, 0, 1280, 720)
+const ZOOMS := [0.5, 1.0, 1.5, 2.0] ## 도트 글자가 뭉개지지 않는 배율만 쓴다.
+const ZOOM_KEYS := {KEY_EQUAL: 1, KEY_PLUS: 1, KEY_KP_ADD: 1, KEY_MINUS: -1, KEY_KP_SUBTRACT: -1}
 const PAN_SPEED := 720.0
 const LIGHT := Color("dfe6ff")
 const DIM := Color("8f97d8")
 const WHEEL_STEP := 90.0
-const NOTE_LINE := 28.0
+const NOTE_LINE := 31.0
 const WHEEL := {
 	MOUSE_BUTTON_WHEEL_UP: Vector2(0, 1), MOUSE_BUTTON_WHEEL_DOWN: Vector2(0, -1),
 	MOUSE_BUTTON_WHEEL_LEFT: Vector2(1, 0), MOUSE_BUTTON_WHEEL_RIGHT: Vector2(-1, 0),
@@ -39,7 +42,9 @@ var _hovered := -1
 var _thread := 0.0 ## 가리킨 별에서 빛이 흘러간 정도(0~1)
 var _time := 0.0
 var _pan := Vector2.ZERO ## 별자리를 옮겨 놓은 거리
-var _reach := Rect2() ## 지금 별자리의 별들이 놓인 범위
+var _zoom := 1.0
+var _view := SCREEN ## 별자리가 걸쳐 있어야 하는 화면 범위
+var _reach := SCREEN ## 지금 별자리의 별과 이름이 놓인 범위
 var _bars: Array[ColorRect] = [] ## 글자 뒤를 가려 주는 위아래 띠
 var _open_tech := -1 ## 펼쳐 놓은 테크. 없으면 -1
 var _nodes := Control.new()
@@ -135,7 +140,10 @@ func _clear() -> void:
 	_stars.clear()
 	_maps.clear()
 	_hovered = -1
-	_reach = Rect2()
+	_zoom = 1.0
+	_nodes.scale = Vector2.ONE
+	_view = SCREEN
+	_reach = SCREEN
 	_move_to(Vector2.ZERO)
 	_describe()
 
@@ -193,33 +201,52 @@ func _show_tech(index: int) -> void:
 		return
 	for bar in _bars:
 		bar.visible = true
+	_view = VIEW
+	_reach = Rect2()
 	var places := {}
 	for star: Dictionary in tech.stars:
 		places[star.id] = star.pos
 	for star: Dictionary in tech.stars:
 		var text: String = star.name + (" (%d)" % star.cost if star.has("cost") else "")
 		_add_star(star.pos, star.needs.map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
-		_reach = _reach.expand(star.pos)
+		var half := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x / 2.0 if star.get("big", false) \
+				else UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / 2.0
+		var around := Rect2(star.pos - Vector2(half, 36), Vector2(half * 2.0, 98)) # 별과 그 아래 이름
+		_reach = around if _reach == Rect2() else _reach.merge(around)
 	_move_to(ROOT_AT)
 
 
 ## 별자리를 옮긴다. 별들이 화면 밖으로 다 나가지는 않게 한다.
 func _move_to(pan: Vector2) -> void:
-	if _reach.has_area():
-		pan.x = clampf(pan.x, VIEW.end.x - _reach.end.x, VIEW.position.x - _reach.position.x)
-		pan.y = clampf(pan.y, VIEW.end.y - _reach.end.y, maxf(VIEW.position.y - _reach.position.y, VIEW.end.y - _reach.end.y))
+	var low := _view.end - _reach.end * _zoom
+	var high := _view.position - _reach.position * _zoom
+	pan.x = clampf(pan.x, low.x, high.x) if low.x <= high.x else (low.x + high.x) / 2.0 # 다 보이면 가운데에 둔다.
+	pan.y = clampf(pan.y, low.y, maxf(low.y, high.y))
 	_pan = pan.round()
 	_nodes.position = _pan
 
 
-## 빈 하늘을 끌거나 휠을 굴려 별자리를 옮긴다. Shift를 누르고 굴리면 옆으로 간다.
-func _gui_input(event: InputEvent) -> void:
+## 한 단계 키우거나(1) 줄인다(-1). at에 있던 별은 그 자리에 남는다.
+func _zoom_by(step: int, at: Vector2) -> void:
+	var lowest := 1 if _view == SCREEN else 0 # 한 화면에 다 들어온 곳은 더 줄이지 않는다.
+	var zoom: float = ZOOMS[clampi(ZOOMS.find(_zoom) + step, lowest, ZOOMS.size() - 1)]
+	var pan := at - (at - _pan) * zoom / _zoom
+	_zoom = zoom
+	_nodes.scale = Vector2.ONE * zoom
 	if _open_tech < 0:
-		return
+		_bars[0].visible = zoom > 1.0 # 커진 별이 제목과 겹치지 않게 한다.
+	_move_to(pan)
+
+
+## 빈 하늘을 끌거나 휠을 굴려 별자리를 옮긴다. Shift를 누르고 굴리면 옆으로 가고, Ctrl을 누르고 굴리면 커지거나 작아진다.
+func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_move_to(_pan + event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in WHEEL:
 		var way: Vector2 = WHEEL[event.button_index]
+		if event.ctrl_pressed:
+			_zoom_by(int(way.y), event.position)
+			return
 		var before := _pan
 		_move_to(_pan + (Vector2(way.y, 0) if event.shift_pressed else way) * WHEEL_STEP)
 		if _pan == before and not event.shift_pressed: # 위아래로 더 갈 곳이 없으면 옆으로 넘긴다.
@@ -293,7 +320,7 @@ func _describe() -> void:
 		_head.text = "아직 별자리가 그려지지 않았습니다"
 		return
 	if _hovered < 0:
-		_note.text = "하늘을 끌거나 이동 키를 누르면 별자리가 움직입니다"
+		_note.text = "하늘을 끌거나 이동 키를 누르면 별자리가 움직입니다\nCtrl을 누르고 휠이나 +, -를 쓰면 커지고 작아집니다"
 		return
 	var star: Dictionary = _stars[_hovered].star
 	_head.text = "%s: %s" % [star.name, _status(star)]
@@ -334,11 +361,11 @@ func _process(delta: float) -> void:
 	_time += delta
 	_thread = minf(_thread + delta * 1.8, 1.0)
 	_burst = minf(_burst + delta / BURST_TIME, 1.0)
-	_soul.position = CENTER + Vector2(0, snappedf(sin(_time * 1.3) * 7.0, PX))
 	var engraved := _hovered >= 0 and _thread >= 1.0
 	_mark.modulate.a = move_toward(_mark.modulate.a, 1.0 if engraved else 0.0, delta * 3.0)
-	if _open_tech >= 0 and _reach.has_area():
-		_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
+	_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
+	_soul.scale = Vector2.ONE * _zoom
+	_soul.position = _pan + (CENTER + Vector2(0, snappedf(sin(_time * 1.3) * 7.0, PX))) * _zoom
 	queue_redraw()
 
 
@@ -352,9 +379,9 @@ func _draw() -> void:
 				for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 					_dot(Vector2(t.x, t.y) + side * PX, Color(LIGHT, 0.4))
 	_draw_shooting_star()
+	draw_set_transform(_pan, 0.0, Vector2.ONE * _zoom)
 	if _open_tech < 0:
 		_draw_soul_light()
-	draw_set_transform(_pan)
 	for i in _stars.size():
 		for link: Vector2 in _stars[i].links:
 			_draw_thread(_stars[i], link, i == _hovered)
@@ -471,4 +498,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		queue_free()
 	elif event is InputEventKey:
+		if event.pressed and event.ctrl_pressed and event.keycode in ZOOM_KEYS:
+			_zoom_by(ZOOM_KEYS[event.keycode], SCREEN.get_center())
 		get_viewport().set_input_as_handled() # 뒤에 열려 있는 프로필 창이 반응하지 않게 한다.
