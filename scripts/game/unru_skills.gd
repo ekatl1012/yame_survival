@@ -122,7 +122,7 @@ func _cast_monster() -> void:
 		var before := enemy.hp
 		_hit("monster", enemy, dice + Balance.MONSTER_FLAT, _player.facing * 150.0)
 		dealt += before - maxf(enemy.hp, 0.0)
-	_player.heal(minf(dealt, _stats.max_hp() * Balance.MONSTER_HEAL))
+	_player.heal(minf(dealt, _stats.max_hp() * Balance.MONSTER_HEAL) * _player.care())
 	for stat in ["str", "agi"]:
 		_stats.add_boost(stat, roundf(dice * Balance.MONSTER_RAISE))
 
@@ -143,7 +143,7 @@ func _cast_existence() -> void:
 		var before := enemy.hp
 		_hit("existence", enemy, stats.roll_damage("pro") * 1.5 + stats.roll_damage("mag") + Balance.EXIST_FLAT, _middle().direction_to(enemy.position) * 200.0)
 		dealt += before - maxf(enemy.hp, 0.0)
-	_player.heal(minf(dealt, stats.max_hp() * Balance.EXIST_HEAL))
+	_player.heal(minf(dealt, stats.max_hp() * Balance.EXIST_HEAL) * _player.care())
 
 
 func _on_endured() -> void:

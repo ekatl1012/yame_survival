@@ -488,6 +488,7 @@ func weakest() -> Fighter:
 
 ## 내 스킬로 우리 편을 각각 amount만큼 회복한다.
 func give_heal(targets: Array[Fighter], amount: float) -> void:
+	amount *= _p.care()
 	if amount <= 0.0 or targets.is_empty():
 		return
 	if dark_left > 0.0:

@@ -2,6 +2,7 @@ class_name BossIeum
 extends OfficeBoss
 ## 이음: 악장이 넘어갈 때마다 무대 전체에 정해진 무늬로 공격이 떨어진다.
 
+const MOVES := preload("res://assets/sprites/move_ieum.png")
 const MOVEMENT_INTERVAL := 8.0
 const MOVEMENT_INTERVAL_SECOND := 6.0
 const AIM_TIME := 1.0
@@ -18,6 +19,7 @@ var _sight_line := Node2D.new()
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_skills = [_gold, _crossing, _bullet, _carry]
+	_set_motion(MOVES, ["gold", "crossing", "shot", "carry", "beat", "beat2", "swell", "finale", "arpeggio"])
 	_sight_line.top_level = true
 	_sight_line.z_index = 1
 	_sight_line.draw.connect(_draw_aim)
@@ -43,6 +45,8 @@ func hit(amount: float, push: Vector2) -> bool:
 func _assist_strike() -> void:
 	var from := position
 	var to := _across(from, _aim())[1]
+	if not _motion.is_acting():
+		_act("shot", 0.9)
 	_warn(DangerShape.line(from, to, 9.0), 0.9, 2.0, func():
 		_effects.line(from, from.direction_to(to), from.distance_to(to), Color("ffe08a"))
 		_effects.play("carry_hit", to))
@@ -75,6 +79,8 @@ func _use_gimmick() -> bool:
 ## 한 줄 걸러 한 줄씩 붉어지고, 이어서 나머지 줄이 붉어진다. step_way는 줄이 늘어서는 방향.
 func _stripes(step_way: Vector2) -> void:
 	var along := step_way.orthogonal().abs()
+	_act("beat", 1.0)
+	_after(1.35, _act.bind("beat2", 0.65))
 	for turn in 2:
 		_after(turn * 1.0, func():
 			for i in range(turn, int(_area.size.x / LANE), 2):
@@ -85,6 +91,8 @@ func _stripes(step_way: Vector2) -> void:
 
 
 func _circles() -> void:
+	_act("swell", 1.0)
+	_after(1.35, _act.bind("beat", 0.65))
 	for turn in 2:
 		_after(turn * 1.0, func():
 			for y in 4:
@@ -96,17 +104,20 @@ func _circles() -> void:
 
 
 func _finale() -> void:
+	_act("finale", 2.5)
 	var inner := _area.grow(-SAFE_RADIUS)
 	var safe := (_player.position + Vector2.from_angle(randf() * TAU) * randf_range(40.0, SAFE_REACH)).clamp(inner.position, inner.end)
 	_warn(DangerShape.outside(_area, safe, SAFE_RADIUS), 2.5, 5.0, func(): _effects.play("finale", _area.get_center(), 0.0, 1.5))
 
 
 func _gold() -> void:
+	_act("gold", 0.5)
 	var way := _aim()
 	_warn(DangerShape.arc(position, way, 90.0, deg_to_rad(56)), 0.5, 2.0, func(): _effects.play("gold", position + CHEST, way.angle(), 1.9))
 
 
 func _crossing() -> void:
+	_act("crossing", 0.7)
 	var from := position
 	var way := _aim()
 	var at := from + way * maxf(from.distance_to(_player.position), 60.0)
@@ -118,6 +129,7 @@ func _crossing() -> void:
 
 func _bullet() -> void:
 	_aiming = AIM_TIME
+	_motion.wind("shot", AIM_TIME + 0.6 * tempo) # 겨누는 시간에는 배수가 붙지 않는다.
 
 
 func _fire() -> void:
@@ -129,6 +141,7 @@ func _fire() -> void:
 
 
 func _carry() -> void:
+	_act("carry", 0.9)
 	var turn := randf() * TAU
 	for i in 3:
 		var at := _player.position + Vector2.from_angle(turn + TAU * i / 3.0) * 34.0
@@ -159,6 +172,7 @@ func _trial_skills() -> Array[Callable]:
 
 ## 아르페지오: 원이 이음에게서 플레이어 너머까지 차례로 터지며 달려간다. 두 갈래로 엇갈린다.
 func _arpeggio() -> void:
+	_act("arpeggio", 0.8)
 	var from := position
 	var way := _aim()
 	for side in [-1.0, 1.0]:
@@ -172,5 +186,6 @@ func _arpeggio() -> void:
 
 ## 셋잇단음표: 플레이어를 따라가며 세 발을 이어 쏜다.
 func _triplet() -> void:
+	_act("shot", 0.75)
 	for i in 3:
 		_after(i * 0.4, func(): _cut(_player.position, _aim(), 9.0, 0.75, 2.0, Color("ffe08a")))

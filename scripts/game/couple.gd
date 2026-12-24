@@ -144,11 +144,17 @@ func _show(delta: float, way: Vector2, reach: float) -> void:
 	var up := Vector2(0, -12)
 	if _dance == "waltz":
 		_beat = 0.3
+		if not _her._motion.is_acting():
+			_her._motion.strike("dance")
+			_him._motion.strike("cut")
 		_effects.play("wolnyeo", _center + up, _angle, 0.7)
 		for side in [-1.0, 1.0]:
 			_effects.play("plum_burst", _center + way * side * reach * randf_range(0.35, 0.95), 0.0, 0.7)
 	else:
 		_beat = 0.08
+		if not _her._motion.is_acting():
+			_her._motion.strike("petals")
+			_him._motion.strike("suplex")
 		_effects.line(_center - way * reach + up, way, reach * 2.0, RED)
 
 
@@ -166,9 +172,11 @@ func _throw_up() -> float:
 		_her.position = at
 		_her.strike_ground(at, 58.0, 1.0, 3.5)
 		_him._after(0.95, func(): _him.slam(at, 44.0, 0.75, 2.5))
-		_him._after(1.45, func(): _him._warn(DangerShape.ring(at, 44.0, 100.0), 0.95, 2.5, func():
-			_effects.play("tremor", at, 0.0, 2.5)
-			_him.shaken.emit(6.0))))
+		_him._after(1.45, func():
+			_him._act("quake", 0.95)
+			_him._warn(DangerShape.ring(at, 44.0, 100.0), 0.95, 2.5, func():
+				_effects.play("tremor", at, 0.0, 2.5)
+				_him.shaken.emit(6.0))))
 	return time
 
 
@@ -182,8 +190,10 @@ func _back_to_back() -> float:
 	for i in 5:
 		var person: OfficeBoss = _her if i % 2 == 0 else _him
 		var way := Vector2.from_angle(turn + i * PI + i * 0.35)
-		person._after(0.35 + i * 0.65, func(): person._warn(DangerShape.arc(at, way, 150.0, deg_to_rad(88)), 0.95, 2.3, func():
-			_effects.play("yukhap_cut" if person == _her else "crush", at + way * (0.0 if person == _her else 60.0) + Vector2(0, -8), way.angle() if person == _her else 0.0, 2.4 if person == _her else 2.0)))
+		person._after(0.35 + i * 0.65, func():
+			person._act("yuk3" if person == _her else "cut", 0.95)
+			person._warn(DangerShape.arc(at, way, 150.0, deg_to_rad(88)), 0.95, 2.3, func():
+				_effects.play("yukhap_cut" if person == _her else "crush", at + way * (0.0 if person == _her else 60.0) + Vector2(0, -8), way.angle() if person == _her else 0.0, 2.4 if person == _her else 2.0)))
 	return time
 
 
@@ -198,14 +208,17 @@ func _heart() -> float:
 		var a := TAU * i / 48.0
 		heart.append(at + Vector2(pow(sin(a), 3.0), -(13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a)) / 16.0) * HEART_SIZE)
 	var edge := PackedVector2Array([_area.position, Vector2(_area.end.x, _area.position.y), _area.end, Vector2(_area.position.x, _area.end.y)])
+	_her._act("petals", 1.4)
 	_her._warn(DangerShape.traced([heart], at), 1.4, 3.0, func():
 		_effects.play("heart", at, 0.0, HEART_SIZE / 56.0)
 		_her.shaken.emit(5.0))
-	_him._after(1.4, func(): _him._warn(DangerShape.traced([edge, heart], at), 1.4, 3.5, func():
-		_her.flashed.emit(PINK, 0.25, 0.35)
-		_him.shaken.emit(8.0)
-		for i in 10:
-			_effects.play("plum_burst", at + Vector2.from_angle(TAU * i / 10.0) * randf_range(90.0, 160.0), 0.0, 1.3)))
+	_him._after(1.4, func():
+		_him._act("quake", 1.4)
+		_him._warn(DangerShape.traced([edge, heart], at), 1.4, 3.5, func():
+			_her.flashed.emit(PINK, 0.25, 0.35)
+			_him.shaken.emit(8.0)
+			for i in 10:
+				_effects.play("plum_burst", at + Vector2.from_angle(TAU * i / 10.0) * randf_range(90.0, 160.0), 0.0, 1.3)))
 	return time
 
 
@@ -239,13 +252,21 @@ func _cqc() -> float:
 
 ## 내려찍기, 작살, 메치기, 뇌전낙하가 차례로 돌아온다.
 func _burst_at(turn: int, at: Vector2, time: float) -> void:
+	# 저마다 처음 맡은 차례에만 힘을 모으고, 다음 차례는 떨어질 때 그 동작으로 휘두른다.
+	if turn == 0:
+		_him._act("slam", time)
+	elif turn == 1:
+		_her._act("sakjal", time)
 	match turn % 4:
 		0: _him._warn_circle(at, 42.0, time, 2.4, func(): _effects.play("seong_slam", at))
 		1:
 			var way := Vector2.from_angle(randf() * TAU)
 			var from := at - way * 110.0
 			_her._warn(DangerShape.line(from, at + way * 110.0, 12.0), time, 2.2, func(): _her._show_line("sakjal", from, at + way * 110.0, 120.0))
-		2: _him._warn_circle(at, 36.0, time, 2.6, func(): _effects.play("suplex", at + Vector2(0, -20)))
+		2: _him._warn_circle(at, 36.0, time, 2.6, func():
+			_him._motion.strike("suplex")
+			_effects.play("suplex", at + Vector2(0, -20)))
 		3: _her._warn_circle(at, 56.0, time, 3.0, func():
+			_her._motion.strike("plunge")
 			_effects.play("plunge", at + Vector2(0, -21), 0.0, 0.7)
 			_her.shaken.emit(5.0))

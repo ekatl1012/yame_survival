@@ -9,7 +9,7 @@ const MOVES := preload("res://assets/sprites/move_valentina.png")
 const WALK := 66.0
 const SECOND_INTERVAL := 0.8 ## 2막에서 기술 사이의 간격에 곱하는 값
 ## 기술마다 빨간 자리에서 걸어 나와야 하는 가장 먼 거리(도트)
-const WAY_OUT := {"colpi": 30.0, "coniglio": 13.0, "elefante": 58.0, "disposal": 40.0, "cervo": 52.0}
+const WAY_OUT := {"colpi": 30.0, "coniglio": 13.0, "elefante": 62.0, "disposal": 40.0, "cervo": 52.0}
 const NOTICE := 0.35 ## 빨간 자리를 알아보고 발을 떼는 시간(초)
 const FAIR_SPEED := 86.0 ## 첫 보스 웨이브의 예고는 이 속도(민첩 10)로도 걸어 나올 수 있게 준다.
 const FAIR_SPEED_STEP := 2.0 ## 웨이브마다 그 속도가 빨라져, 예고가 원래 길이로 돌아간다.
@@ -132,7 +132,7 @@ func _walk(delta: float) -> bool:
 	var off := position.distance_to(_player.position) - keep
 	if absf(off) < 10.0:
 		return false
-	var at := position + position.direction_to(_player.position) * signf(off) * WALK * pace() * delta
+	var at := position + position.direction_to(_player.position) * signf(off) * WALK * stride() * delta
 	position = at.clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
 	return true
 
@@ -198,7 +198,7 @@ func _draw() -> void:
 
 ## 예고가 그 자리에서 걸어 나올 시간보다 짧지 않게 한다. 시련에서는 봐주지 않는다.
 func _fair(id: String, time: float) -> float:
-	return time if trial else maxf(time, NOTICE + WAY_OUT[id] / _fair_speed)
+	return time if trial else maxf(time, (NOTICE + WAY_OUT[id] / _fair_speed) / tempo)
 
 
 ## 이 모양까지 떨어질 때, 플레이어가 time초 안에 걸어 나갈 수 있는 빈자리가 있는지

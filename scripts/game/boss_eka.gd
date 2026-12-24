@@ -2,6 +2,7 @@ class_name BossEka
 extends OfficeBoss
 ## 에카: 붙잡아 끌어당기고, 체력이 줄 때마다 백조들이 무대를 가로지른다.
 
+const MOVES := preload("res://assets/sprites/move_eka.png")
 const BOND_INTERVAL := 12.0
 const THREAD_TIME := 1.0
 const SWAN_LINES: Array[float] = [0.75, 0.5, 0.25]
@@ -19,6 +20,7 @@ var _line := Node2D.new()
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
+	_set_motion(MOVES, ["whip", "whip2", "grasp", "bond", "swan", "swan2"])
 	_skills = [_whip, _grasp]
 	_line.top_level = true
 	_line.z_index = 1
@@ -47,6 +49,7 @@ func _use_gimmick() -> bool:
 	if _bond_wait <= 0.0:
 		_bond_wait = BOND_INTERVAL
 		_thread = THREAD_TIME
+		_act("bond", THREAD_TIME) # 실이 끊기고 칼이 떨어질 때까지 치켜든 채 멈춰 있는다.
 		noted.emit("인연의 검")
 		return true
 	return false
@@ -67,6 +70,7 @@ func _bleed(fighter: Fighter) -> void:
 
 func _whip() -> void:
 	var way := _aim()
+	_act("whip", 0.7)
 	_warn(DangerShape.arc(position, way, 112.0, deg_to_rad(74)), 0.7, 1.5,
 			func(): _effects.play("whip", position + CHEST, way.angle(), 1.6), _bleed)
 
@@ -75,6 +79,7 @@ func _grasp() -> void:
 	var way := _aim()
 	var from := position
 	var to := from + way * 210.0
+	_act("grasp", 0.8)
 	_warn(DangerShape.line(from, to, 13.0), 0.8, 2.0, func(): _show_line("grasp", from, to, 138.0), func(fighter: Fighter):
 		if fighter == _player:
 			var gap := position + way * 24.0 - _player.position
@@ -91,6 +96,7 @@ func _cut_thread() -> void:
 ## 엘리야의 오빠들: 백조 여섯 마리가 한 줄씩 차례로 지나간다.
 func _brothers() -> void:
 	noted.emit("엘리야의 오빠들")
+	_act("swan", 0.8)
 	var lanes: Array[Vector2i] = [] ## (방향, 줄 번호). 방향 0은 가로, 1은 세로
 	for axis in 2:
 		var picks := range(int(_area.size.x / LANE))
@@ -110,7 +116,9 @@ func _swan(lane: Vector2i, forward: bool) -> void:
 		var swap := from
 		from = to
 		to = swap
-	_warn(DangerShape.line(from, to, LANE / 2.0 - 2.0), 0.8, 2.0, func(): _effects.fly("swan", from, from.direction_to(to), _area.size.x, 0.5))
+	_warn(DangerShape.line(from, to, LANE / 2.0 - 2.0), 0.8, 2.0, func():
+		_motion.strike("swan" if forward else "swan2")
+		_effects.fly("swan", from, from.direction_to(to), _area.size.x, 0.5))
 
 
 func _stop() -> void:
@@ -139,15 +147,20 @@ func _trial_skills() -> Array[Callable]:
 ## 앞을 베고 곧바로 돌아서서 뒤를 벤다. 옆으로 빠지거나, 앞을 친 뒤 앞으로 파고들어야 한다.
 func _turn_whip() -> void:
 	var way := _aim()
+	_act("whip", 0.7)
 	for i in 2:
 		var side := way if i == 0 else -way
-		_after(i * 0.55, func(): _warn(DangerShape.arc(position, side, 112.0, deg_to_rad(82)), 0.7, 1.8,
-				func(): _effects.play("whip", position + CHEST, side.angle(), 1.6), _bleed))
+		_after(i * 0.55, func(): _warn(DangerShape.arc(position, side, 112.0, deg_to_rad(82)), 0.7, 1.8, func():
+			if absf(side.x) > 0.05:
+				_sprite.flip_h = side.x < 0.0
+			_motion.strike("whip2" if i else "whip")
+			_effects.play("whip", position + CHEST, side.angle(), 1.6), _bleed))
 
 
 ## 플레이어가 선 가로줄과 세로줄로 백조가 함께 지나가고, 이어서 그 양옆의 줄로 지나간다.
 func _cygnets() -> void:
 	noted.emit("엘리야의 오빠들")
+	_act("swan", 0.8)
 	var here := Vector2i(((_player.position - _area.position) / LANE).floor())
 	var count := int(_area.size.x / LANE)
 	for turn in 2:

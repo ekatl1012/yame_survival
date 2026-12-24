@@ -2,6 +2,7 @@ class_name BossTaesun
 extends TerraBoss
 ## 오태순: 연기 속으로 사라졌다 나타나 베고, 빛을 모아 타누를 지킨다.
 
+const MOVES := preload("res://assets/sprites/move_taesun.png")
 const LIGHT := Color("ffe08a")
 const HIDE_TIME := 1.5
 const AMBUSH := 1.5 ## 연막 다음 공격의 배수
@@ -29,6 +30,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 60.0
 	_skills = [_smoke, _cross, _aid]
+	_set_motion(MOVES, ["cross", "cross2", "appear", "aid", "release", "throw", "rain"])
 
 
 func status() -> String:
@@ -52,6 +54,7 @@ func _use_gimmick() -> bool:
 		return false
 	_release_wait = RELEASE_INTERVAL
 	noted.emit("성검개방")
+	_act("release", 1.8)
 	var at := position
 	_warn(DangerShape.outside(_area, at, SAFE_RADIUS), 1.8, 3.0 * _spend(), func(): _effects.play("release", _area.get_center(), 0.0, 1.9))
 	return true
@@ -80,15 +83,25 @@ func _passive_step(delta: float) -> void:
 func _smoke() -> void:
 	_effects.play("smoke", position + Vector2(0, -8), 0.0, 1.2)
 	_hidden = HIDE_TIME
+	_motion.stop()
 	_sprite.visible = false
 
 
 func _show_up() -> void:
 	_sprite.visible = true
 	_ambush = AMBUSH
+	_motion.strike("appear")
 	var inner := _area.grow(-30)
 	position = (_player.position + Vector2.from_angle(randf() * TAU) * 62.0).clamp(inner.position, inner.end)
 	_effects.play("smoke", position + Vector2(0, -8), 0.0, 0.8)
+
+
+## 연기 속에 있는 동안에는 동작 그림도 보이지 않는다.
+func _show_motion(on: bool) -> void:
+	super(on)
+	if _hidden > 0.0:
+		_sprite.visible = false
+		_motion.visible = false
 
 
 func _spend() -> float:
@@ -99,6 +112,9 @@ func _spend() -> float:
 
 func _cross() -> void:
 	var power := _spend()
+	_act("cross", 0.9)
+	if left_alone:
+		_after(1.2, _act.bind("cross2", 0.4))
 	for i in (2 if left_alone else 1):
 		_after(i * 0.7, func(): _cross_at(_player.position, 84.0, 11.0, 0.9, 2.0 * power, LIGHT))
 
@@ -107,10 +123,12 @@ func _cross() -> void:
 func _aid() -> void:
 	_shine = SHINE_TIME
 	_hits = 0
+	_motion.wind("aid", SHINE_TIME)
 	noted.emit("성검의 빛")
 
 
 func _give_light() -> void:
+	_motion.land()
 	var mate := duo.other(self) if duo else null
 	if mate == null:
 		return
@@ -123,6 +141,7 @@ func hit(amount: float, push: Vector2) -> bool:
 		_hits += 1
 		if _hits >= SHINE_HITS:
 			_shine = 0.0
+			_motion.stop()
 			noted.emit("빛이 흩어짐")
 	return super(amount, push)
 
@@ -130,6 +149,8 @@ func hit(amount: float, push: Vector2) -> bool:
 func on_left_alone() -> void:
 	super()
 	_skills.erase(_aid)
+	if _shine > 0.0:
+		_motion.stop()
 	_shine = 0.0
 	noted.emit("성검현현")
 	_effects.play("holy_form", position + Vector2(0, -30))
@@ -153,6 +174,7 @@ func _trial_skills() -> Array[Callable]:
 func _throw_bomb() -> void:
 	_bomb_wait = BOMB_INTERVAL
 	noted.emit("연막탄")
+	_act("throw", 1.0)
 	var at := _player.position
 	_warn_circle(at, 40.0, 1.0, 1.5, func():
 		_effects.play("smoke", at + Vector2(0, -8), 0.0, 1.6)
@@ -166,6 +188,7 @@ func _throw_bomb() -> void:
 func _sword_rain() -> void:
 	var power := _spend()
 	var turn := randf() * TAU
+	_act("rain", 0.85)
 	for i in 4:
 		_after(i * 0.35, func():
 			var at := _player.position + (Vector2.ZERO if i == 0 else Vector2.from_angle(turn + TAU * i / 3.0) * 46.0)

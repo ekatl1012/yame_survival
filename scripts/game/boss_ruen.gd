@@ -133,7 +133,7 @@ func _walk(delta: float) -> bool:
 		_around = [-1.0, 1.0].pick_random()
 		keep = randf_range(40.0, 115.0)
 	var goal := _player.position + _player.position.direction_to(position).rotated(_around * 0.7) * keep
-	position = position.move_toward(goal.clamp(inner.position, inner.end), WALK * pace() * delta)
+	position = position.move_toward(goal.clamp(inner.position, inner.end), WALK * stride() * delta)
 	return true
 
 

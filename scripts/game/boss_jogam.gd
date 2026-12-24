@@ -2,6 +2,7 @@ class_name BossJogam
 extends OfficeBoss
 ## 조감: 정확한 간격으로 내리치고, 2막에는 무대 가운데의 시곗바늘이 한 바퀴씩 돈다.
 
+const MOVES := preload("res://assets/sprites/move_jogam.png")
 const RINGS := 3
 const SWEEP_INTERVAL := 15.0
 const SWEEP_TIME := 6.0
@@ -15,11 +16,13 @@ var _sweep_wait := 0.0
 var _sweep := 0.0 ## 바늘이 도는 남은 시간(예고 포함)
 var _angle := 0.0
 var _hand := {} ## danger에 올려 둔 바늘의 예고
+var _moves_left: Array[String] = [] ## 똑딱에서 남은 동작
 var _clock := Node2D.new()
 
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
+	_set_motion(MOVES, ["slam", "stomp", "stomp2", "jab", "jab2", "jab3", "clock", "tick", "tock"])
 	_skills = [_slam, _ground, _harpoon]
 	_clock.top_level = true
 	_clock.z_index = -6
@@ -67,29 +70,41 @@ func _use_gimmick() -> bool:
 	# 플레이어의 반대쪽에서 돌기 시작한다.
 	_angle = _area.get_center().angle_to_point(_player.position) + PI
 	_hand = danger.add_moving(DangerShape.line(Vector2.ZERO, Vector2.RIGHT, 1.0))
+	_motion.strike("clock")
 	return true
+
+
+func _on_land(_hit_player: bool) -> void:
+	if not _moves_left.is_empty():
+		_motion.strike(_moves_left.pop_front())
 
 
 func _slam() -> void:
 	var at := _player.position
+	_act("slam", 0.6)
 	_warn_circle(at, 36.0, 0.6, 2.0, func(): _effects.play("clock", at, 0.0, 1.15))
 
 
 ## 땅다지기: 고리가 안에서 밖으로 퍼진다. 고리와 고리 사이는 비어 있다.
 func _ground() -> void:
 	var at := position
+	_act("stomp", 0.7)
 	for i in RINGS:
 		var inner := 14.0 + i * 50.0
 		_after(i * 0.5, func():
-			_warn(DangerShape.ring(at, inner, inner + 30.0), 0.7, 2.0, func(): _effects.play("ground", at, 0.0, (inner + 30.0) / 78.0)))
+			_warn(DangerShape.ring(at, inner, inner + 30.0), 0.7, 2.0, func():
+				_motion.strike("stomp2" if i % 2 else "stomp")
+				_effects.play("ground", at, 0.0, (inner + 30.0) / 78.0)))
 
 
 func _harpoon() -> void:
+	_act("jab", 0.6)
 	for i in 3:
 		_after(i * 0.6, func():
 			var at := _player.position
 			_effects.play("barrage", at + Vector2(0, -14))
 			_warn_circle(at, 28.0, 0.6, 1.5, func():
+				_motion.strike(["jab", "jab2", "jab3"][i])
 				_effects.play("harpoon", at + Vector2(0, -14))
 				if i == 2:
 					_dash(at + at.direction_to(position) * 30.0, 700.0)))
@@ -112,6 +127,7 @@ func lose(amount: float) -> bool:
 
 func _stop() -> void:
 	super()
+	_moves_left.clear()
 	_remove_hand()
 
 
@@ -140,6 +156,11 @@ func _trial_skills() -> Array[Callable]:
 
 ## 똑딱: 십자 모양의 바늘이 플레이어를 지나고, 박자마다 45도씩 돌아간다.
 func _tick_tock() -> void:
+	_moves_left = []
+	for beat in (4 if second else 3):
+		var move := "tock" if beat % 2 else "tick"
+		_moves_left.append_array([move, move]) # 박자마다 줄 두 개가 함께 떨어진다.
+	_act("tick", 0.8)
 	for beat in (4 if second else 3):
 		_after(beat * 0.5, func():
 			var at := _player.position

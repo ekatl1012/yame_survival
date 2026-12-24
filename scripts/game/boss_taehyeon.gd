@@ -6,6 +6,7 @@ signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)
 signal pooled(pool: Node2D) ## 바닥에 피 웅덩이를 놓는다.
 
+const MOVES := preload("res://assets/sprites/move_taehyeon.png")
 const BLOOD := Color("c83040")
 const BLEED := 0.8 ## 혈창에 맞으면 흘리는 피(공격력의 배수)
 const BLEED_TIME := 3.0
@@ -87,6 +88,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = 72.0
 	skill_interval = 1.55
 	_skills = [_lance, _bite, _thorn, _veil, _chains, _rain]
+	_set_motion(MOVES, ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"])
 
 
 func _trial_skills() -> Array[Callable]:
@@ -135,6 +137,7 @@ func _stab() -> void:
 	var from := position
 	var way := _aim()
 	var length := LANCE.x * _reach()
+	_act("stab", LANCE_TIME)
 	_warn(DangerShape.line(from, from + way * length, LANCE.y), LANCE_TIME, 1.8, func(): _effects.play("blood_lance", from + CHEST, way.angle(), length / 112.0), _wound)
 
 
@@ -142,6 +145,7 @@ func _sweep() -> void:
 	var from := position
 	var way := _aim()
 	var radius := SWEEP.x * _reach()
+	_act("sweep", SWEEP_TIME)
 	_warn(DangerShape.arc(from, way, radius, deg_to_rad(SWEEP.y)), SWEEP_TIME, 2.2, func():
 		_effects.play("blood_sweep", from + CHEST, way.angle(), radius / 52.0)
 		if trial and hp < max_hp * MIMIC_LINES[1]: # 휩쓸고 나서 한 번 더 꿰뚫는다.
@@ -151,6 +155,7 @@ func _sweep() -> void:
 func _rush(length: float) -> void:
 	var from := position
 	var to := from + _aim() * length
+	_act("charge", 0.7)
 	_warn(DangerShape.line(from, to, 11.0), 0.7, 1.8, func():
 		_effects.play("blood_dash", from + CHEST, from.angle_to_point(to), length / 60.0)
 		_dash(to, 700.0), _wound)
@@ -159,6 +164,7 @@ func _rush(length: float) -> void:
 ## 달려들어 문다. 맞히면 회복하고 스킬 하나를 훔친다. 빗나가면 빈틈이 생긴다.
 func _bite() -> void:
 	noted.emit("흡혈")
+	_act("bite", BITE_TIME)
 	var at := _player.position
 	var way := _aim()
 	var bitten := [false]
@@ -176,6 +182,7 @@ func _bite() -> void:
 ## 가시 세 갈래. 갈래 사이가 비어 있다.
 func _thorn() -> void:
 	_spend(THORN_COST)
+	_act("thorn", THORN_TIME)
 	var from := position
 	var way := _aim()
 	for i in 3:
@@ -187,6 +194,7 @@ func _thorn() -> void:
 
 ## 사방으로 뻗는 사슬 네 줄. 맞으면 끌려가 혈창까지 이어진다.
 func _chains() -> void:
+	_act("chain", CHAIN_TIME)
 	var from := position
 	var way := _aim()
 	for i in 4:
@@ -202,11 +210,14 @@ func _chains() -> void:
 ## 창의 비: 여섯 번, 그때그때 플레이어의 발밑을 노린다.
 func _rain() -> void:
 	noted.emit("창의 비")
+	_act("rain", RAIN_TIME)
 	_spend(RAIN_COST)
 	for i in RAIN_COUNT:
 		_after(i * RAIN_GAP, func():
 			var at := _player.position
-			_warn_circle(at, RAIN_RADIUS, RAIN_TIME, 1.6, func(): _effects.play("blood_spear", at + Vector2(0, -34))))
+			_warn_circle(at, RAIN_RADIUS, RAIN_TIME, 1.6, func():
+				_motion.strike("rain")
+				_effects.play("blood_spear", at + Vector2(0, -34))))
 
 
 # --- 보호막 ---
@@ -220,6 +231,7 @@ func _veil() -> void:
 	_spend(VEIL_COST)
 	_effects.play("blood_veil", position + CHEST, 0.0, 1.3)
 	_raise(VEIL_SHIELD, VEIL_TIME, "veil")
+	_motion.strike("veil")
 	_busy = 0.4
 
 
@@ -245,6 +257,8 @@ func _step_shield(delta: float) -> void:
 	if _shield_kind == "veil":
 		var line := VEIL_WARN * tempo
 		if before > line and _shield_left <= line:
+			if not is_casting(): # 다른 기술을 쓰는 중이면 그 동작을 끊지 않는다.
+				_act("veil", VEIL_WARN)
 			_warn_circle(position, VEIL_RADIUS, VEIL_WARN, 2.6, func():
 				_effects.play("blood_burst", position + CHEST, 0.0, VEIL_RADIUS / 60.0)
 				shaken.emit(4.0))
@@ -356,6 +370,7 @@ func _false_don() -> void:
 func _charge() -> void:
 	var from := position
 	var to := _across(from, _aim())[1]
+	_act("charge", DON_TIME)
 	_warn(DangerShape.line(from, to, DON_WIDTH), DON_TIME, 3.0, func():
 		_effects.play("blood_charge", from + CHEST, from.angle_to_point(to), from.distance_to(to) / 168.0)
 		_dash(to, DON_SPEED)
@@ -372,6 +387,7 @@ func _passive_step(hurried: float) -> void:
 			_give_back()
 	_height = move_toward(_height, _rises, delta * 90.0)
 	_sprite.position.y = -_height
+	_motion.position.y = -_height
 	if _height > 0.0:
 		queue_redraw()
 	_step_look(delta)
@@ -385,6 +401,7 @@ func _allure() -> void:
 	noted.emit("매료")
 	_effects.play("allure", position + Vector2(0, -52), 0.0, 1.5)
 	_look_left = ALLURE_TIME
+	_motion.wind("allure", ALLURE_TIME)
 	_busy = maxf(_busy, _look_left + 0.2)
 
 
@@ -405,6 +422,7 @@ func _step_look(delta: float) -> void:
 		_look.center = _player.position
 	if _look_left > 0.0:
 		return
+	_motion.land()
 	_close_eye()
 	if watched:
 		_player.charm(self, CHARM_TIME)
@@ -435,6 +453,7 @@ func _fly() -> void:
 
 func _scatter(turn: int) -> void:
 	var from := position
+	_act("fly", WINGS_TIME)
 	var start := _aim().angle() + (TAU / WINGS_FEATHERS / 2.0 if turn == 1 else 0.0)
 	for i in WINGS_FEATHERS:
 		var ray := Vector2.from_angle(start + TAU * i / WINGS_FEATHERS)
@@ -467,7 +486,7 @@ func _step_pools(delta: float) -> void:
 func _walk(delta: float) -> bool:
 	for pool in _pools:
 		if pool.left < POOL_TIME - POOL_RIPE:
-			position = position.move_toward(pool.position, WALK_SPEED * pace() * delta)
+			position = position.move_toward(pool.position, WALK_SPEED * stride() * delta)
 			return true
 	return super(delta)
 
@@ -480,6 +499,7 @@ func _stop() -> void:
 	_height = 0.0
 	queue_redraw()
 	_sprite.position.y = 0.0
+	_motion.position.y = 0.0
 
 
 func _leave() -> void:

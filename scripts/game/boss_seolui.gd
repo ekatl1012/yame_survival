@@ -5,6 +5,7 @@ extends OfficeBoss
 signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)
 
+const MOVES := preload("res://assets/sprites/move_seolui.png")
 const PLUM := Color("ffc4dc")
 const THUNDER := Color("8cc8ff")
 const PLUM_MAX := 3
@@ -49,6 +50,7 @@ var _power := 1.0 ## 이번 기술의 피해와 범위에 곱하는 값
 var _size := 1.0
 var _dance := 0.0
 var _dance_beat := 0.0
+var _dance_turn := false
 var _dive := 0.0
 var _away := false ## 뛰어올라 그림자만 남았다.
 var _hand := {} ## danger에 올려 둔 움직이는 자리
@@ -61,6 +63,7 @@ var _couple: Couple
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_skills = [_yukhap, _sakjal, _scabbard, _wolnyeo, _plunge]
+	_set_motion(MOVES, ["yuk1", "yuk2", "yuk3", "sakjal", "scabbard", "dance", "dance2", "plunge", "breath", "petals"])
 
 
 func _husband() -> BossSeonghyeon:
@@ -122,13 +125,16 @@ func _use_gimmick() -> bool:
 		_plums = 0
 		noted.emit("천매낙강기-진")
 		for i in 3:
-			_after(i * 0.45, _thunder.bind(0.8))
+			_after(i * 0.45, func():
+				_act("petals", 0.8)
+				_thunder(0.8))
 		return true
 	if _breath_wait > 0.0:
 		return false
 	_breath_wait = BREATH_INTERVAL
 	_breath = BREATH_TIME
 	_breath_hits = 0
+	_motion.wind("breath", BREATH_TIME)
 	noted.emit("운기조식")
 	_effects.play("breathe_in", position + CHEST)
 	var mate := _husband()
@@ -169,14 +175,17 @@ func _yukhap() -> void:
 	_dash(_player.position - _aim() * 44.0, 420.0)
 	_after(0.1, func():
 		var at := position + _aim() * 30.0
+		_act("yuk1", 0.45)
 		_warn_circle(at, 40.0 * _size, 0.45, 1.3 * _power, func(): _effects.play("yukhap", position + CHEST, position.angle_to_point(at), 1.3), landed))
 	_after(0.6, func():
 		var from := position
 		var way := _aim()
 		var to := from + way * 110.0 * _size
+		_act("yuk2", 0.45)
 		_warn(DangerShape.line(from, to, 12.0), 0.45, 1.3 * _power, func(): _show_line("yukhap_stab", from + CHEST, to + CHEST, 98.0), landed))
 	_after(1.1, func():
 		var way := _aim()
+		_act("yuk3", 0.45)
 		_warn(DangerShape.arc(position, way, 84.0 * _size, deg_to_rad(65)), 0.45, 1.6 * _power, func(): _effects.play("yukhap_cut", position + CHEST, way.angle(), 1.4), landed))
 
 
@@ -190,6 +199,7 @@ func spear(at: Vector2, time: float, ratio: float, pulls := false) -> void:
 	var from := position
 	var way := from.direction_to(at) if from != at else Vector2.DOWN
 	var to := from + way * maxf(200.0 * _size, from.distance_to(at) + 40.0)
+	_act("sakjal", time)
 	_warn(DangerShape.line(from, to, 11.0), time, ratio * _power, func(): _show_line("sakjal", from + CHEST, to + CHEST, 120.0), func(fighter: Fighter):
 		if not pulls or fighter != _player:
 			return
@@ -204,6 +214,7 @@ func _scabbard() -> void:
 		_dash(_player.position - _aim() * 40.0, 420.0)
 	_after(0.12, func():
 		var way := _aim()
+		_act("scabbard", 0.45)
 		_warn(DangerShape.arc(position, way, 62.0 * _size, deg_to_rad(50)), 0.45, 1.4 * _power, func(): _effects.play("scabbard", position + CHEST, way.angle(), 1.2), func(fighter: Fighter):
 			fighter.stunned = maxf(fighter.stunned, STUN_TIME * tempo)
 			if fighter == _player:
@@ -213,6 +224,7 @@ func _scabbard() -> void:
 ## 월녀설의조화검: 춤추며 천천히 따라온다.
 func _wolnyeo() -> void:
 	var at := position
+	_act("dance", 0.8)
 	_warn_circle(at, 58.0 * _size, 0.8, 2.0 * _power, func():
 		_effects.play("wolnyeo", at + CHEST, 0.0, 1.1)
 		_dance = DANCE_TIME
@@ -232,6 +244,8 @@ func _step_dance(delta: float) -> void:
 	_dance_beat -= delta
 	if _dance_beat <= 0.0:
 		_dance_beat = 0.42
+		_motion.strike("dance" if _dance_turn else "dance2") # 박자마다 도는 쪽을 바꾼다.
+		_dance_turn = not _dance_turn
 		_effects.play("wolnyeo", position + CHEST, randf() * TAU, _hand.radius / 50.0)
 	if position.distance_to(_player.position) <= _hand.radius:
 		_player.take_damage(Piece.dice(1, damage * 1.3 * _power), self)
@@ -264,7 +278,15 @@ func _step_dive(delta: float) -> void:
 
 func leave_ground() -> void:
 	_away = true
-	_sprite.visible = false
+	_show_motion(true)
+
+
+## 뛰어오른 동안에는 그림자만 남는다.
+func _show_motion(on: bool) -> void:
+	super(on)
+	if _away:
+		_sprite.visible = false
+		_motion.visible = false
 
 
 ## 하늘에서 at에 내리꽂힌다.
@@ -272,6 +294,7 @@ func strike_ground(at: Vector2, radius: float, time: float, ratio: float) -> voi
 	_warn_circle(at, radius, time, ratio, func():
 		position = at
 		_return()
+		_motion.strike("plunge")
 		_effects.play("plunge", at + Vector2(0, -30.0 * radius / 80.0), 0.0, radius / 80.0)
 		flashed.emit(THUNDER, 0.2, 0.3)
 		shaken.emit(8.0))
@@ -279,7 +302,7 @@ func strike_ground(at: Vector2, radius: float, time: float, ratio: float) -> voi
 
 func _return() -> void:
 	_away = false
-	_sprite.visible = true
+	_show_motion(true)
 
 
 func _drop_hand() -> void:
@@ -300,6 +323,7 @@ func _step_breath(delta: float) -> void:
 	_busy = 0.1
 	if _breath <= 0.0:
 		hp = minf(hp + max_hp * BREATH_HEAL, max_hp)
+		_motion.land()
 		_effects.play("breathe", position + CHEST)
 		_effects.number(position + Vector2(0, -34), "+%d" % ceili(max_hp * BREATH_HEAL), Color("8fe08a"))
 
@@ -307,6 +331,7 @@ func _step_breath(delta: float) -> void:
 func _break_breath() -> void:
 	_breath = 0.0
 	_tired = TIRED_TIME
+	_motion.stop()
 	noted.emit("주화입마")
 	shaken.emit(3.0)
 
@@ -346,6 +371,7 @@ func assist(mate: OfficeBoss) -> void:
 func _assist_strike() -> void:
 	var from := position
 	var to := from + _aim() * maxf(150.0, from.distance_to(_player.position) + 24.0)
+	_act("yuk2", 0.6)
 	_warn(DangerShape.line(from, to, 9.0), 0.6, 1.5, func(): _show_line("yukhap_stab", from + CHEST, to + CHEST, 98.0))
 
 
@@ -422,6 +448,7 @@ func _trial_skills() -> Array[Callable]:
 
 ## 흩날리는 매화: 꽃잎이 플레이어의 둘레에 차례로 떨어지고, 마지막에 가운데가 터진다.
 func _petals() -> void:
+	_act("petals", 0.9)
 	var at := _player.position
 	var turn := randf() * TAU
 	for i in 6:

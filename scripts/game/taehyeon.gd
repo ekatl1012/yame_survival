@@ -179,7 +179,7 @@ func drink(_enemy: Enemy, dealt: float, was_bleeding: bool) -> void:
 ## 흡혈로 문 적에게서 힘을 빌린다.
 func bite(enemy: Enemy, dealt: float, is_down: bool, dog_hp: float) -> float:
 	var healed := minf(dealt * Balance.BITE_HEAL, _p.stats.max_hp() * Balance.BITE_CAP * (1.0 + _p.inventory.effect("drink")))
-	_p.heal(healed)
+	_p.heal(healed * _p.care())
 	if _p.passive("absorb") > 0.0:
 		borrowed = "boss" if enemy.is_boss else "small" if enemy.max_hp <= dog_hp * Balance.ABSORB_SMALL else "big"
 		borrowed_left = Balance.ABSORB_TIME

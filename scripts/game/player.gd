@@ -947,6 +947,11 @@ func restore_mp(ratio: float) -> void:
 	mp = minf(mp + stats.max_mp() * ratio, stats.max_mp())
 
 
+## 스킬로 주는 회복의 배수. owner는 그 스킬의 주인
+func care(owner := "") -> float:
+	return 1.0 + inventory.effect("care", owner)
+
+
 ## 옥가락지: 내가 회복한 만큼의 절반을 아군도 회복한다.
 func heal(amount: float) -> void:
 	var before := hp

@@ -8,6 +8,7 @@ signal posted(text: String, time: float) ## 화면 위에 쪽지가 붙는다.
 signal called(thing: Enemy, at: Vector2) ## 분신이나 TV를 무대에 놓는다.
 signal darkened(time: float)
 
+const MOVES := preload("res://assets/sprites/move_pilhyeon.png")
 const WALK := 80.0
 const REACH := 46.0
 const KNIFE_TIME := 0.5 ## 칼을 겨누는 시간(초). 이보다 짧으면 KNIFE_LEAST
@@ -98,6 +99,7 @@ func _init(kind: String, wave: int) -> void:
 	skill_interval = 1.5
 	_wait = 0.4 # 선공
 	_skills = [_combo, _throw, _space_dagger, _shades, _bullets, _whisper]
+	_set_motion(MOVES, ["chop", "slash", "stab", "throw", "dagger", "shade", "shot", "whisper", "note", "araya"])
 
 
 func status() -> String:
@@ -169,7 +171,7 @@ func _walk(delta: float) -> bool:
 		_around = [-1.0, 1.0].pick_random()
 		keep = randf_range(36.0, 100.0)
 	var goal := _player.position + _player.position.direction_to(position).rotated(_around * 0.6) * keep
-	var speed := WALK * pace() * (1.0 if _shot.is_empty() else 0.4) # 일곱째 탄을 다루는 동안에는 느리다.
+	var speed := WALK * stride() * (1.0 if _shot.is_empty() else 0.4) # 일곱째 탄을 다루는 동안에는 느리다.
 	position = position.move_toward(goal.clamp(inner.position, inner.end), speed * delta)
 	return true
 
@@ -244,23 +246,41 @@ func _way_from(at: Vector2) -> Vector2:
 	return way if way != Vector2.ZERO else Vector2.DOWN
 
 
+## 분신도 같은 칼을 쓰므로, 진짜가 쓸 때만 동작을 시작한다.
+func _swing(by: Enemy, move: String) -> void:
+	if by == self:
+		_motion.wind(move, maxf(KNIFE_TIME * tempo, KNIFE_LEAST))
+
+
+## 분신의 칼이 떨어질 때 진짜의 동작이 따라 움직이지 않게 한다.
+func _strike_by(fighters: Array[Fighter], by: Enemy, show: Callable) -> void:
+	var motion := _motion
+	if by != self:
+		_motion = null
+	_strike_down(fighters, KNIFE_POWER, show, Callable())
+	_motion = motion
+
+
 ## 찍기: 작은 원
 func chop(by: Enemy, at: Vector2) -> void:
 	var center := at + _way_from(at) * minf(at.distance_to(_player.position), 34.0)
-	danger.warn_circle(by, center, 28.0, maxf(KNIFE_TIME * tempo, KNIFE_LEAST), _strike_down.bind(KNIFE_POWER, func(): _effects.play("knife", center), Callable()))
+	_swing(by, "chop")
+	danger.warn_circle(by, center, 28.0, maxf(KNIFE_TIME * tempo, KNIFE_LEAST), _strike_by.bind(by, func(): _effects.play("knife", center)))
 
 
 ## 베기: 부채꼴
 func _slash(by: Enemy, at: Vector2) -> void:
 	var way := _way_from(at)
-	danger.warn_shape(by, DangerShape.arc(at, way, REACH * 1.5, deg_to_rad(70)), maxf(KNIFE_TIME * tempo, KNIFE_LEAST), _strike_down.bind(KNIFE_POWER, func(): _effects.play("knife_slash", at + CHEST, way.angle(), 1.5), Callable()))
+	_swing(by, "slash")
+	danger.warn_shape(by, DangerShape.arc(at, way, REACH * 1.5, deg_to_rad(70)), maxf(KNIFE_TIME * tempo, KNIFE_LEAST), _strike_by.bind(by, func(): _effects.play("knife_slash", at + CHEST, way.angle(), 1.5)))
 
 
 ## 찌르기: 긴 띠
 func stab(by: Enemy, at: Vector2) -> void:
 	var way := _way_from(at)
 	var to := at + way * REACH * 2.9
-	danger.warn_shape(by, DangerShape.line(at, to, KNIFE_WIDTH), maxf(KNIFE_TIME * tempo, KNIFE_LEAST), _strike_down.bind(KNIFE_POWER, _show_line.bind("knife_stab", at + CHEST, to + CHEST, 98.0), Callable()))
+	_swing(by, "stab")
+	danger.warn_shape(by, DangerShape.line(at, to, KNIFE_WIDTH), maxf(KNIFE_TIME * tempo, KNIFE_LEAST), _strike_by.bind(by, _show_line.bind("knife_stab", at + CHEST, to + CHEST, 98.0)))
 
 
 ## 찍고 베고 찌르기를 무작위 순서로 잇는다.
@@ -278,6 +298,7 @@ func _combo() -> void:
 ## 투척술: 셋 중 진한 하나만 진짜다. 진짜는 끝에서 플레이어 쪽으로 한 번 꺾인다.
 func _throw() -> void:
 	noted.emit("투척술")
+	_act("throw", 0.6)
 	var from := position
 	var way := _aim()
 	var real := randi_range(-1, 1)
@@ -311,6 +332,7 @@ func _space_dagger() -> void:
 			var inner := _area.grow(-24)
 			var at := (_player.position + Vector2.from_angle(randf() * TAU) * 12.0).clamp(inner.position, inner.end)
 			_effects.line(position + CHEST, (position + CHEST).direction_to(at), position.distance_to(at), Color("c8ccd8"))
+			_act("dagger", 0.6)
 			_warn_circle(at, SPACE_RADIUS, 0.6, 1.9, func():
 				_effects.play("puff", position + CHEST)
 				position = at
@@ -320,6 +342,7 @@ func _space_dagger() -> void:
 
 func _shades() -> void:
 	noted.emit("그림자 분신술")
+	_motion.strike("shade")
 	vanish(position)
 	for side in [-1.0, 1.0]:
 		var inner := _area.grow(-24)
@@ -338,10 +361,13 @@ func _bullets() -> void:
 		_after(i * SHOT_GAP / tempo * 0.8, func():
 			var from := position
 			var to := _across(from, _aim().rotated(randf_range(-0.06, 0.06)))[1]
+			if i == 0:
+				_act("shot", SHOT_GAP * 1.3)
 			_warn(DangerShape.line(from, to, SHOT_WIDTH), SHOT_GAP * 1.3, 1.5, func():
 				_effects.line(from + CHEST, from.direction_to(to), from.distance_to(to), Color("5c6cd8"))))
 	_after(6 * SHOT_GAP / tempo * 0.8 + 0.4, func():
 		_drop_shot()
+		_motion.strike("shot")
 		noted.emit("일곱째 마탄")
 		_shot = {"hand": danger.add_moving_circle(position, 8.0), "at": position, "way": _aim(), "age": 0.0, "left": 8.0})
 
@@ -381,7 +407,9 @@ func _drop_shot() -> void:
 func _whisper() -> void:
 	noted.emit("거짓된 악마의 속삭임")
 	var at := _player.position
+	_act("whisper", 1.0)
 	danger.warn_circle(self, at, TRANCE_RADIUS, 1.0 * tempo, func(fighters: Array[Fighter]):
+		_motion.land()
 		_effects.play("mind", at + Vector2(0, -10), 0.0, 2.0)
 		if _player in fighters and not _player.is_staggered():
 			_stop_moves()
@@ -462,6 +490,7 @@ func _draw_tale(with: String) -> String:
 func _post(ids: Array[String]) -> void:
 	_stop_moves()
 	_note_left = NOTE_TIME if not _is_last else 0.35
+	_motion.wind("note", _note_left)
 	var texts := ids.map(func(id): return Pilhyeon.TALES[id].name)
 	posted.emit("\n".join(texts), NOTE_TIME if trial else NOTE_TIME + TIMES[ids[0]])
 	_tales.assign(ids.map(func(id): return {"id": id, "left": LAST_TIME if _is_last else TIMES[id], "is_on": false}))
@@ -480,6 +509,7 @@ func _step_tales(delta: float) -> void:
 		_rest(0.1)
 		_note_left -= delta
 		if _note_left <= 0.0:
+			_motion.land()
 			for tale in _tales:
 				_begin(tale)
 			if trial:
@@ -634,6 +664,7 @@ func _hide() -> void:
 	_hiding = true
 	vanish(position)
 	_sprite.self_modulate = PilhyeonShade.TINT
+	_motion.self_modulate = PilhyeonShade.TINT
 	var inner := _area.grow(-26)
 	var turn := randf() * TAU
 	for i in 3:
@@ -649,6 +680,7 @@ func _reveal() -> void:
 		return
 	_hiding = false
 	_sprite.self_modulate = Color.WHITE
+	_motion.self_modulate = Color.WHITE
 	vanish(position)
 
 
@@ -660,6 +692,9 @@ func _stalk(delta: float) -> void:
 		position = position.move_toward(_player.position, STALK_SPEED * pace() * delta)
 		_sprite.frame = Pose.WALK if fmod(_time, 0.4) < 0.2 else Pose.IDLE
 		_sprite.flip_h = _player.position.x < position.x
+		_motion.flip_h = _sprite.flip_h
+		if not _motion.is_acting():
+			_motion.step(0.0, true)
 	else:
 		chop(self, position)
 
@@ -689,6 +724,7 @@ func _arayasaki() -> void:
 ## 플레이어를 지나 무대를 가로지르는 넓은 베기. time에는 배수를 곱하지 않는다.
 func _cut_all(way: Vector2, time: float, width: float) -> void:
 	var ends := _across(_player.position, way)
+	_motion.wind("araya", time)
 	danger.warn_shape(self, DangerShape.line(ends[0], ends[1], width), time, _strike_down.bind(ARAYA_POWER, func():
 		_show_line("arayasaki", ends[0], ends[1], 160.0)
 		shaken.emit(10.0), Callable()))

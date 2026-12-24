@@ -9,6 +9,8 @@ signal shaken(power: float)
 
 const BLIND_SHEET := preload("res://assets/sprites/boss_damyeon_blind.png")
 const UNVEIL_SHEET := preload("res://assets/sprites/boss_damyeon_unveil.png")
+const BLIND_MOVES := preload("res://assets/sprites/move_damyeon_blind.png")
+const SEEN_MOVES := preload("res://assets/sprites/move_damyeon.png")
 const LIGHT := Color("ffe9a8")
 const WALK := 88.0
 const RAY_DRAWN := 400.0 ## 그림 속 빛광선의 길이
@@ -84,6 +86,7 @@ func _init(kind: String, wave: int) -> void:
 	_skills = [_ray, _lightstep, _meteor, _branch, _ray]
 	_seen_sheet = _sprite.texture
 	_sprite.texture = BLIND_SHEET
+	_set_motion(BLIND_MOVES, ["ray", "step", "meteor", "branch", "page", "pray", "rise", "ao", "aka", "unveil"])
 
 
 func status() -> String:
@@ -144,12 +147,14 @@ func _walk(delta: float) -> bool:
 		_around = [-1.0, 1.0].pick_random()
 		keep = randf_range(60.0, 125.0)
 	var goal := _player.position + _player.position.direction_to(position).rotated(_around * 0.7) * keep
-	position = position.move_toward(goal.clamp(inner.position, inner.end), WALK * pace() * delta)
+	position = position.move_toward(goal.clamp(inner.position, inner.end), WALK * stride() * delta)
 	return true
 
 
 func _passive_step(delta: float) -> void:
 	_rest = maxf(_rest - delta, 0.0)
+	if is_meditating and _rest <= 0.0:
+		_motion.land()
 	is_meditating = is_meditating and _rest > 0.0
 	_pages_wait -= delta
 	if trial and _heal_left <= 0.0:
@@ -196,6 +201,7 @@ func _ray() -> void:
 func _shoot_ray(time: float) -> void:
 	var from := position
 	var way := _aim()
+	_act("ray", time)
 	for i in ([-1, 0, 1] if hp < max_hp * FAN_LINE else [0]):
 		var ray := way.rotated(i * FAN_GAP)
 		var to := _across(from, ray)[1]
@@ -219,6 +225,7 @@ func _streak() -> void:
 	var from := position
 	var inner := _area.grow(-26)
 	var to := (from + _aim() * (from.distance_to(_player.position) + 80.0)).clamp(inner.position, inner.end)
+	_act("step", 0.5)
 	_warn(DangerShape.line(from, to, 13.0), 0.5, 1.8, func():
 		_dash_to = to
 		_dash_speed = DASH_SPEED
@@ -231,6 +238,7 @@ func _streak() -> void:
 
 func _meteor() -> void:
 	noted.emit("별똥별")
+	_act("meteor", 0.9)
 	var count := 12 if trial else 8
 	for i in count:
 		_after(i * 0.07, func():
@@ -250,6 +258,7 @@ func _branch() -> void:
 	var at := position
 	var way := _aim()
 	var reach := 150.0 if not trial else 172.0
+	_act("branch", 1.2)
 	_warn(DangerShape.arc(at, way, reach, deg_to_rad(115)), 1.2, 3.6, func():
 		_effects.play("branch", at + CHEST, way.angle(), reach / 116.0)
 		shaken.emit(7.0))
@@ -274,6 +283,7 @@ func _open_book() -> void:
 	_page = 0
 	_pages_wait = randf_range(11.0, 16.0)
 	_effects.play("page", position + Vector2(0, -36))
+	_act("page", 0.7)
 	_after(0.7, _turn_page)
 
 
@@ -286,6 +296,7 @@ func _turn_page() -> void:
 	_page += 1
 	noted.emit(PAGES[page][1])
 	_effects.play("page", position + Vector2(0, -36))
+	_act("page", 0.85) # 펼친 책에서 한 장을 넘기면 그 기술이 나온다.
 	_cast_page(page)
 	_after(PAGE_GAP * randf_range(0.75, 1.2), _turn_page)
 
@@ -296,6 +307,7 @@ func _meditate() -> void:
 	_rest = TRIAL_MEDITATE if trial else MEDITATE
 	_busy = maxf(_busy, _rest / _hurry())
 	is_meditating = true
+	_motion.wind("pray", _rest / _hurry())
 	noted.emit("명상")
 
 
@@ -429,6 +441,7 @@ func _dust() -> void:
 	_dusts += 1
 	noted.emit("만상서고의 티끌")
 	_dust_left = DUST_TIME
+	_motion.wind("rise", DUST_TIME / _hurry())
 	_busy = maxf(_busy, DUST_TIME + 0.1)
 	closing.emit(DUST_TIME / _hurry())
 
@@ -451,6 +464,7 @@ func _step_dust(delta: float) -> void:
 		return
 	_close_eye()
 	_strike = STRIKE_TIME
+	_motion.land()
 	if watched:
 		_player.take_damage(_player.stats.max_hp() * DUST_DAMAGE, self)
 		_player.dimmed_left = DUST_DIM
@@ -473,6 +487,7 @@ func _on_second() -> void:
 	_unveil = 0.0
 	_busy = UNVEIL_TIME
 	_sprite.texture = UNVEIL_SHEET
+	_motion.wind("unveil", UNVEIL_FRAMES[-1])
 
 
 ## 안대를 풀어 내리고, 던져 버리며 금빛 눈을 뜬다.
@@ -486,6 +501,8 @@ func step(delta: float, alone: bool) -> void:
 	var side := -1.0 if _sprite.flip_h else 1.0
 	if before < opens and _unveil >= opens:
 		noted.emit("육안")
+		_motion.texture = SEEN_MOVES
+		_motion.strike("unveil")
 		_effects.play("unveil", position + EYES * Vector2(side, 1.0))
 		opened.emit()
 	if _unveil >= UNVEIL_TIME:
@@ -516,6 +533,7 @@ func _pull() -> void:
 	noted.emit("아오")
 	var center := position
 	_effects.play("ao", center + CHEST)
+	_act("ao", 0.55)
 	_warn_circle(center, 150.0, 0.55, 0.4, func(): _effects.play("ao", center + CHEST, 0.0, 1.4), func(fighter: Fighter):
 		if fighter == _player:
 			var gap := center - _player.position
@@ -526,6 +544,7 @@ func _pull() -> void:
 func _push() -> void:
 	noted.emit("아카")
 	var center := position
+	_act("aka", 0.8)
 	_warn_circle(center, AKA_RADIUS, 0.8, 2.4, func():
 		_effects.play("aka", center + CHEST, 0.0, AKA_RADIUS / 74.0)
 		shaken.emit(5.0), func(fighter: Fighter):
@@ -570,6 +589,7 @@ func _trial_skills() -> Array[Callable]:
 func _gather() -> void:
 	noted.emit("별빛을 모은다")
 	_heal_left = HEAL_TIME
+	_motion.wind("rise", HEAL_TIME / _hurry())
 	_heal_hits = 0
 	_heal_wait = HEAL_EVERY
 	_effects.play("heal", position + Vector2(0, -26), 0.0, 1.3)
@@ -580,6 +600,8 @@ func _step_heal(delta: float) -> void:
 	_heal_left = maxf(_heal_left - delta, 0.0)
 	_busy = maxf(_busy, 0.1)
 	hp = minf(hp + max_hp * HEAL * delta / HEAL_TIME, max_hp)
+	if _heal_left <= 0.0:
+		_motion.land()
 	if int(before / 0.4) != int(_heal_left / 0.4):
 		_effects.play("heal", position + Vector2(0, -26), 0.0, 1.3)
 
@@ -607,6 +629,8 @@ func _echoes() -> void:
 		else:
 			_show_ghost(from)
 		_effects.play("voice", from + CHEST, 0.0, 0.22)
+		if i == 0:
+			_act("ray", 0.85)
 		_after(i * 0.16, func():
 			var to := _across(from, from.direction_to(_player.position))[1]
 			_warn(DangerShape.line(from, to, RAY_WIDTH), 0.85, 2.0, _show_ray.bind(from, to)))
@@ -634,6 +658,7 @@ func _show_ghost(at: Vector2) -> void:
 ## 별똥별이 나선을 그리며 안에서 밖으로, 또는 밖에서 안으로 떨어진다.
 func _spiral() -> void:
 	noted.emit("별의 나선")
+	_act("meteor", 0.9)
 	var middle := _player.position
 	var turn := randf() * TAU
 	var inward := randf() < 0.5

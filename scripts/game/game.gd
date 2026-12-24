@@ -774,7 +774,7 @@ func _start_queen() -> void:
 	queen.flipping.connect(func():
 		enemies.erase(boss)
 		_note_at(boss, "받아들일 수 없는"))
-	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else 1.0)))
+	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO)))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.fallen.connect(_on_explosion)
 
@@ -1603,7 +1603,11 @@ func _sees_enemy() -> bool:
 
 ## 퀸이나 표필현, 또는 내 아라야사키가 봉인한 스킬 칸인지
 func is_sealed(key: String) -> bool:
-	return boss is Queen and key in boss.sealed or boss is BossPilhyeon and key == boss.sealed_key or boss is BossTaehyeon and key == boss.stolen_key or key == player.pilhyeon.sealed_key or player.rei.locks(key)
+	if key == player.pilhyeon.sealed_key or player.rei.locks(key):
+		return true
+	if not is_instance_valid(boss): # 쓰러져 사라진 보스는 봉인하지 않는다.
+		return false
+	return boss is Queen and key in boss.sealed or boss is BossPilhyeon and key == boss.sealed_key or boss is BossTaehyeon and key == boss.stolen_key
 
 
 func _summon(kind: String) -> void:

@@ -10,6 +10,9 @@ signal last_warning ## 판 전체가 터지기 직전의 예고
 
 enum Act { CHILDREN, STUNNED, DUEL, FLIP }
 
+const MOVES := preload("res://assets/sprites/move_queen.png")
+const STUN_MOVE := "stun" ## 흐트러진 동안 되풀이하는 줄
+const STUN_STEP := 0.12
 const SIZE := 2
 const CHARGES := 4
 ## 기물이 4, 3, 2, 1개 남았을 때 내보내는 몹과 봉인하는 스킬 칸의 수
@@ -55,11 +58,15 @@ var _stun_left := 0.0
 var _move_wait := 0.0
 var _road_wait := ROAD_INTERVAL
 var _storm_wait := 3.0 ## 시련에서만 쓰는 어전 대국
-var _tempo := Trials.boss("tempo") if Trials.active() != "" else 1.0
+var _tempo := Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO
+var _rest := Trials.boss("tempo") if Trials.active() != "" else 1.0 / Balance.BOSS_QUICK ## 다음 공격까지 쉬는 시간의 배수
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _move := 0.0
 var _time := 0.0
+var _motion := BossMotion.new(MOVES, ["glide", "road", "tap", "tap2", "flip", STUN_MOVE])
+var _next_move := "" ## 앞 동작을 거둔 뒤에 이어서 준비할 동작
+var _next_left := 0.0 ## 그 공격이 떨어질 때까지(초)
 
 
 func _init(wave: int, board: Board, player: Player, call_children: Callable) -> void:
@@ -72,6 +79,8 @@ func _init(wave: int, board: Board, player: Player, call_children: Callable) -> 
 	_player = player
 	_call = call_children
 	_sprite.offset = Vector2(0, 6 - _sprite.texture.get_height() / 2.0)
+	_sprite.visible = false # 모습은 이어지는 동작이 대신 그린다.
+	add_child(_motion)
 	visible = false
 	_seal()
 
@@ -103,6 +112,37 @@ func step(delta: float, alone: bool) -> void:
 	_sprite.self_modulate.a = 0.5 if behind else 1.0
 	if act == Act.STUNNED:
 		_sprite.modulate = _sprite.modulate * Color(1.0, 0.85, 0.5)
+	_show_motion(delta)
+
+
+## 어둠 위에 한 번 더 그릴 때에도 지금 보이는 그림을 쓴다.
+func figure() -> Array[Sprite2D]:
+	return [_motion]
+
+
+## time초 뒤에 떨어질 공격의 동작을 준비한다. 앞의 동작을 하고 있으면 끝까지 보여 준 뒤에 시작한다.
+func _prepare(move: String, time: float) -> void:
+	_next_move = move
+	_next_left = time
+
+
+func _drop_motion() -> void:
+	_next_move = ""
+	_motion.stop()
+
+
+## 맞은 빛, 떨림, 비침은 본래 그림에서 그대로 옮겨 온다.
+func _show_motion(delta: float) -> void:
+	_next_left -= delta
+	if _next_move != "" and not _motion.is_acting():
+		_motion.wind(_next_move, _next_left)
+		_next_move = ""
+	_motion.step(delta, _move > 0.0)
+	_motion.modulate = _sprite.modulate
+	_motion.self_modulate = _sprite.self_modulate
+	_motion.position = _sprite.position
+	if act == Act.STUNNED or act == Act.FLIP and not _motion.is_acting():
+		_motion.frame_coords = Vector2i(int(_time / STUN_STEP) % BossMotion.COLUMNS, _motion.moves.find(STUN_MOVE))
 
 
 # --- 1막. 나의 아이들 ---
@@ -161,13 +201,14 @@ func _duel() -> void:
 		_storm_wait = STORM_INTERVAL
 		_storm()
 	elif _road_wait <= 0.0:
-		_road_wait = ROAD_INTERVAL * _tempo
+		_road_wait = ROAD_INTERVAL * _rest
 		var cells := _block(cell)
 		for way in Board.ORTHOGONAL + Board.DIAGONAL:
 			_add_road(cells, way, _board.bounds.size.x)
+		_prepare("road", ROAD_WARNING * _tempo)
 		danger.warn(self, cells, ROAD_WARNING * _tempo, _land.bind(4.0))
 	elif _move_wait <= 0.0:
-		_move_wait = MOVE_INTERVAL * _tempo
+		_move_wait = MOVE_INTERVAL * _rest
 		var best := cell
 		var best_way := Vector2i.ZERO
 		var best_length := 0
@@ -181,6 +222,7 @@ func _duel() -> void:
 					best_length = length
 		var cells: Array[Vector2i] = []
 		_add_road(cells, best_way, best_length)
+		_prepare("glide", MOVE_WARNING * _tempo)
 		danger.warn(self, cells, MOVE_WARNING * _tempo, func(fighters: Array[Fighter]):
 			cell = best
 			_from = position
@@ -199,6 +241,7 @@ func _storm_turn(turn: int) -> void:
 	var here := Board.cell_of(_player.position)
 	var is_black := Board.is_black(here) # 늘 플레이어가 선 색이 먼저 터진다.
 	var cells: Array[Vector2i] = _board.cells().filter(func(at): return Board.distance(at, here) <= STORM_REACH and Board.is_black(at) == is_black)
+	_prepare("tap2" if turn % 2 else "tap", STORM_WARNING * _tempo)
 	danger.warn(self, cells, STORM_WARNING * _tempo, func(fighters: Array[Fighter]):
 		_land(fighters, 2.5)
 		if turn < 3 and act == Act.DUEL:
@@ -206,6 +249,7 @@ func _storm_turn(turn: int) -> void:
 
 
 func _land(fighters: Array[Fighter], ratio: float) -> void:
+	_motion.land()
 	for fighter in fighters:
 		fighter.take_damage(Piece.dice(1, damage * ratio), self)
 
@@ -254,6 +298,7 @@ func lose(amount: float) -> bool:
 		hp = 1.0
 		act = Act.FLIP
 		danger.clear(self)
+		_drop_motion()
 		flipping.emit()
 		_flip()
 	return false # 판 뒤집기가 끝날 때까지 쓰러지지 않는다.
@@ -263,9 +308,11 @@ func lose(amount: float) -> bool:
 func _flip() -> void:
 	await get_tree().create_timer(FLIP_DELAY, false).timeout
 	var black: Array[Vector2i] = _board.cells().filter(Board.is_black)
+	_prepare("flip", FLIP_WARNING * _tempo)
 	danger.warn(self, black, FLIP_WARNING * _tempo, func(first: Array[Fighter]):
 		_crush(first, FLIP_RATIO)
 		var white: Array[Vector2i] = _board.cells().filter(func(at): return not Board.is_black(at))
+		_prepare("flip", FLIP_WARNING * _tempo)
 		danger.warn(self, white, FLIP_WARNING * _tempo, func(second: Array[Fighter]):
 			_crush(second, FLIP_RATIO)
 			_warn_last()))
@@ -274,12 +321,14 @@ func _flip() -> void:
 func _warn_last() -> void:
 	var safe := _safe_cells()
 	last_warning.emit()
+	_prepare("flip", LAST_WARNING * _tempo)
 	danger.warn(self, _board.cells().filter(func(at): return at not in safe), LAST_WARNING * _tempo, func(fighters: Array[Fighter]):
 		_crush(fighters, LAST_RATIO)
 		fallen.emit(_player in fighters and not _is_flip_proof(_player)), safe)
 
 
 func _crush(fighters: Array[Fighter], ratio: float) -> void:
+	_motion.land()
 	for fighter in fighters.filter(func(f): return not _is_flip_proof(f)):
 		fighter.take_sure_damage(fighter.stats.max_hp() * ratio)
 
@@ -317,4 +366,5 @@ func body() -> Array[Vector2]:
 ## 기절은 준비하던 공격을 끊지만, 판 뒤집기는 끊지 못한다.
 func stun(time: float) -> void:
 	if act == Act.DUEL:
+		_drop_motion()
 		super(time)

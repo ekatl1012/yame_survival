@@ -2,6 +2,7 @@ class_name BossArganess
 extends TerraBoss
 ## 아르가네스: 멀리서 푸른 불꽃을 쏜다. 뤼헨이 살아 있으면 받을 피해의 절반을 뤼헨이 대신 받는다.
 
+const MOVES := preload("res://assets/sprites/move_arganess.png")
 const SHARE := 0.5
 const FLAME_LENGTH := 180.0
 const FLAME_DRAWN := 94.0
@@ -12,6 +13,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 104.0
 	_skills = [_flame, _inferno, _wheel]
+	_set_motion(MOVES, ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre"])
 
 
 func hit(amount: float, push: Vector2) -> bool:
@@ -30,6 +32,7 @@ func lose(amount: float) -> bool:
 
 
 func _flame() -> void:
+	_act("flame", 0.8)
 	var from := position
 	var way := _aim()
 	for turn: float in ([0.0, -0.45, 0.45] if left_alone else [0.0]):
@@ -40,6 +43,7 @@ func _flame() -> void:
 
 ## 업화 작열: 플레이어가 있던 자리를 따라가며 터진다.
 func _inferno() -> void:
+	_act("inferno", 0.9)
 	for i in SPOTS:
 		_after(i * 0.3, func():
 			var at := _player.position
@@ -48,6 +52,7 @@ func _inferno() -> void:
 
 ## 운명의 수레바퀴: 1에서 4까지 나온 숫자만큼 원이 커진다.
 func _wheel() -> void:
+	_act("wheel", 2.2)
 	var face := randi_range(1, 4)
 	_effects.play("wheel", position + Vector2(0, -56))
 	_after(1.0, func():
@@ -65,6 +70,8 @@ func _trial_skills() -> Array[Callable]:
 
 ## 불의 격자: 나란한 불길이 무대를 가르고, 이어서 그 사이가 타오른다.
 func _lattice() -> void:
+	_act("lattice", 0.9)
+	_after(1.25, _act.bind("lattice2", 0.4))
 	var way := _aim()
 	var side := way.orthogonal()
 	var middle := _player.position
@@ -78,6 +85,7 @@ func _lattice() -> void:
 
 ## 푸른 화장: 플레이어의 둘레 여섯 자리가 차례로 터지고, 마지막에 가운데가 터진다.
 func _pyre() -> void:
+	_act("pyre", 0.9)
 	var middle := _player.position
 	var turn := randf() * TAU
 	for i in 7:

@@ -41,7 +41,7 @@ var in_gimmick := false ## 때가 되어 쓰는 큰 기술을 쓰는 중. 짝은
 var stains: Stains ## 바닥에 남는 것들. Game이 채운다.
 
 var trial := Trials.active() != "" ## 시련의 보스. 새 기술이 늘고, 예고가 짧고, 기술을 이어서 쓴다.
-var tempo := Trials.boss("tempo") if Trials.active() != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
+var tempo := Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO ## 예고에서 공격까지 걸리는 시간의 배수
 
 var _assist_wait := 0.0
 var _chain := 0 ## 쉬지 않고 이어서 쓸 기술의 수
@@ -115,6 +115,11 @@ func _set_motion(sheet: Texture2D, moves: Array[String]) -> void:
 	_sprite.visible = false
 
 
+## 어둠 위에 한 번 더 그릴 때에도 지금 보이는 그림을 쓴다.
+func figure() -> Array[Sprite2D]:
+	return [_motion] if _motion and _motion.visible else [_sprite]
+
+
 ## time초(배수를 곱하기 전) 뒤에 떨어질 공격의 동작을 시작한다.
 func _act(move: String, time: float) -> void:
 	if _motion:
@@ -151,7 +156,7 @@ func step(delta: float, _alone: bool) -> void:
 	in_gimmick = in_gimmick and casting
 	var walking := false
 	if not casting and not _player.is_hidden():
-		_wait -= delta * pace()
+		_wait -= delta * pace() * (1.0 if trial else Balance.BOSS_QUICK)
 		if _wait <= 0.0 and duo and duo.holds(self):
 			_wait = 0.1
 		if _wait <= 0.0:
@@ -221,13 +226,18 @@ func _next_wait() -> float:
 	return skill_interval * Trials.boss("interval")
 
 
+## 걷는 빠르기의 배수. 시련이 아닌 곳의 보스는 조금 더 빨리 걷는다.
+func stride() -> float:
+	return pace() * (1.0 if trial else Balance.BOSS_STRIDE)
+
+
 ## 플레이어와 알맞은 거리를 유지하며 걷는다. 움직였으면 true.
 func _walk(delta: float) -> bool:
 	var gap := _player.position - position
 	var off := gap.length() - keep
 	if absf(off) < 10.0:
 		return false
-	var at := position + gap.normalized() * signf(off) * WALK_SPEED * pace() * delta
+	var at := position + gap.normalized() * signf(off) * WALK_SPEED * stride() * delta
 	position = at.clamp(_area.position + Vector2(20, 30), _area.end - Vector2(20, 8))
 	return true
 

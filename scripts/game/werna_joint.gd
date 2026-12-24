@@ -74,6 +74,9 @@ func stop() -> void:
 
 
 func _finish() -> void:
+	if kind in ["ribbon", "back"]: # 버티던 자세를 거둔다.
+		_werna._motion.land()
+		_ceres._motion.land()
 	kind = ""
 	_balls.clear()
 	_stones.clear()
@@ -140,6 +143,8 @@ func _ribbon() -> float:
 	_turn = [-1.0, 1.0].pick_random()
 	var time := _begin("ribbon", "별빛 붕대", SPIN_WARNING + Balance.PAIR_RIBBON_TIME / _werna.tempo)
 	_hand = _werna.danger.add_moving(_ribbon_shape())
+	_werna._act("wrap", SPIN_WARNING)
+	_ceres._act("pull", SPIN_WARNING)
 	return time
 
 
@@ -158,6 +163,7 @@ func _step_ribbon(delta: float) -> void:
 	for person: OfficeBoss in [_werna, _ceres]:
 		person._dash_speed = 0.0
 		person.position = person.position.move_toward(_center + way * (1.0 if person == _werna else -1.0), 500.0 * delta)
+		person._sprite.flip_h = (_center.x < person.position.x) != (person == _werna) # 베르나는 붕대를 등 뒤로 당긴다.
 	if is_moving:
 		_strike(_hand.shape, Balance.PAIR_RIBBON_POWER)
 
@@ -169,6 +175,8 @@ func _crackers() -> float:
 	var turn := randf() * TAU
 	var spots := [_player.position, _player.position + Vector2.from_angle(turn) * 82.0, _player.position + Vector2.from_angle(turn + 1.9) * 82.0]
 	spots.shuffle()
+	_werna._act("wool", LEAD)
+	_werna._after(LEAD, _werna._motion.land)
 	for i in spots.size():
 		var ball := {"from": _werna.position, "at": _inside(spots[i], 16.0), "ready": false}
 		_balls.append(ball)
@@ -178,8 +186,10 @@ func _crackers() -> float:
 
 func _light(ball: Dictionary) -> void:
 	ball.ready = true
+	_ceres._act("bang", Balance.PAIR_CRACKER_TIME)
 	_ceres._warn_circle(ball.at, Balance.PAIR_CRACKER_RADIUS, Balance.PAIR_CRACKER_TIME, Balance.PAIR_CRACKER_POWER, func():
 		_balls.erase(ball)
+		_ceres._motion.strike("bang")
 		_ceres.trace(ball.at)
 		_effects.play("wool_burst", ball.at, 0.0, Balance.PAIR_CRACKER_RADIUS / WOOL_DRAWN)
 		_ceres.shaken.emit(4.0))
@@ -196,6 +206,7 @@ func roll(from: Vector2, to: Vector2) -> void:
 func _back_to_back() -> float:
 	_wall = _ceres.position.direction_to(_player.position)
 	_beat = LEAD
+	_werna._act("guard", LEAD)
 	return _begin("back", "등을 맡기다", Balance.PAIR_BACK_TIME / _werna.tempo)
 
 
@@ -206,6 +217,7 @@ func _step_back(delta: float) -> void:
 	_beat -= delta
 	if _beat <= 0.0 and _left > BACK_SHOT * _ceres.tempo + 0.05:
 		_beat = Balance.PAIR_BACK_GAP
+		_ceres._act("bang", BACK_SHOT)
 		_ceres._shoot(_ceres._aim(), BACK_SHOT, Balance.GUN_BANG_POWER)
 
 
@@ -290,6 +302,7 @@ func _hide() -> void:
 	var outline: Array[PackedVector2Array] = [border]
 	for stone in _stones:
 		outline.append_array(Geometry2D.intersect_polygons(border, _shadow(stone)))
+	_ceres._act("holy", Balance.PAIR_MEMORY_TIME)
 	_ceres._warn(DangerShape.traced(outline, _ceres.position), Balance.PAIR_MEMORY_TIME, Balance.PAIR_MEMORY_POWER, func():
 		_show_volley()
 		_break_stones())
@@ -302,6 +315,7 @@ func _face() -> void:
 	_gold = _inside(_player.position + Vector2.from_angle(randf() * TAU) * reach, Balance.PAIR_FACE_RADIUS + 4.0)
 	_werna._dash(_gold + _gold.direction_to(_ceres.position) * (Balance.PAIR_FACE_RADIUS + 6.0), 520.0)
 	var spot := _gold
+	_ceres._act("holy", Balance.PAIR_MEMORY_TIME)
 	_ceres._warn(DangerShape.outside(_area, spot, Balance.PAIR_FACE_RADIUS), Balance.PAIR_MEMORY_TIME, Balance.PAIR_MEMORY_POWER, func():
 		if _player.position.distance_to(spot) <= Balance.PAIR_FACE_RADIUS:
 			_faced += 1

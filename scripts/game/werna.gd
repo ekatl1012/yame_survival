@@ -134,7 +134,7 @@ func _care(target: Fighter) -> float:
 		ratio += Balance.MEMORY_CARE
 	if _p.passive("love_story") > 0.0:
 		ratio += Balance.LOVE_CARE
-	return ratio
+	return ratio + _p.inventory.effect("care", ID)
 
 
 ## 해로운 효과가 걸려 있는지

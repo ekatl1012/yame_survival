@@ -5,6 +5,7 @@ extends OfficeBoss
 signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)
 
+const MOVES := preload("res://assets/sprites/move_rei.png")
 const TWIN_TIME := 0.6
 const TWIN_GAP := 0.3
 const TWIN_RADIUS := 76.0
@@ -68,6 +69,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = 58.0
 	skill_interval = 1.5
 	_skills = [_twin, _stab, _body, _block, _throw, _lines]
+	_set_motion(MOVES, ["twin", "twin2", "stab", "body", "block", "throw", "catch", "lines", "lines2", "quirk"])
 	_icon.position = Vector2(0, -74)
 	_icon.scale = Vector2.ONE * 1.5
 	_icon.hide()
@@ -102,15 +104,19 @@ func _twin() -> void:
 	_after(0.14, func():
 		var from := position
 		var way := _aim()
+		_act("twin", TWIN_TIME)
 		for i in 2:
 			var ray := way.rotated(deg_to_rad(TWIN_TURN) * (1.0 if i == 0 else -1.0))
 			_warn(DangerShape.arc(from, ray, TWIN_RADIUS, deg_to_rad(TWIN_ANGLE)), TWIN_TIME + i * TWIN_GAP, 1.4,
-					func(): _effects.play("twin_blades", from + CHEST, ray.angle(), TWIN_RADIUS / 64.0, false, i == 1)))
+					func():
+						_motion.strike("twin2" if i else "twin")
+						_effects.play("twin_blades", from + CHEST, ray.angle(), TWIN_RADIUS / 64.0, false, i == 1)))
 
 
 ## 약점 식별: 가는 띠를 따라 찔러 들어온다. 맞으면 약점이 드러난다.
 func _stab() -> void:
 	noted.emit("약점 식별")
+	_act("stab", STAB_TIME)
 	var from := position
 	var way := _way_to(_target())
 	_warn(DangerShape.line(from, from + way * STAB.x, STAB.y), STAB_TIME, 1.5, func():
@@ -123,6 +129,7 @@ func _stab() -> void:
 ## 육체 절단: 앞쪽 반원을 크게 가른다.
 func _body() -> void:
 	noted.emit("육체 절단")
+	_act("body", BODY_TIME)
 	var from := position
 	var way := _aim()
 	var radius := BODY_RADIUS_TRIAL if trial else BODY_RADIUS
@@ -134,6 +141,7 @@ func _body() -> void:
 ## 기능 차단: 레이를 둘러싼 원. 맞으면 약하고 느려진다.
 func _block() -> void:
 	noted.emit("기능 차단")
+	_act("block", BLOCK_TIME)
 	var from := position
 	var radius := BLOCK_RADIUS_TRIAL if trial else BLOCK_RADIUS
 	_warn_circle(from, radius, BLOCK_TIME, 1.4, func(): _effects.play("func_block", from + CHEST, 0.0, radius / Balance.BLOCK_DRAWN), func(fighter: Fighter):
@@ -144,6 +152,7 @@ func _block() -> void:
 ## 칼 던지기: 하나는 나에게, 하나는 비스듬히. 칼은 같은 길로 돌아온다.
 func _throw() -> void:
 	noted.emit("칼 던지기")
+	_act("throw", THROW_TIME)
 	var from := position
 	var way := _way_to(_target())
 	for turn: float in [0.0, THROW_TURN * [-1.0, 1.0].pick_random()]:
@@ -154,26 +163,31 @@ func _throw() -> void:
 			_floor.swords.append({"at": to, "angle": ray.angle()})
 			_warn(DangerShape.line(to, from, THROW.y), THROW_BACK / tempo, 1.5, func():
 				_floor.swords.clear()
+				_motion.strike("catch")
 				_effects.fly("rei_sword", to + CHEST * 0.5, -ray, THROW.x, 0.16)))
 
 
 ## 절개선: 무대를 가로지르는 세 줄이 차례로 터진다. 시련에서는 거꾸로 한 번 더 터진다.
 func _lines() -> void:
 	noted.emit("절개선")
+	_act("lines", LINE_TIME)
 	var turn := randf() * PI
 	var cuts: Array = []
 	for i in LINES:
 		cuts.append(_across(_target(), Vector2.from_angle(turn + PI * i / LINES)))
-		_slit(cuts[i], LINE_TIME + i * LINE_GAP)
+		_slit(cuts[i], LINE_TIME + i * LINE_GAP, "lines2" if i % 2 else "lines")
 	if not trial:
 		return
 	for i in LINES:
 		var ends: Array = cuts[LINES - 1 - i]
-		_after(LINE_TIME + i * LINE_GAP * 2.0, _slit.bind(ends, SUTURE / tempo + LINE_GAP))
+		_after(LINE_TIME + i * LINE_GAP * 2.0, _slit.bind(ends, SUTURE / tempo + LINE_GAP, "lines2" if i % 2 else "lines"))
 
 
-func _slit(ends: Array, time: float) -> void:
-	_warn(DangerShape.line(ends[0], ends[1], LINE_HALF), time, 1.6, _show_slit.bind(ends, 1.0))
+## move는 줄이 터지는 순간의 동작
+func _slit(ends: Array, time: float, move: String) -> void:
+	_warn(DangerShape.line(ends[0], ends[1], LINE_HALF), time, 1.6, func():
+		_motion.strike(move)
+		_show_slit(ends, 1.0))
 
 
 func _show_slit(ends: Array, width: float) -> void:
@@ -227,7 +241,9 @@ func _quirk() -> void:
 
 
 func _warn_quirk(from: Vector2, to: Vector2, half: float, time: float, after: Callable) -> void:
+	_act("quirk", time)
 	_warn(DangerShape.line(from, to, half), time, 2.2, func():
+		_motion.strike("quirk")
 		_effects.play("quirk_line", from.lerp(to, 0.5), from.angle_to_point(to), from.distance_to(to) / 300.0)
 		shaken.emit(4.0), after)
 
@@ -304,6 +320,7 @@ func _diagram() -> void:
 func _cut_cells(cells: Array, next: Array, time: float) -> void:
 	_floor.safe.assign(cells.map(_cell_rect))
 	_floor.next.assign(next.map(_cell_rect))
+	_motion.wind("lines", time)
 	var outline: Array[PackedVector2Array] = [_corners(_area)]
 	for rect in _floor.safe:
 		outline.append(_corners(rect))

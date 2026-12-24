@@ -4,6 +4,7 @@ extends OfficeBoss
 
 signal eggs_laid(spots: Array[Vector2])
 
+const MOVES := preload("res://assets/sprites/move_gayeomae.png")
 const SIN_MAX := 3
 const SIN_RATIO := 0.15
 const SIN_FADE := 8.0
@@ -19,6 +20,7 @@ var _sin_left := 0.0
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
+	_set_motion(MOVES, ["cut", "cut2", "cut3", "curtain", "pierce", "cage"])
 	_skills = [_triple, _curtain, _cross]
 
 
@@ -74,17 +76,20 @@ func step(delta: float, alone: bool) -> void:
 
 
 func _triple() -> void:
+	_act("cut", 0.6)
 	for i in 3:
 		_after(i * 0.3, func():
 			var ends := _across(_player.position, _aim().rotated([0.0, 0.9, -0.9][i]))
 			var middle := _player.position
 			var way := ends[0].direction_to(ends[1])
-			_warn(DangerShape.line(middle - way * 110.0, middle + way * 110.0, 11.0), 0.6, 1.2,
-					func(): _effects.line(middle - way * 110.0, way, 220.0, Color("ff9a88"))))
+			_warn(DangerShape.line(middle - way * 110.0, middle + way * 110.0, 11.0), 0.6, 1.2, func():
+				_motion.strike(["cut", "cut2", "cut3"][i])
+				_effects.line(middle - way * 110.0, way, 220.0, Color("ff9a88"))))
 
 
 func _curtain() -> void:
 	var at := position
+	_act("curtain", 0.8)
 	_warn_circle(at, 96.0, 0.8, 2.5, func():
 		_effects.play("curtain", at, 0.0, 96.0 / 78.0)
 		_cover(_player.position, 9, Vector2(40, 100), CLOUD_TIME))
@@ -93,6 +98,7 @@ func _curtain() -> void:
 func _cross() -> void:
 	var way := _aim()
 	var ends := _across(position, way)
+	_act("pierce", 1.0)
 	_warn(DangerShape.line(ends[0], ends[1], 24.0), 1.0, 4.0, func():
 		_show_line("cloudcut", ends[0], ends[1], 124.0)
 		_dash(ends[1] - way * 24.0, 1200.0))
@@ -108,10 +114,15 @@ func _trial_skills() -> Array[Callable]:
 func _cage() -> void:
 	var at := _player.position
 	var turn := randf() * PI / 2
+	_act("cage", 0.8)
 	for i in 4:
 		var way := Vector2.from_angle(turn + i * PI / 2)
 		var middle := at + way * 60.0
 		var side := way.orthogonal() * 120.0
 		_warn(DangerShape.line(middle - side, middle + side, 11.0), 0.8, 2.0, func(): _effects.line(middle - side, side.normalized(), 240.0, Color("ff9a88")))
-	_after(0.35, func(): _warn_circle(at, 30.0, 0.85, 3.0, func(): _effects.play("curtain", at, 0.0, 30.0 / 78.0)))
-	_after(1.1, func(): _warn(DangerShape.ring(at, 30.0, 100.0), 0.9, 2.5, func(): _effects.play("curtain", at, 0.0, 100.0 / 78.0)))
+	_after(0.35, func(): _warn_circle(at, 30.0, 0.85, 3.0, func():
+		_motion.strike("cut3")
+		_effects.play("curtain", at, 0.0, 30.0 / 78.0)))
+	_after(1.1, func(): _warn(DangerShape.ring(at, 30.0, 100.0), 0.9, 2.5, func():
+		_motion.strike("curtain")
+		_effects.play("curtain", at, 0.0, 100.0 / 78.0)))

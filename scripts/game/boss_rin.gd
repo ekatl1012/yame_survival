@@ -10,6 +10,9 @@ signal called(thing: Enemy, at: Vector2) ## 가짜를 무대에 세운다.
 enum Kind { NET, SINGLE, HEAVY }
 
 const MASKED := preload("res://assets/sprites/boss_rin_mask.png")
+const MOVES := preload("res://assets/sprites/move_rin.png")
+const MASKED_MOVES := preload("res://assets/sprites/move_rin_mask.png")
+const MOVE_NAMES: Array[String] = ["web", "barbed", "dust", "spike", "beads", "recall", "crush", "girder", "sweep"]
 const IRON := Color("c4ccdc")
 const TANGLE := 0.3 ## 거미줄에 걸리면 느려지는 비율
 const TANGLE_TIME := 1.5
@@ -132,6 +135,7 @@ func _init(kind: String, wave: int) -> void:
 	skill_interval = 1.5
 	_skills = [_web, _barbed, _dust, _spike, _beads, _recall, _crush, _girders, _sweep]
 	add_child(_floor)
+	_set_motion(MOVES, MOVE_NAMES)
 
 
 func setup(player: Player, effects: Effects, area: Rect2) -> void:
@@ -143,6 +147,7 @@ func setup(player: Player, effects: Effects, area: Rect2) -> void:
 func _wear(on: bool) -> void:
 	_is_masked = on
 	_sprite.texture = MASKED if on else SHEETS.rin
+	_motion.texture = MASKED_MOVES if on else MOVES
 
 
 func status() -> String:
@@ -258,6 +263,7 @@ func _cut_wires(at: Vector2) -> void:
 ## 거미줄: 내 자리를 중심으로 조여든다. 줄 사이의 빈칸이 안전하다.
 func _web() -> void:
 	noted.emit("거미줄")
+	_act("web", WEB_TIME_TRIAL / tempo if trial else WEB_TIME)
 	var at := _player.position
 	var turn := randf() * TAU
 	_cast_web(at, turn, WEB_RINGS)
@@ -332,6 +338,7 @@ func _end_spin() -> void:
 ## 철조망: 쇳조각을 가까운 것끼리 이어 나간다. 고리로 닫지 않아 나갈 길이 있다.
 func _barbed() -> void:
 	noted.emit("철조망")
+	_act("barbed", WIRE_WARN)
 	_end_wires()
 	if _floor.shards.size() < WIRE_LEAST:
 		for i in WIRE_LEAST - _floor.shards.size():
@@ -384,6 +391,7 @@ func _dust() -> void:
 	noted.emit("쇳가루")
 	var at := _player.position
 	var time := DUST_WARN_TRIAL / tempo if trial else DUST_WARN
+	_act("dust", time)
 	_warn_circle(at, DUST_RADIUS, time, 1.2, func():
 		_floor.clouds.append({"at": at, "radius": DUST_RADIUS, "left": 1.6})
 		_effects.play("iron_dust", at, 0.0, 1.4), func(fighter: Fighter):
@@ -397,6 +405,7 @@ func _dust() -> void:
 ## 사슬촉: 붉은 띠가 나를 따라오다가 멈추는 순간 쏜다. 시련에서는 쇳조각에서도 날아온다.
 func _spike() -> void:
 	noted.emit("사슬촉")
+	_act("spike", SPIKE_TIME)
 	_aim_spike(position)
 	if not trial:
 		return
@@ -411,6 +420,7 @@ func _double_spike() -> void:
 	if doubles.is_empty():
 		_spike()
 		return
+	_act("spike", SPIKE_TIME)
 	_aim_spike(doubles[0].position)
 
 
@@ -468,6 +478,7 @@ func _beads() -> void:
 
 
 func _roll_bead() -> void:
+	_act("beads", BEAD_TIME)
 	var from := position
 	var way := from.direction_to(_ahead() if _player.rusty_left > 0.0 else _player.position)
 	var roads := _bounce(from, way if way != Vector2.ZERO else Vector2.DOWN)
@@ -510,6 +521,7 @@ func _recall() -> void:
 		_beads()
 		return
 	noted.emit("회수")
+	_act("recall", RECALL_TIME)
 	var home := position
 	var spots := _floor.shards.map(func(shard): return shard.at)
 	for spot: Vector2 in spots:
@@ -540,6 +552,7 @@ func _pull_shard(from: Vector2, to: Vector2, is_back: bool) -> void:
 ## 짓이기기: 바닥의 쇳조각, 철사, 철골을 모두 뭉쳐 내려찍고, 고리가 한 번 퍼진다.
 func _crush() -> void:
 	noted.emit("짓이기기")
+	_act("crush", CRUSH_TIME)
 	var at := _player.position
 	var radius := CRUSH_RADIUS_TRIAL if trial else CRUSH_RADIUS
 	var turn := RING_TURN_TRIAL if trial else RING_TURN
@@ -592,6 +605,7 @@ func _end_ring() -> void:
 ## 철골 낙하: 떨어진 철골이 한동안 길을 막는다.
 func _girders() -> void:
 	noted.emit("철골 낙하")
+	_act("girder", GIRDER_TIME)
 	for i in 3:
 		_after(i * GIRDER_TIME * 0.6, _drop_girder.bind(GIRDER_TIME, GIRDER_STAY, true))
 
@@ -624,6 +638,7 @@ func _step_walls(delta: float) -> void:
 ## 철판 휩쓸기: 앞의 넓은 반원. 길을 막던 철골도 함께 쓸려 간다.
 func _sweep() -> void:
 	noted.emit("철판 휩쓸기")
+	_act("sweep", SWEEP_TIME)
 	var from := position
 	var way := _aim()
 	var radius := SWEEP_RADIUS_TRIAL if trial else SWEEP_RADIUS
@@ -768,6 +783,7 @@ func _step_shield(delta: float) -> void:
 	_shield = 0.0
 	noted.emit("부숴주지")
 	flashed.emit(IRON, 0.3, 0.3)
+	_motion.strike("girder")
 	var count := LAST_GIRDERS_TRIAL if trial else LAST_GIRDERS
 	for i in count:
 		_after(i * LAST_GAP / tempo, _drop_girder.bind(1.0, 1.2, i % 2 == 0))
@@ -803,6 +819,7 @@ func hit(amount: float, push: Vector2) -> bool:
 ## 자석: 린 쪽으로 천천히 끌려가다가 철판 휩쓸기를 맞는다.
 func _magnet() -> void:
 	noted.emit("자석")
+	_motion.wind("recall", PULL_WARN + PULL_TIME) # 실을 걸고 버티며 끌어당긴다.
 	_effects.play("iron_dust", position + CHEST, 0.0, 1.4)
 	_after(PULL_WARN / tempo, func(): _pull_left = PULL_TIME)
 	_after((PULL_WARN + PULL_TIME) / tempo, _sweep)

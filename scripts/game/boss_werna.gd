@@ -5,6 +5,8 @@ extends WernaPair
 signal called(spots: Array[Vector2]) ## 야전 치료의 아야오를 부른다. Game이 patients를 채운다.
 
 const UNIFORM := preload("res://assets/sprites/boss_barheit.png")
+const MOVES := preload("res://assets/sprites/move_werna.png")
+const UNIFORM_MOVES := preload("res://assets/sprites/move_barheit.png")
 const THREAD := Color("ffe9a0")
 const BELL_DRAWN := 66.0 ## 그림에 그려진 크기
 
@@ -31,6 +33,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_skills = [_bell, _wrap, _wool, _bloom, _stitch]
 	_wide = ["_bell", "_wool", "_bloom", "_stitch"]
+	_set_motion(MOVES, ["bell", "wrap", "wool", "bloom", "stitch", "needle", "guard"])
 
 
 func status() -> String:
@@ -130,6 +133,7 @@ func _fighters() -> Array[Fighter]:
 ## 방울 소리: 고리 모양으로 퍼진다. 베르나의 바로 곁은 비어 있다.
 func _bell() -> void:
 	noted.emit("방울 소리")
+	_act("bell", Balance.MEDIC_BELL_TIME)
 	var at := position
 	_warn(DangerShape.ring(at, Balance.MEDIC_BELL.x, Balance.MEDIC_BELL.y), Balance.MEDIC_BELL_TIME, Balance.MEDIC_BELL_POWER,
 			func(): _effects.play("bell_ring", at, 0.0, Balance.MEDIC_BELL.y / BELL_DRAWN))
@@ -138,6 +142,7 @@ func _bell() -> void:
 ## 단단한 붕대: 맞으면 느려지고, 베르나에게는 붕대가 감긴다.
 func _wrap() -> void:
 	noted.emit("단단한 붕대")
+	_act("wrap", Balance.MEDIC_WRAP_TIME)
 	var from := position
 	var way := _aim()
 	_warn(DangerShape.line(from, from + way * Balance.MEDIC_WRAP.x, Balance.MEDIC_WRAP.y), Balance.MEDIC_WRAP_TIME, Balance.MEDIC_WRAP_POWER, func():
@@ -152,6 +157,7 @@ func _wrap() -> void:
 ## 따스한 양털: 커다란 뭉치 셋이 나란히 굴러간다.
 func _wool() -> void:
 	noted.emit("따스한 양털")
+	_act("wool", Balance.MEDIC_WOOL_TIME)
 	var way := _aim()
 	for i in 3:
 		var from := position + way.orthogonal() * (i - 1) * Balance.MEDIC_WOOL_GAP
@@ -165,6 +171,7 @@ func _wool() -> void:
 ## 이지러진 꽃밭: 꽃밭 셋이 피어 한동안 남는다.
 func _bloom() -> void:
 	noted.emit("이지러진 꽃밭")
+	_act("bloom", Balance.MEDIC_FIELD_TIME)
 	var turn := randf() * TAU
 	for i in 3:
 		var at := _player.position + (Vector2.ZERO if i == 0 else Vector2.from_angle(turn + i * TAU / 3.0) * Balance.MEDIC_FIELD_FAR)
@@ -181,6 +188,7 @@ func _bloom() -> void:
 ## 피와 살을 꿰매낸: 금빛 실 셋이 엇갈려 무대를 가르고, 잠시 반격 자세를 잡는다.
 func _stitch() -> void:
 	noted.emit("피와 살을 꿰매낸")
+	_act("stitch", Balance.MEDIC_STITCH_TIME)
 	var turn := randf() * PI
 	for i in 3:
 		var ends := _across(_player.position, Vector2.from_angle(turn + PI * i / 3.0))
@@ -199,6 +207,7 @@ func _show_thread(from: Vector2, to: Vector2) -> void:
 ## 반격 자세일 때 맞으면 때린 쪽으로 바늘을 던진다.
 func _counter() -> void:
 	_counter_wait = Balance.MEDIC_COUNTER_REST
+	_act("needle", Balance.MEDIC_COUNTER_TIME)
 	var from := position
 	var to := from + _aim() * Balance.MEDIC_COUNTER.x
 	_warn(DangerShape.line(from, to, Balance.MEDIC_COUNTER.y), Balance.MEDIC_COUNTER_TIME, Balance.MEDIC_COUNTER_POWER, _show_thread.bind(from + CHEST, to + CHEST))
@@ -239,6 +248,7 @@ func _use_gimmick() -> bool:
 ## 야전 치료: 아야오를 부르고, 시간이 지나면 살아 있는 아야오마다 둘이 회복한다.
 func _treat() -> void:
 	noted.emit("야전 치료")
+	_motion.strike("bell")
 	var spots: Array[Vector2] = []
 	var inner := _area.grow(-24.0)
 	var turn := randf() * TAU
@@ -267,6 +277,7 @@ func _step_treat(delta: float) -> void:
 ## 제복 차림으로 바뀌고 회복을 멈춘다.
 func _on_second() -> void:
 	_sprite.texture = UNIFORM
+	_motion.texture = UNIFORM_MOVES
 	bandage = 0
 	noted.emit("베르나 디 바르하이트")
 	flashed.emit(GOLD, 0.3, 0.3)

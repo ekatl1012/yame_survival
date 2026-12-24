@@ -31,6 +31,7 @@ const LIGHT := Color("dfe6ff")
 const DIM := Color("8f97d8")
 const WHEEL_STEP := 90.0
 const NOTE_LINE := 31.0
+const TOP_NOTE := 72.0 ## 설명을 위에 적을 때, 제목 아래에서 시작하는 자리
 const WHEEL := {
 	MOUSE_BUTTON_WHEEL_UP: Vector2(0, 1), MOUSE_BUTTON_WHEEL_DOWN: Vector2(0, -1),
 	MOUSE_BUTTON_WHEEL_LEFT: Vector2(1, 0), MOUSE_BUTTON_WHEEL_RIGHT: Vector2(-1, 0),
@@ -375,13 +376,25 @@ func _describe() -> void:
 	_fit_note()
 
 
-## 설명이 길면 아래 띠를 위로 넓힌다.
+## 설명이 길면 띠를 넓힌다. 넓어진 아래 띠가 가리킨 별을 가리면 위쪽 띠에 적는다.
+## 넓어진 띠는 마우스를 막지 않아서, 가려진 별도 누를 수 있다.
 func _fit_note() -> void:
 	var up := maxi(_note.text.count("\n") - 1, 0) * NOTE_LINE
-	_bars[1].position.y = 612.0 - up
-	_bars[1].size.y = 108.0 + up
-	_head.position.y = 620.0 - up
-	_note.position.y = 652.0 - up
+	var is_above := false
+	if up > 0.0 and _hovered >= 0:
+		var b: Button = _stars[_hovered].button
+		var top := b.position.y + _pan.y
+		var bottom := top + b.size.y
+		# 두 쪽 다 가리면 덜 가리는 쪽에 적는다.
+		is_above = bottom > 612.0 - up and TOP_NOTE + 108.0 + up - top < bottom - 612.0 + up
+	var bar := _bars[0 if is_above else 1]
+	for each in _bars:
+		each.mouse_filter = Control.MOUSE_FILTER_IGNORE if up > 0.0 and each == bar else Control.MOUSE_FILTER_STOP
+	_bars[0].size.y = TOP_NOTE + 108.0 + up if is_above else 84.0
+	_bars[1].position.y = 612.0 if is_above else 612.0 - up
+	_bars[1].size.y = 720.0 - _bars[1].position.y
+	_head.position.y = TOP_NOTE + 8.0 if is_above else 620.0 - up
+	_note.position.y = TOP_NOTE + 40.0 if is_above else 652.0 - up
 
 
 func _status(star: Dictionary) -> String:

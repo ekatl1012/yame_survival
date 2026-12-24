@@ -2,6 +2,7 @@ class_name BossCeres
 extends WernaPair
 ## 세레스: 멀리서 총과 폭탄을 쏜다. 여섯 발을 쓰면 멈춰 서서 재장전하고, 그때 더 아프게 맞는다.
 
+const MOVES := preload("res://assets/sprites/move_ceres.png")
 const SILVER := Color("dfe8f6")
 const HOLY := Color("ffe28a")
 const COSTS := {"_bang": 1, "_pops": 2, "_fireworks": 2, "_rapid": 5} ## 기술마다 쓰는 탄
@@ -25,6 +26,7 @@ func _init(kind: String, wave: int) -> void:
 	keep = Balance.GUN_KEEP
 	_skills = [_bang, _pops, _fireworks, _rapid]
 	_wide = ["_fireworks", "_rapid"]
+	_set_motion(MOVES, ["bang", "pop", "works", "rapid", "rapid2", "holy", "reload", "pull"])
 	_lights.top_level = true
 	_lights.z_index = 2
 	_lights.draw.connect(_draw_lights)
@@ -43,6 +45,7 @@ func step(delta: float, alone: bool) -> void:
 	_lights.queue_redraw()
 	if is_down:
 		_tick(delta)
+		_show_motion(false)
 		_sprite.frame = Pose.STAGGER
 		_sprite.modulate *= Color(0.6, 0.6, 0.7)
 		_over.queue_redraw()
@@ -85,11 +88,13 @@ func _step_reload(delta: float) -> void:
 			return
 		_reload = Balance.GUN_RELOAD
 		noted.emit("재장전")
+		_motion.wind("reload", Balance.GUN_RELOAD)
 	_reload -= delta
 	_busy = 0.1
 	if _reload > 0.0:
 		return
 	_reload = 0.0
+	_motion.land()
 	ammo = Balance.GUN_AMMO
 	reloads += 1
 	is_holy = reloads % (Balance.GUN_HOLY_EVERY_TRIAL if trial else Balance.GUN_HOLY_EVERY) == 0
@@ -109,10 +114,13 @@ func shine(fighter: Fighter) -> void:
 		_player.add_radiance()
 
 
-func _shoot(way: Vector2, time: float, ratio: float) -> void:
+## move는 쏘는 순간의 동작
+func _shoot(way: Vector2, time: float, ratio: float, move := "bang") -> void:
 	var from := position
 	var to := from + way * Balance.GUN_BANG.x
-	_warn(DangerShape.line(from, to, Balance.GUN_BANG.y), time, ratio, func(): trace(to + CHEST), shine)
+	_warn(DangerShape.line(from, to, Balance.GUN_BANG.y), time, ratio, func():
+		_motion.strike(move)
+		trace(to + CHEST), shine)
 
 
 # --- 기술 ---
@@ -121,6 +129,7 @@ func _shoot(way: Vector2, time: float, ratio: float) -> void:
 func _bang() -> void:
 	noted.emit("탕!")
 	ammo -= COSTS._bang
+	_act("bang", Balance.GUN_BANG_TIME)
 	_shoot(_aim(), Balance.GUN_BANG_TIME, Balance.GUN_BANG_POWER)
 
 
@@ -128,6 +137,7 @@ func _bang() -> void:
 func _pops() -> void:
 	noted.emit("펑!펑!")
 	ammo -= COSTS._pops
+	_act("pop", Balance.GUN_POP_TIME)
 	for i in 2:
 		_blast("pop_bang", _inside(_player.position + _player.facing * Balance.GUN_POP_AHEAD * i, 8.0), Balance.GUN_POP_RADIUS, POP_DRAWN, Balance.GUN_POP_TIME + i * Balance.GUN_POP_GAP, Balance.GUN_POP_POWER)
 
@@ -136,6 +146,7 @@ func _pops() -> void:
 func _fireworks() -> void:
 	noted.emit("불꽃놀이!")
 	ammo -= COSTS._fireworks
+	_act("works", Balance.GUN_WORK_TIME)
 	var center := _inside(_player.position, 40.0)
 	var turn := randf() * TAU
 	for i in 5:
@@ -153,16 +164,18 @@ func _blast(sheet: String, at: Vector2, radius: float, drawn: float, time: float
 func _rapid() -> void:
 	noted.emit("탕!탕!탕!탕!탕!...+")
 	ammo -= COSTS._rapid
+	_act("rapid", Balance.GUN_RAPID_TIME)
 	var way := _aim()
 	var side: float = [-1.0, 1.0].pick_random()
 	for i in Balance.GUN_RAPID:
 		var turn := deg_to_rad(Balance.GUN_RAPID_TURN) * (i - (Balance.GUN_RAPID - 1) / 2.0) * side
-		_shoot(way.rotated(turn), Balance.GUN_RAPID_TIME + i * Balance.GUN_RAPID_GAP, Balance.GUN_RAPID_POWER)
+		_shoot(way.rotated(turn), Balance.GUN_RAPID_TIME + i * Balance.GUN_RAPID_GAP, Balance.GUN_RAPID_POWER, "rapid2" if i % 2 else "rapid")
 
 
 ## 신성탄: 화면을 가르는 굵은 빛
 func _holy_shot() -> void:
 	noted.emit("신성탄")
+	_act("holy", Balance.GUN_HOLY_TIME)
 	ammo -= 1
 	var ends := _across(_player.position, _aim())
 	_warn(DangerShape.line(ends[0], ends[1], Balance.GUN_HOLY_HALF), Balance.GUN_HOLY_TIME, Balance.GUN_HOLY_POWER, func():

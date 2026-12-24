@@ -2,6 +2,7 @@ class_name BossArgia
 extends OfficeBoss
 ## 아르지아: 공격이 빗나갈 때마다 분함이 쌓이고, 5가 되면 크게 터뜨린 뒤 지친다.
 
+const MOVES := preload("res://assets/sprites/move_argia.png")
 const TRAIN_INTERVAL := 15.0
 const FURY := 5
 const FURY_SCALE := 1.5
@@ -22,6 +23,7 @@ var _floor := Node2D.new()
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
+	_set_motion(MOVES, ["whack", "whack2", "mud", "train", "train2"])
 	_skills = [_whack, _mud_slam]
 	_floor.top_level = true
 	_floor.z_index = -6
@@ -77,18 +79,26 @@ func _scale() -> float:
 	return FURY_SCALE if _is_fury else 1.0
 
 
-func _whack() -> void:
+## 앞을 후려친다. 잇달아 후려칠 때(is_first가 false)는 앞의 동작을 끊지 않는다.
+func _whack(move := "whack", is_first := true) -> void:
 	var way := _aim()
 	var size := _scale()
-	_warn(DangerShape.arc(position, way, 88.0 * size, deg_to_rad(62)), 0.6 + (FURY_EXTRA_WARNING if _is_fury else 0.0), 2.0 * size,
-			func(): _effects.play("whack", position + CHEST, way.angle(), 1.9 * size),
+	var time := 0.6 + (FURY_EXTRA_WARNING if _is_fury else 0.0)
+	if is_first:
+		_act(move, time)
+	_warn(DangerShape.arc(position, way, 88.0 * size, deg_to_rad(62)), time, 2.0 * size,
+			func():
+				_motion.strike(move)
+				_effects.play("whack", position + CHEST, way.angle(), 1.9 * size),
 			func(fighter: Fighter): if fighter == _player: _player.dash(way * 46.0, 0.16))
 
 
 func _mud_slam() -> void:
 	var at := position
 	var size := _scale()
-	_warn_circle(at, 92.0 * size, 0.9 + (FURY_EXTRA_WARNING if _is_fury else 0.0), 2.5 * size, func():
+	var time := 0.9 + (FURY_EXTRA_WARNING if _is_fury else 0.0)
+	_act("mud", time)
+	_warn_circle(at, 92.0 * size, time, 2.5 * size, func():
 		_effects.play("mud", at, 0.0, 92.0 * size / 78.0)
 		_mud.append({"center": at, "radius": 80.0 * size, "left": MUD_TIME}))
 
@@ -96,6 +106,7 @@ func _mud_slam() -> void:
 ## 지옥행 급행 열차: 가로 한 줄을 지나간다. 2막에는 두 줄.
 func _train() -> void:
 	noted.emit("지옥행 급행 열차")
+	_act("train", 1.5)
 	var rows: Array[float] = [_player.position.y]
 	if second:
 		rows.append(_player.position.y + (96.0 if _player.position.y < _area.get_center().y else -96.0))
@@ -128,12 +139,15 @@ func _trial_skills() -> Array[Callable]:
 ## 환승: 플레이어를 지나는 가로줄과 세로줄로 열차가 함께 달리고, 한 번 더 따라온다.
 func _crossing_trains() -> void:
 	noted.emit("지옥행 급행 열차")
+	_act("train", 1.1)
 	for i in 2:
 		_after(i * 0.9, func():
 			var at := _player.position
 			var row := Vector2(_area.position.x, at.y)
 			var column := Vector2(at.x, _area.position.y)
-			_warn(DangerShape.line(row, Vector2(_area.end.x, at.y), 20.0), 1.1, 2.5, func(): _effects.fly("train", row, Vector2.RIGHT, _area.size.x, 0.4))
+			_warn(DangerShape.line(row, Vector2(_area.end.x, at.y), 20.0), 1.1, 2.5, func():
+				_motion.strike("train2" if i else "train")
+				_effects.fly("train", row, Vector2.RIGHT, _area.size.x, 0.4))
 			_warn(DangerShape.line(column, Vector2(at.x, _area.end.y), 20.0), 1.1, 2.5, func(): _effects.fly("train", column, Vector2.DOWN, _area.size.y, 0.4)))
 
 
@@ -142,4 +156,4 @@ func _rampage() -> void:
 	for i in 3:
 		_after(i * 0.75, func():
 			_dash(_player.position - _aim() * 40.0, 420.0)
-			_after(0.2, _whack))
+			_after(0.2, _whack.bind("whack2" if i == 1 else "whack", i == 0)))

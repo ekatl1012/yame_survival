@@ -4,6 +4,7 @@ extends OfficeBoss
 
 signal shaken(power: float)
 
+const MOVES := preload("res://assets/sprites/move_seonghyeon.png")
 const STEEL := Color("7fd8d0")
 const GUARD_INTERVAL := 10.0 ## 원호 방어
 const GUARD_INTERVAL_TRIAL := 6.0
@@ -28,6 +29,7 @@ func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	keep = 46.0
 	_skills = [_crush, _slam, _suplex, _guard_up]
+	_set_motion(MOVES, ["crush", "slam", "suplex", "guard", "quake", "cut"])
 	_ground.z_index = -1
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
@@ -92,6 +94,7 @@ func _crush() -> void:
 	_close_in()
 	_after(0.12, func():
 		var at := position + _aim() * 32.0
+		_act("crush", 0.6)
 		_warn_circle(at, 40.0, 0.6, 2.2, func():
 			_effects.play("crush", at + Vector2(0, -4), 0.0, 1.3)
 			shaken.emit(3.0)))
@@ -105,6 +108,7 @@ func _slam() -> void:
 
 func slam(at: Vector2, radius: float, time: float, ratio: float, again := 0) -> void:
 	_dash(at - position.direction_to(at) * 16.0, 480.0)
+	_act("slam", time)
 	_warn_circle(at, radius, time, ratio, func():
 		_effects.play("seong_slam", at, 0.0, radius / 44.0)
 		shaken.emit(4.0), func(fighter: Fighter):
@@ -123,6 +127,7 @@ func _suplex() -> void:
 
 func grab(time: float, ratio: float, thrown: Callable) -> void:
 	var way := _aim()
+	_act("suplex", time)
 	_warn(DangerShape.arc(position, way, 66.0, deg_to_rad(50)), time, ratio, func():
 		_effects.play("suplex", position + way * 26.0 + Vector2(0, -20))
 		shaken.emit(5.0), func(fighter: Fighter):
@@ -139,6 +144,7 @@ func _guard_up() -> void:
 	noted.emit("강화 방어")
 	_wall = WALL_TIME
 	_wall_way = _aim()
+	_motion.wind("guard", 0.35) # 방패를 세운 채 끝날 때까지 버틴다.
 	_effects.play("steel_guard", position + CHEST, 0.0, 1.2)
 
 
@@ -154,6 +160,8 @@ func stand_guard() -> void:
 
 func _burst_wall() -> void:
 	var at := position
+	if not _motion.is_acting():
+		_act("guard", 0.55)
 	_warn_circle(at, 66.0, 0.55, 2.2, func():
 		_effects.play("tremor", at, 0.0, 1.6)
 		shaken.emit(5.0))
@@ -201,6 +209,7 @@ func _counter() -> void:
 	_effects.number(position + Vector2(0, -76), "위력 +500", STEEL, 1.0, 24)
 	var at := position
 	var radius := minf(44.0 + _guarded * 6.0, 86.0)
+	_act("slam", 0.9)
 	_warn_circle(at, radius, 0.9, minf(2.0 + _guarded * 0.3, 4.0), func():
 		_effects.play("seong_slam", at, 0.0, radius / 44.0)
 		shaken.emit(6.0))
@@ -246,6 +255,9 @@ func _quake() -> void:
 	_after(0.2, func():
 		var at := position
 		for i in 3:
-			_after(i * 0.4, func(): _warn(DangerShape.ring(at, i * 44.0, i * 44.0 + 28.0), 0.8, 2.0, func():
-				_effects.play("tremor", at, 0.0, (i * 44.0 + 28.0) / 40.0)
-				shaken.emit(3.0))))
+			_after(i * 0.4, func():
+				if i == 0:
+					_act("quake", 0.8)
+				_warn(DangerShape.ring(at, i * 44.0, i * 44.0 + 28.0), 0.8, 2.0, func():
+					_effects.play("tremor", at, 0.0, (i * 44.0 + 28.0) / 40.0)
+					shaken.emit(3.0))))

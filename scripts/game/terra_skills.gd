@@ -361,7 +361,7 @@ func _cast_accel() -> void:
 		_play("accel_end" if is_last else "accel", target.position + Vector2(0, -9), i * 2.2, 1.0)
 		var dice := _stats.roll_damage("str", 1, 1.0 / 3.0)
 		_hit("accel", target, dice * 2, Vector2.ZERO)
-		_player.heal(dice)
+		_player.heal(dice * _player.care())
 		if not is_last and not await _wait(0.2 - i * 0.045):
 			return
 	if _is_alive(target):

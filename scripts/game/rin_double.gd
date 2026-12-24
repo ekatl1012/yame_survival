@@ -12,6 +12,7 @@ const SPEED := 46.0
 var master: BossRin
 var lasts := false ## 시련의 분신
 
+var _motion := BossMotion.new(BossRin.MOVES, BossRin.MOVE_NAMES)
 var _left := LIFE
 var _reflect_wait := 0.0
 var _time := randf() * 3.0
@@ -22,6 +23,8 @@ func _init(boss: BossRin, stays: bool) -> void:
 	lasts = stays
 	super({"hp": 1.0, "damage": boss.damage, "speed": 0.0, "xp": 0}, OfficeBoss.SHEETS.rin, OfficeBoss.Pose.size(), OfficeBoss.SHADOW)
 	_sprite.offset = Vector2(0, 3 - _sprite.texture.get_height() / 2.0)
+	_sprite.visible = false
+	add_child(_motion)
 	is_thing = true
 	is_spawn = true
 	on_board = true
@@ -30,6 +33,7 @@ func _init(boss: BossRin, stays: bool) -> void:
 
 func wear(is_masked: bool) -> void:
 	_sprite.texture = BossRin.MASKED if is_masked else OfficeBoss.SHEETS.rin
+	_motion.texture = BossRin.MASKED_MOVES if is_masked else BossRin.MOVES
 
 
 func chase(target: Fighter, delta: float) -> void:
@@ -48,7 +52,9 @@ func chase(target: Fighter, delta: float) -> void:
 		is_walking = position.distance_to(goal) > 12.0
 		if is_walking:
 			position = position.move_toward(goal, SPEED * delta)
-	_sprite.frame = OfficeBoss.Pose.WALK if is_walking and fmod(_time, 0.4) < 0.2 else OfficeBoss.Pose.IDLE
+	_motion.flip_h = _sprite.flip_h
+	_motion.modulate = _sprite.modulate
+	_motion.step(delta, is_walking)
 	queue_redraw()
 
 
