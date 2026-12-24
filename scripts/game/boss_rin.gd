@@ -23,9 +23,10 @@ const WEB_RINGS: Array[float] = [13.0, 62.0, 118.0, 176.0]
 const WEB_RINGS_SHIFTED: Array[float] = [13.0, 38.0, 90.0, 146.0, 176.0]
 const WEB_SPOKES := 7
 const WEB_HALF := 5.0 ## 줄의 폭의 절반
-const WEB_HALF_TRIAL := 9.5
+const WEB_HALF_TRIAL := 7.5
 const WEB_TIME := 1.0
-const WEB_SECOND := 0.6 ## 시련의 두 번째 거미줄까지
+const WEB_TIME_TRIAL := 1.5 ## 시련에서는 줄이 굵고 두 번 이어지므로 더 오래 붉다.
+const WEB_SECOND := 1.6 ## 시련의 두 번째 거미줄까지. 첫 번째가 터진 뒤에야 붉어진다.
 const SPIN_TIME := 2.0
 const SPIN := 0.22 ## 시련의 거미줄이 도는 빠르기(라디안/초)
 ## 철조망
@@ -266,7 +267,7 @@ func _web() -> void:
 
 func _cast_web(at: Vector2, turn: float, rings: Array[float], spins := false) -> void:
 	var web := {"at": at, "turn": turn, "rings": rings, "spokes": WEB_SPOKES, "left": 0.4}
-	_warn(_web_shape(web), WEB_TIME, 1.7, func():
+	_warn(_web_shape(web), WEB_TIME_TRIAL / tempo if trial else WEB_TIME, 1.7, func():
 		shaken.emit(3.0)
 		_floor.webs.append(web)
 		if spins:

@@ -8,6 +8,8 @@ const LAST := 10
 ## tempo는 예고에서 공격까지 걸리는 시간, interval은 기술과 기술 사이 간격의 배수. hurry는 정해진 때마다 쓰는 기믹이 돌아오는 빠르기,
 ## chain은 쉬기 전에 이어 쓰는 기술의 최대 수
 const BOSS := {"hp": 3.0, "damage": 2.0, "tempo": 0.62, "interval": 0.55, "hurry": 1.5, "chain": 3}
+## 둘이 함께 싸우는 피스 사무소와 테라기담 1의 보스, 그리고 퀸. 체력과 피해는 그대로 두고, 예고를 보고 피할 틈을 준다.
+const BOSS_FAIR := {"hp": 3.0, "damage": 2.0, "tempo": 1.15, "interval": 0.8, "hurry": 1.1, "chain": 1}
 const HIDDEN_CHANCE := 0.05 ## 보통 플레이의 보스전마다 시련에 도전할지 묻는 확률
 const CHAIN_WAIT := 0.15 ## 기술을 이어서 쓸 때의 틈(초)
 
@@ -19,13 +21,13 @@ const MOB_FULL := 8
 
 ## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈), fate(운명점을 하나 더 얻을 확률 %), composure(흐트러진 동안 줄어드는 피해 %). healthy(체력이 절반 이상인 적에게 늘어나는 피해 %), haughty(내 체력이 절반 이상일 때 늘어나는 피해 %), cooldown(숙련으로 줄일 수 있는 쿨타임의 한계 %). max는 쌓이는 값의 한도
 const LIST: Array[Dictionary] = [
-	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
-	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
-	{"id": "bond", "name": "인연의 시련", "theme": "office", "bosses": "argia+gayeomae", "gain": "grade_3", "amount": 1.0, "text": "신화 등급 아이템\n등장 확률 +%s%%"},
-	{"id": "freedom", "name": "자유의 시련", "theme": "chess", "bosses": "queen", "mobs": {"hp": 3.75, "damage": 2.4, "haste": 1.55}, "gain": "agi", "amount": 5.0, "text": "민첩 최대치 +%s"},
-	{"id": "worth", "name": "자격의 시련", "theme": "terra", "bosses": "ruhen+arganess", "gain": "damage_low", "amount": 5.0, "text": "내 피해 주사위의\n최솟값 +%s"},
-	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s"},
-	{"id": "study", "name": "탐구의 시련", "theme": "terra", "bosses": "yukino+trent", "gain": "mag", "amount": 5.0, "text": "마력 최대치 +%s"},
+	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "boss": BOSS_FAIR, "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
+	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "boss": BOSS_FAIR, "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
+	{"id": "bond", "name": "인연의 시련", "theme": "office", "bosses": "argia+gayeomae", "boss": BOSS_FAIR, "gain": "grade_3", "amount": 1.0, "text": "신화 등급 아이템\n등장 확률 +%s%%"},
+	{"id": "freedom", "name": "자유의 시련", "theme": "chess", "bosses": "queen", "boss": BOSS_FAIR, "mobs": {"hp": 3.75, "damage": 2.4, "haste": 1.55}, "gain": "agi", "amount": 5.0, "text": "민첩 최대치 +%s"},
+	{"id": "worth", "name": "자격의 시련", "theme": "terra", "bosses": "ruhen+arganess", "boss": BOSS_FAIR, "gain": "damage_low", "amount": 5.0, "text": "내 피해 주사위의\n최솟값 +%s"},
+	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "boss": BOSS_FAIR, "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s"},
+	{"id": "study", "name": "탐구의 시련", "theme": "terra", "bosses": "yukino+trent", "boss": BOSS_FAIR, "gain": "mag", "amount": 5.0, "text": "마력 최대치 +%s"},
 	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "boss": {"hp": 2.0, "damage": 1.5, "tempo": 0.7, "interval": 0.7, "hurry": 1.3, "chain": 2}, "mobs": {"hp": 2.0, "damage": 1.5, "haste": 1.25}, "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
 	{"id": "story", "name": "이야기의 시련", "theme": "taedok", "bosses": "damyeon", "boss": {"hp": 2.6, "damage": 1.5, "tempo": 0.75, "interval": 0.7, "hurry": 1.3, "chain": 2}, "gain": "fate", "amount": 1.0, "text": "운명점 1개 추가\n획득 확률 +%s%%"},
 	{"id": "fear", "name": "공포의 시련", "theme": "taedok", "bosses": "pilhyeon", "boss": {"hp": 2.8, "damage": 1.7, "tempo": 0.68, "interval": 0.55, "hurry": 1.5, "chain": 3}, "gain": "healthy", "amount": 1.0, "text": "체력 50%% 이상인\n적에게 피해 +%s%%"},

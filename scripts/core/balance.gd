@@ -326,6 +326,7 @@ const BITE_RANGE := 17.0
 const BITE_WARNING := 0.5 ## 들개가 물 자리를 예고하는 시간(초)
 const BITE_RADIUS := 13.0
 const BITE_INTERVAL := 1.3 ## 예고를 시작한 뒤 다시 물기까지의 시간(초)
+const CHESS_DAMAGE := 0.6 ## 체스 조각과 피스 사무소 테마(시련 제외)의 몹이 주는 피해에 곱하는 값
 ## 체스 몹. hp는 들개의 배수, worth는 들개 몇 마리 몫인지, interval은 행동 간격(초), stun_cut은 기절이 줄어드는 비율
 const PIECES := {
 	"sword": {"hp": 1.5, "worth": 2, "interval": 0.8, "stun_cut": 0.2},

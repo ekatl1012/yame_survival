@@ -13,6 +13,9 @@ const PANEL := Vector2(900, 440)
 const GLOW_STEP := 10.0 ## 붉은 빛은 이 굵기의 띠를 겹쳐 도트처럼 보이게 한다.
 const GLOW_BANDS := 9
 const BUTTON := Vector2(220, 64)
+const FACE_PX := 11 ## 뒤에 비치는 얼굴의 도트 하나의 크기
+const FACE_COLOR := Color(1.0, 0.5, 0.42, 0.15)
+const QUEEN_FACE := Rect2(32, 38, 36, 36)
 
 var _trial: Dictionary
 var _glow := Control.new()
@@ -35,7 +38,7 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", UiKit.box(Color("140c0a"), Color("4a2a20"), true, Vector2(28, 28)))
 	panel.clip_contents = true
 	v.add_child(panel)
-	panel.add_child(_shadows())
+	panel.add_child(_faces())
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 16)
@@ -68,14 +71,20 @@ func _draw_glow() -> void:
 		_glow.draw_rect(rect, Color(RED, 0.75 * fade * fade * beat), false, GLOW_STEP)
 
 
-## 글자 뒤에 희미하게 서 있는 보스의 그림자
-func _shadows() -> Control:
-	var faces := UiKit.row(280)
+## 글자 뒤에 아주 옅게 비치는 보스의 얼굴. 누가 나올지 귀띔한다.
+func _faces() -> Control:
+	var faces := UiKit.row(60)
 	faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for boss: Dictionary in Codex.BOSSES:
-		if boss.id in _trial.bosses.split("+"):
-			faces.add_child(UiKit.icon(CodexScreen.portrait(boss), 3, Color(0.42, 0.1, 0.08, 0.35)))
+	for id: String in _trial.bosses.split("+"):
+		faces.add_child(UiKit.icon(_queen_face() if id == "queen" else Skins.face(id), FACE_PX, FACE_COLOR))
 	return faces
+
+
+func _queen_face() -> AtlasTexture:
+	var face := AtlasTexture.new()
+	face.atlas = preload("res://assets/sprites/queen.png")
+	face.region = QUEEN_FACE
+	return face
 
 
 func _sign() -> TextureRect:

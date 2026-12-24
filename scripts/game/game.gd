@@ -416,6 +416,8 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 	enemy.haste = Balance.late_haste(wave)
 	if Trials.active() != "":
 		Trials.toughen(enemy, wave)
+	elif _theme in ["chess", "office"]:
+		enemy.damage *= Balance.CHESS_DAMAGE
 	if enemy is Seaborn:
 		enemy.codex.append(enemy.family)
 	if enemy is Piece:

@@ -157,7 +157,7 @@ func stagger_left() -> float:
 # --- 2막. 퀸과의 대결 ---
 
 func _duel() -> void:
-	if _tempo < 1.0 and _storm_wait <= 0.0:
+	if Trials.active() != "" and _storm_wait <= 0.0:
 		_storm_wait = STORM_INTERVAL
 		_storm()
 	elif _road_wait <= 0.0:

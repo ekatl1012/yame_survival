@@ -43,6 +43,7 @@ var shades_left := 0.0
 var shed := 0 ## 뱀의 허물로 오른 체력
 var bullets := 0 ## 이번 웨이브에 쏜 마탄
 var sure_skill := "" ## 필중이 붙은 스킬
+var is_still := false ## 방금 움직이지 않았는지
 var whisper: Enemy ## 의식의 세계로 부른 적. 서로 공격할 수 없다.
 
 var _p: Player
@@ -180,6 +181,11 @@ func guard(attacker: Enemy) -> float:
 	if attacker and (attacker.ills.fear > 0 or attacker.ills.panic > 0.0):
 		total += _p.inventory.effect("dread_guard")
 	return total
+
+
+## 드러나는: 가만히 있는 동안 줄어드는 피해의 비율. 받는 피해 감소의 상한(GUARD_MAX)에 걸리지 않는다.
+func stillness() -> float:
+	return passive("appearing") if is_still else 0.0
 
 
 ## MP 회복량이 늘어나는 비율

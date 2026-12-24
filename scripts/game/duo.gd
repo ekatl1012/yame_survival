@@ -8,7 +8,6 @@ const INTERVAL := 2.7
 const STAGGER := 3.0
 const JOINT_INTERVAL := 15.0
 const MAX_WARNINGS := 2
-const MAX_WARNINGS_TRIAL := 3 ## 시련에서는 둘이 동시에 공격한다.
 const GAP := 34.0 ## 서로 이만큼은 떨어져 선다.
 
 var members: Array[OfficeBoss] = []
@@ -59,7 +58,7 @@ func holds(person: OfficeBoss) -> bool:
 	if mate == null:
 		return false
 	var warnings := (1 if mate.is_casting() else 0) + (0 if person.danger.moving.is_empty() else 1)
-	return mate.in_gimmick or warnings >= (MAX_WARNINGS_TRIAL if person.trial else MAX_WARNINGS)
+	return mate.in_gimmick or warnings >= (MAX_WARNINGS + (1 if person.trial and Trials.boss("tempo") < 1.0 else 0))
 
 
 func _step_joint(delta: float) -> void:

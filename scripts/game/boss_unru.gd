@@ -345,9 +345,9 @@ func lose(amount: float) -> bool:
 		return super(amount)
 	_has_endured = true
 	second = true
-	_is_last = true
 	hp = 1.0
 	_stop()
+	_is_last = true
 	_stagger = 0.0
 	if _moon <= 0.0:
 		_on_second()
@@ -363,8 +363,15 @@ func lose(amount: float) -> bool:
 	return false
 
 
+## 실존으로 버티는 동안에는 기절하지 않는다. 버티게 만든 그 한 방에 딸린 기절도 마찬가지다.
+func stun(time: float) -> void:
+	if not _is_last:
+		super(time)
+
+
 func _stop() -> void:
 	super()
+	_is_last = false # 버티기를 끝낼 공격이 거두어졌으니 무적도 풀린다.
 	_parry = 0.0
 	if is_vanished():
 		_appear()

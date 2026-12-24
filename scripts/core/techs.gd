@@ -355,6 +355,8 @@ const LIST: Array[Dictionary] = [
 			"text": "체력이 50% 아래면 피해 주사위를 두 번 굴려 높은 쪽을 씁니다."},
 		{"id": "psycho", "name": "사이코패스", "needs": ["thrill"], "cost": 6, "pos": Vector2(1320, -480), "passive": {"psycho": 1.0},
 			"text": "흐트러져도 표필현의 패시브는 봉인되지 않습니다."},
+		{"id": "appearing", "name": "드러나는", "needs": ["psycho"], "cost": 6, "pos": Vector2(1320, -590), "passive": {"appearing": 0.8},
+			"text": "움직이지 않고 가만히 있는 동안 받는 피해가 80% 줄어듭니다."},
 		{"id": "song", "name": "칼의 노래", "needs": ["desperate"], "cost": 6, "pos": Vector2(1630, -590), "passive": {"song": 1.0},
 			"text": "웨이브를 시작할 때 난중일기의 이야기 셋 중 하나가 무작위로 펼쳐집니다.\n죽고자 하면 살고 살고자 하면 죽는다: 잃은 체력 10%마다 주는 피해 +3%\n한 사람이 길목을 지키면 천 사람도 두렵게 한다: 보이는 적 5마리마다 받는 피해 -3%(최대 -15%)\n이는 실로 천행이었다: 받는 공격을 10% 확률로 막음"},
 		{"id": "arayasaki", "name": "[R] 아라야사키", "needs": ["song"], "cost": 10, "pos": Vector2(1630, -700), "key": "skill_r", "skill": "arayasaki", "quote": "모.불.■.위."},
