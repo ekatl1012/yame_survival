@@ -62,7 +62,7 @@ func hit(amount: float, push: Vector2) -> bool:
 
 func _bleed(fighter: Fighter) -> void:
 	if fighter == _player:
-		_player.add_bleed(damage * BLEED, 5.0 if second else 3.0)
+		_player.add_bleed(_player.beside_blow(damage * BLEED), 5.0 if second else 3.0)
 
 
 func _whip() -> void:

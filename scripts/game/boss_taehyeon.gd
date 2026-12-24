@@ -117,7 +117,7 @@ func _spend(ratio: float) -> void:
 
 func _wound(fighter: Fighter) -> void:
 	if fighter == _player:
-		_player.add_bleed(damage * BLEED, BLEED_TIME)
+		_player.add_bleed(_player.beside_blow(damage * BLEED), BLEED_TIME)
 
 
 func _reach() -> float:

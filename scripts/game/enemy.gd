@@ -54,6 +54,8 @@ func _init(data: Dictionary, texture: Texture2D, frames: int, shadow_texture := 
 	damage = data.damage
 	speed = data.speed * randf_range(0.9, 1.1)
 	xp = data.xp
+	if Trials.active() == "":
+		blow_cap = Balance.MOB_BLOW_CAP
 	var shadow := Sprite2D.new()
 	shadow.texture = shadow_texture
 	shadow.z_index = -1

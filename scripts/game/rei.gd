@@ -153,7 +153,7 @@ func suffer(kind: String) -> void:
 	if keys.size() >= 2:
 		cut_key = keys.pick_random()
 	else:
-		_p.take_sure_damage(_p.stats.max_hp() * Balance.CUT_BOSS_HURT)
+		_p.take_sure_damage(_p.beside_blow(_p.stats.max_hp() * Balance.CUT_BOSS_HURT))
 
 
 ## 그 칸이 개성 절단으로 잠겼는지

@@ -219,9 +219,10 @@ func _replay(move: Dictionary) -> void:
 
 
 func _strike_copied(fighters: Array[Fighter], ratio: float) -> void:
+	var usual := blow_cap
 	blow_cap = COPY_CAP
 	_strike_down(fighters, ratio, Callable(), Callable())
-	blow_cap = 0.0
+	blow_cap = usual
 
 
 ## 플레이어에게서 gap만큼 떨어진 곳으로 순식간에 다가간 뒤 부른다.

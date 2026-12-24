@@ -57,6 +57,7 @@ var _charmed_by: Node2D
 var _recovery_left := 0.0 ## 이번 공격으로 리커버리 프로텍트가 더 회복할 수 있는 양
 var _bleed := 0.0
 var _bleed_left := 0.0
+var _blow_room := INF ## 방금 맞은 공격이 아직 더 깎을 수 있는 체력
 var _bleed_tick := 0.0
 var radiance := 0 ## 보스 세레스의 총에 맞아 쌓인 광휘
 var _radiance_wait := 0.0
@@ -234,7 +235,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if dead or _invincible > 0.0:
 		return false
 	if attacker and attacker.relentless: # 무엇으로도 피하거나 막지 못한다.
-		super(amount * attacker.force() * (1.0 + damyeon.rage()), attacker)
+		super(_capped(amount * attacker.force() * (1.0 + damyeon.rage()), attacker), attacker)
 		office.on_hurt()
 		return true
 	if _leaping or office.untouchable > 0.0:
@@ -296,11 +297,28 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	if passive("harden") > 0.0:
 		harden = mini(harden + 1, Balance.HARDEN_MAX)
-	if attacker and attacker.blow_cap > 0.0:
-		amount = minf(amount, stats.max_hp() * attacker.blow_cap)
-	super(amount, attacker)
+	super(_capped(amount, attacker), attacker)
 	office.on_hurt()
 	return true
+
+
+## 보스와 몹의 공격은 한 번에 깎는 체력에 한도가 있다.
+func _capped(amount: float, attacker: Enemy) -> float:
+	var cap := attacker.blow_cap if attacker else 0.0
+	if attacker == null and Trials.active() == "": # 바닥에 남은 불과 얼룩
+		cap = Balance.MOB_BLOW_CAP
+	if cap <= 0.0:
+		_blow_room = INF
+		return amount
+	_blow_room = stats.max_hp() * cap
+	return beside_blow(amount)
+
+
+## 방금 맞은 공격에 딸려 오는 피해(출혈, 심판, 약자 멸시). 그 공격과 합쳐서 한도를 넘지 않는다.
+func beside_blow(amount: float) -> float:
+	amount = minf(amount, _blow_room)
+	_blow_room -= amount
+	return amount
 
 
 ## 보스가 건 출혈. amount를 time초에 걸쳐 잃는다. 다시 걸리면 남은 것에 더해진다.

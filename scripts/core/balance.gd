@@ -866,6 +866,12 @@ const LATE_WAVE := 10
 const LATE_HP := 1.07
 const LATE_DAMAGE := 1.06
 const LATE_BOSS := 0.5 ## 보스는 이미 많이 강해서, 더 곱하는 웨이브의 수를 이만큼만 센다.
+const BOSS_CALM := 1.04 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 공격력을 이만큼 나눈다.
+const BOSS_TOUGH := 0.6 ## 보통 보스전: 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
+const BOSS_BLOW_CAP := 0.6 ## 보통 보스전: 보스의 공격 한 번이 깎는 체력의 한도(최대 체력의 비율)
+const MOB_CALM := 1.04 ## 시련이 아닌 곳의 몹: 11웨이브부터 웨이브마다 공격력을 이만큼 나눈다.
+const MOB_TOUGH := 0.6 ## 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
+const MOB_BLOW_CAP := 0.3 ## 시련이 아닌 곳에서 몹의 공격 한 번이 깎는 체력의 한도(최대 체력의 비율)
 const LATE_HASTE := 0.015 ## 몹이 공격하는 빠르기는 더해서 늘고 LATE_HASTE_MAX에서 멈춘다.
 const LATE_HASTE_MAX := 1.5
 
@@ -884,6 +890,16 @@ static func enemy_count(wave: int) -> int:
 
 
 static func dog_stats(wave: int) -> Dictionary:
+	var stats := _growth(wave)
+	if Trials.active() == "": # 뒤로 갈수록 세게 때리기보다 오래 버틴다.
+		var calm := pow(MOB_CALM, late(wave))
+		stats.damage /= calm
+		stats.hp *= pow(calm, MOB_TOUGH)
+	return stats
+
+
+## 몹과 보스가 함께 쓰는 웨이브별 기준
+static func _growth(wave: int) -> Dictionary:
 	var n := wave - 1
 	return {
 		"hp": 4.0 * pow(1.13, n) * pow(LATE_HP, late(wave)),
@@ -961,7 +977,7 @@ static func boss_xp(wave: int) -> int:
 
 ## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다. 시련의 보스는 훨씬 강하다.
 static func boss_stats(wave: int) -> Dictionary:
-	var stats := dog_stats(wave)
+	var stats := _growth(wave)
 	var step := clampf(wave / 10.0 - 1.0, 0.0, 9.0)
 	var eased := late(wave) * (1.0 - LATE_BOSS)
 	stats.hp *= (40.0 + 10.0 * step) / pow(LATE_HP, eased)
@@ -969,6 +985,10 @@ static func boss_stats(wave: int) -> Dictionary:
 	if Trials.active() != "":
 		stats.hp *= Trials.boss("hp")
 		stats.damage *= Trials.boss("damage")
+	else: # 뒤로 갈수록 세게 때리기보다 오래 버틴다.
+		var calm := pow(BOSS_CALM, late(wave))
+		stats.damage /= calm
+		stats.hp *= pow(calm, BOSS_TOUGH)
 	return stats
 
 const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있고, 합리의 시련으로 한계도 오른다.

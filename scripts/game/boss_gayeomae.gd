@@ -48,7 +48,7 @@ func _on_land(hit_player: bool) -> void:
 		noted.emit("심판")
 		_effects.play("judgement", _player.position + Vector2(0, -14))
 		# 심판으로는 죽지 않는다.
-		_player.take_sure_damage(minf(_player.stats.max_hp() * SIN_RATIO, maxf(_player.hp - 1.0, 0.0)))
+		_player.take_sure_damage(_player.beside_blow(minf(_player.stats.max_hp() * SIN_RATIO, maxf(_player.hp - 1.0, 0.0))))
 
 
 func lose(amount: float) -> bool:
