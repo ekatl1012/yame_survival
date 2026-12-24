@@ -77,8 +77,12 @@ func _burn(fighter: Fighter, delta: float) -> void:
 	if _waits[fighter] > 0.0:
 		return
 	_waits[fighter] = TICK
+	if fighter is Player:
+		(fighter as Player).vector.in_fire = not on_patch
 	if fighter.seep(damage) and on_patch:
 		fighter.add_nerve(Balance.STAIN_NERVE)
+	if fighter is Player:
+		(fighter as Player).vector.in_fire = false
 
 
 func _draw() -> void:

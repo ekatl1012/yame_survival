@@ -38,6 +38,11 @@ const LIST := {
 	"rei": {"name": "키리사키 레이", "sheet": preload("res://assets/sprites/skin_rei.png"), "frames": PEOPLE},
 	"werna": {"name": "베르나 메이어", "sheet": preload("res://assets/sprites/boss_werna.png"), "frames": PEOPLE},
 	"ceres": {"name": "세레스", "sheet": preload("res://assets/sprites/boss_ceres.png"), "frames": PEOPLE},
+	"luna": {"name": "루나", "sheet": preload("res://assets/sprites/boss_luna.png"), "frames": PEOPLE},
+	"sienaid": {"name": "시에나이드", "sheet": preload("res://assets/sprites/boss_sienaid.png"), "frames": PEOPLE},
+	"do": {"name": "도", "sheet": preload("res://assets/sprites/boss_do.png"), "frames": PEOPLE, "star": "sienaid"},
+	"vector": {"name": "벡터", "sheet": preload("res://assets/sprites/boss_vector.png"), "frames": PEOPLE},
+	"dabi": {"name": "다비", "sheet": preload("res://assets/sprites/boss_dabi.png"), "frames": PEOPLE},
 }
 const FACE := 36 ## 얼굴 그림의 한 변(도트)
 const HEAD := 14 ## 머리의 폭(도트)

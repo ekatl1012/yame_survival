@@ -32,8 +32,12 @@ const BOOK := {
 	"taehyeon": ["blood_thorn", "blood_chain", "blood_rain"],
 	"rin": ["iron_beads", "iron_dust", "girders"],
 	"rei": ["body_cut", "func_block", "quirk_cut"],
+	"vector": ["water_spear", "vector_shot", "water_prison", "vector_ripper"],
+	"dabi": ["dabi_spread", "dabi_run", "dabi_inferno"],
 	"werna": ["bloom_field", "warm_wool", "firm_bandage", "stitch"],
 	"ceres": ["bang_bang", "fireworks", "bang_rapid"],
+	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],
+	"sienaid": ["sie_seal", "sie_guard", "sie_heal", "sie_gungnir", "sie_breath"],
 }
 
 var pages: Array[String] = ["", "", ""] ## 책갈피에 꽂은 스킬. 비어 있으면 기초 마법이 나간다.
@@ -259,10 +263,10 @@ func mp() -> float:
 	return copy_mp(current())
 
 
-## 베낀 스킬에 드는 MP. 세레스의 스킬은 탄 대신 한 발마다 MP를 쓴다.
+## 베낀 스킬에 드는 MP. 세레스의 스킬은 탄 대신, 시에나이드의 스킬은 신성력 대신 MP를 쓴다.
 static func copy_mp(skill: String) -> float:
 	var info: Dictionary = Techs.SKILLS[skill]
-	return info.mp + info.get("ammo", 0) * Balance.COPY_BULLET_MP
+	return info.mp + info.get("ammo", 0) * Balance.COPY_BULLET_MP + info.get("holy", 0) * Balance.COPY_HOLY_MP
 
 
 func cooldown() -> float:

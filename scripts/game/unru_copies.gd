@@ -57,6 +57,11 @@ const MOVES := {
 	"twin_blades": ["rei_twin", "rei_twin2"], "body_cut": ["rei_body"], "func_block": ["rei_quirk"], "quirk_cut": ["rei_quirk"],
 	"good_faith": ["werna_bell"], "bloom_field": ["werna_wool"], "warm_wool": ["werna_wool"], "face_it": ["werna_guard"], "firm_bandage": ["werna_guard"], "stitch": ["werna_stitch"],
 	"bang": ["ceres_bang"], "bang_bang": ["ceres_pop"], "fireworks": ["ceres_pop"], "bang_rapid": ["ceres_rapid"],
+	"luna_dagger": ["pilhyeon_chop"], "luna_beam": ["damyeon_ray"], "luna_medusa": ["pilhyeon_whisper"], "luna_unseal": ["taesun_release"], "luna_chaos": ["pilhyeon_stab"], "luna_gaze": ["pilhyeon_whisper"],
+	"do_slash": ["yami_step"], "sie_light": ["damyeon_ray"], "do_wave": ["seolui_yuk3"], "do_call": ["pilhyeon_araya"], "sie_seal": ["damyeon_page"], "sie_guard": ["taesun_cross2"], "sie_heal": ["taesun_cross2"],
+	"sie_gungnir": ["pilhyeon_throw"], "sie_breath": ["arganess_inferno"], "sie_inferno": ["arganess_pyre"],
+	"water_blade": ["yami_step"], "water_spear": ["chess_spear"], "vector_shot": ["damyeon_ray"], "water_prison": ["pilhyeon_whisper"], "vector_ripper": ["pilhyeon_stab", "rei_twin", "pilhyeon_stab", "rei_twin2"],
+	"dabi_toss": ["taesun_throw"], "dabi_spread": ["arganess_flame"], "dabi_run": ["damyeon_step"], "dabi_inferno": ["arganess_inferno"],
 }
 
 

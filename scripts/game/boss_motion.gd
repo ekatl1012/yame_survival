@@ -27,6 +27,11 @@ const ROWS := {
 	"gayeomae": ["cut", "cut2", "cut3", "curtain", "pierce", "cage"],
 	"ieum": ["gold", "crossing", "shot", "carry", "beat", "beat2", "swell", "finale", "arpeggio"],
 	"jogam": ["slam", "stomp", "stomp2", "jab", "jab2", "jab3", "clock", "tick", "tock"],
+	"luna": ["slash", "beam", "burst", "shards", "unlock", "mirror", "warp", "stab", "unveil", "medusa", "gaze"],
+	"sienaid": ["slash", "slash2", "wave", "seal", "breath", "bless", "inferno", "gungnir", "heal", "field", "catch", "stun", "fall", "rise"],
+	"do": ["draw", "release", "step", "turn", "appear"],
+	"vector": ["blade", "spear", "shot", "prison", "ripper", "ripper2", "pools", "rain", "wall", "summon", "wave"],
+	"dabi": ["toss", "spread", "run", "inferno", "sink", "ignite", "unstable"],
 	"pilhyeon": ["chop", "slash", "stab", "throw", "dagger", "shade", "shot", "whisper", "note", "araya"],
 	"rei": ["twin", "twin2", "stab", "body", "block", "throw", "catch", "lines", "lines2", "quirk"],
 	"ruen": ["axe", "stiletto", "bastard", "maul", "rapier", "greatsword", "chain", "cone", "scythe", "fork", "spoon"],
@@ -51,15 +56,18 @@ const ROWS := {
 	"rook": ["jab", "beat", "stone", "guard"],
 }
 
-enum Stage { NONE, WIND, HIT, REST }
+enum Stage { NONE, WIND, HIT, REST, PLAY }
 
 var moves: Array[String] = [] ## 그림의 줄 순서대로 적은 동작의 이름
 
 var _stage := Stage.NONE
+var _is_plain := false ## 휘두르는 장면에 그려진 칼빛, 빛줄기, 창을 건너뛰고 곧바로 휘두른 자세가 된다. 겨눈 방향으로 따로 그리는 기술에 쓴다.
 var _row := 0
 var _time := 0.0
 var _wind := 1.0 ## 힘을 모으는 시간(초)
 var _idle := 0.0
+var _first := 0 ## 이어서 보여주는 줄에서 처음 장면
+var _is_swaying := false ## 처음 장면과 마지막 장면 사이를 오가는지
 
 
 func _init(sheet: Texture2D, names: Array) -> void:
@@ -71,7 +79,8 @@ func _init(sheet: Texture2D, names: Array) -> void:
 
 
 ## 동작을 준비한다. time초 뒤에 land()가 불린다.
-func wind(move: String, time: float) -> void:
+func wind(move: String, time: float, is_plain := false) -> void:
+	_is_plain = is_plain
 	_row = moves.find(move)
 	_stage = Stage.WIND
 	_time = 0.0
@@ -79,7 +88,8 @@ func wind(move: String, time: float) -> void:
 
 
 ## 준비한 동작과 상관없이 곧바로 그 동작으로 휘두른다. 여러 번 이어 베거나 다른 공격이 끼어들 때 쓴다.
-func strike(move: String) -> void:
+func strike(move: String, is_plain := false) -> void:
+	_is_plain = is_plain
 	_row = moves.find(move)
 	_stage = Stage.HIT
 	_time = 0.0
@@ -97,6 +107,16 @@ func land() -> void:
 	if _stage != Stage.NONE:
 		_stage = Stage.HIT
 		_time = 0.0
+
+
+## 한 줄을 time초에 걸쳐 고르게 보여주고 마지막 장면에서 멈춘다. is_swaying이면 first부터 끝까지를 오간다.
+func play(move: String, time: float, first := 0, is_swaying := false) -> void:
+	_row = moves.find(move)
+	_stage = Stage.PLAY
+	_time = 0.0
+	_wind = maxf(time, 0.05)
+	_first = first
+	_is_swaying = is_swaying
 
 
 func stop() -> void:
@@ -120,6 +140,8 @@ func step(delta: float, is_walking: bool) -> void:
 				column = mini(DRAW_FRAMES + int((part - DRAW_PART) / (1.0 - DRAW_PART) * (WIND - DRAW_FRAMES)), WIND - 1)
 		Stage.HIT:
 			column = WIND + mini(int(_time / HIT_STEP), HIT - 1)
+			if _is_plain:
+				column = WIND - 1 if _time < HIT_STEP else WIND + HIT
 			if _time >= HIT * HIT_STEP + HOLD:
 				_stage = Stage.REST
 				_time = 0.0
@@ -127,6 +149,9 @@ func step(delta: float, is_walking: bool) -> void:
 			column = WIND + HIT + int(_time / REST_STEP)
 			if column >= COLUMNS:
 				_stage = Stage.NONE
+		Stage.PLAY:
+			var part := pingpong(_time / _wind, 1.0) if _is_swaying else minf(_time / _wind, 1.0)
+			column = mini(_first + int(part * (COLUMNS - _first)), COLUMNS - 1)
 	if _stage == Stage.NONE:
 		_row = moves.size()
 		column = int(_idle / WALK_STEP) % WALK_FRAMES if is_walking else WALK_FRAMES + int(_idle / BREATH_STEP) % BREATH_FRAMES

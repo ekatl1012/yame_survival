@@ -5,6 +5,7 @@ extends Enemy
 signal fallen(player_hit: bool) ## 쓰러졌다. player_hit이면 플레이어가 다음 웨이브를 흐트러진 채 시작한다.
 
 var title := ""
+var bar_color := Color("b8323a") ## 체력 막대의 색
 
 
 func _init(wave: int, texture: Texture2D, frames: int, shadow_texture: Texture2D) -> void:

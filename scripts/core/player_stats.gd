@@ -32,9 +32,12 @@ var insists := false ## 안 되면 되게 하라!: 아주 낮게 나온 피해 �
 var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
 var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
 var omen_bonus := 0.0 ## 문명 :: 장엄제: 기댓값보다 높게 나온 주사위의 추가 피해
+var bluffs := false ## 허세: 처음 때리는 적에게 피해 주사위를 두 번 굴린다. Vector가 채운다.
 var rerolls := 0 ## 아집: 이번 스킬에서 낮게 나온 주사위를 더 굴릴 수 있는 횟수
 var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
+
+var _thrown := Vector2.ZERO ## 허세: 이번에 나온 피해 주사위의 합과, 두 번 굴려 높은 쪽만 썼을 때의 합
 
 
 ## 투자한 값과 별로 영구히 오른 값
@@ -172,7 +175,17 @@ func throw_damage(count: int, sides: int, low := 1) -> int:
 	var mult := 1.0 + top_bonus if sum > top * 0.9 else 1.0
 	if omen_bonus > 0.0 and sum >= (top + count) / 2.0 * Balance.OMEN_LINE:
 		mult *= 1.0 + omen_bonus
-	return roundi((sum + added) * mult)
+	var thrown := roundi((sum + added) * mult)
+	if bluffs:
+		_thrown += Vector2(thrown, maxi(thrown, _throw(count, sides, low)))
+	return thrown
+
+
+## 허세: 방금 굴린 피해 주사위를 두 번 굴린 것으로 바꾸는 배수. 부르면 비운다.
+func take_bluff() -> float:
+	var ratio := _thrown.y / _thrown.x if _thrown.x > 0.0 else 1.0
+	_thrown = Vector2.ZERO
+	return ratio
 
 
 ## 모든 눈이 가장 크게 나온 것으로 친다.
@@ -206,6 +219,10 @@ func roll_strike(strike: String, stat_mult := 1.0, turn := 0) -> float:
 	var data: Dictionary = Techs.STRIKES[strike]
 	var was_most := always_most
 	always_most = false
+	if data.has("parts"): # 서로 다른 스탯의 주사위를 함께 굴린다.
+		var sum: float = data.parts.reduce(func(total, part): return total + roll_damage(part[0], 1, stat_mult) * part[1], 0.0)
+		always_most = was_most
+		return sum * strike_mult(strike)
 	var dice := roll_damage(data.stat, data.get("count", 1), _part(data, "sides", 1.0, turn) * stat_mult, _edge(data, stat_mult))
 	always_most = was_most
 	if strike == "lance":
@@ -231,6 +248,12 @@ func _flat(data: Dictionary, turn: int) -> float:
 ## roll_strike()로 나올 수 있는 [최소, 최대]
 func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 	var data: Dictionary = Techs.STRIKES[strike]
+	if data.has("parts"):
+		var ends: Array[float] = [0.0, 0.0]
+		for part: Array in data.parts:
+			ends[0] += low_face(die(part[0], stat_mult)) * part[1] * strike_mult(strike)
+			ends[1] += die(part[0], stat_mult) * part[1] * strike_mult(strike)
+		return ends
 	var count: int = data.get("count", 1)
 	var sides := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult)
 	var low := maxi(low_face(sides), _edge(data, stat_mult)) * count

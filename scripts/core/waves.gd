@@ -91,7 +91,30 @@ const GARDEN_MIX := {
 	8: {"ayao": 25, "hopper": 20, "inky": 15, "curled": 20, "giant": 20},
 	9: {"ayao": 20, "hopper": 20, "inky": 15, "curled": 20, "giant": 25},
 }
-const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
+
+const HOLY_MIX := {
+	1: {"pilgrim": 100},
+	2: {"pilgrim": 70, "censer": 30},
+	3: {"pilgrim": 55, "censer": 25, "lancer": 20},
+	4: {"pilgrim": 40, "censer": 20, "lancer": 20, "bellman": 20},
+	5: {"pilgrim": 35, "censer": 20, "lancer": 20, "bellman": 25},
+	6: {"pilgrim": 35, "censer": 20, "lancer": 20, "bellman": 25},
+	7: {"pilgrim": 25, "censer": 15, "lancer": 15, "bellman": 20, "templar": 25},
+	8: {"pilgrim": 25, "censer": 15, "lancer": 15, "bellman": 20, "templar": 25},
+	9: {"pilgrim": 20, "censer": 15, "lancer": 15, "bellman": 20, "templar": 30},
+}
+const ELF_MIX := {
+	1: {"elf_blade": 100},
+	2: {"elf_blade": 65, "elf_archer": 35},
+	3: {"elf_blade": 45, "elf_archer": 30, "elf_spirit": 25},
+	4: {"elf_blade": 35, "elf_archer": 25, "elf_spirit": 20, "high_blade": 20},
+	5: {"elf_blade": 30, "elf_archer": 20, "elf_spirit": 20, "high_blade": 30},
+	6: {"elf_blade": 25, "elf_archer": 20, "elf_spirit": 15, "high_blade": 20, "high_archer": 20},
+	7: {"elf_blade": 20, "elf_archer": 15, "elf_spirit": 15, "high_blade": 25, "high_archer": 25},
+	8: {"elf_blade": 20, "elf_archer": 10, "elf_spirit": 10, "high_blade": 20, "high_archer": 20, "high_spirit": 20},
+	9: {"elf_blade": 15, "elf_archer": 10, "elf_spirit": 10, "high_blade": 20, "high_archer": 20, "high_spirit": 25},
+}
+const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX, "templar": Balance.TEMPLARS_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
 ## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
 const SHARES := {
 	"china": [Balance.ALLEY, "rat"],
@@ -99,6 +122,8 @@ const SHARES := {
 	"web": [Balance.WEB, "blade"],
 	"nahia": [Balance.NAHIA, "rush"],
 	"garden": [Balance.GARDEN, "ayao"],
+	"holy_land": [Balance.HOLY, "pilgrim"],
+	"elvenheim": [Balance.ELF, "elf_blade"],
 }
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
@@ -108,11 +133,13 @@ const THEMES := {
 		"bosses": ["eka+ieum", "jogam+yami", "argia+gayeomae"]},
 	"terra": {"name": "테라기담 1", "ground": preload("res://assets/sprites/shore.png"), "mix": SEABORN_MIX,
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
-	"china": {"name": "차이나타운", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
+	"china": {"name": "홍원", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
 	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon"]},
 	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen", "valentina"]},
-	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei"]},
+	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
 	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres"]},
+	"holy_land": {"name": "성국", "ground": preload("res://assets/sprites/holy_land.png"), "mix": HOLY_MIX, "bosses": ["luna"]},
+	"elvenheim": {"name": "엘븐하임", "ground": preload("res://assets/sprites/elven.png"), "mix": ELF_MIX, "bosses": ["sienaid+do"]},
 }
 
 

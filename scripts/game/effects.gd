@@ -41,6 +41,14 @@ const SHEETS := {
 	"good_faith": [7, 0.42], "face_it": [7, 0.36], "bloom": [7, 0.5], "warm_wool": [8, 0.6], "firm_bandage": [8, 0.45], "stitch": [7, 0.4], "ayao_butt": [6, 0.28], "ayao_flop": [6, 0.34], "ink_splash": [7, 0.42],
 	"bang": [6, 0.22], "bang_holy": [6, 0.26], "bang_hit": [6, 0.26], "bang_hit_holy": [7, 0.34], "pop_bang": [7, 0.36], "firework": [9, 0.6], "sparkle_bomb": [7, 0.38], "tentacle_sense": [8, 0.5], "tentacle_proof": [8, 0.5], "tentacle_descend": [8, 0.55],
 	"bell_ring": [7, 0.45], "holy_beam": [8, 0.45], "wool_burst": [8, 0.45], "star_fall": [9, 0.5],
+	"luna_dagger": [7, 0.3], "luna_dagger_free": [7, 0.3], "luna_beam": [8, 0.42], "luna_beam_free": [8, 0.42], "luna_medusa": [8, 0.5], "luna_medusa_free": [8, 0.5], "luna_gaze": [8, 0.5], "luna_gaze_free": [8, 0.5], "luna_chaos": [7, 0.34], "luna_unseal": [9, 0.6], "luna_bless": [6, 0.32], "luna_bless_free": [6, 0.32], "luna_shatter": [6, 0.34],
+	"do_slash": [7, 0.32], "sie_slash": [7, 0.32], "do_wave": [8, 0.42], "do_appear": [8, 0.5], "sie_light": [7, 0.34], "sie_seal": [9, 0.6], "sie_guard": [8, 0.6], "sie_heal": [8, 0.6], "sie_field": [9, 0.7], "sie_gungnir": [8, 0.45], "sie_lance": [8, 0.5], "sie_breath": [8, 0.5], "sie_breath_gold": [8, 0.4], "sie_inferno": [9, 0.6], "sie_burn": [6, 0.32],
+	"luna_burst": [8, 0.45], "luna_burst_free": [8, 0.5], "luna_medusa_wide": [8, 0.5], "luna_stare": [8, 0.5], "luna_taint": [8, 0.42], "luna_warp": [6, 0.3],
+	"elf_slash": [6, 0.26], "elf_arrow": [6, 0.24], "elf_wind": [8, 0.45], "high_slash": [6, 0.26], "high_arrow": [6, 0.24], "high_wind": [8, 0.45], "elf_land": [5, 0.28], "elf_revive": [24, 1.7],
+	"holy_poke": [6, 0.28], "holy_spear": [6, 0.3], "holy_cleave": [7, 0.36], "censer_smoke": [7, 0.45],
+	"water_blade": [7, 0.32], "water_spear": [8, 0.42], "vector_muzzle": [5, 0.22], "vector_hit": [6, 0.28], "water_prison": [10, 2.0], "vector_ripper": [6, 0.26], "vector_dash": [5, 0.24], "steam": [8, 0.5],
+	"dabi_toss": [8, 0.4], "dabi_spread": [7, 0.36], "dabi_catch": [6, 0.32], "dabi_run": [7, 0.42], "dabi_inferno": [9, 0.6], "dabi_unstable": [9, 0.55],
+	"paleer_blade": [7, 0.32], "paleer_spear": [7, 0.36], "paleer_bubble": [7, 0.42], "paleer_slash": [6, 0.26], "paleer_splash": [7, 0.36], "paleer_steam": [8, 0.5], "paleer_fire": [8, 0.45],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -57,7 +65,10 @@ const WATCHED := preload("res://assets/ui/ill_watched.png")
 const EXPOSED := preload("res://assets/ui/ill_exposed.png")
 const STAINED := {"light": preload("res://assets/ui/stain_light.png"), "dark": preload("res://assets/ui/stain_dark.png")}
 const RADIANT := preload("res://assets/ui/ill_radiance.png")
+const EVIL := preload("res://assets/ui/ill_evil.png")
+const SOAKED := preload("res://assets/ui/ill_soaked.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
+const WET := preload("res://assets/ui/ill_wet.png")
 const HUNTED := preload("res://assets/ui/ill_hunted.png")
 const BLOCKED := preload("res://assets/ui/ill_blocked.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
@@ -81,7 +92,7 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 	if SHEETS.has(kind):
 		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
 		var angle := 0.0 if data.shape == "circle" else direction.angle()
-		play(kind, at, angle, size, gray, turn % 2 == 1)
+		play(player.luna.sheet(kind), at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade"] and direction.x < 0.0)
 		return
 	match data.shape:
 		"line":
@@ -246,7 +257,7 @@ func _draw() -> void:
 		var pop := 1.0 + 0.5 * maxf(1.0 - t * 6.0, 0.0)
 		_draw_text(n.pos + Vector2(0, -18.0 - 14.0 * t), n.text, n.size, n.color, pop)
 	if _counting():
-		_draw_text(player.position + Vector2(0, 13), "%.1f" % player.stagger_left, 24, UiKit.GOLD)
+		_draw_text(player.position + Vector2(0, 13), "MP %d" % ceili(player.mp) if player.luna.is_holding else "%.1f" % player.stagger_left, 24, UiKit.GOLD)
 
 
 ## 방어: 캐릭터를 감싼 보호막과 남은 양
@@ -308,6 +319,11 @@ func _draw_ills(enemy: Enemy) -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(RADIANT, (side + Vector2(-9, -7)).round())
 		_draw_text(side + Vector2(3, 0), str(ills.radiance), 24, Ceres.RADIANCE)
+	if ills.evil > 0:
+		var side := enemy.position + Vector2(11, -enemy.height() - 9.0)
+		draw_set_transform(Vector2.ZERO)
+		draw_texture(EVIL, (side + Vector2(-9, -7)).round())
+		_draw_text(side + Vector2(5, 0), str(ills.evil), 24, Color("e88878"))
 	if player.passive("king") > 0.0 and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
@@ -315,6 +331,8 @@ func _draw_ills(enemy: Enemy) -> void:
 	var icons: Array[Texture2D] = [] # 레이가 남긴 것은 작은 그림으로
 	if ills.hunted > 0:
 		icons.append(HUNTED)
+	if ills.wet > 0.0:
+		icons.append(WET)
 	if ills.watched > 0.0:
 		icons.append(WATCHED)
 	if ills.exposed > 0.0:
@@ -355,6 +373,8 @@ func _draw_wounds() -> void:
 		icons.append(Rei.CUT_ICONS[rei.cut])
 	if player.ceres.weak_left > 0.0:
 		icons.append(WEAKENED)
+	if player.boss_wet_left > 0.0:
+		icons.append(SOAKED)
 	if player.stained_left > 0.0:
 		icons.append(STAINED[player.stained])
 	for i in player.werna.bandage:

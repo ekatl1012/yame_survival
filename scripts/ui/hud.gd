@@ -23,11 +23,13 @@ const BOSS_ICONS := {
 	"light": preload("res://assets/ui/count_light.png"),
 	"eye": preload("res://assets/ui/worst_eye.png"),
 	"page": preload("res://assets/ui/count_story.png"),
+	"mirror": preload("res://assets/ui/count_mirror.png"),
 	"hermes": preload("res://assets/ui/count_hermes.png"),
 	"petal": preload("res://assets/ui/petal.png"),
 	"breath": preload("res://assets/ui/count_breath.png"),
 	"blood_shield": preload("res://assets/ui/count_blood_shield.png"),
 	"iron_veil": preload("res://assets/ui/count_iron_veil.png"),
+	"sie_faith": preload("res://assets/ui/count_sie_faith.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -65,6 +67,19 @@ const COUNTERS := {
 	"serenade": ["길잡이별", preload("res://assets/ui/count_guide.png")],
 	"love_story": ["저항", preload("res://assets/ui/count_resist.png")],
 	"sanctity": ["신성", preload("res://assets/ui/count_sanct.png")],
+	"luna_mirror": ["거울 파편", preload("res://assets/ui/count_mirror.png")],
+	"luna_unseal": ["봉인 해제", preload("res://assets/ui/count_unseal.png")],
+	"luna_faith": ["굳건한 신앙", preload("res://assets/ui/count_vow.png")],
+	"holiness": ["신성력", preload("res://assets/ui/count_holiness.png")],
+	"sie_faith": ["시에나이드ㅡ신앙", preload("res://assets/ui/count_sie_faith.png")],
+	"karma": ["카르마 - 선", preload("res://assets/ui/count_good.png")],
+	"do_stack": ["축적", preload("res://assets/ui/count_stack.png")],
+	"chase": ["구원의 시련ㅡ연쇄", preload("res://assets/ui/count_salvation.png")],
+	"sie_bless": ["여신의 축복", preload("res://assets/ui/count_bless.png")],
+	"do_call": ["도[刀]", preload("res://assets/ui/count_do.png")],
+	"judge": ["여신의 축복: 단죄", preload("res://assets/ui/count_judge.png")],
+	"guard": ["여신의 축복: 가호", preload("res://assets/ui/count_favor_guard.png")],
+	"guide": ["여신의 축복: 인도", preload("res://assets/ui/count_guide_star.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -72,6 +87,11 @@ const FEATHER := preload("res://assets/ui/item_icarus_wings.png") ## 이카로�
 const FORESIGHT_HOT := preload("res://assets/ui/foresight_hot.png") ## 예지안이 0일 때
 const AMMO := {"silver": preload("res://assets/ui/ammo_silver.png"), "holy": preload("res://assets/ui/ammo_holy.png"), "empty": preload("res://assets/ui/ammo_empty.png")} ## 세레스의 탄창
 const AMMO_STEP := 14.0
+const DROP := {true: preload("res://assets/ui/water_drop.png"), false: preload("res://assets/ui/water_drop_empty.png")} ## 벡터가 모은 물
+const DROP_STEP := 12.0
+const FLAME := preload("res://assets/ui/heat_flame.png")
+const HEAT_BAR := Vector2(104, 14) ## 다비의 열기 막대
+const GAUGE_GAP := 14.0
 const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
 const SKILL_KEYS: Array[String] = ["skill_q", "skill_e", "skill_r", "attack"]
 
@@ -101,6 +121,7 @@ var _skills: Array[Control] = []
 var _feather_slot := Control.new()
 var _feather_shade: ColorRect
 var _magazine := Control.new() ## 세레스의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
+var _gauges := Control.new() ## 물과 열기. 벡터나 다비의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
 var _cells := {} ## 조작 키 -> {panel, icon, shade, state}
 var _banner := UiKit.outlined(UiKit.title("", 84, UiKit.GOLD))
 var _banner_sub := UiKit.outlined(UiKit.title("", 26))
@@ -189,6 +210,9 @@ func setup(game: Game) -> void:
 	_magazine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_magazine.draw.connect(_draw_magazine)
 	_place(_magazine, Rect2(503, 604, 276, 22))
+	_gauges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gauges.draw.connect(_draw_gauges)
+	_place(_gauges, Rect2(503, 604, 276, 22))
 
 	_place(_banner, Rect2(0, 132, 1280, 104))
 	_place(_banner_sub, Rect2(0, 234, 1280, 34))
@@ -226,7 +250,7 @@ func _process(_delta: float) -> void:
 	_left.text = str(_game.to_spawn.size() + _game.foes_left())
 	_clock.text = UiKit.clock(int(_game.elapsed))
 	for id: String in _counters:
-		_counters[id].row.visible = p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0
+		_counters[id].row.visible = _is_counted(id)
 		if _counters[id].row.visible:
 			_counters[id].number.text = _count(id)
 	if _counters.foresight.row.visible:
@@ -239,6 +263,8 @@ func _process(_delta: float) -> void:
 	_feather_shade.size.y = snappedf(48.0 * p.taehyeon.feather_wait / Balance.FEATHER_EVERY, UiKit.PX)
 	_magazine.visible = _uses_ammo()
 	_magazine.queue_redraw()
+	_gauges.position.y = 580.0 if _magazine.visible else 604.0
+	_gauges.queue_redraw()
 	_update_boss()
 	var ready := s.can_invest()
 	_profile_button.text = "+%d" % s.points if ready else ""
@@ -262,6 +288,32 @@ func _draw_magazine() -> void:
 	for i in count:
 		var kind := "empty" if i >= full else "holy" if ceres.is_holy and not filling else "silver"
 		_magazine.draw_texture_rect(AMMO[kind], Rect2(left + i * AMMO_STEP, 0, 12, 20), false, Color(1, 1, 1, 0.55) if filling and i < full else Color.WHITE)
+
+
+## 그 인물의 스킬을 하나라도 장착했는지
+func _wields(owner: String) -> bool:
+	var techs := _game.player.techs
+	return Techs.STRIKES[techs.strike].get("owner", "") == owner or SKILL_KEYS.any(func(key): return key != "attack" and Techs.SKILLS.get(techs.skill_on(key).get("skill", ""), {}).get("owner", "") == owner)
+
+
+## 물방울과 열기 막대. 막대의 금은 다비가 스스로 타기 시작하는 곳이다.
+func _draw_gauges() -> void:
+	var p := _game.player
+	var drops := p.vector.most() if p.techs.passive("water") > 0.0 and _wields(Vector.ID) else 0
+	var is_hot := p.techs.passive("heat") > 0.0 and _wields(Dabi.ID)
+	var wide := drops * DROP_STEP + (HEAT_BAR.x + 20.0 if is_hot else 0.0) + (GAUGE_GAP if drops > 0 and is_hot else 0.0)
+	var left := roundf((_gauges.size.x - wide) / 2.0)
+	for i in drops:
+		_gauges.draw_texture_rect(DROP[i < p.vector.water], Rect2(left + i * DROP_STEP, 2, 10, 16), false)
+	if not is_hot:
+		return
+	left += wide - HEAT_BAR.x
+	var stage := p.dabi.stage()
+	var color: Color = [Color("2c78f2"), Color("6cc0ff"), Color("d8f4ff")][stage]
+	_gauges.draw_texture_rect(FLAME, Rect2(left - 20, 0, 16, 20), false, Color.WHITE if p.dabi.heat > 0.0 else Color(0.42, 0.43, 0.46))
+	_gauges.draw_rect(Rect2(Vector2(left, 3), HEAT_BAR), UiKit.NIGHT)
+	_gauges.draw_rect(Rect2(left + 2, 5, snappedf((HEAT_BAR.x - 4.0) * p.dabi.heat / Balance.HEAT_MOST, 2.0), HEAT_BAR.y - 4.0), color)
+	_gauges.draw_rect(Rect2(left + roundf(HEAT_BAR.x * Balance.HEAT_LINE / Balance.HEAT_MOST) - 1, 3, 2, HEAT_BAR.y), UiKit.CREAM)
 
 
 ## 이카로스의 날개(F) 칸
@@ -362,11 +414,21 @@ func _fade(labels: Array, hold: float) -> Tween:
 func powers() -> Array[String]:
 	var lines: Array[String] = []
 	for id: String in COUNTERS:
-		if _game.player.techs.passive(id) > 0.0 or _game.player.inventory.effect(id) > 0.0:
+		if _is_counted(id):
 			var count := _count(id)
 			if count not in ["", "0", "-", "x1", "x1.0"]:
 				lines.append("%s %s" % [COUNTERS[id][0], count])
 	return lines
+
+
+## 왼쪽 위에 보일 수치인지: 그 별이나 아이템이 있거나, 고른 축복이거나, 도가 나와 있다.
+func _is_counted(id: String) -> bool:
+	var p := _game.player
+	if Favor.LIST.has(id):
+		return p.favor.picks[id] > 0
+	if id == "chase":
+		return p.chase > 0
+	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out()
 
 
 func _count(id: String) -> String:
@@ -395,6 +457,17 @@ func _count(id: String) -> String:
 		"serenade": return str(_game.player.werna.guides)
 		"love_story": return str(_game.player.werna.resist)
 		"sanctity": return str(_game.player.ceres.sanctity)
+		"luna_mirror": return str(_game.player.luna.mirrors)
+		"luna_unseal": return "%d초" % ceili(_game.player.luna.unsealed_left) if _game.player.luna.is_unsealed() else "-"
+		"luna_faith": return "버티는 중" if _game.player.luna.is_holding else "-"
+		"holiness": return str(floori(_game.player.sienaid.holiness))
+		"sie_faith": return str(_game.player.sienaid.faith)
+		"karma": return str(_game.player.sienaid.good)
+		"do_stack": return str(_game.player.sienaid.stacks)
+		"sie_bless": return "%d초" % ceili(_game.player.sienaid.bless_left) if _game.player.sienaid.bless_left > 0.0 else "-"
+		"do_call": return "%d초" % ceili(_game.player.sienaid.do_left)
+		"judge", "guard", "guide": return _game.player.favor.text(id)
+		"chase": return "+%d%%  %d초" % [_game.player.chase, ceili(_game.player.chase_left)]
 		"thrill": return str(_game.player.pilhyeon.thrill)
 		"glimpse": return str(_game.player.pilhyeon.glimpses)
 		"song": return Pilhyeon.SONGS[_game.player.pilhyeon.song][1] if _game.player.pilhyeon.song >= 0 else "-"
@@ -485,4 +558,4 @@ func _update_slot(action: String) -> void:
 	cell.state = [texture, usable]
 	cell.panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD if usable else UiKit.COAL))
 	cell.icon.texture = UiKit.scaled(texture, 2)
-	cell.icon.modulate = Color("8a7a66") if texture == LOCK else Color.WHITE if usable else Color(0.45, 0.42, 0.42)
+	cell.icon.modulate = Color("8a7a66") if texture == LOCK else Color.WHITE if usable else Color(0.42, 0.43, 0.46)

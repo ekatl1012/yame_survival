@@ -10,7 +10,7 @@ const STATS: Array[String] = ["mag", "vit"]
 const GOLD := Color("f2cf5c")
 const BANDAGE_ICON := preload("res://assets/ui/count_bandage.png")
 ## 시간이 지나면 풀리는 해로운 효과들. [가진 것, 남은 시간의 이름]
-const HARMS: Array[Array] = [["player", "snared_left"], ["player", "dimmed_left"], ["player", "hazed_left"], ["player", "charmed_left"], ["player", "rusty_left"], ["player", "tangled_left"],
+const HARMS: Array[Array] = [["player", "snared_left"], ["player", "dimmed_left"], ["player", "hazed_left"], ["player", "charmed_left"], ["player", "rusty_left"], ["player", "tangled_left"], ["player", "boss_wet_left"], ["player", "boss_trapped_left"],
 	["rei", "exposed_left"], ["rei", "blocked_left"], ["rei", "cut_left"]]
 
 var longing := 0 ## 반짝이는 동경

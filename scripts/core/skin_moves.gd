@@ -10,6 +10,7 @@ const SHEETS := {
 }
 ## 스킨 -> {스킬(SPACE는 공격의 이름): 동작}. 동작이 하나면 그 이름만 적는다.
 ## gap은 여러 동작이 이어질 때 다음 동작까지의 시간(초). 없으면 한 번 쓸 때마다 다음 동작으로 바꿔 가며 쓴다.
+## plain이면 그림에 그려진 빛줄기나 창 없이 자세만 쓴다. 스킬의 연출이 같은 것을 겨눈 쪽으로 그릴 때 쓴다.
 ## wind는 힘을 모으는 시간(초), hold는 누르고 있는 동안 그 자세를 이어 가는 스킬.
 const LIST := {
 	"sword": {"cleave": "cleave"},
@@ -46,6 +47,11 @@ const LIST := {
 	"rei": {"twin_blades": {"moves": ["twin", "twin2"], "gap": Balance.HIT_GAP}, "body_cut": "body", "func_block": "block", "quirk_cut": "quirk"},
 	"werna": {"good_faith": "bell", "bloom_field": "bloom", "warm_wool": "wool", "face_it": "guard", "firm_bandage": "wrap", "stitch": "stitch"},
 	"ceres": {"bang": "bang", "holy_bang": "holy", "bang_bang": {"moves": ["pop", "pop"], "gap": 0.24}, "fireworks": {"moves": ["works", "works"], "gap": 0.36}, "bang_rapid": {"moves": ["rapid", "rapid2"]}},
+	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
+	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
+	"do": {"do_slash": "draw", "do_wave": "release", "do_call": "step", "do_return": "appear"},
+	"vector": {"water_blade": "blade", "water_spear": "spear", "vector_shot": "shot", "water_prison": "prison", "vector_ripper": {"moves": ["ripper", "ripper2", "ripper", "ripper2", "ripper"], "gap": Balance.RIPPER_GAP}},
+	"dabi": {"dabi_toss": "toss", "dabi_spread": "spread", "dabi_run": "run", "dabi_inferno": "inferno", "dabi_unstable": "unstable"},
 }
 const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", "iron_beads": "beads", "chain_spike": "spike", "iron_recall": "recall", "crush_iron": {"moves": ["crush"], "wind": Balance.CRUSH_WAIT}, "girders": "girder", "silver_stage": "sweep"}
 

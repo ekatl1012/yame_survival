@@ -189,9 +189,9 @@ func pace() -> float:
 
 # --- 베끼기 ---
 
-func _act(move: String, time: float) -> void:
+func _act(move: String, time: float, is_plain := false) -> void:
 	_change_sheet(move)
-	super(move, time)
+	super(move, time, is_plain)
 	_motion.step(0.0, false)
 
 

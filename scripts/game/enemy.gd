@@ -121,6 +121,11 @@ func reflect_chance() -> float:
 	return 0.0
 
 
+## 플레이어의 스킬에 맞을 때마다 부른다.
+func on_skilled() -> void:
+	pass
+
+
 ## 받는 피해의 배수. is_magic은 마력을 쓰는 스킬인지
 func resist(_is_magic: bool) -> float:
 	return 1.0
@@ -157,6 +162,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.WHISTLE_SLOW_BOSS if is_boss else Balance.WHISTLE_SLOW)
 	if ills.plum > 0 and ills.is_iced:
 		slow = maxf(slow, Balance.PLUM_SLOW_BOSS if is_boss else Balance.PLUM_SLOW)
+	if ills.caged > 0.0:
+		slow = maxf(slow, Balance.PRISON_SLOW)
 	if ills.panic > 0.0 and is_boss:
 		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
 	return 1.0 - slow
@@ -165,7 +172,8 @@ func pace() -> float:
 ## 이 적이 주는 피해에 곱하는 값
 func force() -> float:
 	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0) \
-			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0)
+			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0) \
+			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos > 0.0 else 1.0)
 
 
 ## 공격에 맞는다. 쓰러지면 true.
@@ -207,7 +215,7 @@ func flee(from: Vector2, delta: float) -> void:
 		_sprite.flip_h = way.x < 0.0
 
 
-## 제어 절단: 다른 몹을 뒤쫓는다. 이번에 때렸으면 true. 칸에 서는 몹은 제자리에서 때린다.
+## 제어 절단과 꼭두각시 인형: 다른 몹을 뒤쫓는다. 이번에 때렸으면 true. 칸에 서는 몹은 제자리에서 때린다.
 func betray(prey: Enemy, delta: float) -> bool:
 	if not _tick(delta):
 		return false
@@ -220,7 +228,7 @@ func betray(prey: Enemy, delta: float) -> bool:
 	if position.distance_to(prey.position) > (Balance.BETRAY_REACH_BOARD if on_board else Balance.BETRAY_REACH):
 		if not on_board:
 			position += way * speed * pace() * delta
-			_sprite.frame = int(ills.no_control * 6.0) % 2
+			_sprite.frame = int(maxf(ills.no_control, ills.puppet) * 6.0) % 2
 		return false
 	if _betray_wait > 0.0:
 		return false
@@ -228,14 +236,14 @@ func betray(prey: Enemy, delta: float) -> bool:
 	return true
 
 
-## 핵심 절단: 공격하지 못하고 걷기만 한다.
+## 핵심 절단과 봉인 자물쇠: 공격하지 못하고 걷기만 한다.
 func shuffle_to(target: Fighter, delta: float) -> void:
 	if not _tick(delta) or on_board:
 		return
 	var way := position.direction_to(target.position)
 	if position.distance_to(target.position) > 28.0:
 		position += way * speed * pace() * delta
-	_sprite.frame = int(ills.no_core * 5.0) % 2
+	_sprite.frame = int(maxf(ills.no_core, ills.locked) * 5.0) % 2
 	if absf(way.x) > 0.2:
 		_sprite.flip_h = way.x < 0.0
 

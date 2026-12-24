@@ -27,6 +27,7 @@ func _init(icons: Dictionary) -> void:
 func show_boss(boss: Boss, width: float) -> void:
 	_title.text = boss.title
 	_hp.custom_minimum_size.x = width
+	_hp.paint(boss.bar_color)
 	_hp.set_value(boss.hp, boss.max_hp)
 	var staggered := boss.stagger_left() > 0.0
 	_status.text = "흐트러짐 %.1f" % boss.stagger_left() if staggered else boss.status()

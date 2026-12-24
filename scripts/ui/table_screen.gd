@@ -344,6 +344,8 @@ func _press_star(star: Dictionary) -> void:
 		for id in Skins.finished_by(star, _player.techs):
 			if SaveData.add_skin(id):
 				add_child(SkinCard.new(id))
+		for person in _player.favor.finish(star, _player.techs):
+			add_child(FavorPicker.new(_player, person))
 	elif _player.techs.is_open(star):
 		_player.techs.switch(star)
 		if star.get("skill", "") == "bookmark":

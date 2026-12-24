@@ -139,7 +139,7 @@ func _open(boss: Dictionary) -> void:
 		return
 	if boss.has("mate"):
 		_notes.add_child(_text("함께 나오는 사람: %s" % boss.mate, UiKit.INK, UiKit.BOLD))
-		_notes.add_child(_text("둘이 번갈아 기술을 씁니다. 한 명이 쓰러져도 남은 한 명과 싸움이 이어지고, 둘 다 쓰러져야 웨이브가 끝납니다."))
+		_notes.add_child(_text(boss.get("together", "둘이 번갈아 기술을 씁니다. 한 명이 쓰러져도 남은 한 명과 싸움이 이어지고, 둘 다 쓰러져야 웨이브가 끝납니다.")))
 	for note: Array in boss.notes:
 		_notes.add_child(_text(note[0], UiKit.INK, UiKit.BOLD))
 		_notes.add_child(_text(note[1]))

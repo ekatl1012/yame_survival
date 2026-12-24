@@ -51,7 +51,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 	var data := {
 		"version": VERSION, "phase": phase, "trial": Waves.trial,
 		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
-		"theme": game._theme, "boss_kind": game._boss_kind,
+		"theme": game._theme, "tree": game._elvenheim.tree, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
 		"summoned": game._summoned.duplicate(), "split_used": game.split_used,
 		"stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
@@ -60,7 +60,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -103,6 +103,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game.kills = data.kills
 	game.elapsed = data.elapsed
 	game._theme = data.theme
+	game._elvenheim.tree = data.get("tree", Vector2.INF)
 	game._boss_kind = data.boss_kind
 	game._stagger_next = data.stagger_next
 	game._offer = data.get("offer", "")
@@ -128,6 +129,11 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.rei, data.get("rei", {}))
 	_apply(player.werna, data.get("werna", {}))
 	_apply(player.ceres, data.get("ceres", {}))
+	_apply(player.luna, data.get("luna", {}))
+	_apply(player.sienaid, data.get("sienaid", {}))
+	_apply(player.vector, data.get("vector", {}))
+	_apply(player.dabi, data.get("dabi", {}))
+	_apply(player.favor, data.get("favor", {}))
 	for saved: Dictionary in data.allies:
 		if Techs.SUMMONS.has(saved.kind):
 			_apply_fighter(game.add_ally(saved.kind), saved.state)

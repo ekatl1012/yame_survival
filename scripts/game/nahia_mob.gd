@@ -1,7 +1,7 @@
 class_name NahiaMob
 extends Enemy
 ## 나히아 테마의 몹 넷: 돌격형, 비행형, 괴력형, 재생형. 하는 일은 같고 생김새만 보스에 따라 다르다.
-## 이태현이 기다리면 히어로들이, 빌런이 기다리면 빌런들이 나온다.
+## 이태현이 기다리면 히어로들이, 빌런이 기다리면 빌런들이, 벡터와 다비가 기다리면 둘이 섞여 나온다.
 
 signal played(sheet: String, at: Vector2, angle: float, size: float) ## 연출을 보여준다.
 
@@ -21,8 +21,9 @@ const SHEETS := {
 		"regen": preload("res://assets/sprites/villain_regen.png"),
 	},
 }
+const MIXED := "mixed" ## 히어로와 빌런이 섞여 나온다.
 ## 보스 -> 그 앞에 나오는 몹의 생김새
-const LOOKS := {"taehyeon": "hero", "rin": "villain", "rei": "villain"}
+const LOOKS := {"taehyeon": "hero", "rin": "villain", "rei": "villain", "vector+dabi": MIXED}
 ## trigger 안에 상대가 들어오면 공격하고, stay보다 가까이 가지는 않는다. push는 맞았을 때 밀리는 정도. warn은 예고(초)
 const HABITS := {
 	"rush": {"trigger": 54.0, "stay": 26.0, "push": 1.0, "interval": 1.0, "warn": 0.6},
@@ -55,6 +56,12 @@ var _way := Vector2.RIGHT
 var _around: float = [-1.0, 1.0].pick_random() ## 상대 둘레를 도는 방향
 var _dive_to := Vector2.INF
 var _quiet := 0.0 ## 맞지 않은 시간
+
+
+## 그 보스 앞에 나올 몹 하나의 생김새
+static func look_for(boss: String) -> String:
+	var kind: String = LOOKS.get(boss, "hero")
+	return SHEETS.keys().pick_random() if kind == MIXED else kind
 
 
 func _init(new_kind: String, new_look: String, wave: int) -> void:

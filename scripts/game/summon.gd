@@ -56,6 +56,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		_master.take_damage(amount * (1.0 - protect), attacker)
 		return true
+	_master.sienaid.on_attacked(attacker)
 	if self == _master.terra.blessed: # 가호: 플레이어가 나누어 맞는다.
 		var share := amount * _master.passive("blessing")
 		amount -= share

@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -338,7 +338,7 @@ const PIECES := {
 	"bishop": {"hp": 3.5, "worth": 5, "interval": 2.4, "stun_cut": 0.4},
 	"rook": {"hp": 9.0, "worth": 10, "interval": 3.0, "stun_cut": 0.4},
 }
-## 차이나타운의 몹. hp, damage, speed는 들개의 배수, worth는 들개 몇 마리 몫인지
+## 홍원의 몹. hp, damage, speed는 들개의 배수, worth는 들개 몇 마리 몫인지
 const ALLEY := {
 	"rat": {"hp": 1.0, "damage": 1.0, "speed": 1.1, "worth": 1},
 	"dart": {"hp": 0.9, "damage": 1.2, "speed": 0.9, "worth": 2},
@@ -374,6 +374,61 @@ const GARDEN := {
 	"curled": {"hp": 3.5, "damage": 1.8, "speed": 0.8, "worth": 4},
 	"giant": {"hp": 9.0, "damage": 2.5, "speed": 0.65, "worth": 10},
 }
+const HOLY := { ## 성국의 몹
+	"pilgrim": {"hp": 1.0, "damage": 1.0, "speed": 1.0, "worth": 1},
+	"censer": {"hp": 1.0, "damage": 1.2, "speed": 0.85, "worth": 2},
+	"lancer": {"hp": 2.0, "damage": 1.4, "speed": 0.95, "worth": 3},
+	"bellman": {"hp": 3.0, "damage": 1.8, "speed": 0.8, "worth": 4},
+	"templar": {"hp": 9.0, "damage": 2.5, "speed": 0.6, "worth": 10},
+}
+const ELF := { ## 엘븐하임의 엘프와 하이엘프
+	"elf_blade": {"hp": 0.9, "damage": 1.0, "speed": 1.3, "worth": 1},
+	"elf_archer": {"hp": 0.8, "damage": 1.1, "speed": 1.2, "worth": 2},
+	"elf_spirit": {"hp": 0.9, "damage": 1.2, "speed": 1.1, "worth": 2},
+	"high_blade": {"hp": 3.6, "damage": 1.6, "speed": 1.3, "worth": 5},
+	"high_archer": {"hp": 3.2, "damage": 1.6, "speed": 1.2, "worth": 5},
+	"high_spirit": {"hp": 3.6, "damage": 1.8, "speed": 1.1, "worth": 6},
+}
+const ELF_LAND := Vector2(80, 145) ## 세계수에서 뛰어내리는 자리까지, 플레이어에게서 떨어진 거리
+const TEMPLARS_MAX := 3 ## 한 웨이브에 나오는 신전 기사
+const TEMPLAR_GUARD := 0.5 ## 신전 기사가 정면에서 막아 내는 피해의 비율
+const TEMPLAR_ANGLE := 70.0 ## 정면으로 치는 각도의 절반
+const TEMPLAR_TURN := 1.3 ## 신전 기사가 몸을 돌리는 빠르기(1초에 몇 라디안)
+const CENSER_TIME := 4.0 ## 향로의 연기가 남는 시간(초)
+const CENSER_RADIUS := 30.0
+const CENSER_MP := 4.0 ## 연기 안에서 1초마다 줄어드는 MP
+## 보스 루나. 시간은 예고에서 공격까지(초), 힘은 공격력의 배수
+const LUNA_LINES := [0.7, 0.4] ## 다음 페이즈로 넘어가는 체력
+const LUNA_BURST := [1.0, 78.0, 2.0] ## 신성 방출 [시간, 반지름, 힘]
+const LUNA_SHARDS := 6 ## 깨진 거울: 모이는 파편의 수
+const LUNA_SHARD_REST := 1.0 ## 파편이 하나 더 생기기까지
+const LUNA_SHARD_LINE := [1.1, 6.0, 2.2] ## [시간, 폭의 절반, 힘]
+const LUNA_UNLOCK := [1.4, 112.0, 2.6] ## 자물쇠 풀기 [시간, 반지름, 힘]
+const LUNA_TAINT := [1.1, 9.0, 2.2] ## 오염된 거울 [시간, 폭의 절반, 힘]
+const LUNA_TAINT_LENGTH := 200.0
+const LUNA_WARP := [0.9, 80.0, 2.4] ## 공간 왜곡 [시간, 반지름, 힘]
+const LUNA_WARP_ANGLE := 32.0
+const LUNA_WARP_GAP := 36.0 ## 내 등 뒤로 이만큼 떨어져 나타난다.
+const LUNA_WARP_EVERY := 15.0
+const LUNA_WARP_EVERY_TRIAL := 10.0
+const LUNA_STAB := [0.8, 9.0, 2.2] ## 혼돈의 단검 [시간, 폭의 절반, 힘]
+const LUNA_STAB_LENGTH := 76.0
+const LUNA_STAB_NEAR := 60.0 ## 이보다 가까우면 찌른다.
+const LUNA_STAB_MP := 0.12 ## 2페이즈의 단검이 함께 깎는 MP(최대 MP의 비율)
+const LUNA_VEIL_TIME := 1.5 ## 안대를 벗는 동안 서로 공격할 수 없다.
+const LUNA_MEDUSA := [1.3, 150.0, 55.0] ## 메두사의 눈 [시간, 반지름, 각도의 절반]
+const LUNA_MEDUSA_STUN := 2.0
+const LUNA_MEDUSA_REST := 7.0
+const LUNA_STARE := [3.0, 200.0, 24.0] ## 마안 [충전, 반지름, 각도의 절반]
+const LUNA_STARE_TIME := 5.0
+const LUNA_STARE_EVERY := 0.5
+const LUNA_STARE_POWER := 0.7
+const LUNA_STARE_TURN := 0.55 ## 시선이 따라오는 빠르기(1초에 몇 라디안)
+const LUNA_STARE_REST := 14.0
+const LUNA_EYE_REST := 9.0 ## 공허의 시련: 거울에 비친 눈을 다시 뜰 때까지
+const LUNA_EYE_STUN := 2.0 ## 거울에 비친 눈에 루나가 멈추는 시간
+const LUNA_FAITH := 0.25 ## 굳건한 신앙: MP 막대의 길이(최대 체력의 비율)
+const LUNA_FAITH_SLOW := 0.5
 const GIANTS_MAX := 3 ## 한 웨이브에 나오는 큰 아야오
 const PACK_REACH := 90.0 ## 무리: 이 안의 다른 아야오를 센다.
 const PACK_POWER := 0.04
@@ -975,6 +1030,22 @@ static func garden_stats(kind: String, wave: int) -> Dictionary:
 	return stats
 
 
+static func holy_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= HOLY[kind][stat]
+	stats.xp *= HOLY[kind].worth
+	return stats
+
+
+static func elf_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= ELF[kind][stat]
+	stats.xp *= ELF[kind].worth
+	return stats
+
+
 static func web_stats(kind: String, wave: int) -> Dictionary:
 	var stats := dog_stats(wave)
 	for stat in ["hp", "damage", "speed"]:
@@ -1135,3 +1206,361 @@ const JELLY_DESCEND := 0.1 ## 강림ㅡ강명이 나올 확률
 const JELLY_POWER := {"sense": 0.5, "proof": 0.6, "descend": 2.5}
 const JELLY_HEAL := 0.005
 const JELLY_MP := 5.0
+
+# --- 루나 ---
+
+const CULT_LINE := 0.5 ## 교단: MP가 이 비율 이상이면 덜 다친다.
+const FRAIL_CHANCE := 0.02 ## 나약한 육체
+const FRAIL_COST := 0.1
+const BLESS_MP := 3.0 ## 신성 부여
+const LUNA_BEAM_REACH := 4.4 ## 신성 발현의 길이(공격 범위의 배수)
+const LUNA_BEAM_HALF := 13.0
+const LUNA_GAZE_REACH := 2.6 ## 메두사의 눈과 마안
+const LUNA_GAZE_ANGLE := 38.0
+const MEDUSA_STUN := 2.0
+const MEDUSA_STUN_BOSS := 0.6
+const GAZE_TIME := 5.0 ## 마안
+const GAZE_EVERY := 0.5
+const UNSEAL_TIME := 10.0 ## 봉인 해제
+const UNSEAL_POWER := 0.2
+const CHAOS_REACH := 1.9 ## 혼돈 구현
+const CHAOS_HALF := 11.0
+const CHAOS_TIME := 5.0
+const CHAOS_WEAK := 0.15
+const CHAOS_WEAK_BOSS := 0.07
+const MIRRORS := 6 ## 깨진 거울
+const MIRROR_WAIT := 1.0
+const MIRROR_SPEED := 340.0
+const MIRROR_WIDTH := 4.0
+const MIRROR_FLIGHT := 4.0 ## 파편이 날아가는 거리(공격 범위의 배수)
+const MIRROR_SPREAD := 0.09 ## 파편 사이의 각도(라디안)
+const FAITH_LINE := 0.1 ## 굳건한 신앙: 체력을 이 비율까지 되찾으면 버티기가 끝난다.
+
+# --- 성국의 아이템 ---
+
+const LOCK_WAIT := 8.0 ## 누군가의 봉인 자물쇠
+const LOCK_TIME := 3.0
+const LOCK_TIME_BOSS := 1.0
+const PUPPET_WAIT := 15.0 ## 꼭두각시 인형
+const PUPPET_TIME := 4.0
+const PUPPET_STUN := 0.5
+
+# --- 시에나이드와 도 ---
+
+const HOLINESS_MAX := 100.0 ## 신성력
+const HOLINESS_START := 25.0
+const HOLINESS_REGEN := 1.0 ## 1초에 차는 양
+const HOLINESS_POWER := 0.003 ## 남은 신성력 1마다 신성력을 쓰는 스킬의 피해
+const HOLINESS_PART := 0.5 ## 도움 스킬에서 나온 값 가운데 신성력이 되는 몫
+const HOLINESS_CAP := 20.0
+const WORLD_CHILD_HP := 0.5 ## 세계수의 자식: 되살아난 체력
+const WORLD_CHILD_TIME := 2.0 ## 되살아난 뒤 다치지 않는 시간(초)
+const SIE_FAITH_MAX := 10 ## 시에나이드ㅡ신앙
+const SIE_FAITH_TIME := 5.0
+const SIE_FAITH_HIT := 2.0
+const SIE_FAITH_GUARD := 0.01
+const SIE_FAITH_GAIN := 0.03
+const KARMA_MAX := 50 ## 카르마
+const KARMA_STEP := 10
+const EVIL_HURT := 0.005 ## 악 1마다 시에나이드의 스킬에 더 받는 피해
+const EVIL_WAIT := 0.2 ## 한 번의 공격이 두 번 세어지지 않게 하는 시간(초)
+const EVIL_FOE := 100 ## 나의 원수, 나의 친우여.
+const GOOD_GUARD := 0.002
+const STACK_MAX := 99 ## 축적
+const STACK_GAIN := 2 ## 최대 체력의 1%를 잃을 때마다
+const STACK_POWER := 0.005
+const GUIDE_LINE := 25.0 ## 여신의 인도
+const GUIDE_REGEN := 2.0
+const GUIDE_GAIN := 12.0
+const SIE_BLESS_TIME := 5.0 ## 여신의 축복
+const SIE_BLESS_POWER := 0.1
+const SIE_SHIELD := 0.8 ## 여신의 가호
+const SIE_SHIELD_TIME := 5.0
+const SIE_HEAL := 0.8 ## 집중 회복
+const SIE_HEAL_CAP := 0.1
+const SIE_WIDE_RADIUS := 100.0 ## 광역 회복이 마물을 태우는 범위
+const SIE_SEAL_REACH := 2.2 ## 신성 구현 - 봉인
+const SIE_SEAL_HALF := 26.0
+const SIE_SEAL_TIME := 3.0
+const SIE_SEAL_BOSS := 1.0
+const SPEAR_REACH := 5.0 ## 궁니르
+const SPEAR_HALF := 18.0
+const SIE_BREATH_REACH := 2.8 ## 신성 브레스
+const SIE_BREATH_ANGLE := 40.0
+const DO_WAVE_REACH := 4.2 ## 도[刀] 검기
+const DO_WAVE_HALF := 14.0
+const DO_TIME := 15.0 ## 사람으로 나온 도
+const DO_EVERY := 1.2
+const DO_SPEED := 190.0
+const DO_SEEK := 150.0
+const DO_SLASH_SIZE := 0.75
+const SIE_VOW_RAISE := 15 ## 단죄의 서약
+const COPY_HOLY_MP := 1.2 ## 신성력 1 대신 드는 MP. 책갈피로 베꼈을 때
+
+# --- 벡터와 다비 ---
+
+const WET_TIME := 8.0 ## 젖음
+const WATER_TIME := 5.0 ## 물 1L가 모이는 시간(초)
+const WATER_TIME_DEEP := 4.0 ## 깊은 물
+const WATER_MAG := 10.0 ## 이만큼의 마력마다 1L를 담는다.
+const WATER_LEAST := 3
+const WATER_MOST := 10
+const WATER_START := 3 ## 웨이브를 시작할 때의 물
+const WATER_LINE := 3 ## 수분 피막과 버클 워커가 붙는 물
+const SPOUT_REACH := 4.0 ## 물송곳의 길이(공격 범위의 배수)
+const SPOUT_HALF := 13.0
+const SHOT_LOW := 7 ## 사격술: 이보다 낮은 눈은 끌어올린다.
+const PRISON_MOST := 8 ## 물의 감옥
+const PRISON_TIME := 2.0
+const PRISON_EVERY := 0.5
+const PRISON_SLOW := 0.2 ## 보스는 갇히지 않고 느려지기만 한다.
+const RIPPER_HITS := 5 ## 잭 더 리퍼
+const RIPPER_MOST := 8
+const RIPPER_GAP := 0.17
+const RIPPER_DASH := 0.1
+const RIPPER_STAND := 20.0 ## 벨 적의 앞에 서는 거리
+const SAVED_LINE := 0.3 ## 곧, 구원해 드리겠습니다
+const SAVIOR_KILLS := 10 ## 거짓 구원자
+const SAVIOR_MOST := 10
+const SAVIOR_CHANCE := 0.05
+const SAVIOR_MP := 8.0
+const VICTIMS := 20 ## 연쇄 살해자
+const VICTIM_MOST := 2
+const FILM_FIRE := 0.2 ## 수분 피막이 줄이는 불의 피해
+const SALVATION_RAISE := 15 ## 마지막 구원
+const STEAM_WAIT := 3.0 ## 증기
+const STEAM_RADIUS := 44.0
+const HEAT_MOST := 100.0 ## 열기
+const HEAT_LINE := 50.0
+const HEAT_TOSS := 10.0 ## 불꽃 던지기가 올리는 열기
+const HEAT_POWER: Array[float] = [0.0, 0.15, 0.3] ## 열기의 단계마다 늘어나는 피해
+const HEAT_LOSS: Array[float] = [0.0, 0.005, 0.015] ## 1초마다 잃는 최대 체력
+const HEAT_FLOOR := 0.1 ## 열기로는 체력이 이 비율 아래로 내려가지 않는다.
+const HEAT_QUIET := 4.0 ## 불 스킬을 쓰지 않고 이만큼 지나면 식는다.
+const HEAT_QUIET_COLD := 3.0 ## 수족냉증
+const HEAT_COOL := 20.0
+const CATCH_REACH := 130.0 ## 번지는 불씨가 옮겨 가는 거리
+const CATCH_COUNT := 3
+const RUN_TIME := 4.0 ## 불길 걷기
+const RUN_SPEED := 0.25
+const RUN_STAY := 3.0 ## 불길이 남는 시간
+const RUN_EVERY := 0.5
+const RUN_GAP := 11.0 ## 불길 사이의 거리
+const RUN_HALF := 13.0
+const INFERNO_RADIUS := 92.0 ## 겁화
+const INFERNO_EVERY := 2.0
+const INFERNO_DICE: Array[float] = [0.6, 0.8, 1.0, 1.2, 1.4]
+const UNSTABLE_WAIT := 10.0 ## 불안정
+const UNSTABLE_HEAT := 60.0
+const UNSTABLE_RADIUS := 66.0
+const EMBER_RAISE := 15 ## 남은 불씨
+
+# --- 벡터와 다비의 아이템 ---
+
+const MASK_TIME := 5.0 ## 가면
+const CREAMS := 15 ## 화상 크림: 웨이브마다 회복하는 횟수
+# --- 보스 벡터와 다비 ---
+
+const SALVATION_STEP := 5.0 ## 구원의 시련을 깰 때마다 늘어나는 겹침의 한도(%)
+const SALVATION_MAX := 50.0
+const SALVATION_GAIN := 0.01 ## 하나 겹칠 때마다 늘어나는 피해
+const SALVATION_TIME := 10.0
+const VBOSS_KEEP := 58.0
+const VBOSS_BLADE := Vector2(86, 64) ## 물의 칼날: 거리, 각도의 절반
+const VBOSS_BLADE_NEAR := 36.0 ## 다가와서 서는 거리
+const VBOSS_BLADE_TIME := 0.7
+const VBOSS_BLADE_POWER := 2.0
+const VBOSS_WET := 6.0
+const VBOSS_SPEAR := Vector2(215, 10) ## 물송곳: 길이, 폭의 절반
+const VBOSS_SPEAR_TURN := 0.46 ## 띠 사이의 각도(라디안)
+const VBOSS_SPEAR_TIME := 0.8
+const VBOSS_SPEAR_POWER := 2.1
+const VBOSS_SHOT := Vector2(260, 5) ## 사격
+const VBOSS_SHOT_TIME := 0.6
+const VBOSS_SHOT_GAP := 0.42
+const VBOSS_SHOT_LEAD := 34.0 ## 둘째 발이 앞서 노리는 거리
+const VBOSS_SHOT_BACK := 46.0
+const VBOSS_SHOT_POWER := 1.6
+const VBOSS_PRISON_RADIUS := 32.0 ## 물의 감옥
+const VBOSS_PRISON_TIME := 1.0
+const VBOSS_PRISON_HOLD := 1.5
+const VBOSS_PRISON_POWER := 1.2
+const VBOSS_RIPPER := 5 ## 잭 더 리퍼
+const VBOSS_RIPPER_RADIUS := 33.0
+const VBOSS_RIPPER_FAR := 70.0
+const VBOSS_RIPPER_TIME := 1.2
+const VBOSS_RIPPER_GAP := 0.32
+const VBOSS_RIPPER_POWER := 2.2
+const VBOSS_CALL_LINE := 0.75 ## 거짓 구원자
+const VBOSS_CALL_MOBS := 4
+const VBOSS_CALL_TIME := 8.0
+const VBOSS_CALL_POWER := 0.03
+const VBOSS_ALONE_POWER := 1.15 ## 구원을 향한 집념
+const VBOSS_ALONE_INTERVAL := 0.9
+const VBOSS_ALONE_HURT := 1.1
+const VBOSS_HAND_LINE := 0.3 ## 시련: 구원의 손길
+const VBOSS_HAND_WAIT := 10.0
+const VBOSS_HANDS := 4
+const VBOSS_HAND_RADIUS := 27.0
+const VBOSS_HAND_TIME := 0.75
+const VBOSS_HAND_GAP := 0.4
+const VBOSS_HAND_LEAD := 30.0
+const VBOSS_HAND_POWER := 1.6
+const VBOSS_TRICK_FAR := 44.0 ## 시련: 거짓 속삭임. 넷이 둘러서는 거리
+const VBOSS_TRICK := Vector2(120, 82)
+const VBOSS_TRICK_TIME := 1.25
+const DBOSS_KEEP := 118.0
+const DBOSS_HEAT := {"_toss": 10.0, "_spread": 20.0, "_run": 25.0, "_inferno": 40.0}
+const DBOSS_HEAT_MAX := 100.0
+const DBOSS_SINK := 3.0 ## 주저앉음
+const DBOSS_SINK_HURT := 1.3
+const DBOSS_WET_GUARD := 0.8 ## 젖은 상대에게 주는 불 피해의 배수
+const DBOSS_TOSS_RADIUS := 25.0 ## 불꽃 던지기
+const DBOSS_TOSS_SIDE := 48.0
+const DBOSS_TOSS_TIME := 0.8
+const DBOSS_TOSS_POWER := 1.7
+const DBOSS_SPREAD_RADIUS := 36.0 ## 번지는 불씨
+const DBOSS_SPREAD_TIME := 0.9
+const DBOSS_SPREAD_POWER := 2.0
+const DBOSS_SEED_RADIUS := 24.0
+const DBOSS_SEED_FAR := 46.0
+const DBOSS_SEED_TIME := 0.6
+const DBOSS_SEED_POWER := 1.6
+const DBOSS_RUN_SPEED := 165.0 ## 불길 걷기
+const DBOSS_RUN_LEGS := 3
+const DBOSS_RUN_LEG := 92.0
+const DBOSS_TRAIL_TIME := 4.0
+const DBOSS_TRAIL_TIME_TRIAL := 8.0
+const DBOSS_TRAIL_GAP := 15.0
+const DBOSS_TRAIL_RADIUS := 10.0
+const DBOSS_FIRE_TICK := 0.5
+const DBOSS_FIRE_POWER := 0.45
+const DBOSS_INFERNO: Array[float] = [48.0, 68.0, 88.0, 108.0, 128.0] ## 겁화가 넓어지는 반지름
+const DBOSS_INFERNO_TIME := 1.5
+const DBOSS_INFERNO_GAP := 0.55
+const DBOSS_INFERNO_POWER := 1.8
+const DBOSS_ALONE_REACH := 1.2 ## 불안정
+const DBOSS_ALONE_HEAT := 2.0
+const DBOSS_STEAM_RADIUS := 32.0 ## 젖은 채 불에 맞으면 터지는 증기
+const DBOSS_STEAM_TIME := 0.6
+const DBOSS_STEAM_POWER := 0.8
+const VDPAIR_POOL_SIDE := 34.0 ## 증기 폭발: 가운데에서 웅덩이까지 가로와 세로로 떨어진 거리
+const VDPAIR_POOL_RADIUS := 50.0
+const VDPAIR_POOL_TIME := 1.0
+const VDPAIR_POOL_GAP := 0.8
+const VDPAIR_POOL_POWER := 2.2
+const VDPAIR_RAIN_TIME := 1.0 ## 끓는 비
+const VDPAIR_RAIN_GAP := 0.2
+const VDPAIR_RAIN_RADIUS := 22.0
+const VDPAIR_RAIN_POWER := 1.8
+const VDPAIR_RAIN_STEAM := 1.6
+const VDPAIR_STEAM_POWER := 0.45
+const VDPAIR_WALL_TIME := 4.0 ## 물의 장막
+const VDPAIR_WALL_GUARD := 0.5
+const VDPAIR_WALL_TOSS := 0.95
+const VDPAIR_TIDE_LINES: Array[float] = [0.4] ## 겁화와 해일
+const VDPAIR_TIDE_LINES_TRIAL: Array[float] = [0.4, 0.15]
+const VDPAIR_TIDE_FIRE: Array[float] = [48.0, 72.0, 96.0, 118.0]
+const VDPAIR_TIDE_WARN := 1.5
+const VDPAIR_TIDE_SPEED := 165.0
+const VDPAIR_TIDE_DEPTH := 30.0
+const VDPAIR_TIDE_GAP := 27.0 ## 빈틈의 폭의 절반
+const VDPAIR_TIDE_NEXT := 1.4 ## 시련: 다음 물결까지(초)
+const VDPAIR_TIDE_POWER := 3.0
+const VDPAIR_FLOOD_WAIT := 20.0 ## 시련: 젖은 무대
+const VDPAIR_FLOOD_TIME := 1.5
+const VDPAIR_FLOOD_POWER := 2.8
+# --- 보스 시에나이드와 도 ---
+
+const PRIEST_LINES: Array[float] = [1.0, 0.65, 0.3] ## 단계마다 회복할 수 있는 체력의 한도. 이 아래로 내려가면 그 단계가 된다.
+const PRIEST_REST := 2.0 ## 혼자일 때 기술과 기술 사이(초)
+const PRIEST_HALT := 3.0 ## 도가 쓰러졌을 때 멈추는 시간(초)
+const PRIEST_SLASH_TIME := 0.8 ## 전진패도
+const PRIEST_SLASH_GAP := 0.35
+const PRIEST_SLASH := Vector2(88, 48) ## 부채꼴의 반지름과 각도의 절반(도)
+const PRIEST_SLASH_TILT := 0.62 ## 두 번이 양쪽으로 비켜난 각도(라디안)
+const PRIEST_SLASH_POWER := 1.5
+const PRIEST_WAVE_TIME := 1.0 ## 도[刀] 검기
+const PRIEST_WAVE_GAP := 0.6
+const PRIEST_WAVE := Vector2(300, 17) ## 띠의 길이와 폭의 절반
+const PRIEST_WAVE_POWER := 1.8
+const PRIEST_SEAL_TIME := 0.9 ## 신성 구현 - 봉인
+const PRIEST_SEAL_RADIUS := 42.0
+const PRIEST_SEAL_POWER := 1.2
+const PRIEST_SEAL_LOCK := 4.0
+const PRIEST_BREATH_TIME := 1.3 ## 신성 브레스
+const PRIEST_BREATH_SWEEP := 1.5
+const PRIEST_BREATH := Vector2(160, 62)
+const PRIEST_BREATH_STEPS := 7
+const PRIEST_BREATH_POWER := 1.6
+const PRIEST_BURN := 0.12 ## 화상 한 번의 피해
+const PRIEST_BURN_TICKS := 4
+const PRIEST_BLESS_SHIELD := 0.05 ## 여신의 가호: 최대 체력의 비율
+const PRIEST_BLESS_TIME := 5.0
+const PRIEST_BLESS_EVERY := 14.0
+const PRIEST_INFERNO_TIME := 5.0 ## 지옥 염화. 이 예고는 줄이지 않는다.
+const PRIEST_INFERNO_EVERY := 30.0
+const PRIEST_INFERNO_POWER := 4.0 ## 악이 선보다 50 많을 때
+const PRIEST_INFERNO_HALT := 2.0
+const PRIEST_PRAYERS := 3 ## 금빛 기도 자리
+const PRIEST_PRAYERS_TRIAL := 2
+const PRIEST_PRAYER_RADIUS := 17.0
+const PRIEST_PRAYER_FAR := Vector2(56, 84) ## 플레이어에게서 떨어진 거리
+const PRIEST_SPEAR_TIME := 1.4 ## 궁니르
+const PRIEST_SPEAR_HALF := 28.0
+const PRIEST_SPEAR_POWER := 2.8
+const PRIEST_SHOCK_TIME := 0.75
+const PRIEST_SHOCK_RADIUS := 74.0
+const PRIEST_SHOCK_POWER := 1.6
+const PRIEST_PRAY_TIME := 3.0 ## 집중 회복
+const PRIEST_PRAY_EVERY := 20.0
+const PRIEST_PRAY_HEAL := 0.2
+const PRIEST_PRAY_HITS := 3
+const PRIEST_PRAY_HITS_TRIAL := 4
+const PRIEST_FIELD_EVERY := 30.0 ## 광역 회복
+const PRIEST_FIELD_TIME := 5.0
+const PRIEST_FIELD_RADIUS := 62.0
+const PRIEST_FIELD_HEAL := 0.006 ## 1초마다 회복하는 최대 체력의 비율. 우리 편도 같다.
+const PRIEST_FORM_TIME := 12.0 ## 3단계에서 도가 한 모습으로 있는 시간(초)
+const PRIEST_JOINT_TIME := 1.2 ## 검이 되어라
+const PRIEST_JOINT_LATE := 0.4 ## 검을 받은 뒤 내려칠 때까지
+const PRIEST_JOINT_HALF := 14.0
+const PRIEST_JOINT_POWER := 1.5
+const PRIEST_CRASH := Vector2(64, 46) ## 내려치는 자리의 반지름과 떨어진 거리
+const PRIEST_CRASH_POWER := 2.6
+const PRIEST_FALL_TIME := 1.6 ## 세계수의 소생: 무릎을 꿇기까지(초)
+const PRIEST_RISE_TIME := 1.7 ## 다시 일어서기까지
+const PRIEST_RISE_HP := 0.5 ## 되살아난 체력(최대 체력의 비율)
+const PRIEST_ROOTS_TIME := 5.5 ## 시련: 녹색 빛이 남아 있는 시간(초)
+const PRIEST_ROOTS := 3 ## 시련: 녹색 빛의 수
+const PRIEST_ROOTS_HP := Vector2(1.0, 0.2) ## 시련: 되살아날 체력, 빛을 하나 밟을 때마다 줄어드는 양
+const PRIEST_FAITH_EVERY := 10.0 ## 시련: 쌓이는 신앙
+const PRIEST_FAITH_GUARD := 0.02
+const PRIEST_FAITH_LOSS := 5
+const JUDGE_MAX := 50 ## 심판의 저울
+const JUDGE_HIT := 5
+const JUDGE_DODGE := 5
+const JUDGE_WAIT := 1.0 ## 한 기술의 여러 자리를 한꺼번에 피해도 선은 이 시간(초)에 한 번만 쌓인다.
+const JUDGE_PRAYER := 15
+const JUDGE_FOE := 25 ## 유키노의 테크를 열었을 때 처음부터 있는 악
+const CHAOS_GAP := 0.25 ## 시련: 카르마 - 혼돈과 중립
+const CHAOS_MORE := 0.2
+const NEUTRAL_GAP := 0.1
+const NEUTRAL_LESS := 0.15
+const PARTNER_HP := 0.4 ## 도의 체력(시에나이드의 배수)
+const PARTNER_BACK := 25.0 ## 쓰러진 도가 다시 나올 수 있을 때까지
+const PARTNER_BACK_TRIAL := 15.0
+const PARTNER_FIRST := 6.0 ## 시련: 1단계에서 처음 나올 때까지
+const PARTNER_DRAW_TIME := 0.7 ## 발도
+const PARTNER_DRAW := Vector2(230, 10)
+const PARTNER_DRAW_POWER := 1.7
+const PARTNER_RELEASE_TIME := 1.0 ## 되갚기
+const PARTNER_RELEASE_RADIUS := 82.0
+const PARTNER_RELEASE_POWER := 2.0
+const PARTNER_RELEASE_STACKS := 60
+const PARTNER_STEP_TIME := 0.8 ## 그림자 걸음
+const PARTNER_STEP := Vector2(72, 50)
+const PARTNER_STEP_BEHIND := 34.0
+const PARTNER_STEP_POWER := 1.6
+const PARTNER_GUARD_ANGLE := 1.0 ## 시련: 기도하는 시에나이드를 막아서는 방향의 폭(라디안)
+const PARTNER_GUARD_TURN := 1.1 ## 막는 쪽이 플레이어를 따라 도는 빠르기(라디안/초)

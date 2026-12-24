@@ -134,6 +134,35 @@ const WORN := {
 	"platinum_guns": preload("res://assets/sprites/worn_platinum_guns.png"),
 	"jelly_umbrella": preload("res://assets/sprites/worn_jelly_umbrella.png"),
 	"blue_seed": preload("res://assets/sprites/worn_blue_seed.png"),
+	"holy_pass": preload("res://assets/sprites/worn_holy_pass.png"),
+	"sleep_mask": preload("res://assets/sprites/worn_sleep_mask.png"),
+	"seal_lock": preload("res://assets/sprites/worn_seal_lock.png"),
+	"puppet_doll": preload("res://assets/sprites/worn_puppet_doll.png"),
+	"somania_proof": preload("res://assets/sprites/worn_somania_proof.png"),
+	"hairal_proof": preload("res://assets/sprites/worn_hairal_proof.png"),
+	"dragon_scale": preload("res://assets/sprites/worn_dragon_scale.png"),
+	"white_hair": preload("res://assets/sprites/worn_white_hair.png"),
+	"cuff_gloves": preload("res://assets/sprites/worn_cuff_gloves.png"),
+	"leaf_earring": preload("res://assets/sprites/worn_leaf_earring.png"),
+	"somania_rosary": preload("res://assets/sprites/worn_somania_rosary.png"),
+	"somania_robe": preload("res://assets/sprites/worn_somania_robe.png"),
+	"gungnir": preload("res://assets/sprites/worn_gungnir.png"),
+	"do_sword": preload("res://assets/sprites/worn_do_sword.png"),
+	"burn_cream": preload("res://assets/sprites/worn_burn_cream.png"),
+	"buckle_boots": preload("res://assets/sprites/worn_buckle_boots.png"),
+	"false_mask": preload("res://assets/sprites/worn_false_mask.png"),
+	"leather_gloves": preload("res://assets/sprites/worn_leather_gloves.png"),
+	"black_hoodie": preload("res://assets/sprites/worn_black_hoodie.png"),
+	"water_demon": preload("res://assets/sprites/worn_water_demon.png"),
+	"golden_circlet": preload("res://assets/sprites/worn_golden_circlet.png"),
+	"billions": preload("res://assets/sprites/worn_billions.png"),
+	"elf_boots": preload("res://assets/sprites/worn_elf_boots.png"),
+	"wind_band": preload("res://assets/sprites/worn_wind_band.png"),
+	"moon_cloak": preload("res://assets/sprites/worn_moon_cloak.png"),
+	"elf_bow": preload("res://assets/sprites/worn_elf_bow.png"),
+	"spirit_tear": preload("res://assets/sprites/worn_spirit_tear.png"),
+	"high_circlet": preload("res://assets/sprites/worn_high_circlet.png"),
+	"tree_seed": preload("res://assets/sprites/worn_tree_seed.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [
@@ -157,6 +186,8 @@ const GRAY := preload("res://scripts/game/gray.gdshader")
 
 const SKIN := preload("res://scripts/game/skin.gdshader")
 const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": preload("res://assets/sprites/move_ruen_bare.png")} ## 가면을 벗은 뤼엔
+const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": preload("res://assets/sprites/move_luna_free.png")} ## 자물쇠를 푼 루나
+const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": preload("res://assets/sprites/move_sienaid_bare.png")} ## 도를 내보내 빈손인 시에나이드
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
 const SKIN_FOOT := 3.0 ## 스킨 그림의 바닥에서 발까지의 도트 수
 const CELL_HEIGHT := 42.0
@@ -289,7 +320,7 @@ func act(skill: String) -> bool:
 		_turn += 1
 	var wind: float = data.get("wind", DRAW_TIME)
 	_motion.wind(data.moves[first], wind)
-	_moves_left.append({"move": data.moves[first], "wait": wind})
+	_moves_left.append({"move": data.moves[first], "wait": wind, "plain": data.has("plain")})
 	if data.has("gap"):
 		for i in range(1, data.moves.size()):
 			_moves_left.append({"move": data.moves[i], "wait": data.gap})
@@ -308,13 +339,21 @@ func ready_motion() -> void:
 	set_revealed(_is_revealed)
 
 
-## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보인다. 다른 스킨은 그대로다.
+## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보이고, 루나는 자물쇠를 풀고, 시에나이드는 검을 내려놓는다. 다른 스킨은 그대로다.
 func set_revealed(on: bool) -> void:
 	_is_revealed = on
 	if costume == "ruen":
 		_skin.texture = BARE_RUEN.sheet if on else Skins.LIST.ruen.sheet
 		if _motion:
 			_motion.texture = BARE_RUEN.moves if on else SkinMoves.sheet("ruen")
+	elif costume == Luna.ID:
+		_skin.texture = FREE_LUNA.sheet if on else Skins.LIST.luna.sheet
+		if _motion:
+			_motion.texture = FREE_LUNA.moves if on else SkinMoves.sheet(Luna.ID)
+	elif costume == Sienaid.ID:
+		_skin.texture = BARE_SIENAID.sheet if on else Skins.LIST.sienaid.sheet
+		if _motion:
+			_motion.texture = BARE_SIENAID.moves if on else SkinMoves.sheet(Sienaid.ID)
 	elif costume == "unru":
 		for s: Sprite2D in [_skin, _motion]:
 			if s and s.material:
@@ -335,7 +374,8 @@ func _step_motion(delta: float) -> void:
 		_moves_left[0].wait -= delta
 		if _moves_left[0].wait <= 0.0:
 			var late: float = _moves_left[0].wait
-			_motion.strike(_moves_left.pop_front().move)
+			var next: Dictionary = _moves_left.pop_front()
+			_motion.strike(next.move, next.get("plain", false))
 			if not _moves_left.is_empty():
 				_moves_left[0].wait += late
 	_motion.step(delta, false)

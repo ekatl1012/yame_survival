@@ -104,7 +104,7 @@ func step(delta: float, alone: bool) -> void:
 			if _move > 0.0:
 				_move = maxf(_move - delta, 0.0)
 				position = _from.lerp(_to, 1.0 - _move / MOVE_TIME)
-			elif can_act and ills.no_core <= 0.0 and danger.left(self) <= 0.0 and not _player.is_hidden():
+			elif can_act and ills.no_core <= 0.0 and ills.locked <= 0.0 and danger.left(self) <= 0.0 and not _player.is_hidden():
 				_duel()
 	_sprite.frame = 1 if act == Act.STUNNED or act == Act.FLIP else 0
 	# 뒤에 선 플레이어가 가려지지 않게 비쳐 보인다.

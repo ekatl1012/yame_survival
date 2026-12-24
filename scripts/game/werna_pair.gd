@@ -1,6 +1,6 @@
 class_name WernaPair
 extends OfficeBoss
-## 베르나와 세레스가 함께 쓰는 것: 짝, 합동기, 보호막, 회복, 넓은 기술이 겹치지 않게 고르기.
+## 베르나와 세레스가 함께 쓰는 것: 짝, 합동기, 보호막, 회복, 넓은 기술이 겹치지 않게 고르기. 시에나이드와 도도 이것을 바탕으로 한다.
 
 signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)

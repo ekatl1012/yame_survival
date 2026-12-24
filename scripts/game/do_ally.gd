@@ -1,0 +1,86 @@
+class_name DoAlly
+extends Node2D
+## 사람으로 나온 도. 스스로 가까운 적에게 다가가 벤다. 적이 노리지 않고, 다치지도 않는다.
+
+signal struck(enemy: Enemy, way: Vector2)
+
+const ID := "do"
+const BESIDE := Vector2(-22, 3) ## 싸울 적이 없으면 플레이어의 옆에 선다.
+const REACH := 26.0
+const FAR := 220.0 ## 플레이어와 이보다 멀어지면 곁으로 옮겨 온다.
+const WIND := 0.18 ## 베기 전에 자세를 잡는 시간(초)
+
+var _player: Player
+var _enemies: Array[Enemy]
+var _motion: BossMotion
+var _wait := 0.4
+var _wind := 0.0
+var _target: Enemy
+
+
+func _init(player: Player, enemies: Array[Enemy]) -> void:
+	_player = player
+	_enemies = enemies
+	position = player.position + BESIDE
+	var shadow := Sprite2D.new()
+	shadow.texture = Fighter.SHADOW
+	shadow.z_index = -1
+	add_child(shadow)
+	_motion = BossMotion.new(SkinMoves.sheet(ID), SkinMoves.rows(ID))
+	add_child(_motion)
+	_motion.strike("appear")
+
+
+func _process(delta: float) -> void:
+	if _player.dead:
+		return
+	var from := position
+	_wait = maxf(_wait - delta, 0.0)
+	if _wind > 0.0:
+		_wind -= delta
+		if _wind <= 0.0:
+			_strike()
+	else:
+		_target = _nearest()
+		_move(delta)
+		if _target and _wait <= 0.0 and position.distance_to(_target.position) <= REACH + Enemy.RADIUS:
+			_wait = Balance.DO_EVERY
+			_wind = WIND
+			_face(_target.position.x - position.x)
+			_motion.wind("draw", WIND)
+	_motion.step(delta, position != from)
+
+
+## 플레이어에게서 가장 가까운 적이 아니라, 도에게서 가장 가까운 적을 고른다. 너무 먼 적은 쫓지 않는다.
+func _nearest() -> Enemy:
+	var nearest: Enemy = null
+	for enemy in _enemies:
+		if enemy.position.distance_to(_player.position) > Balance.DO_SEEK:
+			continue
+		if nearest == null or enemy.position.distance_squared_to(position) < nearest.position.distance_squared_to(position):
+			nearest = enemy
+	return nearest
+
+
+func _move(delta: float) -> void:
+	if position.distance_to(_player.position) > FAR:
+		position = _player.position + BESIDE
+		_motion.strike("step")
+		return
+	var goal := _player.position + BESIDE
+	if _target:
+		goal = _target.position + _target.position.direction_to(position) * REACH
+	if position.distance_to(goal) > 3.0:
+		_face(goal.x - position.x)
+		position = position.move_toward(goal, Balance.DO_SPEED * delta)
+
+
+func _face(side: float) -> void:
+	if absf(side) > 1.0:
+		_motion.flip_h = side < 0.0
+
+
+func _strike() -> void:
+	_motion.land()
+	if is_instance_valid(_target) and _target in _enemies:
+		struck.emit(_target, position.direction_to(_target.position))

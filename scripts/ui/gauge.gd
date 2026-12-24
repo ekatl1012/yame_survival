@@ -21,6 +21,10 @@ func _init(bar_size: Vector2, color: Color, show_loss := false) -> void:
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
+func paint(color: Color) -> void:
+	_color = color
+
+
 func set_value(value: float, max_value: float) -> void:
 	ratio = clampf(value / maxf(max_value, 0.001), 0.0, 1.0)
 	_trail = maxf(_trail, ratio)

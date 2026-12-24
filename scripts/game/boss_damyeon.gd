@@ -54,6 +54,9 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
+	"luna": ["luna_medusa", "메두사의 눈"],
+	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
+	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
 	"": ["telekinesis", "염력"], " ": ["kindle", "작은 불꽃"], "  ": ["sparks", "스파크"],
 }
 
@@ -332,6 +335,9 @@ func _cast_page(page: String) -> void:
 			for i in 3:
 				var inner := 16.0 + i * 40.0
 				_after(i * 0.4, func(): _warn(DangerShape.ring(from, inner, inner + 28.0), 0.75, 2.0, func(): _effects.play("ground", from, 0.0, (inner + 28.0) / 78.0)))
+		"luna": # 시선에 닿으면 잠깐 굳는다.
+			_warn(DangerShape.arc(from, way, 120.0, deg_to_rad(38)), 0.95, 1.6, func(): _effects.play("luna_medusa", from + CHEST, way.angle()), func(fighter: Fighter):
+				fighter.stunned = maxf(fighter.stunned, 0.8))
 		"argia":
 			_warn_circle(from.lerp(at, 0.7), 74.0, 0.95, 2.4, func(): _effects.play("mud", from.lerp(at, 0.7), 0.0, 74.0 / 78.0))
 		"gayeomae":
@@ -418,6 +424,24 @@ func _cast_page(page: String) -> void:
 			for i in 5:
 				var spot := at + (Vector2.ZERO if i == 4 else Vector2.from_angle(turn + TAU * i / 4.0) * 62.0)
 				_warn_circle(spot, 34.0, 0.9 + i * 0.25, 1.8, func(): _effects.play("firework", spot, 0.0, 34.0 / BossCeres.WORK_DRAWN))
+		"vector": # 맞으면 물방울에 갇힌다.
+			_warn_circle(at, Balance.VBOSS_PRISON_RADIUS, 1.0, 1.4, func(): _effects.play("paleer_bubble", at + Vector2(0, -8), 0.0, Balance.VBOSS_PRISON_RADIUS / BossVector.BUBBLE_DRAWN), func(fighter: Fighter):
+				if fighter == _player:
+					_player.trap(Balance.VBOSS_PRISON_HOLD))
+		"dabi": # 터진 뒤 넷으로 갈라져 한 번 더 터진다.
+			_warn_circle(at, Balance.DBOSS_SPREAD_RADIUS, 0.9, 2.0, func():
+				_effects.play("paleer_fire", at, 0.0, Balance.DBOSS_SPREAD_RADIUS / BossDabi.BURST_DRAWN)
+				for i in 4:
+					var spot := at + Vector2.from_angle(PI / 4.0 + i * PI / 2.0) * Balance.DBOSS_SEED_FAR
+					_warn_circle(spot, Balance.DBOSS_SEED_RADIUS, Balance.DBOSS_SEED_TIME, 1.6, func(): _effects.play("paleer_fire", spot, 0.0, Balance.DBOSS_SEED_RADIUS / BossDabi.BURST_DRAWN)))
+		"sienaid": # 맞으면 가둬져 잠깐 걷지 못한다.
+			_warn_circle(at, Balance.PRIEST_SEAL_RADIUS, 0.9, 1.9, func(): _effects.play("sie_seal", at, 0.0, Balance.PRIEST_SEAL_RADIUS / BossSienaid.SEAL_DRAWN), func(fighter: Fighter):
+				if fighter == _player:
+					_player.snared_left = 1.0)
+		"do": # 가운데가 먼저, 양옆이 뒤따른다.
+			for i in 3:
+				var start := from + way.orthogonal() * (i - 1) * 32.0
+				_warn(DangerShape.line(start, start + way * 260.0, 15.5), 0.85 + (0.0 if i == 1 else 0.5), 1.9, func(): _effects.play("do_wave", start + way * 130.0, way.angle(), 260.0 / BossSienaid.WAVE_DRAWN, false, way.x < 0.0))
 		"":
 			_warn_circle(at, 34.0, 0.7, 1.5, func(): _effects.play("telekinesis", at + Vector2(0, -8), 0.0, 1.2), func(fighter: Fighter):
 				if fighter == _player:

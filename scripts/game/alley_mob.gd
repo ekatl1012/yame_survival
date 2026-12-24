@@ -1,6 +1,6 @@
 class_name AlleyMob
 extends Enemy
-## 차이나타운의 몹: 도시 쥐, 비도꾼, 뒤틀림(등롱, 강시, 사자탈), 도시 쥐 우두머리.
+## 홍원의 몹: 홍원 방랑 무사, 비도꾼, 뒤틀림(등롱, 강시, 사자탈), 홍원 방랑 검객.
 
 signal burst(at: Vector2) ## 등롱이 터진다.
 
@@ -47,7 +47,7 @@ var _habit := {}
 var _wait := randf_range(0.2, 0.8) ## 다음 공격까지 남은 시간(초)
 var _time := randf() * 4.0
 var _strike := 0.0
-var _cheer := 0.0 ## 우두머리 곁에서 빨라지는 시간
+var _cheer := 0.0 ## 방랑 검객 곁에서 빨라지는 시간
 var _way := Vector2.RIGHT ## 공격하는 방향
 var _from := Vector2.ZERO ## 뛰거나 돌진한 자리
 var _to := Vector2.ZERO
@@ -161,13 +161,13 @@ func _land(fighters: Array[Fighter]) -> void:
 		fighter.take_damage(damage, self)
 
 
-## 우두머리: 벤 뒤 둘레를 고리 모양으로 한 번 더 벤다. 바로 곁이나 멀리는 안전하다.
+## 방랑 검객: 벤 뒤 둘레를 고리 모양으로 한 번 더 벤다. 바로 곁이나 멀리는 안전하다.
 func _sweep(fighters: Array[Fighter]) -> void:
 	_land(fighters)
 	danger.warn_shape(self, DangerShape.ring(position, 26.0, 72.0), 1.0, _land)
 
 
-## 가까운 도시 쥐와 비도꾼을 다그친다.
+## 가까운 홍원 방랑 무사와 비도꾼을 다그친다.
 func _cheer_on() -> void:
 	for other in others:
 		if other is AlleyMob and other.kind in ["rat", "dart"] and other.position.distance_to(position) <= CHEER_REACH:

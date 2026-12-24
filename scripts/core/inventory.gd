@@ -10,6 +10,8 @@ var hidden: Array[String] = [] ## 외형 보기를 끈 칸
 var fate_points := 0
 var dice: Array[int] = [0, 0, 0, 0, 0, 0] ## 등급마다 가진 강화 주사위의 수
 
+var is_elf := false ## 엘프로 취급되는지. 엘프 장비의 추가 효과를 받는다.
+
 var _stats: PlayerStats
 
 
@@ -23,7 +25,18 @@ func effect(name: String, owner := "") -> float:
 	for item: Dictionary in equipment.values():
 		if item.get("effects", {}).has(name):
 			total += item.effects[name][1 if item.owner in owner.split("+") else 0]
+		if is_elf:
+			total += item.get("elf", {}).get(name, 0.0)
 	return total
+
+
+## 시에나이드의 별을 열면 엘프가 된다.
+func set_elf(on: bool) -> void:
+	if on == is_elf:
+		return
+	is_elf = on
+	_apply_enhance()
+	changed.emit()
 
 
 ## 하나 뿐인 성냥개비를 태운다. 같은 물건이 성냥갑으로 바뀌고 강화는 남는다.

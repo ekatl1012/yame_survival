@@ -52,9 +52,20 @@ var no_make := 0.0 ## 아래 넷은 개성 절단으로 잘린 것: 생성, 제�
 var no_control := 0.0
 var no_boost := 0.0
 var no_core := 0.0
+var chaos := 0.0 ## 혼돈: 주는 피해가 줄어든다.
+var locked := 0.0 ## 봉인: 새 공격을 시작하지 못한다.
+var puppet := 0.0 ## 꼭두각시: 다른 적을 때린다.
+var evil := 0 ## 카르마 - 악
+var evil_wait := 0.0 ## 다음 악이 붙을 수 있을 때까지(초)
 var radiance := 0 ## 광휘
 var haste := 1.0 ## 침잠, 진창, 속박이 풀리는 빠르기의 배수
 var hunted := 0 ## 사냥 표식. 붙어 있으면 1
+var wet := 0.0 ## 젖음
+var steam_wait := 0.0 ## 증기가 다시 터질 수 있을 때까지(초)
+var is_steaming := false ## 젖은 채 불이 붙었다. Game이 증기를 터뜨린다.
+var is_catching := false ## 번지는 불씨: 화상이 남은 채 쓰러지면 옮겨 간다.
+var is_bluffed := false ## 허세: 이미 한 번 때렸다.
+var caged := 0.0 ## 물의 감옥으로 보스가 느려진 시간
 var touch_wait := 0.0 ## 만지지 마가 다시 발동하기까지
 
 var _bleed_left := 0.0
@@ -81,6 +92,10 @@ func add_burn(amount: float, from_ember := false) -> void:
 	is_ember = from_ember
 	is_dark = false
 	burn += amount
+	if wet > 0.0 and amount > 0.0 and steam_wait <= 0.0:
+		wet = 0.0
+		steam_wait = Balance.STEAM_WAIT
+		is_steaming = true
 	_burn_left = Balance.ILL_TIME
 
 
@@ -126,6 +141,9 @@ func step(delta: float) -> float:
 	hushed = maxf(hushed - delta, 0.0)
 	heavy = maxf(heavy - delta * haste, 0.0)
 	foretold = maxf(foretold - delta, 0.0)
+	wet = maxf(wet - delta, 0.0)
+	steam_wait = maxf(steam_wait - delta, 0.0)
+	caged = maxf(caged - delta * haste, 0.0)
 	touch_wait = maxf(touch_wait - delta, 0.0)
 	taunt = maxf(taunt - delta, 0.0)
 	panic = maxf(panic - delta, 0.0)
@@ -140,6 +158,10 @@ func step(delta: float) -> float:
 	no_control = maxf(no_control - delta, 0.0)
 	no_boost = maxf(no_boost - delta, 0.0)
 	no_core = maxf(no_core - delta, 0.0)
+	chaos = maxf(chaos - delta, 0.0)
+	locked = maxf(locked - delta, 0.0)
+	puppet = maxf(puppet - delta, 0.0)
+	evil_wait = maxf(evil_wait - delta, 0.0)
 	collapse = maxf(collapse - delta, 0.0)
 	plum_left -= delta
 	if plum_left <= 0.0:
@@ -171,6 +193,8 @@ func step(delta: float) -> float:
 	var from_burn := _share(burn, _burn_left)
 	bleed -= from_bleed
 	burn -= from_burn
+	if burn <= 0.0:
+		is_catching = false
 	var from_poison := _share(poison, _poison_left)
 	poison -= from_poison
 	_poison_left -= TICK
