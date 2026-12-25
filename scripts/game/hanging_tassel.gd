@@ -17,22 +17,22 @@ func _init() -> void:
 	visible = false
 
 
-## weapon과 같은 칸, 같은 방향으로 맞춘다.
-func follow(weapon: Sprite2D) -> void:
+## weapon과 같은 칸, 같은 방향으로 맞춘다. only_grip이면 갈색 손잡이에만 매단다.
+func follow(weapon: Sprite2D, only_grip := false) -> void:
 	if not _feet.has(weapon.texture):
-		_feet[weapon.texture] = _find_feet(weapon)
+		_feet[weapon.texture] = _find_feet(weapon, only_grip)
 	var foot: Vector2 = _feet[weapon.texture][weapon.frame]
 	position = weapon.offset + (Vector2(-foot.x, foot.y) if weapon.flip_h else foot)
 	frame = weapon.frame % weapon.hframes
 
 
-static func _find_feet(weapon: Sprite2D) -> Array[Vector2]:
+static func _find_feet(weapon: Sprite2D, only_grip: bool) -> Array[Vector2]:
 	var image := weapon.texture.get_image()
 	var cell := Vector2i(image.get_width() / weapon.hframes, image.get_height() / weapon.vframes)
 	var feet: Array[Vector2] = []
 	for row in weapon.vframes:
 		for column in weapon.hframes:
-			feet.append(_lowest(image, Vector2i(column, row) * cell, cell, weapon.texture == BOND) - Vector2(cell) / 2.0)
+			feet.append(_lowest(image, Vector2i(column, row) * cell, cell, only_grip) - Vector2(cell) / 2.0)
 	return feet
 
 

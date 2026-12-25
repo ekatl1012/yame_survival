@@ -7,7 +7,7 @@ const HERO_ZOOM := 5.0
 const LOGO := preload("res://assets/ui/logo_pixel.png")
 const TITLE := preload("res://assets/ui/title_pixel.png")
 const LOCK := preload("res://assets/ui/lock.png")
-const PART_NAMES := {"hair": "머리색", "skin": "피부색", "eyes": "눈동자색"}
+const STYLE_TABS := {"머리": ["hair_style", ["hair"]], "눈": ["eye_style", ["eyes", "eyes2"]], "옷": ["outfit", ["dye"]], "체격": ["body", ["skin"]]} ## 이름 -> [종류의 갈래, 색들]
 
 var _ui := Control.new()
 var _page: Control
@@ -145,11 +145,11 @@ func _continue() -> void:
 
 
 func _show_customize() -> void:
-	var v := UiKit.centered(_new_page())
+	var v := UiKit.centered(_new_page(), 14)
 	v.add_child(UiKit.title("커스터마이징"))
 	var panel := PanelContainer.new()
 	v.add_child(panel)
-	var view := HeroView.new(SaveData.look, 7)
+	var view := HeroView.new(SaveData.look, 7, 5)
 	var turn := UiKit.button("돌려 보기", func():
 		view.facing = {Vector2.DOWN: Vector2.RIGHT, Vector2.RIGHT: Vector2.UP, Vector2.UP: Vector2.LEFT, Vector2.LEFT: Vector2.DOWN}[view.facing], 200)
 	turn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -159,39 +159,36 @@ func _show_customize() -> void:
 	left.add_child(turn)
 	if not is_instance_valid(_room): # 방에 들어온 뒤에는 이름을 바꾸지 않는다.
 		left.add_child(nickname_field())
-	var colors := VBoxContainer.new()
-	colors.alignment = BoxContainer.ALIGNMENT_CENTER
-	colors.add_theme_constant_override("separation", 8)
+	var tabs := UiKit.row(8)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(568, 468)
+	right.add_theme_constant_override("separation", 14)
+	right.add_child(tabs)
+	var pages: Array[Control] = []
+	var open_tab := func(index: int):
+		for i in pages.size():
+			if pages[i] is StylePicker:
+				pages[i].leave()
+			pages[i].visible = i == index
+			tabs.get_child(i).theme_type_variation = "PrimaryButton" if i == index else ""
+		view.set_look(SaveData.look)
+		pages[index].refresh()
+	for title: String in STYLE_TABS:
+		var picker := StylePicker.new(STYLE_TABS[title][0], STYLE_TABS[title][1])
+		picker.changed.connect(view.set_look)
+		pages.append(picker)
+		tabs.add_child(UiKit.button(title, open_tab.bind(pages.size() - 1), 106))
 	var skins := SkinPicker.new()
 	skins.picked.connect(func(): view.set_look(SaveData.look))
-	var tabs := UiKit.row(12)
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(440, 444)
-	right.add_theme_constant_override("separation", 14)
-	for child: Control in [tabs, colors, skins]:
-		right.add_child(child)
-	var open_tab := func(tab: Control):
-		colors.visible = tab == colors
-		skins.visible = tab == skins
-		for i in 2:
-			tabs.get_child(i).theme_type_variation = "PrimaryButton" if tab == [colors, skins][i] else ""
-	tabs.add_child(UiKit.button("색", open_tab.bind(colors), 220))
-	tabs.add_child(UiKit.button("스킨", open_tab.bind(skins), 220))
+	pages.append(skins)
+	tabs.add_child(UiKit.button("스킨", open_tab.bind(pages.size() - 1), 106))
 	for tab in tabs.get_children():
 		tab.custom_minimum_size.y = 44
 		tab.add_theme_font_size_override("font_size", 24)
-	open_tab.call(colors)
-	panel.add_child(UiKit.row(48, [left, right]))
-	for part in PART_NAMES:
-		colors.add_child(UiKit.label(PART_NAMES[part], 22, UiKit.CREAM, UiKit.BOLD))
-		var palette := GridContainer.new()
-		palette.columns = 6
-		palette.add_theme_constant_override("h_separation", 10)
-		palette.add_theme_constant_override("v_separation", 8)
-		colors.add_child(palette)
-		var group := ButtonGroup.new()
-		for color: String in SaveData.PALETTES[part]:
-			palette.add_child(_swatch(part, color, group, view))
+	for page in pages:
+		right.add_child(page)
+	open_tab.call(0)
+	panel.add_child(UiKit.row(40, [left, right]))
 	var back := UiKit.button("완료", _show_main, 240, true)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(back)
@@ -212,24 +209,6 @@ static func nickname_field() -> LineEdit:
 		if not editing:
 			SaveData.set_nickname(field.text))
 	return field
-
-
-func _swatch(part: String, color: String, group: ButtonGroup, view: HeroView) -> Button:
-	var b := Button.new()
-	b.toggle_mode = true
-	b.button_group = group
-	b.custom_minimum_size = Vector2(60, 36)
-	b.button_pressed = SaveData.look[part] == color
-	var fill := Color(color)
-	b.add_theme_stylebox_override("normal", UiKit.box(fill))
-	b.add_theme_stylebox_override("hover", UiKit.box(fill.lightened(0.15)))
-	for state in ["pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, UiKit.box(fill, UiKit.CREAM, false))
-	b.pressed.connect(func():
-		SaveData.set_look(part, color)
-		SaveData.wear("") # 스킨을 입은 채로는 색이 보이지 않는다.
-		view.set_look(SaveData.look))
-	return b
 
 
 func _show_records() -> void:

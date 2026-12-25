@@ -12,7 +12,11 @@ const PALETTES := {
 	"skin": ["fbe3cf", "f2c9a1", "e0ac7e", "c98f62", "a56c45", "7d4e33", "5a3627", "d9c0c8", "b7cbb0", "a9bfe0", "c7b0de", "9a9aa6"],
 	"eyes": ["3a2a24", "8a5230", "c98a2a", "e8c840", "4f9a4a", "2f9a90", "3f7fd0", "2f4fa0", "8a55c0", "d0588a", "c83a3a", "8f95a3"],
 }
-const DEFAULT_LOOK := {"hair": "6b3f2a", "skin": "f2c9a1", "eyes": "3f7fd0"}
+const DYES := ["3a3a48", "6a4634", "a88a62", "efe4cc", "c43f3f", "d98a3a", "e08aa0", "5a4590", "2f3f6a", "4a6fa8", "3f7f78", "5f8a4a"] ## 옷 색
+const DEFAULT_LOOK := {
+	"hair": "6b3f2a", "skin": "f2c9a1", "eyes": "3f7fd0", "eyes2": "c98a2a", "dye": "",
+	"hair_style": Styles.BASIC, "eye_style": Styles.BASIC, "outfit": Styles.BASIC, "body": Styles.BASIC,
+} ## 색(eyes2는 오드아이의 다른 쪽, dye는 옷 색이고 비면 옷마다 본래의 색)과 종류(Styles.LIST)
 const NICKNAME_LENGTH := 8
 const KEYS := {
 	"move_up": [KEY_W, KEY_UP],
@@ -34,9 +38,10 @@ var look: Dictionary = DEFAULT_LOOK.duplicate()
 var records: Array = []
 var nickname := ""
 var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다. 입은 스킨은 look.costume
+var styles: Array[String] = [] ## YAME DICE로 연 머리, 눈, 옷. "갈래/이름". 죽어도 남는다.
 var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
-var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높일 때 쓴다. 죽어도 남는다.
+var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징을 열 때 쓴다. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 
 
@@ -71,6 +76,20 @@ func add_skin(id: String) -> bool:
 	skins.append(id)
 	save_file()
 	return true
+
+
+func has_style(part: String, id: String) -> bool:
+	return is_dev or id == Styles.BASIC or part in Styles.FREE or "%s/%s" % [part, id] in styles
+
+
+## YAME DICE를 내고 머리, 눈, 옷을 연다. 모자라면 false
+func buy_style(part: String, id: String) -> bool:
+	if has_style(part, id):
+		return true
+	if yame_dice < Styles.PRICE:
+		return false
+	styles.append("%s/%s" % [part, id])
+	return spend_dice(Styles.PRICE)
 
 
 ## 스킨을 입는다. 빈 문자열이면 기본 모습으로 돌아간다.
@@ -185,6 +204,7 @@ func _forget() -> void:
 	nickname = ""
 	records = []
 	skins.clear()
+	styles.clear()
 	met = {"mob": [], "boss": [], "item": [], "ill": []}
 	trials = {}
 	yame_dice = 0
@@ -196,7 +216,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "skins": skins, "met": met}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "skins": skins, "styles": styles, "met": met}, "\t"))
 
 
 func load_file() -> void:
@@ -208,10 +228,16 @@ func load_file() -> void:
 		DirAccess.rename_absolute(_path(), _path() + ".broken")
 		push_error("저장 파일을 읽을 수 없어 %s.broken으로 옮겼습니다." % _path())
 		return
+	if data.get("styles") is Array:
+		styles.assign(data.styles.filter(func(id): return id is String))
 	var saved_look = data.get("look")
 	if saved_look is Dictionary:
 		for part in DEFAULT_LOOK:
 			look[part] = str(saved_look.get(part, DEFAULT_LOOK[part]))
+		for part: String in Styles.LIST:
+			look[part] = Styles.pick(look, part)
+			if not has_style(part, look[part]):
+				look[part] = Styles.BASIC
 	if data.get("skins") is Array:
 		skins.assign(data.skins.filter(func(id): return Skins.LIST.has(id)))
 	if saved_look is Dictionary and saved_look.get("costume", "") in skins:

@@ -4,11 +4,13 @@ extends VBoxContainer
 
 signal picked
 
-const COLUMNS := 6
+const COLUMNS := 7
+const HEIGHT := 392.0 ## 한눈에 보이는 높이. 나머지는 굴려서 본다.
 const CELL := 72.0
 const UNKNOWN := Color("0c0a10")
 
 var _cells := {} ## 스킨 id -> 칸. 기본 모습은 빈 문자열
+var _plain: HeroView ## 기본 모습 칸의 캐릭터
 var _hint := UiKit.label("", 24, UiKit.CREAM)
 
 
@@ -18,11 +20,15 @@ func _init() -> void:
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
-	add_child(grid)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(grid)
+	add_child(scroll)
 	add_child(_hint)
 	for id: String in [""] + Skins.LIST.keys():
 		grid.add_child(_cell(id))
-	_refresh()
+	refresh()
 
 
 func _cell(id: String) -> Button:
@@ -30,16 +36,15 @@ func _cell(id: String) -> Button:
 	b.custom_minimum_size = Vector2(CELL, CELL)
 	_cells[id] = b
 	if id.is_empty():
-		var view := HeroView.new(SaveData.look.merged({"costume": ""}, true), 2)
-		view.position = Vector2(4, -4)
-		b.add_child(view)
-		picked.connect(func(): view.set_look(SaveData.look.merged({"costume": ""}, true)))
+		_plain = HeroView.new(SaveData.look, 2)
+		_plain.position = Vector2(4, -4)
+		b.add_child(_plain)
 	else:
 		UiKit.cell_icon(b, Skins.face(id), Color.WHITE if id in SaveData.skins else UNKNOWN, 2)
 	b.pressed.connect(func():
 		if id.is_empty() or id in SaveData.skins:
 			SaveData.wear(id)
-			_refresh()
+			refresh()
 			picked.emit())
 	b.mouse_entered.connect(func(): _hint.text = _describe(id))
 	b.mouse_exited.connect(func(): _hint.text = _describe(SaveData.look.get("costume", "")))
@@ -54,7 +59,8 @@ func _describe(id: String) -> String:
 	return "%s: 테크를 끝까지 열면 얻습니다" % Skins.LIST[id].name
 
 
-func _refresh() -> void:
+func refresh() -> void:
+	_plain.set_look(SaveData.look.merged({"costume": ""}, true))
 	var worn: String = SaveData.look.get("costume", "")
 	for id: String in _cells:
 		UiKit.style_cell(_cells[id], UiKit.COAL, UiKit.GOLD if id == worn else UiKit.INK)

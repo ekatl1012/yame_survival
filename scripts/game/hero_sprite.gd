@@ -2,12 +2,15 @@ class_name HeroSprite
 extends Node2D
 ## 겹친 도트(몸, 피부, 머리, 눈, 장비, 흐트러짐 균열)로 그리는 캐릭터. 원점은 발밑.
 
-const LAYERS: Array[String] = ["base", "skin", "hair", "eyes", "clothes", "shoes", "accessory", "head", "weapon", "glow", "ringing", "cracks"]
+const LAYERS: Array[String] = [
+	"base", "dye", "bare", "skin", "skull", "face", "lash", "eyes", "eyes2", "hair",
+	"clothes", "lock_line", "locks", "shoes", "accessory", "head", "weapon", "glow", "ringing", "cracks",
+]
+const HEAD_LAYERS := ["skull", "face", "lash", "eyes", "eyes2", "hair", "lock_line", "locks", "head"] ## 체격이 달라도 머리와 함께 통째로 움직이는 겹
+const HAND_LAYERS := ["weapon", "glow", "ringing"] ## 손을 따라 움직이는 겹
+const TONES := {"skin": ["skin", "bare", "face"], "hair": ["hair", "locks"], "eyes": ["eyes"], "eyes2": ["eyes2"]} ## 고른 색 -> 그 색으로 물드는 겹
 const TEXTURES := {
-	"base": preload("res://assets/sprites/hero_base.png"),
-	"skin": preload("res://assets/sprites/hero_skin.png"),
-	"hair": preload("res://assets/sprites/hero_hair.png"),
-	"eyes": preload("res://assets/sprites/hero_eyes.png"),
+	"skin": preload("res://assets/sprites/look/hands.png"),
 	"clothes": preload("res://assets/sprites/hero_clothes.png"),
 	"shoes": preload("res://assets/sprites/hero_shoes.png"),
 	"accessory": preload("res://assets/sprites/hero_accessory.png"),
@@ -188,13 +191,15 @@ const PEELED: Array[Texture2D] = [
 	preload("res://assets/sprites/worn_dainsleif_2.png"),
 	preload("res://assets/sprites/worn_dainsleif_3.png"),
 ]
-const BARE := preload("res://assets/sprites/worn_base_bare.png") ## 웃옷을 벗은 몸
+const BARE := "bare" ## 웃옷을 벗은 몸
+const HAT_ROOM := Rect2i(14, 0, 8, 4) ## 앞모습의 이 자리를 덮는 머리 장비는 모자로 보고, 위로 솟은 머리를 숨긴다.
 const TATTOO := "grudge_tattoo"
 const EYE := "kynee_eye" ## 퀴네에는 쓰지 않고, 머리 뒤에 눈이 떠다닌다.
 const EYE_SHEET := preload("res://assets/sprites/worn_kynee_eye.png")
 const EYE_HEIGHT := 42.0 ## 발에서 눈까지
 const EMBER := "burnt_heart" ## 불의 탄 마음은 들지 않고, 둘레에 붉은 불티가 튄다.
 const TASSEL := "jade_tassel" ## 검수는 무기가 있으면 무기에 매달린다.
+const FACE := preload("res://assets/sprites/look/face.png") ## 새 머리들의 얼굴. 이마까지 드러난다.
 const ROW_DOWN := 0
 const ROW_SIDE := 1
 const ROW_UP := 2
@@ -217,9 +222,14 @@ const WIDEST := 360.0 ## 화면(UI)에서 스킨 한 칸이 이보다 넓어지�
 const DRAW_TIME := 0.08 ## 스킬의 동작이 곧바로 떨어지기 전에 무기를 당기는 시간(초)
 const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초)
 
+static var _hats := {} ## 머리 장비의 그림 -> 모자인지
+
 var costume := "" ## 입은 스킨. 기본 모습이면 빈 문자열
 
 var _sprites := {}
+var _sheets := {} ## 겹 -> 체격에 맞추기 전의 그림
+var _style := {"hair_style": Styles.BASIC, "eye_style": Styles.BASIC, "outfit": Styles.BASIC, "body": Styles.BASIC}
+var _dye := "" ## 고른 옷 색. 고르지 않았으면 빈 문자열
 var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
@@ -248,12 +258,12 @@ func _init() -> void:
 	add_child(_skin)
 	for layer in LAYERS:
 		var s := Sprite2D.new()
-		s.texture = TEXTURES[layer]
 		s.hframes = 4
 		s.vframes = 3
 		s.offset = Vector2(0, -20)
 		_layers.add_child(s)
 		_sprites[layer] = s
+		_put(layer, TEXTURES.get(layer))
 	_layers.add_child(_tassel)
 	_embers.visible = false
 	add_child(_embers)
@@ -261,14 +271,66 @@ func _init() -> void:
 	set_glow(0.0)
 	set_ringing(false)
 	set_equipment({})
+	set_look({})
 
 
 func set_look(look: Dictionary) -> void:
-	for part in SaveData.DEFAULT_LOOK:
-		_sprites[part].modulate = Color.from_string(str(look.get(part, "")), Color(SaveData.DEFAULT_LOOK[part]))
+	for part: String in TONES:
+		var tone := Color.from_string(str(look.get(part, "")), Color(SaveData.DEFAULT_LOOK[part]))
+		for layer: String in TONES[part]:
+			_sprites[layer].modulate = tone
+	for part: String in _style:
+		_style[part] = Styles.pick(look, part)
+	_dye = str(look.get("dye", ""))
 	if _is_bare:
 		_sprites.clothes.modulate = _sprites.skin.modulate
+	for layer in LAYERS: # 체격이 바뀌었을 수 있다.
+		_put(layer, _sheets[layer])
+	_dress()
 	_wear(look.get("costume", ""))
+
+
+## 겹의 그림을 체격에 맞춰 바꾼다. 그림이 없으면 null
+func _put(layer: String, sheet: Texture2D) -> void:
+	_sheets[layer] = sheet
+	var kind := BodyShape.Kind.HEAD if layer in HEAD_LAYERS else BodyShape.Kind.HAND if layer in HAND_LAYERS else BodyShape.Kind.BODY
+	var s: Sprite2D = _sprites[layer]
+	s.texture = BodyShape.fit(sheet, _style.body, kind)
+	_tell_height(s)
+
+
+## 고른 머리, 눈, 옷을 입힌다. 옷 장비를 입으면 고른 옷은 가려지고, 긴 머리는 그 위로 흘러내린다.
+func _dress() -> void:
+	var hair: String = _style.hair_style
+	var eye: String = _style.eye_style
+	var is_geared: bool = _sprites.clothes.visible
+	var outfit: String = BARE if _is_bare else Styles.BASIC if is_geared else _style.outfit
+	var top := hair
+	if _sprites.head.visible and _is_hat(_sheets.head) and Styles.sheet("hair", hair + "_hat"):
+		top += "_hat"
+	var drawn := {
+		"base": Styles.sheet("body", outfit), "dye": Styles.sheet("dye", outfit), "bare": Styles.sheet("bare", outfit),
+		"skull": Styles.sheet("head", top), "hair": Styles.sheet("hair", top), "face": Styles.sheet("face", hair) if hair == Styles.BASIC else FACE,
+		"lash": Styles.sheet("lash", eye), "eyes": Styles.sheet("iris", eye), "eyes2": Styles.sheet("iris2", eye),
+		"lock_line": Styles.sheet("lockline", hair), "locks": Styles.sheet("locks", hair),
+	}
+	for layer: String in drawn:
+		_sprites[layer].visible = drawn[layer] != null
+		_put(layer, drawn[layer])
+	var plain := Color(Styles.DYES.get(outfit, "ffffff"))
+	_sprites.dye.modulate = plain if is_geared else Color.from_string(_dye, plain)
+
+
+static func _is_hat(sheet: Texture2D) -> bool:
+	if not _hats.has(sheet):
+		var image := sheet.get_image()
+		var corner := (Vector2i(image.get_width() / 4, image.get_height() / 3) - BodyShape.CELL) / 2
+		var dots := 0
+		for y in range(HAT_ROOM.position.y, HAT_ROOM.end.y):
+			for x in range(HAT_ROOM.position.x, HAT_ROOM.end.x):
+				dots += int(image.get_pixelv(corner + Vector2i(x, y)).a > 0.5)
+		_hats[sheet] = dots * 2 >= HAT_ROOM.get_area()
+	return _hats[sheet]
 
 
 ## 스킨을 입으면 그림이 통째로 바뀌고, 장비는 보이지 않는다.
@@ -313,7 +375,7 @@ func set_zoom(zoom: float) -> void:
 
 ## 발에서 머리까지의 높이
 func height() -> float:
-	return 39.0 if costume.is_empty() else float(Skins.height(costume))
+	return 39.0 + BodyShape.grow(_style.body) if costume.is_empty() else float(Skins.height(costume))
 
 
 ## 모든 겹을 한 셰이더로 그린다.
@@ -322,6 +384,12 @@ func set_shader(shader: Shader) -> void:
 		s.material = ShaderMaterial.new()
 		s.material.shader = shader
 		s.material.set_shader_parameter("rows", s.vframes)
+		_tell_height(s)
+
+
+func _tell_height(s: Sprite2D) -> void:
+	if s.material and s.texture:
+		s.material.set_shader_parameter("tall", s.texture.get_height() / float(s.vframes))
 
 
 ## 공격한 자세를 잠깐 보여준다. 기본 모습에는 그런 그림이 없다.
@@ -457,17 +525,17 @@ func set_equipment(equipment: Dictionary, hidden: Array = []) -> void:
 			continue
 		var id: String = equipment[slot].get("id", "")
 		if WORN.has(id):
-			_sprites[slot].texture = WORN[id]
+			_put(slot, WORN[id])
 			_sprites[slot].modulate = Color.WHITE
 		else:
-			_sprites[slot].texture = TEXTURES[slot]
+			_put(slot, TEXTURES[slot])
 			_sprites[slot].modulate = Items.color(equipment[slot])
 	_eye.visible = equipment.has("head") and "head" not in hidden and equipment.head.get("id", "") == EYE
 	if _eye.visible:
 		_sprites.head.visible = false
 	elif _is_unveiled:
 		_sprites.head.visible = false
-	_eye.position.y = -EYE_HEIGHT
+	_eye.position.y = -_eye_height()
 	var trinket: String = equipment.accessory.get("id", "") if _sprites.accessory.visible else ""
 	_embers.visible = trinket == EMBER
 	_tassel.visible = trinket == TASSEL and _sprites.weapon.visible
@@ -475,9 +543,9 @@ func set_equipment(equipment: Dictionary, hidden: Array = []) -> void:
 		_sprites.accessory.visible = false
 	# 원한 문신: 웃옷 대신 피부색 맨몸과 문신을 그린다.
 	_is_bare = equipment.has("clothes") and "clothes" not in hidden and equipment.clothes.get("id", "") == TATTOO
-	_sprites.base.texture = BARE if _is_bare else TEXTURES.base
 	if _is_bare:
 		_sprites.clothes.modulate = _sprites.skin.modulate
+	_dress()
 
 
 ## 지괴성도ㅡ페이셰니아: 억누름이 쌓일수록 칼집 틈의 보랏빛이 밝아진다. power는 0~1.
@@ -488,24 +556,24 @@ func set_glow(power: float) -> void:
 
 ## 공명검이 울릴 때 칼에 난 금이 밝아진다.
 func set_ringing(on: bool) -> void:
-	_sprites.ringing.visible = on and _sprites.weapon.visible and _sprites.weapon.texture == WORN.resonance
+	_sprites.ringing.visible = on and _sprites.weapon.visible and _sheets.weapon == WORN.resonance
 
 
 ## 풀린 봉인의 단계만큼 마검ㅡ다인슬레이브의 겉을 벗긴다.
 func set_peel(stage: int) -> void:
-	if _sprites.weapon.texture in PEELED:
-		_sprites.weapon.texture = PEELED[stage]
+	if _sheets.weapon in PEELED:
+		_put("weapon", PEELED[stage])
 
 
 ## 어떤 최강의 안대를 벗으면 머리의 장비가 보이지 않는다.
 func set_unveiled(on: bool) -> void:
 	_is_unveiled = on
-	_sprites.head.visible = not on and _sprites.head.texture == WORN.get("blindfold")
+	_sprites.head.visible = not on and _sheets.head == WORN.get("blindfold")
 
 
 ## 소환된 아군이 드는 무기. 그림의 색을 그대로 쓴다.
 func set_weapon(sheet: Texture2D) -> void:
-	_sprites.weapon.texture = sheet
+	_put("weapon", sheet)
 	_sprites.weapon.modulate = Color.WHITE
 	_sprites.weapon.visible = true
 
@@ -513,7 +581,7 @@ func set_weapon(sheet: Texture2D) -> void:
 ## 지금 보이는 겹들. 아래에 깔리는 것부터
 func parts() -> Array:
 	if costume.is_empty():
-		return _sprites.values()
+		return _sprites.values().filter(func(s: Sprite2D): return s.texture)
 	return [_motion] if _motion and _motion.visible else [_skin]
 
 
@@ -552,18 +620,22 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 		s.frame_coords = Vector2i(int(_time) % 4, row)
 		s.flip_h = row == ROW_SIDE and facing.x < 0
 	if _tassel.visible:
-		_tassel.follow(_sprites.weapon)
+		_tassel.follow(_sprites.weapon, _sheets.weapon == HangingTassel.BOND)
 	_strike_left = maxf(_strike_left - delta, 0.0)
 	if not costume.is_empty():
 		_animate_skin(facing, moving)
 		_step_motion(delta)
 
 
+func _eye_height() -> float:
+	return EYE_HEIGHT + BodyShape.grow(_style.body)
+
+
 ## 천천히 오르내리며 떠다닌다.
 func _float_eye(delta: float) -> void:
 	_drift += delta
 	_eye.frame = int(_drift * 2.5) % _eye.hframes
-	_eye.position = Vector2(roundf(sin(_drift * 0.9) * 2.0), -EYE_HEIGHT + roundf(sin(_drift * 1.7) * 2.5))
+	_eye.position = Vector2(roundf(sin(_drift * 0.9) * 2.0), -_eye_height() + roundf(sin(_drift * 1.7) * 2.5))
 
 
 ## 사람은 오른쪽, 체스 기물은 왼쪽을 보는 그림이다. 위나 아래를 볼 때는 보던 쪽을 그대로 본다.
