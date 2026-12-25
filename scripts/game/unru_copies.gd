@@ -1,7 +1,7 @@
 class_name UnruCopies
 extends RefCounted
 ## 공운루가 베낀 공격을 되돌려 쓸 때의 동작. 몸짓은 그 공격의 주인을 그대로 따라 한다.
-## 그림은 주인끼리 묶어 아홉 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
+## 그림은 주인끼리 묶어 열 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
 
 const PATH := "res://assets/sprites/move_unru_copy%d.png"
 ## 그림마다 위에서부터 들어 있는 동작의 이름
@@ -29,6 +29,8 @@ const SHEETS: Array[Array] = [
 	["yehyeon_cut", "yehyeon_stab", "yehyeon_flame", "yehyeon_verdict", "yehyeon_time", "yehyeon_rampage", "yehyeon_rampage2", "yehyeon_butcher",
 		"yehyeon_rage", "yehyeon_advent", "yehyeon_myeol", "yehyeon_sal"],
 	["mable_cut", "mable_cut2", "mable_parry", "mable_shred", "mable_shred2"],
+	["siren_flow", "siren_cut", "siren_tide", "siren_teleport", "siren_requiem", "siren_strait", "siren_spear"],
+	["jinyeong_aura"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -58,11 +60,12 @@ const MOVES := {
 	"yukhap": ["seolui_yuk1", "seolui_yuk2", "seolui_yuk3"], "yukhap_stab": ["seolui_yuk2"], "yukhap_cut": ["seolui_yuk3"], "scabbard": ["seolui_scab"], "sakjal": ["seolui_sakjal"],
 	"taesan": ["seolui_scab"], "wolnyeo": ["seolui_dance"], "plunge": ["seolui_plunge"], "seolui_cqc": ["seolui_scab", "seolui_yuk2"],
 	"crush": ["seonghyeon_crush"], "seong_slam": ["seonghyeon_slam"], "guard_up": ["seonghyeon_guard"], "suplex": ["seonghyeon_suplex"], "seong_cqc": ["seonghyeon_suplex", "seonghyeon_slam"],
-	"jin_iai": ["jinyeong_iai"], "jin_crescent": ["jinyeong_crescent", "jinyeong_crescent2"], "jin_small": ["jinyeong_shrink"], "jin_giant": ["jinyeong_call"], "jin_wheel": ["jinyeong_wheel"],
+	"jin_aura": ["jinyeong_aura"], "jin_iai": ["jinyeong_iai"], "jin_crescent": ["jinyeong_crescent", "jinyeong_crescent2"], "jin_small": ["jinyeong_shrink"], "jin_giant": ["jinyeong_call"], "jin_wheel": ["jinyeong_wheel"],
 	"yeh_sword": ["yehyeon_cut"], "yeh_stab": ["yehyeon_stab"], "yeh_flame": ["yehyeon_flame"], "yeh_verdict": ["yehyeon_verdict"], "yeh_judge_time": ["yehyeon_time"],
 	"yeh_rampage": ["yehyeon_rampage", "yehyeon_rampage2"], "yeh_butcher": ["yehyeon_butcher"], "yeh_slay_time": ["yehyeon_rage"],
 	"yeh_myeol": ["yehyeon_myeol"], "yeh_sal": ["yehyeon_sal"], "yeh_advent": ["yehyeon_advent"],
 	"mab_split": ["mable_cut", "mable_cut2"], "mab_parry": ["mable_parry"], "mab_shred": ["mable_shred", "mable_shred2"],
+	"srn_flow": ["siren_flow"], "srn_cut": ["siren_cut"], "srn_tide": ["siren_tide"], "srn_teleport": ["siren_teleport"], "srn_requiem": ["siren_requiem"], "srn_strait": ["siren_strait"], "srn_spear": ["siren_spear"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],
 	"blood_rain": ["taehyeon_rain"], "false_don": ["taehyeon_charge"], "blood_veil": ["taehyeon_rain"],
 	"iron_wire": ["rin_web"], "iron_dust": ["rin_web"], "barbed_wire": ["rin_barbed"], "iron_beads": ["rin_spike"], "chain_spike": ["rin_spike"], "iron_recall": ["rin_barbed"],

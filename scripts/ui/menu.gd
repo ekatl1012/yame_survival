@@ -97,6 +97,10 @@ func _show_main() -> void:
 	version.position = Vector2(480, 668)
 	page.add_child(version)
 	page.add_child(_dev_lock())
+	if DesktopFire.is_supported():
+		var fire := FireButton.new()
+		fire.pressed.connect(func(): _ui.add_child(FireScreen.new()))
+		page.add_child(fire)
 
 
 ## 구석에 희미하게 놓인 자물쇠. 비밀번호를 넣으면 개발자 모드가 켜진다.
@@ -149,7 +153,7 @@ func _show_customize() -> void:
 	v.add_child(UiKit.title("커스터마이징"))
 	var panel := PanelContainer.new()
 	v.add_child(panel)
-	var view := HeroView.new(SaveData.look, 7, 5)
+	var view := HeroView.new(SaveData.look, 6, 5)
 	var turn := UiKit.button("돌려 보기", func():
 		view.facing = {Vector2.DOWN: Vector2.RIGHT, Vector2.RIGHT: Vector2.UP, Vector2.UP: Vector2.LEFT, Vector2.LEFT: Vector2.DOWN}[view.facing], 200)
 	turn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -161,7 +165,7 @@ func _show_customize() -> void:
 		left.add_child(nickname_field())
 	var tabs := UiKit.row(8)
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(568, 468)
+	right.custom_minimum_size = Vector2(568, 440)
 	right.add_theme_constant_override("separation", 14)
 	right.add_child(tabs)
 	var pages: Array[Control] = []

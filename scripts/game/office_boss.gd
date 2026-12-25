@@ -10,7 +10,7 @@ enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
 	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "valentina": "발렌치나", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "jinyeong": "이진영", "yehyeon": "이예현", "mable": "메이블", "taehyeon": "이태현", "rin": "시로가네 린", "rei": "키리사키 레이", "werna": "베르나 메이어", "ceres": "세레스",
-	"luna": "루나", "vector": "벡터", "dabi": "다비", "sienaid": "시에나이드", "do": "도"}
+	"luna": "루나", "vector": "벡터", "dabi": "다비", "sienaid": "시에나이드", "do": "도", "siren_yukino": "세이렌::유키노"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -29,6 +29,7 @@ const SHEETS := {
 	"luna": preload("res://assets/sprites/boss_luna.png"),
 	"vector": preload("res://assets/sprites/boss_vector.png"), "dabi": preload("res://assets/sprites/boss_dabi.png"),
 	"sienaid": preload("res://assets/sprites/boss_sienaid.png"), "do": preload("res://assets/sprites/boss_do.png"),
+	"siren_yukino": preload("res://assets/sprites/boss_siren_yukino.png"),
 }
 const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
@@ -106,6 +107,7 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"dabi": return BossDabi.new(kind, wave)
 		"sienaid": return BossSienaid.new(kind, wave)
 		"do": return BossDo.new(kind, wave)
+		"siren_yukino": return BossSiren.new(kind, wave)
 	return BossIeum.new(kind, wave)
 
 

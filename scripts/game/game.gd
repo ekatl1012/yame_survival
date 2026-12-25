@@ -48,6 +48,7 @@ var werna_skills: WernaSkills
 var ceres_skills: CeresSkills
 var luna_skills: LunaSkills
 var sienaid_skills: SienaidSkills
+var siren_skills: SirenSkills
 var vector_skills: VectorSkills
 var dabi_skills: DabiSkills
 
@@ -133,9 +134,10 @@ func _ready() -> void:
 	ceres_skills = CeresSkills.new(self)
 	luna_skills = LunaSkills.new(self)
 	sienaid_skills = SienaidSkills.new(self)
+	siren_skills = SirenSkills.new(self)
 	vector_skills = VectorSkills.new(self)
 	dabi_skills = DabiSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -1053,6 +1055,8 @@ func _start_office_boss() -> void:
 			person.returned.connect(func(): enemies.append(person))
 		if person is BossMable:
 			person.shaken.connect(shake)
+		if person is BossSiren:
+			person.shaken.connect(shake)
 		if person is BossPilhyeon:
 			person.shaken.connect(shake)
 			person.posted.connect(_hud.post_note)
@@ -1288,6 +1292,7 @@ func _on_attack(fighter: Fighter) -> void:
 	if fighter == player:
 		player.pilhyeon.on_strike(strike)
 		taehyeon_skills.on_strike(strike)
+		siren_skills.on_strike(strike)
 	if fighter == player and player.strike() != Techs.BASIC:
 		player.office.on_skill()
 		if player.passive("leap") > 0.0 and randf() < Balance.LEAP_CHANCE:
@@ -1299,6 +1304,11 @@ func _on_attack(fighter: Fighter) -> void:
 ## 지금 고른 SPACE 공격을 한 번 한다.
 func swing(fighter: Fighter) -> void:
 	var strike := player.strike()
+	if strike == "srn_flow":
+		if fighter == player:
+			_flow()
+			return
+		strike = "srn_cut" # 아군은 흘려내지 않고 벤다.
 	var data: Dictionary = Techs.STRIKES[strike]
 	var is_bang := strike == "bang"
 	if is_bang and fighter == player and not player.ceres.can_fire():
@@ -1371,7 +1381,9 @@ func swing(fighter: Fighter) -> void:
 				if i == 0:
 					reach *= Balance.DOOR_REACH
 		var form: String = data.forms[i] if data.has("forms") else strike
-		if not is_bang and not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
+		if strike in Siren.FORMS:
+			siren_skills.draw_strike(strike, origin, direction, reach, fighter != player)
+		elif not is_bang and not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
 			effects.strike(form, origin, direction, reach, fighter != player, i)
 		is_skill_out = fighter == player and is_skill
 		var targets := targets_in(func(at: Vector2): return _in_reach(form, at - origin, direction, reach))
@@ -1461,6 +1473,9 @@ func swing(fighter: Fighter) -> void:
 			werna_skills.on_space(strike, targets.size())
 			if strike == "luna_dagger":
 				luna_skills.bless(struck)
+			if strike == "jin_aura" and not struck.is_empty():
+				jinyeong_skills.scar()
+			siren_skills.pierce(struck)
 			player.dabi.add_heat(Balance.HEAT_TOSS if strike == "dabi_toss" else 0.0)
 			if not targets.is_empty():
 				ceres_skills.on_space_hit(targets, data.owner)
@@ -1476,8 +1491,22 @@ func swing(fighter: Fighter) -> void:
 			player.ruen.on_used(data.get("owner", ""))
 			player.seonghyeon.on_used(data.get("owner", ""))
 		mimic.finish()
-		jinyeong_skills.on_space()
-		yehyeon_skills.on_space()
+		_after_space()
+
+
+## 흘려내기: 피해가 없는 SPACE 스킬. 때려야 일어나는 것과 다음 공격을 세게 하는 것은 그대로 남는다.
+func _flow() -> void:
+	player.hero.act("srn_flow")
+	player.skill_strikes += 1
+	siren_skills.flow()
+	_after_space()
+
+
+## SPACE 스킬을 쓸 때마다 뒤따르는 것들
+func _after_space() -> void:
+	jinyeong_skills.on_space()
+	yehyeon_skills.on_space()
+	siren_skills.throw_spears()
 
 
 ## 플레임이 한 번 태운다. 정해진 박자에만 스킬을 한 번 쓴 것으로 세고, 그 사이에는 불길만 닿는다.
@@ -1619,6 +1648,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	if sips:
 		player.rei.sip(dealt)
 	player.pilhyeon.on_hit()
+	player.siren.on_hit(enemy)
 	pilhyeon_skills.shadow(enemy, before - maxf(enemy.hp, 0.0), blow)
 	ceres_skills.pop_cracker()
 	if not is_down:
@@ -2066,6 +2096,7 @@ func _caster(owner: String) -> SkillCaster:
 		"ceres": return ceres_skills
 		Luna.ID: return luna_skills
 		Sienaid.ID: return sienaid_skills
+		Siren.ID: return siren_skills
 		Vector.ID: return vector_skills
 		Dabi.ID: return dabi_skills
 	return terra_skills if owner in Terra.PEOPLE else skills

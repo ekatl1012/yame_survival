@@ -49,9 +49,10 @@ const SHEETS := {
 	"water_blade": [7, 0.32], "water_spear": [8, 0.42], "vector_muzzle": [5, 0.22], "vector_hit": [6, 0.28], "water_prison": [10, 2.0], "vector_ripper": [6, 0.26], "vector_dash": [5, 0.24], "steam": [8, 0.5],
 	"dabi_toss": [8, 0.4], "dabi_spread": [7, 0.36], "dabi_catch": [6, 0.32], "dabi_run": [7, 0.42], "dabi_inferno": [9, 0.6], "dabi_unstable": [9, 0.55],
 	"paleer_blade": [7, 0.32], "paleer_spear": [7, 0.36], "paleer_bubble": [7, 0.42], "paleer_slash": [6, 0.26], "paleer_splash": [7, 0.36], "paleer_steam": [8, 0.5], "paleer_fire": [8, 0.45],
-	"jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
+	"jin_aura": [7, 0.3], "jin_scar": [9, 0.6], "jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
 	"yeh_sword": [7, 0.3], "yeh_stab": [7, 0.3], "yeh_flame": [8, 0.45], "yeh_blade": [9, 0.55], "yeh_rampage": [6, 0.26], "yeh_spin": [8, 0.4], "yeh_spin2": [8, 0.4], "yeh_dash": [8, 0.4], "yeh_pillar": [9, 0.5], "yeh_pillar_w": [9, 0.5], "yeh_judge": [10, 0.7], "yeh_rage": [10, 0.7], "yeh_advent": [10, 0.75], "yeh_execute": [7, 0.4],
 	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
+	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -102,7 +103,7 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 	if SHEETS.has(kind):
 		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
 		var angle := 0.0 if data.shape == "circle" else direction.angle()
-		play(player.luna.sheet(kind), at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade"] and direction.x < 0.0)
+		play(player.luna.sheet(kind), at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura"] and direction.x < 0.0)
 		return
 	match data.shape:
 		"line":
@@ -368,6 +369,11 @@ func _draw_ills(enemy: Enemy) -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(JUDGED, (side + Vector2(-9, -7)).round())
 		_draw_text(side + Vector2(4, 0), str(ills.yeh_sin), 24, Color("ff9484"))
+	if ills.despair > 0:
+		var side := enemy.position + Vector2(11, -enemy.height() - 21.0)
+		draw_set_transform(Vector2.ZERO)
+		draw_texture(Siren.DESPAIR_ICON, (side + Vector2(-9, -7)).round())
+		_draw_text(side + Vector2(6, 0), str(ills.despair), 24, Siren.DESPAIR)
 	if ills.scar > 0.0: # 메이블의 흉터: 몸에 그어진 짧은 금빛 칼자국
 		draw_set_transform(Vector2.ZERO)
 		var middle := (enemy.position + Vector2(0, -enemy.height() * 0.45)).round()
@@ -381,6 +387,12 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(HUNTED)
 	if ills.wet > 0.0:
 		icons.append(WET)
+	if ills.swan:
+		icons.append(Siren.SWAN_ICON)
+	if ills.song > 0.0:
+		icons.append(Siren.SONG_ICON)
+	if ills.ptsd > 0.0:
+		icons.append(Siren.PTSD_ICON)
 	if ills.watched > 0.0:
 		icons.append(WATCHED)
 	if ills.exposed > 0.0:
@@ -427,6 +439,15 @@ func _draw_wounds() -> void:
 		icons.append(STAINED[player.stained])
 	for i in player.mable.scars:
 		icons.append(Mable.SCAR_ICON)
+	if player.siren.weak_left > 0.0:
+		icons.append(Siren.SWAN_ICON)
+	if player.siren.lull_left > 0.0:
+		icons.append(Siren.SONG_ICON)
+	if player.siren.despair > 0:
+		var at := player.position + Vector2(0, -50)
+		draw_texture(Siren.DESPAIR_ICON, (at + Vector2(-10, -7)).round())
+		_draw_text(at + Vector2(6, 0), str(player.siren.despair), 24, Siren.DESPAIR)
+		draw_set_transform(Vector2.ZERO)
 	for i in player.werna.bandage:
 		icons.append(Werna.BANDAGE_ICON)
 	_draw_icons(player.position + Vector2(0, -36), icons)

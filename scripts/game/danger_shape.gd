@@ -51,6 +51,17 @@ static func traced(outline: Array[PackedVector2Array], center: Vector2) -> Dange
 	return _make(outline, from)
 
 
+## 위아래로 뻗은 lanes만 빼고 rect 전체. 가운데 줄에서 위아래로 차올라, 차오르는 동안에도 빈 길이 그대로 보인다.
+static func between(rect: Rect2, lanes: Array[Rect2]) -> DangerShape:
+	var outline: Array[PackedVector2Array] = []
+	var from: Array[PackedVector2Array] = []
+	var middle := rect.get_center().y
+	for box: Rect2 in [rect] + lanes:
+		outline.append(PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]))
+		from.append(PackedVector2Array([Vector2(box.position.x, middle), Vector2(box.end.x, middle), Vector2(box.end.x, middle), Vector2(box.position.x, middle)]))
+	return _make(outline, from)
+
+
 static func _make(outline: Array[PackedVector2Array], from: Array[PackedVector2Array], kind := "other") -> DangerShape:
 	var shape := DangerShape.new()
 	shape.kind = kind

@@ -41,6 +41,7 @@ const BOOK := {
 	"mable": ["mab_parry", "mab_shred"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],
 	"sienaid": ["sie_seal", "sie_guard", "sie_heal", "sie_gungnir", "sie_breath"],
+	"siren_yukino": ["srn_tide", "srn_teleport", "srn_requiem", "srn_strait", "srn_spear"],
 }
 
 var pages: Array[String] = ["", "", ""] ## 책갈피에 꽂은 스킬. 비어 있으면 기초 마법이 나간다.

@@ -5,7 +5,7 @@ extends VBoxContainer
 signal picked
 
 const COLUMNS := 7
-const HEIGHT := 392.0 ## 한눈에 보이는 높이. 나머지는 굴려서 본다.
+const HEIGHT := 324.0 ## 한눈에 보이는 높이. 나머지는 굴려서 본다.
 const CELL := 72.0
 const UNKNOWN := Color("0c0a10")
 

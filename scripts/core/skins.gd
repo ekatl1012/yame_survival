@@ -44,6 +44,7 @@ const LIST := {
 	"luna": {"name": "루나", "sheet": preload("res://assets/sprites/boss_luna.png"), "frames": PEOPLE},
 	"sienaid": {"name": "시에나이드", "sheet": preload("res://assets/sprites/boss_sienaid.png"), "frames": PEOPLE},
 	"do": {"name": "도", "sheet": preload("res://assets/sprites/boss_do.png"), "frames": PEOPLE, "star": "sienaid"},
+	"siren_yukino": {"name": "세이렌::유키노", "sheet": preload("res://assets/sprites/boss_siren_yukino.png"), "frames": PEOPLE},
 	"vector": {"name": "벡터", "sheet": preload("res://assets/sprites/boss_vector.png"), "frames": PEOPLE},
 	"dabi": {"name": "다비", "sheet": preload("res://assets/sprites/boss_dabi.png"), "frames": PEOPLE},
 }

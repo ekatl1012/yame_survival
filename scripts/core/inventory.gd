@@ -3,6 +3,7 @@ extends RefCounted
 ## 이번 판에서 얻은 아이템, 장착한 아이템, 운명점, 강화 주사위.
 
 signal changed
+signal max_hp_scaled(ratio: float) ## 장비가 바뀌어 최대 체력이 ratio배가 됐다.
 
 const TWINS := {"judge_sword": "slayer_sword", "slayer_sword": "judge_sword"}
 
@@ -167,6 +168,7 @@ func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
 
 ## 장착한 아이템이 올리는 스탯과 강화를 스탯에 더한다.
 func _apply_enhance() -> void:
+	var before := _stats.max_hp()
 	_stats.enhanced.clear()
 	_stats.gear_mp = effect("max_mp")
 	_stats.gear_hp = effect("max_hp")
@@ -178,6 +180,8 @@ func _apply_enhance() -> void:
 		var gains := Items.enhanced(item)
 		for stat: String in gains:
 			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + gains[stat]
+	if before > 0.0 and not is_equal_approx(before, _stats.max_hp()):
+		max_hp_scaled.emit(_stats.max_hp() / before)
 
 
 ## 내용이 같은 다른 아이템과 헷갈리지 않도록 같은 물건인지로 찾는다.

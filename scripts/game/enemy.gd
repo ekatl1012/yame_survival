@@ -173,6 +173,10 @@ func pace() -> float:
 		slow = maxf(slow, Balance.PRISON_SLOW)
 	if ills.scar > 0.0:
 		slow = maxf(slow, Balance.MAB_SCAR_SLOW_BOSS if is_boss else Balance.MAB_SCAR_SLOW)
+	if ills.song > 0.0:
+		slow = maxf(slow, Balance.SRN_SONG_SLOW_BOSS if is_boss else Balance.SRN_SONG_SLOW)
+	if ills.strait > 0.0:
+		slow = maxf(slow, Balance.SRN_STRAIT_SLOW)
 	if ills.panic > 0.0 and is_boss:
 		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
 	return minf(1.0 - slow, outer_pace())
@@ -183,7 +187,8 @@ func force() -> float:
 	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0) \
 			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0) \
 			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos > 0.0 else 1.0) \
-			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar > 0.0 else 1.0) * outer_force()
+			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar > 0.0 else 1.0) \
+			* (1.0 - (Balance.SRN_SWAN_WEAK_BOSS if is_boss else Balance.SRN_SWAN_WEAK) if ills.swan else 1.0) * outer_force()
 
 
 ## 공격에 맞는다. 쓰러지면 true.

@@ -79,7 +79,7 @@ func _meet() -> void:
 			_do = person
 	_do.serve(self)
 	_form_left = Balance.PARTNER_FIRST
-	if _player.techs.has("yukino"):
+	if _player.techs.has("siren_yukino"):
 		evil = Balance.JUDGE_FOE
 	danger.evaded.connect(_on_evaded)
 

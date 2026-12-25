@@ -4,6 +4,7 @@ extends RefCounted
 ## 적이 주는 모든 피해는 여기를 거친다.
 
 signal landed(owner: Enemy) ## 적의 공격이 떨어졌다. 아무도 맞지 않았어도 부른다.
+signal recoiled(owner: Enemy) ## <절망> PTSD에 걸린 적이 제 공격에 스스로 맞았다.
 signal evaded(owner: Enemy, shape: String) ## 플레이어가 붉은 자리에 있다가 떨어지기 전에 빠져나왔거나, 숨은 채로 맞지 않았다.
 
 const FLASH_TIME := 0.12
@@ -87,7 +88,12 @@ func step(delta: float, fighters: Array[Fighter]) -> void:
 		var hit := fighters.filter(func(fighter): return not fighter.dead and _catches(zone, fighter))
 		if not (zone.owner and zone.owner.relentless):
 			hit = hit.filter(func(fighter): return not (fighter is Player and fighter.is_hidden()))
+		var recoils: bool = zone.owner and not zone.get("faint", false) and zone.owner.is_held("ptsd") and randf() < Balance.SRN_PTSD_CHANCE
+		if recoils and not zone.owner.is_boss: # 몹은 저만 맞고, 보스는 함께 맞는다.
+			hit.clear()
 		zone.land.call(hit)
+		if recoils and is_instance_valid(zone.owner):
+			recoiled.emit(zone.owner)
 		if zone.owner and not zone.get("faint", false):
 			landed.emit(zone.owner)
 		if zone.touched and zone.owner and player not in hit and not player.dead:

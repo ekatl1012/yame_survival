@@ -10,9 +10,9 @@ const CELL := 14 ## 몹 하나의 바이트 수
 const STEP := 4.0 ## 자리를 1/4도트까지 보낸다.
 const FOLLOW := 16.0
 const JUMP := 120.0
-const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "ward"]
+const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "ward"]
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
-const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost"]
+const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
 var others := {} ## 번호 -> RemotePlayer
 var theme := ""

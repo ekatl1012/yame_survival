@@ -77,6 +77,10 @@ const COUNTERS := {
 	"holiness": ["신성력", preload("res://assets/ui/count_holiness.png")],
 	"sie_faith": ["시에나이드ㅡ신앙", preload("res://assets/ui/count_sie_faith.png")],
 	"karma": ["카르마 - 선", preload("res://assets/ui/count_good.png")],
+	"srn_holy": ["신성 - 절망", preload("res://assets/ui/count_srn_holy.png")],
+	"srn_return": ["회귀", preload("res://assets/ui/count_srn_return.png")],
+	"srn_spear": ["청정투척창", preload("res://assets/ui/count_srn_spear.png")],
+	"srn_secret": ["소녀의 첫 번째 비밀", preload("res://assets/ui/count_srn_secret.png")],
 	"do_stack": ["축적", preload("res://assets/ui/count_stack.png")],
 	"chase": ["구원의 시련ㅡ연쇄", preload("res://assets/ui/count_salvation.png")],
 	"sie_bless": ["여신의 축복", preload("res://assets/ui/count_bless.png")],
@@ -472,6 +476,10 @@ func _count(id: String) -> String:
 		"holiness": return str(floori(_game.player.sienaid.holiness))
 		"sie_faith": return str(_game.player.sienaid.faith)
 		"karma": return str(_game.player.sienaid.good)
+		"srn_holy": return str(_game.player.siren.holy)
+		"srn_return": return "-1%/초" if _game.player.siren.is_draining() else "-"
+		"srn_spear": return "%d자루  %d번" % [_game.siren_skills.spears(), _game.siren_skills.spear_hits()] if _game.siren_skills.spears() > 0 else "-"
+		"srn_secret": return "MP 0  %d초" % ceili(_game.player.siren.free_left) if _game.player.siren.is_free() else "준비" if _game.player.siren.has_secret else "-"
 		"do_stack": return str(_game.player.sienaid.stacks)
 		"sie_bless": return "%d초" % ceili(_game.player.sienaid.bless_left) if _game.player.sienaid.bless_left > 0.0 else "-"
 		"do_call": return "%d" % ceili(_game.player.sienaid.do_hp())

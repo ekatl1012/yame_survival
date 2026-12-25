@@ -58,6 +58,7 @@ const PAGES := {
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
+	"siren_yukino": ["srn_sword", "마검식 - 파도"], "siren_yukino_requiem": ["srn_requiem", "고통의 레퀴엠"], "siren_yukino_strait": ["srn_strait", "절망의 해협"],
 	"": ["telekinesis", "염력"], " ": ["kindle", "작은 불꽃"], "  ": ["sparks", "스파크"],
 }
 
@@ -275,7 +276,7 @@ func _open_book() -> void:
 	noted.emit("책갈피")
 	var known: Array[String] = []
 	for boss: String in PAGES:
-		if boss.strip_edges() != "" and SaveData.wins(boss.get_slice("_", 0)) > 0: # 이예현은 심판, 도살, 합쳐진 것이 한 장씩 있다.
+		if boss.strip_edges() != "" and SaveData.wins(_owner_of(boss)) > 0:
 			known.append(boss)
 	known.shuffle()
 	pages = known.slice(0, 3)
@@ -289,6 +290,11 @@ func _open_book() -> void:
 	_effects.play("page", position + Vector2(0, -36))
 	_act("page", 0.7)
 	_after(0.7, _turn_page)
+
+
+## 그 책갈피의 보스. 이예현은 심판, 도살, 합쳐진 것이, 세이렌::유키노는 파도와 레퀴엠, 해협이 한 장씩 있다.
+static func _owner_of(page: String) -> String:
+	return "siren_yukino" if page.begins_with("siren_yukino") else page.get_slice("_", 0)
 
 
 ## 한 장을 쓰고 다음 장으로 넘긴다. 셋을 다 쓰면 명상한다.
@@ -465,6 +471,16 @@ func _cast_page(page: String) -> void:
 			for i in 3:
 				var start := from + way.orthogonal() * (i - 1) * 32.0
 				_warn(DangerShape.line(start, start + way * 260.0, 15.5), 0.85 + (0.0 if i == 1 else 0.5), 1.9, func(): _effects.play("do_wave", start + way * 130.0, way.angle(), 260.0 / BossSienaid.WAVE_DRAWN, false, way.x < 0.0))
+		"siren_yukino": # 넓은 파도가 곧게 달려온다.
+			_warn(DangerShape.line(from, from + way * Balance.SBOSS_TIDE.x, Balance.SBOSS_TIDE.y), 0.95, 1.7, func(): BossSiren.show_tide(_effects, from, way, Balance.SBOSS_TIDE))
+		"siren_yukino_requiem": # 안쪽 원이 터진 뒤 바깥 고리가 터진다.
+			var size := Balance.SBOSS_MOURN
+			_warn_circle(at, size.x, 1.3, 1.6, func():
+				BossSiren.show_requiem(_effects, at, size.x * 0.62, 6)
+				_warn(DangerShape.ring(at, size.x, size.y), Balance.SBOSS_MOURN_NEXT, 1.6, func(): BossSiren.show_requiem(_effects, at, (size.x + size.y) / 2.0, 12)))
+		"siren_yukino_strait": # 물길 두 줄만 빼고 모두 가라앉는다.
+			var shape := DangerShape.between(_area, BossSiren.lanes_near(_area, at.x, 2))
+			_warn(shape, Balance.SBOSS_STRAIT_TIME, 2.0, func(): BossSiren.show_strait(_effects, _area, shape))
 		"":
 			_warn_circle(at, 34.0, 0.7, 1.5, func(): _effects.play("telekinesis", at + Vector2(0, -8), 0.0, 1.2), func(fighter: Fighter):
 				if fighter == _player:

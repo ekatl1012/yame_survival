@@ -41,7 +41,7 @@ const LIST := {
 	"seolui": {"yukhap": {"moves": ["yuk1", "yuk2", "yuk3"], "gap": Balance.HIT_GAP}, "scabbard": "scabbard", "sakjal": "sakjal", "taesan": "breath", "seolui_cqc": "petals",
 		"wolnyeo": {"moves": ["dance", "dance2", "dance", "dance2", "dance"], "gap": Balance.WOLNYEO_EVERY}, "plunge": {"moves": ["plunge"], "wind": Balance.PLUNGE_CHARGE + 0.2}},
 	"seonghyeon": {"crush": "crush", "seong_slam": "slam", "suplex": "suplex", "guard_up": "guard", "seong_cqc": "quake"},
-	"jinyeong": {"jin_iai": "iai", "jin_crescent": {"moves": ["crescent", "crescent2"]}, "jin_small": "shrink", "jin_giant": "call", "jin_wheel": "wheel"},
+	"jinyeong": {"jin_aura": "aura", "jin_iai": "iai", "jin_crescent": {"moves": ["crescent", "crescent2"]}, "jin_small": "shrink", "jin_giant": "call", "jin_wheel": "wheel"},
 	"yehyeon": {"yeh_sword": {"moves": ["cut", "stab"], "gap": Balance.HIT_GAP}, "yeh_flame": "flame", "yeh_verdict": "verdict", "yeh_judge_time": "time", "yeh_rampage": {"moves": ["rampage", "rampage2", "rampage", "rampage2"], "gap": Balance.YEH_RAMPAGE_GAP}, "yeh_butcher": "butcher", "yeh_slay_time": "rage", "yeh_myeol": "myeol", "yeh_sal": "sal", "yeh_advent": "advent"},
 	"taehyeon": {"blood_lance": "stab", "blood_sweep": "sweep", "blood_bite": "bite", "blood_thorn": "thorn", "blood_chain": "chain", "blood_rain": {"moves": ["rain", "rain"], "gap": Balance.RAIN_GAP * 3.0}, "false_don": "charge", "blood_veil": "veil"},
 	"rin": RIN,
@@ -53,6 +53,7 @@ const LIST := {
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
 	"do": {"do_slash": "draw", "do_wave": "release", "do_call": "step", "do_return": "appear"},
+	"siren_yukino": {"srn_flow": "flow", "srn_cut": "cut", "srn_tide": "tide", "srn_teleport": "teleport", "srn_requiem": "requiem", "srn_strait": "strait", "srn_spear": {"moves": ["spear", "spear2"]}},
 	"vector": {"water_blade": "blade", "water_spear": "spear", "vector_shot": "shot", "water_prison": "prison", "vector_ripper": {"moves": ["ripper", "ripper2", "ripper", "ripper2", "ripper"], "gap": Balance.RIPPER_GAP}},
 	"dabi": {"dabi_toss": "toss", "dabi_spread": "spread", "dabi_run": "run", "dabi_inferno": "inferno", "dabi_unstable": "unstable"},
 }

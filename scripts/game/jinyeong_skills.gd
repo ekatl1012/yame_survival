@@ -6,6 +6,7 @@ const STAR := Color("b4bce6")
 ## 그림 속 길이와 반지름(px)
 const IAI_DRAWN := 190.0
 const BURST_DRAWN := 66.0
+const SCAR_DRAWN := 192.0
 const RIFT_DRAWN := 160.0
 const CRESCENT_TIME := 0.32
 
@@ -18,6 +19,21 @@ func _init(game: Game, is_copy := false) -> void:
 		return
 	_player.jinyeong.noted.connect(func(text): game.note(text, STAR))
 	_player.jinyeong.grown.connect(func(): game.effects.play("jin_shrink", _middle(), 0.0, 1.2))
+
+
+# --- 천살강기 ---
+
+## 천살강기가 적에게 맞을 때마다 부른다. 5초마다 긴 검흔을 남겨 한 줄의 적을 모두 벤다.
+func scar() -> void:
+	if _player.jinyeong.scar_wait > 0.0:
+		return
+	_player.jinyeong.scar_wait = Balance.SCAR_EVERY
+	var length := _range() * Balance.SCAR_REACH
+	_play("jin_scar", _middle() + _player.facing * length / 2.0, _player.facing.angle(), length / SCAR_DRAWN)
+	_game.shake(2.0)
+	var power := _stats.skill_mult() * _player.power()
+	for enemy in _in_front(length, Balance.SCAR_HALF):
+		_game.extra_hit(enemy, _stats.roll_damage("str", 1, Balance.SCAR_POWER) * power, STAR)
 
 
 # --- 파성 ---

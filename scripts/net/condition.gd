@@ -14,15 +14,16 @@ const SET_TIMES: Array[String] = ["snared_left", "dimmed_left", "tangled_left", 
 const SET_VALUES: Array[String] = ["slowed", "shaded", "is_entranced"]
 ## 그 사람이 알려 주기만 하는 값
 const TOLD_TIMES: Array[String] = ["boss_trapped_left", "charmed_left", "rei:exposed_left", "rei:blocked_left", "rei:cut_left"]
-const TOLD_VALUES: Array[String] = ["crescendo", "radiance", "rei:exposed_hits", "rei:cut", "werna:resist"]
+const TOLD_VALUES: Array[String] = ["crescendo", "radiance", "rei:exposed_hits", "rei:cut", "werna:resist", "siren:despair"]
 
 ## 맞았을 때에만 따라오는 것들. 그 사람이 피했으면 함께 사라진다.
-const AFTER: Array[String] = ["dash", "add_bleed", "add_radiance", "add_crescendo", "add_nerve", "lose_mp", "stain", "drench", "trap", "rei_suffer", "rei_expose", "rei_block", "mable_wound"]
+const AFTER: Array[String] = ["dash", "add_bleed", "add_radiance", "add_crescendo", "add_nerve", "lose_mp", "stain", "drench", "trap", "rei_suffer", "rei_expose", "rei_block", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink"]
 const BLOWS: Array[String] = ["take_damage", "seep"]
 ## 테크의 객체에 있는 함수. 이름 -> [객체, 함수]
 const INNER := {
 	"rei_suffer": ["rei", "suffer"], "rei_expose": ["rei", "expose"], "rei_block": ["rei", "block"], "rei_clear": ["rei", "clear"],
-	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"], "ward": ["werna", "wards"],
+	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"],
+	"siren_despair": ["siren", "add_despair"], "siren_weaken": ["siren", "weaken"], "siren_lull": ["siren", "lull"], "siren_sink": ["siren", "sink_down"], "ward": ["werna", "wards"],
 }
 
 ## 다른 사람이 방장의 보스에게 시킬 수 있는 것

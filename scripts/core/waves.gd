@@ -139,7 +139,7 @@ const THEMES := {
 	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
 	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable"]},
 	"holy_land": {"name": "성국", "ground": preload("res://assets/sprites/holy_land.png"), "mix": HOLY_MIX, "bosses": ["luna"]},
-	"elvenheim": {"name": "엘븐하임", "ground": preload("res://assets/sprites/elven.png"), "mix": ELF_MIX, "bosses": ["sienaid+do"]},
+	"elvenheim": {"name": "엘븐하임", "ground": preload("res://assets/sprites/elven.png"), "mix": ELF_MIX, "bosses": ["sienaid+do", "siren_yukino"]},
 }
 
 

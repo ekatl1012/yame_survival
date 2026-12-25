@@ -7,9 +7,10 @@ signal noted(text: String)
 signal grown ## 소인화가 끝나 원래대로 돌아왔다.
 
 const ID := "jinyeong"
-const STARS: Array[String] = ["jinyeong", "last_scruple", "jin_iai", "jin_crescent", "star_break", "jin_small", "jin_giant", "jin_wheel"]
+const STARS: Array[String] = ["jinyeong", "last_scruple", "jin_aura", "jin_iai", "jin_crescent", "star_break", "jin_small", "jin_giant", "jin_wheel"]
 
 var draw_rest := 0.0 ## 발도를 다시 쓸 수 있을 때까지. SPACE나 발도를 쓸 때마다 처음부터 센다.
+var scar_wait := 0.0 ## 천살강기가 다시 검흔을 남길 수 있을 때까지
 var strikes := 0 ## 파성: 마지막으로 터진 뒤 SPACE를 쓴 수
 var small_left := 0.0 ## 소인화. 전인화 동안에는 줄지 않는다.
 var giant_left := 0.0 ## 전인화
@@ -25,6 +26,7 @@ func _init(player: Player) -> void:
 
 func step(delta: float) -> void:
 	draw_rest = maxf(draw_rest - delta, 0.0)
+	scar_wait = maxf(scar_wait - delta, 0.0)
 	vanish_left = maxf(vanish_left - delta, 0.0)
 	_p.hero.set_small(is_small())
 	if giant_left > 0.0:
