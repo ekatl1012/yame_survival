@@ -19,6 +19,7 @@ var _has_atoned := false ## 조감을 되살렸는지
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
 	_set_motion(MOVES, BossMotion.ROWS.yami)
+	faction = "finger" # 손가락 혐오증의 대상
 	_skills = [_step_cut, _breath, _danji]
 
 

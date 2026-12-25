@@ -174,7 +174,7 @@ func _draw() -> void:
 	if _is_copy:
 		return
 	var unru := _player.unru
-	if is_instance_valid(unru.worst):
+	if is_instance_valid(unru.worst) and not unru.worst.is_unseen():
 		_draw_worst(unru.worst)
 	if unru.is_blooming:
 		_draw_moon(unru.is_full)

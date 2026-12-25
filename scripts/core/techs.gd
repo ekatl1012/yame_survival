@@ -378,6 +378,21 @@ const LIST: Array[Dictionary] = [
 			"text": "1의 자리가 1인 웨이브를 마칠 때마다 근력, 민첩이 15씩 증가합니다."},
 		{"id": "choice_result", "name": "선택의 결과", "needs": ["ceres"], "cost": 7, "pos": Vector2(145, 160), "passive": {"choice_result": 0.15},
 			"text": "주는 피해가 15% 늘어납니다. 5초마다 소환된 아군이 최대 체력의 3%를 잃고 나는 1%를 회복합니다.\n아군이 없으면 내가 1%를 잃습니다. 최대 체력의 10% 아래로는 내려가지 않고, 이것으로는 흐트러지지 않습니다."},
+		{"id": "mable", "name": "메이블", "needs": ["terra2"], "cost": 4, "pos": Vector2(0, 190), "big": true, "gain": {"agi": 10},
+			"text": "민첩이 10 증가합니다."},
+		{"id": "mab_split", "name": "끊어 가르기", "needs": ["mable"], "cost": 5, "pos": Vector2(130, 260), "space": "mab_split"},
+		{"id": "mab_awe", "name": "위엄", "needs": ["mab_split"], "cost": 5, "pos": Vector2(260, 220), "passive": {"mab_awe": 1.0},
+			"text": "메이블의 스킬이 맞으면 4초 동안 흉터를 남깁니다. 이미 흉터가 있는 적에게는 새로 남지 않습니다.\n흉터: 느려지고(20%, 보스 10%) 주는 피해가 줄어듭니다(15%, 보스 7%)."},
+		{"id": "mab_shred", "name": "[R] 난도질", "needs": ["mab_awe"], "cost": 9, "pos": Vector2(390, 200), "key": "skill_r", "skill": "mab_shred"},
+		{"id": "mab_step", "name": "한 걸음 더", "needs": ["mab_shred"], "cost": 8, "pos": Vector2(520, 240), "passive": {"mab_step": 1.0},
+			"text": "1의 자리가 1인 웨이브를 마칠 때마다 민첩이 25씩 증가합니다."},
+		{"id": "mab_wound", "name": "벌어진 흉터", "needs": ["mab_awe"], "cost": 6, "pos": Vector2(330, 310), "passive": {"mab_wound": 0.1},
+			"text": "흉터가 있는 적에게 주는 피해가 10% 늘어납니다."},
+		{"id": "mab_hermit", "name": "은둔 생활", "needs": ["mable"], "cost": 7, "pos": Vector2(-60, 300), "passive": {"mab_hermit": 1.0},
+			"text": "10% + 민첩 1마다 0.5%의 확률로 공격을 저절로 피합니다(최대 60%). 흐트러진 동안에는 피하지 못합니다.\n피할 때마다 확률이 1/2, 1/3, 1/4로 줄고, 3초마다 한 단계씩 돌아옵니다. 위엄을 열면 피한 적에게 흉터를 남깁니다.\n소환된 아군이 있으면 적들이 나보다 아군을 먼저 노립니다."},
+		{"id": "mab_parry", "name": "[Q] 흘려 넘기기", "needs": ["mab_hermit"], "cost": 6, "pos": Vector2(-160, 400), "key": "skill_q", "skill": "mab_parry"},
+		{"id": "mab_ambush", "name": "매복자", "needs": ["mab_hermit"], "cost": 6, "pos": Vector2(50, 400), "passive": {"mab_ambush": 1.0},
+			"text": "공격을 피한 뒤 3초 안에 쓰는 첫 메이블의 공격 스킬은 피해가 25%, 범위가 20% 늘어납니다."},
 	]},
 	{"name": "용살기담", "stars": [
 		{"id": "dragon_tale", "name": "용살기담", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "passive": {"dragon_tale": 0.05},
@@ -820,6 +835,8 @@ const STRIKES := {
 	"yeh_sword": {"name": "상급검술연마", "owner": "yehyeon", "stat": "str", "mult": 0.8, "hits": 2, "forms": ["yeh_sword", "yeh_stab"], "dice": "1d근력 x 0.8", "shape": "arc", "reach": 1.1, "angle": 80.0, "color": Color("f4f6ff"), "picture": "yeh_sword", "push": 60.0,
 		"text": "앞을 넓게 가른 뒤 길게 찌릅니다."},
 	"yeh_stab": {"name": "상급검술연마", "owner": "yehyeon", "stat": "str", "mult": 0.8, "dice": "1d근력 x 0.8", "shape": "line", "reach": 1.45, "color": Color("f4f6ff"), "picture": "yeh_sword"},
+	"mab_split": {"name": "끊어 가르기", "owner": "mable", "stat": "agi", "mult": 0.8, "hits": 2, "turns": [1.0, 0.75], "dice": "1d민첩 x 0.8, 1d민첩 x 0.6", "shape": "arc", "reach": 1.35, "angle": 75.0, "color": Color("ecd890"), "picture": "mab_split", "sheets": ["mab_cut", "mab_cut2"], "step": 24.0, "push": 60.0,
+		"text": "짧게 달려들며 앞을 넓게 두 번 벱니다."},
 	"blood_lance": {"name": "혈창", "owner": "taehyeon", "stat": "str", "mult": 1.2, "dice": "1d근력 x 1.2, x 1.2, x 1.5", "shape": "line", "reach": 1.25, "color": Color("a01828"), "picture": "blood_lance", "bleed": 0.2, "push": 90.0,
 		"text": "찌르기, 찌르기, 휩쓸기가 차례로 나갑니다. 출혈(20%)."},
 	"blood_sweep": {"name": "혈창", "owner": "taehyeon", "stat": "str", "mult": 1.5, "dice": "1d근력 x 1.5", "shape": "arc", "reach": 1.3, "color": Color("a01828"), "picture": "blood_lance", "bleed": 0.2, "push": 170.0},
@@ -1030,6 +1047,10 @@ const SKILLS := {
 		"text": "둘레를 베어 1d(근력 + 마력) x 1.1 피해를 주고, 맞은 적 다섯에게 빛의 검을 떨어뜨려 1d(근력 + 마력) x 1.1 피해를 더 줍니다. 그 뒤 체력이 20% 이하로 남은 적을 처형합니다. 보스는 처형 대신 빛의 검에 30% 더 다칩니다."},
 	"yeh_advent": {"name": "\"악마같은 불의 심판자\" 강림", "owner": "yehyeon", "key": "skill_r", "mp": 70.0, "cooldown": 30.0, "picture": "yeh_advent",
 		"text": "둘레에 1d(근력 + 마력) x 2 피해를 주고 12초 동안 강림합니다. 강림한 동안 주는 피해가 50% 늘고 받는 피해가 10% 줄며, SPACE를 쓸 때마다 앞으로 불꽃이 번져 1d(근력 + 마력) x 0.6 피해를 줍니다. 쿨타임은 강림이 끝난 때부터 셉니다."},
+	"mab_parry": {"name": "흘려 넘기기", "owner": "mable", "mp": 20.0, "cooldown": 8.0, "picture": "mab_parry",
+		"text": "1.5초 동안 단검을 세웁니다. 그동안 움직일 수 있고, 처음 받는 공격을 반드시 피하며 때린 적의 뒤로 빠져나가 8초 동안 흉터를 남깁니다.\n은둔 생활보다 먼저 쓰이고, 자동 회피의 확률을 줄이지 않습니다."},
+	"mab_shred": {"name": "난도질", "owner": "mable", "mp": 50.0, "cooldown": 16.0, "picture": "mab_shred",
+		"text": "가장 가까운 적과 그 둘레의 적 둘 사이를 오가며 세 번씩 베어 1d민첩 x 1.4, x 1.2, x 0.9 피해를 주고, 흉터를 4초로 다시 채웁니다. 오가는 동안 맞지 않습니다.\n첫 적이 아닌 적은 절반만 다치고, 체력이 50% 이하인 적은 25% 더 다칩니다."},
 	"blood_bite": {"name": "흡혈", "owner": "taehyeon", "mp": 25.0, "cooldown": 8.0, "picture": "blood_bite",
 		"text": "가장 가까운 적에게 달려들어 물어 1d근력 x 2 피해를 주고, 준 피해의 30%만큼 체력을 회복합니다(최대 체력의 5%까지)."},
 	"blood_thorn": {"name": "혈마법ㅡ가시", "owner": "taehyeon", "mp": 15.0, "cooldown": 6.0, "picture": "blood_thorn", "bleed": 0.3, "blood": 0.04,
@@ -1180,7 +1201,7 @@ static func _effect(star: Dictionary) -> String:
 			SaveData.ally_name(SUMMONS[star.summon].name) + ("를" if star.summon == "hammer" else "을"), roundi(SUMMON_MP)]
 	if star.has("space"):
 		var strike: Dictionary = STRIKES[star.space]
-		return "SPACE 공격: %s 피해%s, 쿨타임 %s초\n%s" % [strike.dice, " %d번" % strike.hits if strike.has("hits") else "", String.num(Balance.STRIKE_COOLDOWN[star.space], 1).trim_suffix(".0"), strike.get("text", "")]
+		return "SPACE 공격: %s 피해%s, 쿨타임 %s초\n%s" % [strike.dice, " %d번" % strike.hits if strike.has("hits") and not strike.has("turns") else "", String.num(Balance.STRIKE_COOLDOWN[star.space], 1).trim_suffix(".0"), strike.get("text", "")]
 	if star.has("skill"):
 		var skill: Dictionary = SKILLS[star.skill]
 		return "%s\n%s, %s" % [skill.text, skill.get("cost", "MP %d 소모" % roundi(skill.mp)), rest(skill)]

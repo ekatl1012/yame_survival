@@ -39,6 +39,7 @@ var seolui_skills: SeoluiSkills
 var seonghyeon_skills: SeonghyeonSkills
 var jinyeong_skills: JinyeongSkills
 var yehyeon_skills: YehyeonSkills
+var mable_skills: MableSkills
 var taehyeon_skills: TaehyeonSkills
 var rin_skills: RinSkills
 var rei_skills: ReiSkills
@@ -121,6 +122,7 @@ func _ready() -> void:
 	seonghyeon_skills = SeonghyeonSkills.new(self)
 	jinyeong_skills = JinyeongSkills.new(self)
 	yehyeon_skills = YehyeonSkills.new(self)
+	mable_skills = MableSkills.new(self)
 	taehyeon_skills = TaehyeonSkills.new(self)
 	rin_skills = RinSkills.new(self)
 	rei_skills = ReiSkills.new(self)
@@ -130,7 +132,7 @@ func _ready() -> void:
 	sienaid_skills = SienaidSkills.new(self)
 	vector_skills = VectorSkills.new(self)
 	dabi_skills = DabiSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -671,6 +673,8 @@ func _nearest_prey(hunter: Enemy) -> Enemy:
 
 func _nearest_fighter(at: Vector2) -> Fighter:
 	var nearest: Fighter = unru_skills.decoy if player.is_hidden() else player # 숨으면 숨은 자리를 뒤쫓는다.
+	if player.passive("mab_hermit") > 0.0 and not summons.is_empty(): # 은둔 생활: 나보다 아군을 먼저 노린다.
+		nearest = summons[0]
 	for ally in summons:
 		if ally.position.distance_squared_to(at) < nearest.position.distance_squared_to(at):
 			nearest = ally
@@ -844,6 +848,8 @@ func _start_office_boss() -> void:
 		if person is BossDo:
 			person.vanished.connect(func(): enemies.erase(person))
 			person.returned.connect(func(): enemies.append(person))
+		if person is BossMable:
+			person.shaken.connect(shake)
 		if person is BossPilhyeon:
 			person.shaken.connect(shake)
 			person.posted.connect(_hud.post_note)
@@ -1094,7 +1100,7 @@ func swing(fighter: Fighter) -> void:
 		if is_skill:
 			player.unru.on_cast()
 			player.damyeon.on_cast()
-			power_up = player.pilhyeon.draw_knife()
+			power_up = player.pilhyeon.draw_knife() * player.mable.ready_blow(strike)
 			is_drawn = player.seolui.on_strike(strike)
 			player.taehyeon.ready_drink()
 		if is_bang:
@@ -1114,7 +1120,7 @@ func swing(fighter: Fighter) -> void:
 			player.haste_left = Balance.COWARD_SPEED_TIME
 		if is_skill:
 			player.skill_strikes += 1
-			reach *= (1.0 + player.strike_gear("reach")) * player.seolui.reach() * player.office.reach() * player.terra.blade_reach(data.get("owner", "")) * player.taehyeon.reach(strike)
+			reach *= (1.0 + player.strike_gear("reach")) * player.seolui.reach() * player.office.reach() * player.terra.blade_reach(data.get("owner", "")) * player.taehyeon.reach(strike) * player.mable.blow_reach
 			if strike == "good_faith":
 				reach *= 1.0 + player.inventory.effect("bell_reach")
 			is_long = player.strike_gear("long_whip") > 0.0 and player.skill_strikes % Balance.LONG_WHIP_EVERY == 0
@@ -1349,7 +1355,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.yehyeon.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.yehyeon.power_against(enemy) + player.mable.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
 	damage *= player.vector.bluff(enemy)
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
@@ -1394,6 +1400,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	if was_bursting and not is_down and player.passive("deep_burn") > 0.0:
 		is_down = extra_hit(enemy, damage * player.passive("deep_burn"), TerraSkills.SURE_COLOR)
 	if blow.has("skill") and not is_down:
+		player.mable.on_hit(enemy, blow)
 		skills.add_sin(enemy)
 		is_down = enemy not in enemies
 	if "tanu" in [blow.get("owner", ""), blow.get("also", "")] and player.terra.payback > 0.0 and not is_down:
@@ -1730,7 +1737,7 @@ func _love_block(skill: String) -> String:
 		return "잡을 적이 보이지 않습니다"
 	if skill == "blood_bite" and not _sees_enemy():
 		return "물 적이 보이지 않습니다"
-	if skill in ["iron_beads", "chain_spike", "yeh_verdict"] and not _sees_enemy():
+	if skill in ["iron_beads", "chain_spike", "yeh_verdict", "mab_shred"] and not _sees_enemy():
 		return "맞힐 적이 보이지 않습니다"
 	if skill == "iron_recall" and player.rin.shards.is_empty():
 		return "바닥에 쇳조각이 없습니다"
@@ -1807,6 +1814,7 @@ func _caster(owner: String) -> SkillCaster:
 		"seonghyeon": return seonghyeon_skills
 		Jinyeong.ID: return jinyeong_skills
 		Yehyeon.ID: return yehyeon_skills
+		Mable.ID: return mable_skills
 		"taehyeon": return taehyeon_skills
 		"rin": return rin_skills
 		"rei": return rei_skills

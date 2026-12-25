@@ -37,6 +37,7 @@ var whistle := 0.0 ## 데스 휘슬
 var mind := 0.0 ## 거짓된 악마의 속삭임에 갉아먹힌 정신. 시간이 지나도 줄지 않는다.
 var yeh_sin := 0 ## 이예현의 죄를 묻는 검이 새긴 죄
 var yeh_sin_left := 0.0
+var scar := 0.0 ## 메이블의 흉터
 var plum := 0 ## 매화
 var plum_left := 0.0
 var is_iced := false ## 빙검매화로 새긴 매화. 느려진다.
@@ -165,6 +166,7 @@ func step(delta: float) -> float:
 	puppet = maxf(puppet - delta, 0.0)
 	evil_wait = maxf(evil_wait - delta, 0.0)
 	collapse = maxf(collapse - delta, 0.0)
+	scar = maxf(scar - delta, 0.0)
 	plum_left -= delta
 	if plum_left <= 0.0:
 		plum = 0

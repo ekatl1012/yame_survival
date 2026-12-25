@@ -38,6 +38,7 @@ const BOOK := {
 	"dabi": ["dabi_spread", "dabi_run", "dabi_inferno"],
 	"werna": ["bloom_field", "warm_wool", "firm_bandage", "stitch"],
 	"ceres": ["bang_bang", "fireworks", "bang_rapid"],
+	"mable": ["mab_parry", "mab_shred"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],
 	"sienaid": ["sie_seal", "sie_guard", "sie_heal", "sie_gungnir", "sie_breath"],
 }

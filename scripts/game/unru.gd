@@ -99,6 +99,8 @@ func finish_wave() -> void:
 ## shape는 빠져나온 자리의 모양. 숨은 채 몸으로 흘린 공격이면 빈 문자열.
 func on_evade(attacker: Enemy, shape: String) -> void:
 	_p.valentina.on_avoid()
+	if shape == "":
+		_p.mable.on_evade()
 	if _p.inventory.effect("shawl") > 0.0:
 		_shawl_left = Balance.SHAWL_TIME
 	if not _p.techs.has("unru") or _p.is_staggered():

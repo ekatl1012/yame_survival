@@ -37,6 +37,7 @@ const COUNTERS := {
 	"harden": ["굳음", preload("res://assets/ui/harden.png")],
 	"star_break": ["파성", preload("res://assets/ui/count_star_break.png")],
 	"yeh_time": ["심판의 시간, 도살의 시간, 강림", preload("res://assets/ui/count_yeh_time.png")],
+	"mab_hermit": ["은둔 생활ㅡ회피 확률", preload("res://assets/ui/count_dodge.png")],
 	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
@@ -444,6 +445,7 @@ func _count(id: String) -> String:
 		"star_break": return "%d/%d" % [_game.player.jinyeong.strikes, _game.player.jinyeong.burst_every()]
 		"jin_form": return "%d초" % ceili(_game.player.jinyeong.giant_left if _game.player.jinyeong.is_giant() else _game.player.jinyeong.small_left) if _game.player.jinyeong.is_small() else "-"
 		"yeh_time": return "%d초" % ceili(_game.player.yehyeon.time_left()) if _game.player.yehyeon.time_left() > 0.0 else "-"
+		"mab_hermit": return "%d%%" % roundi(_game.player.mable.chance() * 100.0)
 		"white_night": return "강림" if office.advent else str(ceili(office.faith))
 		"apocalypse": return str(office.eggs)
 		"orchestra": return str(office.movement)

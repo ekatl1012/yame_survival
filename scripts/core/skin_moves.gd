@@ -49,6 +49,7 @@ const LIST := {
 	"rei": {"twin_blades": {"moves": ["twin", "twin2"], "gap": Balance.HIT_GAP}, "body_cut": "body", "func_block": "block", "quirk_cut": "quirk"},
 	"werna": {"good_faith": "bell", "bloom_field": "bloom", "warm_wool": "wool", "face_it": "guard", "firm_bandage": "wrap", "stitch": "stitch"},
 	"ceres": {"bang": "bang", "holy_bang": "holy", "bang_bang": {"moves": ["pop", "pop"], "gap": 0.24}, "fireworks": {"moves": ["works", "works"], "gap": 0.36}, "bang_rapid": {"moves": ["rapid", "rapid2"]}},
+	"mable": {"mab_split": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "mab_parry": "parry", "mab_shred": {"moves": ["shred", "shred2", "shred"], "gap": Balance.MAB_SHRED_ROUND}},
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
 	"do": {"do_slash": "draw", "do_wave": "release", "do_call": "step", "do_return": "appear"},

@@ -51,6 +51,7 @@ const SHEETS := {
 	"paleer_blade": [7, 0.32], "paleer_spear": [7, 0.36], "paleer_bubble": [7, 0.42], "paleer_slash": [6, 0.26], "paleer_splash": [7, 0.36], "paleer_steam": [8, 0.5], "paleer_fire": [8, 0.45],
 	"jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
 	"yeh_sword": [7, 0.3], "yeh_stab": [7, 0.3], "yeh_flame": [8, 0.45], "yeh_blade": [9, 0.55], "yeh_rampage": [6, 0.26], "yeh_spin": [8, 0.4], "yeh_spin2": [8, 0.4], "yeh_dash": [8, 0.4], "yeh_pillar": [9, 0.5], "yeh_pillar_w": [9, 0.5], "yeh_judge": [10, 0.7], "yeh_rage": [10, 0.7], "yeh_advent": [10, 0.75], "yeh_execute": [7, 0.4],
+	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -71,6 +72,7 @@ const EVIL := preload("res://assets/ui/ill_evil.png")
 const SOAKED := preload("res://assets/ui/ill_soaked.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
 const WET := preload("res://assets/ui/ill_wet.png")
+const SCAR := preload("res://assets/effects/mab_scar.png") ## 다섯 장면. 마지막 장면이 남아 있는 모습
 const JUDGED := preload("res://assets/ui/ill_yeh_sin.png")
 const HUNTED := preload("res://assets/ui/ill_hunted.png")
 const BLOCKED := preload("res://assets/ui/ill_blocked.png")
@@ -276,7 +278,7 @@ func _draw_shield() -> void:
 
 ## 상태 이상: 적의 머리 위에 색이 다른 작은 점으로 보여준다. 죄와 매혹은 쌓인 수만큼 점이 늘어난다.
 func _draw_ills(enemy: Enemy) -> void:
-	if enemy.modulate.a < 0.5:
+	if enemy.modulate.a < 0.5 or enemy.is_unseen():
 		return
 	var ills := enemy.ills
 	var dots: Array[Color] = []
@@ -333,6 +335,10 @@ func _draw_ills(enemy: Enemy) -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(JUDGED, (side + Vector2(-9, -7)).round())
 		_draw_text(side + Vector2(4, 0), str(ills.yeh_sin), 24, Color("ff9484"))
+	if ills.scar > 0.0: # 메이블의 흉터: 몸에 그어진 짧은 금빛 칼자국
+		draw_set_transform(Vector2.ZERO)
+		var middle := (enemy.position + Vector2(0, -enemy.height() * 0.45)).round()
+		draw_texture_rect_region(SCAR, Rect2(middle - Vector2(12, 12), Vector2(24, 24)), Rect2(96, 0, 24, 24))
 	if player.passive("king") > 0.0 and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
@@ -386,6 +392,8 @@ func _draw_wounds() -> void:
 		icons.append(SOAKED)
 	if player.stained_left > 0.0:
 		icons.append(STAINED[player.stained])
+	for i in player.mable.scars:
+		icons.append(Mable.SCAR_ICON)
 	for i in player.werna.bandage:
 		icons.append(Werna.BANDAGE_ICON)
 	_draw_icons(player.position + Vector2(0, -36), icons)

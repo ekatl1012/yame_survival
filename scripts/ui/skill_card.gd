@@ -30,6 +30,7 @@ const COLORS := {
 	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
 	"jin_iai": Color("a8a8ec"), "jin_crescent": Color("a8a8ec"), "jin_small": Color("a8a8ec"), "jin_giant": Color("a8a8ec"), "jin_wheel": Color("a8a8ec"),
 	"yeh_sword": Color("d8dcf0"), "yeh_flame": Color("d8dcf0"), "yeh_verdict": Color("d8dcf0"), "yeh_judge_time": Color("d8dcf0"), "yeh_rampage": Color("e82c40"), "yeh_butcher": Color("e82c40"), "yeh_slay_time": Color("e82c40"), "yeh_myeol": Color("f07a80"), "yeh_sal": Color("f07a80"), "yeh_advent": Color("f07a80"),
+	"mab_split": Color("e4d49c"), "mab_parry": Color("e4d49c"), "mab_shred": Color("e4d49c"),
 	"blood_lance": Color("b02848"), "blood_bite": Color("b02848"), "blood_thorn": Color("b02848"), "blood_chain": Color("b02848"), "blood_rain": Color("b02848"), "blood_veil": Color("b02848"), "false_don": Color("b02848"),
 	"colpi": Color("f0b030"), "coniglio": Color("f0b030"), "cervo": Color("f0b030"), "elefante": Color("f0b030"), "disposal": Color("f0b030"),
 	"iron_wire": Color("c4ccdc"), "iron_dust": Color("c4ccdc"), "barbed_wire": Color("c4ccdc"), "iron_beads": Color("c4ccdc"), "chain_spike": Color("c4ccdc"), "iron_recall": Color("c4ccdc"), "crush_iron": Color("c4ccdc"), "girders": Color("c4ccdc"), "silver_stage": Color("c4ccdc"),

@@ -96,6 +96,11 @@ func body() -> Array[Vector2]:
 	return [position + Vector2(0, -7)]
 
 
+## 모습을 감추고 있는지. 머리 위의 표시도 함께 감춘다.
+func is_unseen() -> bool:
+	return false
+
+
 ## 몸을 이루는 그림들
 func figure() -> Array[Sprite2D]:
 	return [_sprite]
@@ -164,6 +169,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.PLUM_SLOW_BOSS if is_boss else Balance.PLUM_SLOW)
 	if ills.caged > 0.0:
 		slow = maxf(slow, Balance.PRISON_SLOW)
+	if ills.scar > 0.0:
+		slow = maxf(slow, Balance.MAB_SCAR_SLOW_BOSS if is_boss else Balance.MAB_SCAR_SLOW)
 	if ills.panic > 0.0 and is_boss:
 		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
 	return 1.0 - slow
@@ -173,7 +180,8 @@ func pace() -> float:
 func force() -> float:
 	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0) \
 			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0) \
-			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos > 0.0 else 1.0)
+			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos > 0.0 else 1.0) \
+			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar > 0.0 else 1.0)
 
 
 ## 공격에 맞는다. 쓰러지면 true.

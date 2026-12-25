@@ -141,7 +141,7 @@ func _care(target: Fighter) -> float:
 func is_harmed(target: Fighter) -> bool:
 	if target.nerve > 0.0 or target.stunned > 0.0:
 		return true
-	return target == _p and (_p.is_bleeding() or _p.is_staggered() or _p.slowed > 0.0 or _p.inked_left > 0.0 or _harms().any(func(left): return left > 0.0))
+	return target == _p and (_p.mable.scars > 0 or _p.is_bleeding() or _p.is_staggered() or _p.slowed > 0.0 or _p.inked_left > 0.0 or _harms().any(func(left): return left > 0.0))
 
 
 ## 보호막을 준다. 이미 있으면 큰 쪽을 남긴다.

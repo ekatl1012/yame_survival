@@ -1,7 +1,7 @@
 class_name UnruCopies
 extends RefCounted
 ## 공운루가 베낀 공격을 되돌려 쓸 때의 동작. 몸짓은 그 공격의 주인을 그대로 따라 한다.
-## 그림은 주인끼리 묶어 여덟 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
+## 그림은 주인끼리 묶어 아홉 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
 
 const PATH := "res://assets/sprites/move_unru_copy%d.png"
 ## 그림마다 위에서부터 들어 있는 동작의 이름
@@ -28,6 +28,7 @@ const SHEETS: Array[Array] = [
 		"jinyeong_wheel"],
 	["yehyeon_cut", "yehyeon_stab", "yehyeon_flame", "yehyeon_verdict", "yehyeon_time", "yehyeon_rampage", "yehyeon_rampage2", "yehyeon_butcher",
 		"yehyeon_rage", "yehyeon_advent", "yehyeon_myeol", "yehyeon_sal"],
+	["mable_cut", "mable_cut2", "mable_parry", "mable_shred", "mable_shred2"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -61,6 +62,7 @@ const MOVES := {
 	"yeh_sword": ["yehyeon_cut"], "yeh_stab": ["yehyeon_stab"], "yeh_flame": ["yehyeon_flame"], "yeh_verdict": ["yehyeon_verdict"], "yeh_judge_time": ["yehyeon_time"],
 	"yeh_rampage": ["yehyeon_rampage", "yehyeon_rampage2"], "yeh_butcher": ["yehyeon_butcher"], "yeh_slay_time": ["yehyeon_rage"],
 	"yeh_myeol": ["yehyeon_myeol"], "yeh_sal": ["yehyeon_sal"], "yeh_advent": ["yehyeon_advent"],
+	"mab_split": ["mable_cut", "mable_cut2"], "mab_parry": ["mable_parry"], "mab_shred": ["mable_shred", "mable_shred2"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],
 	"blood_rain": ["taehyeon_rain"], "false_don": ["taehyeon_charge"], "blood_veil": ["taehyeon_rain"],
 	"iron_wire": ["rin_web"], "iron_dust": ["rin_web"], "barbed_wire": ["rin_barbed"], "iron_beads": ["rin_spike"], "chain_spike": ["rin_spike"], "iron_recall": ["rin_barbed"],

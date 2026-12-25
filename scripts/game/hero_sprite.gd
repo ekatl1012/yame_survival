@@ -20,6 +20,12 @@ const TEXTURES := {
 ## 따로 그린 모습이 있는 아이템. 없는 아이템은 칸마다 같은 그림을 등급 색으로 물들인다.
 ## 캐릭터보다 큰 그림은 둘레의 여백이 고르게 늘어나 있어 자리를 따로 맞추지 않는다.
 const WORN := {
+	"mab_daggers": preload("res://assets/sprites/worn_mab_daggers.png"),
+	"mab_cloak": preload("res://assets/sprites/worn_mab_cloak.png"),
+	"mab_glasses": preload("res://assets/sprites/worn_mab_glasses.png"),
+	"mab_boots": preload("res://assets/sprites/worn_mab_boots.png"),
+	"mab_strap": preload("res://assets/sprites/worn_mab_strap.png"),
+	"mab_gloves": preload("res://assets/sprites/worn_mab_gloves.png"),
 	"judge_sword": preload("res://assets/sprites/worn_judge_sword.png"),
 	"slayer_sword": preload("res://assets/sprites/worn_slayer_sword.png"),
 	"archangel_feather": preload("res://assets/sprites/worn_archangel_feather.png"),
