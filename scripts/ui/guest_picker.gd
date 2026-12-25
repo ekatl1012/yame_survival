@@ -9,7 +9,11 @@ const GUIDE := "부르고 싶은 손님을 누르세요. 한 번 다녀가면 �
 
 var _cells := {} ## 손님 id -> 칸
 var _hint := UiKit.title(GUIDE, 24, UiKit.MUTED)
-var _called := DesktopFire.called()
+var _called := "" ## 불러 놓고 아직 기다리는 손님
+
+
+func _init(called := "") -> void:
+	_called = called
 
 
 func _ready() -> void:
@@ -52,15 +56,25 @@ func _cell(id: String) -> Button:
 
 
 func _pick(id: String) -> void:
+	_set_disabled(true)
+	var is_known := true
 	if id == _called:
-		DesktopFire.dismiss()
+		await DesktopFire.dismiss()
 		_called = ""
-	elif DesktopFire.call_guest(id):
-		_called = id
 	else:
-		_hint.text = "%s: 아직 부를 수 없습니다" % Skins.LIST[id].name
-		return
+		is_known = await DesktopFire.call_guest(id)
+		if is_known:
+			_called = id
+	_set_disabled(false)
 	_refresh()
+	if not is_known:
+		_hint.text = "%s: 아직 부를 수 없습니다" % Skins.LIST[id].name
+
+
+## 모닥불이 답할 때까지 다른 손님을 누를 수 없게 한다.
+func _set_disabled(is_disabled: bool) -> void:
+	for cell: Button in _cells.values():
+		cell.disabled = is_disabled
 
 
 func _refresh() -> void:

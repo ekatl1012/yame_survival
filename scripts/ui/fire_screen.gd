@@ -2,6 +2,8 @@ class_name FireScreen
 extends Control
 ## 메뉴의 모닥불 버튼을 누르면 뜨는 창. 바탕화면의 모닥불을 피우고, 크기와 자동 실행을 정하고, 손님을 부른다.
 
+const WAITING := "모닥불을 살피는 중..."
+const SILENT := "모닥불 프로그램이 답하지 않습니다. 백신이 막았는지 확인해 주세요."
 const SETTLE := 0.6 ## 모닥불이 켜지거나 꺼지기를 기다리는 시간(초)
 const SIZES: Array[String] = ["아주 작게", "작게", "보통", "크게", "아주 크게"] ## 모닥불을 오른쪽 클릭해 나오는 이름과 같게
 const LABEL_WIDTH := 200
@@ -15,7 +17,7 @@ var _size_label := UiKit.title("", 32)
 var _auto := UiKit.button("", _toggle_auto, 314)
 var _guest := UiKit.button("", _choose_guest, 314)
 var _note := UiKit.title("", 24)
-var _size := 0
+var _state := {} ## 모닥불의 지금 모습. 아직 모르면 비어 있다.
 
 
 func _ready() -> void:
@@ -36,10 +38,13 @@ func _ready() -> void:
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(close)
 	DesktopFire.write_guests()
-	if not DesktopFire.prepare():
+	_show_state({})
+	_say(WAITING, UiKit.MUTED)
+	close.grab_focus()
+	if not await DesktopFire.unpack():
 		_say(FAILED)
-	_refresh()
-	_light.grab_focus()
+		return
+	await _look()
 
 
 func _line(caption: String, control: Control) -> HBoxContainer:
@@ -52,15 +57,14 @@ func _line(caption: String, control: Control) -> HBoxContainer:
 
 
 func _toggle() -> void:
-	var was_lit := DesktopFire.is_lit()
-	_light.disabled = true
-	DesktopFire.toggle()
+	var was_lit: bool = _state.is_lit
+	_wait()
+	await DesktopFire.toggle()
 	await get_tree().create_timer(SETTLE).timeout
-	_light.disabled = false
-	_refresh()
-	if was_lit:
-		_say("")
-	elif DesktopFire.is_lit():
+	await _look()
+	if _state.is_empty() or was_lit:
+		return
+	if _state.is_lit:
 		_say(GUIDE, UiKit.GOLD)
 	else:
 		_say(FAILED)
@@ -72,32 +76,53 @@ func _say(text: String, color := UiKit.HP) -> void:
 
 
 func _resize(step: int) -> void:
-	DesktopFire.set_size(_size + step)
-	_refresh()
+	_wait()
+	_answer(await DesktopFire.set_size(_state.size + step))
 
 
 func _toggle_auto() -> void:
-	DesktopFire.set_auto(not DesktopFire.is_auto())
-	_refresh()
+	_wait()
+	_answer(await DesktopFire.set_auto(not _state.is_auto))
 
 
 func _choose_guest() -> void:
-	var picker := GuestPicker.new()
-	picker.tree_exited.connect(_refresh)
+	var picker := GuestPicker.new(_state.called)
+	picker.tree_exited.connect(func(): if is_inside_tree(): _look())
 	add_child(picker)
 
 
-func _refresh() -> void:
-	if not is_inside_tree(): # 창을 닫는 길이다.
+## 답이 올 때까지 단추를 누를 수 없게 한다.
+func _wait() -> void:
+	for button: Button in [_light, _smaller, _bigger, _auto, _guest]:
+		button.disabled = true
+
+
+func _look() -> void:
+	_wait()
+	_answer(await DesktopFire.state())
+
+
+func _answer(state: Dictionary) -> void:
+	_show_state(state)
+	_say(SILENT if state.is_empty() else "")
+
+
+func _show_state(state: Dictionary) -> void:
+	_state = state
+	if state.is_empty():
+		_wait()
+		for button: Button in [_light, _auto, _guest]:
+			button.text = "-"
+		_size_label.text = "-"
 		return
-	var called := DesktopFire.called()
-	_guest.text = "고르기" if called.is_empty() else Skins.LIST[called].name
-	_light.text = "모닥불 끄기" if DesktopFire.is_lit() else "모닥불 피우기"
-	_size = clampi(DesktopFire.get_size(), DesktopFire.MIN_SIZE, DesktopFire.MAX_SIZE)
-	_size_label.text = SIZES[_size - DesktopFire.MIN_SIZE]
-	_smaller.disabled = _size == DesktopFire.MIN_SIZE
-	_bigger.disabled = _size == DesktopFire.MAX_SIZE
-	_auto.text = "켜짐" if DesktopFire.is_auto() else "꺼짐"
+	for button: Button in [_light, _auto, _guest]:
+		button.disabled = false
+	_light.text = "모닥불 끄기" if state.is_lit else "모닥불 피우기"
+	_auto.text = "켜짐" if state.is_auto else "꺼짐"
+	_guest.text = "고르기" if state.called.is_empty() else Skins.LIST[state.called].name
+	_size_label.text = SIZES[state.size - DesktopFire.MIN_SIZE]
+	_smaller.disabled = state.size == DesktopFire.MIN_SIZE
+	_bigger.disabled = state.size == DesktopFire.MAX_SIZE
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -96,11 +96,21 @@ func _show_main() -> void:
 	var version := UiKit.label("v" + Updater.current_version() + ("   개발자 모드" if SaveData.is_dev else ""), 20, UiKit.MUTED)
 	version.position = Vector2(480, 668)
 	page.add_child(version)
+	if not Updater.trouble.is_empty():
+		page.add_child(_update_retry())
 	page.add_child(_dev_lock())
 	if DesktopFire.is_supported():
 		var fire := FireButton.new()
 		fire.pressed.connect(func(): _ui.add_child(FireScreen.new()))
 		page.add_child(fire)
+
+
+## 켤 때 업데이트하지 못했으면 버전 위에 까닭과 다시 확인하는 버튼을 놓는다.
+func _update_retry() -> Control:
+	var retry := UiKit.button("업데이트 다시 확인", func(): get_tree().change_scene_to_file("res://scenes/boot.tscn"), 240)
+	var line := UiKit.row(14, [retry, UiKit.label(Updater.trouble, 20, UiKit.MUTED)])
+	line.position = Vector2(480, 604)
+	return line
 
 
 ## 구석에 희미하게 놓인 자물쇠. 비밀번호를 넣으면 개발자 모드가 켜진다.
