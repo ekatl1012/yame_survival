@@ -51,7 +51,7 @@ const PAGES := {
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
 	"valentina": ["elefante", "세치오나투라 디 엘레판테"],
-	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"],
+	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
 	"luna": ["luna_medusa", "메두사의 눈"],
@@ -274,7 +274,7 @@ func _open_book() -> void:
 	noted.emit("책갈피")
 	var known: Array[String] = []
 	for boss: String in PAGES:
-		if boss.strip_edges() != "" and SaveData.wins(boss) > 0:
+		if boss.strip_edges() != "" and SaveData.wins(boss.get_slice("_", 0)) > 0: # 이예현은 심판, 도살, 합쳐진 것이 한 장씩 있다.
 			known.append(boss)
 	known.shuffle()
 	pages = known.slice(0, 3)
@@ -407,6 +407,15 @@ func _cast_page(page: String) -> void:
 					var start := position
 					var ray := _aim()
 					_warn(DangerShape.line(start, start + ray * 230.0, half), 0.8, 1.5, func(): _effects.fly("jin_crescent", start + CHEST * 0.5, ray, 210.0, 0.32, Color.WHITE, half / BossJinyeong.CRESCENT_DRAWN * 1.3)))
+		"yehyeon": # 앞을 흰 불꽃으로 덮는다.
+			_warn(DangerShape.arc(from, way, 135.0, deg_to_rad(42)), 0.95, 1.8, func(): _effects.play("yeh_flame", from + CHEST * 0.5, way.angle(), 135.0 / YehyeonSkills.FLAME_DRAWN, false, way.x < 0.0))
+		"yehyeon_butcher":
+			_warn_circle(from, 92.0, 1.0, 2.0, func(): _effects.play("yeh_spin", from + CHEST * 0.5, 0.0, 92.0 / YehyeonSkills.SPIN_DRAWN))
+		"yehyeon_myeol": # 띠를 베고, 잠시 뒤 같은 띠에서 불꽃이 솟는다.
+			var to := from + way * 220.0
+			_warn(DangerShape.line(from, to, 18.0), 0.85, 1.6, func():
+				_show_line("yeh_dash", from + CHEST * 0.5, to + CHEST * 0.5, YehyeonSkills.DASH_DRAWN, true)
+				_warn(DangerShape.line(from, to, 18.0), 0.9, 1.6, func(): BossYehyeon.show_fire(_effects, from, to)))
 		"rin": # 엇갈려 떨어지는 철골 세 개
 			for i in 3:
 				_after(i * 0.45, func():

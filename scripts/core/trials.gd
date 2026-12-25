@@ -22,7 +22,7 @@ const MOB_START := 0.3
 const MOB_FULL := 8
 
 ## amount는 한 번 깰 때마다 쌓이는 값. gain은 grade_등급(확률 %p), 스탯(투자할 수 있는 최대치), damage_low와 other_low(주사위의 가장 작은 눈), fate(운명점을 하나 더 얻을 확률 %), composure(흐트러진 동안 줄어드는 피해 %). healthy(체력이 절반 이상인 적에게 늘어나는 피해 %), rude(체력이 절반 이하인 적에게 늘어나는 피해 %), haughty(내 체력이 절반 이상일 때 늘어나는 피해 %), cooldown(숙련으로 줄일 수 있는 쿨타임의 한계 %). max는 쌓이는 값의 한도.
-## regen은 1초마다 저절로 회복하는 최대 체력(%), mending은 받는 회복이 늘어나는 비율(%), mp_cost는 줄어드는 MP 소모량(%), xp는 늘어나는 경험치(%). chase는 적을 처치할 때마다 겹치는 피해의 한도(%). favor는 여신의 축복의 세기(Favor가 깬 횟수를 직접 읽는다). then이 있으면 max까지 쌓은 다음부터 그것이 대신 쌓인다
+## regen은 1초마다 저절로 회복하는 최대 체력(%), mending은 받는 회복이 늘어나는 비율(%), mp_cost는 줄어드는 MP 소모량(%), xp는 늘어나는 경험치(%), boss_power는 보스에게 늘어나는 피해(%). chase는 적을 처치할 때마다 겹치는 피해의 한도(%). favor는 여신의 축복의 세기(Favor가 깬 횟수를 직접 읽는다). then이 있으면 max까지 쌓은 다음부터 그것이 대신 쌓인다
 const LIST: Array[Dictionary] = [
 	{"id": "forgive", "name": "용서의 시련", "theme": "office", "bosses": "eka+ieum", "boss": BOSS_FAIR, "gain": "grade_4", "amount": 0.1, "text": "전설 등급 아이템\n등장 확률 +%s%%"},
 	{"id": "awaken", "name": "각성의 시련", "theme": "office", "bosses": "jogam+yami", "boss": BOSS_FAIR, "gain": "grade_5", "amount": 0.01, "text": "특이 등급 아이템\n등장 확률 +%s%%"},
@@ -36,6 +36,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "fear", "name": "공포의 시련", "theme": "taedok", "bosses": "pilhyeon", "boss": {"hp": 2.8, "damage": 1.7, "tempo": 0.68, "interval": 0.55, "hurry": 1.5, "chain": 3}, "gain": "healthy", "amount": 1.0, "text": "체력 50%% 이상인\n적에게 피해 +%s%%"},
 	{"id": "love", "name": "사랑의 시련", "theme": "taedok", "bosses": "seolui+seonghyeon", "boss": {"hp": 2.8, "damage": 1.9, "tempo": 0.66, "interval": 0.6, "hurry": 1.5, "chain": 3}, "gain": "vit", "amount": 5.0, "text": "체력 스탯\n최대치 +%s"},
 	{"id": "scruple", "name": "양심의 시련", "theme": "taedok", "bosses": "jinyeong", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "xp", "amount": 1.0, "max": 25.0, "text": "얻는 경험치\n+%s%%"},
+	{"id": "slaughter", "name": "멸살의 시련", "theme": "taedok", "bosses": "yehyeon", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "boss_power", "amount": 1.0, "max": 25.0, "text": "보스에게 주는 피해\n+%s%%"},
 	{"id": "dream", "name": "꿈의 시련", "theme": "nahia", "bosses": "taehyeon", "boss": {"hp": 2.7, "damage": 1.8, "tempo": 0.66, "interval": 0.55, "hurry": 1.5, "chain": 3}, "gain": "str", "amount": 5.0, "text": "근력 스탯\n최대치 +%s"},
 	{"id": "reason", "name": "합리의 시련", "theme": "nahia", "bosses": "rin", "boss": {"hp": 3.6, "damage": 2.4, "tempo": 0.58, "interval": 0.48, "hurry": 1.5, "chain": 4}, "mobs": {"hp": 3.5, "damage": 2.3, "haste": 1.5}, "gain": "cooldown", "amount": 1.0, "max": 25.0, "text": "스킬 쿨타임 감소율\n최대치 +%s%%"},
 	{"id": "scorn", "name": "멸시의 시련", "theme": "nahia", "bosses": "rei", "gain": "haughty", "amount": 1.0, "max": 25.0, "text": "체력 50%% 이상일 때\n주는 피해 +%s%%"},

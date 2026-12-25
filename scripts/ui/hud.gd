@@ -36,6 +36,7 @@ const COUNTERS := {
 	"shard": ["얼룩진 파편", preload("res://assets/ui/shard.png")],
 	"harden": ["굳음", preload("res://assets/ui/harden.png")],
 	"star_break": ["파성", preload("res://assets/ui/count_star_break.png")],
+	"yeh_time": ["심판의 시간, 도살의 시간, 강림", preload("res://assets/ui/count_yeh_time.png")],
 	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
@@ -442,6 +443,7 @@ func _count(id: String) -> String:
 		"train": return str(office.tickets)
 		"star_break": return "%d/%d" % [_game.player.jinyeong.strikes, _game.player.jinyeong.burst_every()]
 		"jin_form": return "%d초" % ceili(_game.player.jinyeong.giant_left if _game.player.jinyeong.is_giant() else _game.player.jinyeong.small_left) if _game.player.jinyeong.is_small() else "-"
+		"yeh_time": return "%d초" % ceili(_game.player.yehyeon.time_left()) if _game.player.yehyeon.time_left() > 0.0 else "-"
 		"white_night": return "강림" if office.advent else str(ceili(office.faith))
 		"apocalypse": return str(office.eggs)
 		"orchestra": return str(office.movement)

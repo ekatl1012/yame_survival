@@ -38,6 +38,7 @@ var pilhyeon_skills: PilhyeonSkills
 var seolui_skills: SeoluiSkills
 var seonghyeon_skills: SeonghyeonSkills
 var jinyeong_skills: JinyeongSkills
+var yehyeon_skills: YehyeonSkills
 var taehyeon_skills: TaehyeonSkills
 var rin_skills: RinSkills
 var rei_skills: ReiSkills
@@ -119,6 +120,7 @@ func _ready() -> void:
 	seolui_skills = SeoluiSkills.new(self)
 	seonghyeon_skills = SeonghyeonSkills.new(self)
 	jinyeong_skills = JinyeongSkills.new(self)
+	yehyeon_skills = YehyeonSkills.new(self)
 	taehyeon_skills = TaehyeonSkills.new(self)
 	rin_skills = RinSkills.new(self)
 	rei_skills = ReiSkills.new(self)
@@ -128,7 +130,7 @@ func _ready() -> void:
 	sienaid_skills = SienaidSkills.new(self)
 	vector_skills = VectorSkills.new(self)
 	dabi_skills = DabiSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -1240,6 +1242,7 @@ func swing(fighter: Fighter) -> void:
 			player.seonghyeon.on_used(data.get("owner", ""))
 		mimic.finish()
 		jinyeong_skills.on_space()
+		yehyeon_skills.on_space()
 
 
 ## 플레임이 한 번 태운다. 정해진 박자에만 스킬을 한 번 쓴 것으로 세고, 그 사이에는 불길만 닿는다.
@@ -1346,7 +1349,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.yehyeon.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
 	damage *= player.vector.bluff(enemy)
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
@@ -1709,7 +1712,7 @@ func cast_block(star: Dictionary) -> String:
 	if reason.is_empty():
 		reason = vector_skills.cast_block(star.get("skill", "")) + dabi_skills.cast_block(star.get("skill", ""))
 	if reason.is_empty():
-		reason = player.jinyeong.cast_block(star.get("skill", ""))
+		reason = player.jinyeong.cast_block(star.get("skill", "")) + player.yehyeon.cast_block(star.get("skill", ""))
 	if reason.is_empty():
 		reason = player.valentina.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
@@ -1727,7 +1730,7 @@ func _love_block(skill: String) -> String:
 		return "잡을 적이 보이지 않습니다"
 	if skill == "blood_bite" and not _sees_enemy():
 		return "물 적이 보이지 않습니다"
-	if skill in ["iron_beads", "chain_spike"] and not _sees_enemy():
+	if skill in ["iron_beads", "chain_spike", "yeh_verdict"] and not _sees_enemy():
 		return "맞힐 적이 보이지 않습니다"
 	if skill == "iron_recall" and player.rin.shards.is_empty():
 		return "바닥에 쇳조각이 없습니다"
@@ -1803,6 +1806,7 @@ func _caster(owner: String) -> SkillCaster:
 		"seolui": return seolui_skills
 		"seonghyeon": return seonghyeon_skills
 		Jinyeong.ID: return jinyeong_skills
+		Yehyeon.ID: return yehyeon_skills
 		"taehyeon": return taehyeon_skills
 		"rin": return rin_skills
 		"rei": return rei_skills
@@ -1855,7 +1859,7 @@ func free_cast(key: String) -> bool:
 	var star := player.skill_on(key)
 	if star.is_empty() or star.has("summon") or star.skill in ["seolui_cqc", "bookmark"] or Techs.SKILLS[star.skill].has("once"):
 		return false
-	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill)).is_empty():
+	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill) + player.yehyeon.cast_block(star.skill)).is_empty():
 		return false
 	_caster(Techs.SKILLS[star.skill].owner).cast(star.skill)
 	return true

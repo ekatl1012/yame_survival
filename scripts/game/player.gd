@@ -30,6 +30,7 @@ var pilhyeon := Pilhyeon.new(self) ## 태독시의 표필현
 var seolui := Seolui.new(self) ## 태독시의 유설의
 var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
 var jinyeong := Jinyeong.new(self) ## 태독시의 이진영
+var yehyeon := Yehyeon.new(self) ## 태독시의 이예현
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
 var rin := Rin.new(self) ## 나히아의 시로가네 린
 var rei := Rei.new(self) ## 나히아의 키리사키 레이
@@ -140,6 +141,7 @@ func _process(delta: float) -> void:
 	seolui.step(delta, position != from)
 	seonghyeon.step(delta)
 	jinyeong.step(delta)
+	yehyeon.step(delta)
 	taehyeon.step(delta)
 	rin.step(delta, position != from)
 	rei.step(delta)
@@ -318,7 +320,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -505,6 +507,7 @@ func _lose(amount: float) -> void:
 		stagger()
 	if before >= stats.max_hp() * 0.5 and is_low():
 		office.on_low()
+		yehyeon.on_low()
 
 
 ## 체력이 흐트러지는 선 아래로 내려가는지
@@ -578,7 +581,7 @@ func is_silenced() -> bool:
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
 func skill_on(key: String) -> Dictionary:
-	return jinyeong.active(luna.active(valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key)))))))
+	return yehyeon.active(jinyeong.active(luna.active(valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key))))))))
 
 
 ## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
@@ -672,6 +675,7 @@ func start_wave(wave: int) -> void:
 	seolui.start_wave()
 	seonghyeon.start_wave()
 	jinyeong.start_wave()
+	yehyeon.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
 	rei.clear()
@@ -752,6 +756,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("last_ember") > 0.0:
 			for stat in Dabi.STATS:
 				change_stats(stats.raise.bind(stat, Balance.EMBER_RAISE))
+		if techs.passive("endless_hunt") > 0.0:
+			for stat: String in Balance.ENDLESS_HUNT:
+				change_stats(stats.raise.bind(stat, Balance.ENDLESS_HUNT[stat]))
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
@@ -763,6 +770,7 @@ func finish_wave(wave: int) -> Array[String]:
 	seolui.finish_wave()
 	seonghyeon.finish_wave()
 	jinyeong.finish_wave()
+	yehyeon.finish_wave()
 	taehyeon.finish_wave()
 	rin.finish_wave()
 	rei.clear()
@@ -869,7 +877,7 @@ func wave_time() -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power()) * rei.hindered() * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power()) * rei.hindered() * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -1030,6 +1038,7 @@ func _fall_apart() -> void:
 func end_stagger() -> void:
 	office.on_stagger_end()
 	damyeon.on_stagger_end()
+	yehyeon.on_stagger_end()
 
 
 ## 입은 스킨이 costume이면 가린 얼굴을 드러낸다.

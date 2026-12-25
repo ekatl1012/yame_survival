@@ -40,6 +40,12 @@ const SLOT_ICONS := {
 }
 
 const ICONS := {
+	"judge_sword": preload("res://assets/ui/item_judge_sword.png"),
+	"slayer_sword": preload("res://assets/ui/item_slayer_sword.png"),
+	"archangel_feather": preload("res://assets/ui/item_archangel_feather.png"),
+	"red_lined_jacket": preload("res://assets/ui/item_red_lined_jacket.png"),
+	"cross_chain": preload("res://assets/ui/item_cross_chain.png"),
+	"red_tassel_pin": preload("res://assets/ui/item_red_tassel_pin.png"),
 	"white_tee": preload("res://assets/ui/item_white_tee.png"),
 	"white_sneakers": preload("res://assets/ui/item_white_sneakers.png"),
 	"star_shard": preload("res://assets/ui/item_star_shard.png"),
@@ -335,6 +341,18 @@ const THEMES := {
 			"text": "민첩 +8\n전인화가 10초 대신 12초 동안 이어짐"},
 		{"id": "star_breaker", "name": "별 부수는 대검", "slot": "weapon", "owner": "jinyeong", "grade": 4, "raises": {"str": 10}, "effects": {"space_power": [0.15, 0.15], "quick_star": [1.0, 1.0]},
 			"text": "근력 +10\nSPACE 스킬 공격력 +15%\n파성이 5번째 대신 4번째 SPACE마다 터짐"},
+		{"id": "judge_sword", "name": "심판자의 검", "slot": "weapon", "owner": "yehyeon", "grade": 4, "raises": {"mag": 10}, "effects": {"key_power": [0.15, 0.3]},
+			"text": "마력 +10\nQ, E, R 스킬 공격력 +15%(이예현의 스킬은 +30%)\n도살자의 검이 가방에 있으면 그 스킬 공격력 효과의 절반도 받음"},
+		{"id": "slayer_sword", "name": "도살자의 검", "slot": "weapon", "owner": "yehyeon", "grade": 4, "raises": {"str": 10}, "effects": {"space_power": [0.15, 0.3]},
+			"text": "근력 +10\nSPACE 스킬 공격력 +15%(이예현의 스킬은 +30%)\n심판자의 검이 가방에 있으면 그 스킬 공격력 효과의 절반도 받음"},
+		{"id": "archangel_feather", "name": "대천사의 깃털", "slot": "accessory", "owner": "yehyeon", "grade": 3, "raises": {"vit": 8}, "effects": {"guard": [0.05, 0.05], "feather_shield": [1.0, 1.0]},
+			"text": "체력 +8\n받는 피해 5% 감소\n대천사의 가호를 열었다면 웨이브마다 한 번, 체력이 50% 아래로 내려갈 때 최대 체력의 20%만큼 보호막(10초)"},
+		{"id": "red_lined_jacket", "name": "붉은 안감의 검은 재킷", "slot": "clothes", "owner": "yehyeon", "grade": 2, "effects": {"guard": [0.05, 0.05], "red_lining": [0.1, 0.1]},
+			"text": "받는 피해 5% 감소\n흐트러짐이 끝나면 5초 동안 주는 피해 +10%"},
+		{"id": "cross_chain", "name": "십자가 사슬", "slot": "accessory", "owner": "yehyeon", "grade": 1, "raises": {"str": 3, "mag": 3}, "effects": {},
+			"text": "근력 +3\n마력 +3"},
+		{"id": "red_tassel_pin", "name": "붉은 술 머리핀", "slot": "head", "owner": "yehyeon", "grade": 0, "effects": {"low_power": [0.03, 0.03]},
+			"text": "체력이 50% 아래면 주는 피해 +3%"},
 	],
 	"nahia": [
 		{"id": "icarus_wings", "name": "이카로스의 날개", "slot": "accessory", "owner": "taehyeon", "grade": 4, "effects": {"speed": [0.08, 0.08], "feathers": [1.0, 1.0]},

@@ -20,6 +20,12 @@ const TEXTURES := {
 ## 따로 그린 모습이 있는 아이템. 없는 아이템은 칸마다 같은 그림을 등급 색으로 물들인다.
 ## 캐릭터보다 큰 그림은 둘레의 여백이 고르게 늘어나 있어 자리를 따로 맞추지 않는다.
 const WORN := {
+	"judge_sword": preload("res://assets/sprites/worn_judge_sword.png"),
+	"slayer_sword": preload("res://assets/sprites/worn_slayer_sword.png"),
+	"archangel_feather": preload("res://assets/sprites/worn_archangel_feather.png"),
+	"red_lined_jacket": preload("res://assets/sprites/worn_red_lined_jacket.png"),
+	"cross_chain": preload("res://assets/sprites/worn_cross_chain.png"),
+	"red_tassel_pin": preload("res://assets/sprites/worn_red_tassel_pin.png"),
 	"white_tee": preload("res://assets/sprites/worn_white_tee.png"),
 	"white_sneakers": preload("res://assets/sprites/worn_white_sneakers.png"),
 	"star_shard": preload("res://assets/sprites/worn_star_shard.png"),
@@ -194,6 +200,7 @@ const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"),
 const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": preload("res://assets/sprites/move_luna_free.png")} ## 자물쇠를 푼 루나
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": preload("res://assets/sprites/move_sienaid_bare.png")} ## 도를 내보내 빈손인 시에나이드
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": preload("res://assets/sprites/move_jinyeong_s.png")} ## 소인화한 이진영
+const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": preload("res://assets/sprites/move_yehyeon_s.png")} ## 도살의 시간이나 강림 동안의 이예현
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
 const SKIN_FOOT := 3.0 ## 스킨 그림의 바닥에서 발까지의 도트 수
@@ -217,6 +224,7 @@ var _embers := Embers.new()
 var _tassel := HangingTassel.new()
 var _drift := 0.0
 var _is_revealed := false ## 스킨이 가리고 있던 얼굴을 드러냈는지
+var _is_slaying := false ## 도살의 시간이나 강림 동안인지
 var _is_small := false ## 소인화로 작아져 있는지
 var _is_bare := false
 var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
@@ -388,6 +396,17 @@ func _fit() -> void:
 		_skin.texture = SMALL_JINYEONG.sheet if _is_small else Skins.LIST.jinyeong.sheet
 		if _motion:
 			_motion.texture = SMALL_JINYEONG.moves if _is_small else SkinMoves.sheet(Jinyeong.ID)
+	elif costume == Yehyeon.ID:
+		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
+		if _motion:
+			_motion.texture = SLAY_YEHYEON.moves if _is_slaying else SkinMoves.sheet(Yehyeon.ID)
+
+
+## 도살의 시간과 강림: 이예현의 눈빛과 칼날이 진홍색이 된다.
+func set_slaying(on: bool) -> void:
+	if on != _is_slaying:
+		_is_slaying = on
+		_fit()
 
 
 func stop_motion() -> void:

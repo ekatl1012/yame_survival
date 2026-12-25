@@ -4,10 +4,13 @@ extends Node
 ## 게임 내용은 실행 파일 옆의 pck 파일에 들어 있으므로, 그 파일만 새것으로 바꾸고 게임을 다시 켠다.
 
 signal progress(ratio: float)
+signal blocked ## 새 버전을 받았지만 게임 파일이 쓰이고 있어 바꾸지 못했다.
 
 const UPDATED_ARG := "--yame-updated" ## 업데이트 직후 다시 켜질 때 붙는다. 또 확인하지 않게 한다.
 const CHECK_TIMEOUT := 5.0
 const DOWNLOAD_TIMEOUT := 120.0
+const RENAME_TRIES := 10 ## 다른 프로그램이 파일을 잠깐 쥐고 있을 수 있어 여러 번 해 본다.
+const RENAME_WAIT := 0.3
 
 
 static func current_version() -> String:
@@ -49,7 +52,8 @@ func run() -> bool:
 	if _sha256(data) != str(manifest.get("sha256")):
 		push_warning("받은 업데이트가 손상되어 사용하지 않습니다.")
 		return false
-	if not _replace(pck, data):
+	if not await _replace(pck, data):
+		blocked.emit()
 		push_warning("업데이트를 저장하지 못했습니다. 게임 폴더에 쓰기 권한이 있는지 확인하세요.")
 		return false
 	return OS.create_process(OS.get_executable_path(), ["--", UPDATED_ARG]) != -1
@@ -84,13 +88,21 @@ func _replace(pck: String, data: PackedByteArray) -> bool:
 		return false
 	if FileAccess.file_exists(old):
 		DirAccess.remove_absolute(old)
-	if DirAccess.rename_absolute(pck, old) != OK:
+	if not await _rename(pck, old):
 		DirAccess.remove_absolute(fresh)
 		return false
-	if DirAccess.rename_absolute(fresh, pck) != OK:
-		DirAccess.rename_absolute(old, pck)
+	if not await _rename(fresh, pck):
+		await _rename(old, pck)
 		return false
 	return true
+
+
+func _rename(from: String, to: String) -> bool:
+	for i in RENAME_TRIES:
+		if DirAccess.rename_absolute(from, to) == OK:
+			return true
+		await get_tree().create_timer(RENAME_WAIT).timeout
+	return false
 
 
 ## 실패하면 빈 배열을 돌려준다.

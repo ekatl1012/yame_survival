@@ -50,6 +50,7 @@ const SHEETS := {
 	"dabi_toss": [8, 0.4], "dabi_spread": [7, 0.36], "dabi_catch": [6, 0.32], "dabi_run": [7, 0.42], "dabi_inferno": [9, 0.6], "dabi_unstable": [9, 0.55],
 	"paleer_blade": [7, 0.32], "paleer_spear": [7, 0.36], "paleer_bubble": [7, 0.42], "paleer_slash": [6, 0.26], "paleer_splash": [7, 0.36], "paleer_steam": [8, 0.5], "paleer_fire": [8, 0.45],
 	"jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
+	"yeh_sword": [7, 0.3], "yeh_stab": [7, 0.3], "yeh_flame": [8, 0.45], "yeh_blade": [9, 0.55], "yeh_rampage": [6, 0.26], "yeh_spin": [8, 0.4], "yeh_spin2": [8, 0.4], "yeh_dash": [8, 0.4], "yeh_pillar": [9, 0.5], "yeh_pillar_w": [9, 0.5], "yeh_judge": [10, 0.7], "yeh_rage": [10, 0.7], "yeh_advent": [10, 0.75], "yeh_execute": [7, 0.4],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -70,6 +71,7 @@ const EVIL := preload("res://assets/ui/ill_evil.png")
 const SOAKED := preload("res://assets/ui/ill_soaked.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
 const WET := preload("res://assets/ui/ill_wet.png")
+const JUDGED := preload("res://assets/ui/ill_yeh_sin.png")
 const HUNTED := preload("res://assets/ui/ill_hunted.png")
 const BLOCKED := preload("res://assets/ui/ill_blocked.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
@@ -119,9 +121,9 @@ func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, 
 
 ## 캐릭터의 뒤에 그리는 연출
 ## is_reversed면 거꾸로 되감는다.
-func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false) -> void:
+func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false, tint := Color.WHITE) -> void:
 	var data: Array = SHEETS[sheet]
-	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, Color.WHITE, data[0])
+	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
 	s.scale = Vector2.ONE * size
 	s.z_index = BEHIND
 	if not is_reversed:
@@ -326,6 +328,11 @@ func _draw_ills(enemy: Enemy) -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(EVIL, (side + Vector2(-9, -7)).round())
 		_draw_text(side + Vector2(5, 0), str(ills.evil), 24, Color("e88878"))
+	if ills.yeh_sin > 0:
+		var side := enemy.position + Vector2(-12, -enemy.height() - 21.0)
+		draw_set_transform(Vector2.ZERO)
+		draw_texture(JUDGED, (side + Vector2(-9, -7)).round())
+		_draw_text(side + Vector2(4, 0), str(ills.yeh_sin), 24, Color("ff9484"))
 	if player.passive("king") > 0.0 and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)

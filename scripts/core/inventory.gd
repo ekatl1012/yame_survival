@@ -4,6 +4,8 @@ extends RefCounted
 
 signal changed
 
+const TWINS := {"judge_sword": "slayer_sword", "slayer_sword": "judge_sword"}
+
 var items: Array[Dictionary] = []
 var equipment := {} ## 칸 -> 장착한 아이템
 var hidden: Array[String] = [] ## 외형 보기를 끈 칸
@@ -27,7 +29,18 @@ func effect(name: String, owner := "") -> float:
 			total += item.effects[name][1 if item.owner in owner.split("+") else 0]
 		if is_elf:
 			total += item.get("elf", {}).get(name, 0.0)
-	return total
+	return total + _twin(name, owner)
+
+
+## 심판자의 검과 도살자의 검: 하나를 장착하고 다른 하나를 가방에 넣어 두면, 가방의 검이 스킬 공격력 효과를 절반 보탠다.
+func _twin(name: String, owner: String) -> float:
+	var partner: String = TWINS.get(equipment.get("weapon", {}).get("id", ""), "")
+	if partner == "" or name not in ["key_power", "space_power"]:
+		return 0.0
+	for item in items:
+		if item.get("id", "") == partner:
+			return item.effects.get(name, [0.0, 0.0])[1 if item.owner in owner.split("+") else 0] * Balance.TWIN_SWORD
+	return 0.0
 
 
 ## 시에나이드의 별을 열면 엘프가 된다.

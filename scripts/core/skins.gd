@@ -33,6 +33,7 @@ const LIST := {
 	"seolui": {"name": "유설의", "sheet": preload("res://assets/sprites/boss_seolui.png"), "frames": PEOPLE},
 	"seonghyeon": {"name": "이성현", "sheet": preload("res://assets/sprites/boss_seonghyeon.png"), "frames": PEOPLE},
 	"jinyeong": {"name": "이진영", "sheet": preload("res://assets/sprites/boss_jinyeong.png"), "frames": PEOPLE},
+	"yehyeon": {"name": "이예현", "sheet": preload("res://assets/sprites/boss_yehyeon.png"), "frames": PEOPLE},
 	"taehyeon": {"name": "이태현", "sheet": preload("res://assets/sprites/boss_taehyeon.png"), "frames": PEOPLE},
 	"rin": {"name": "시로가네 린", "sheet": preload("res://assets/sprites/boss_rin.png"), "frames": PEOPLE},
 	"rin_mask": {"name": "시로가네 린(가면)", "sheet": preload("res://assets/sprites/boss_rin_mask.png"), "frames": PEOPLE, "star": "rin"},

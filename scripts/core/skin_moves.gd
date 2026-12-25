@@ -42,6 +42,7 @@ const LIST := {
 		"wolnyeo": {"moves": ["dance", "dance2", "dance", "dance2", "dance"], "gap": Balance.WOLNYEO_EVERY}, "plunge": {"moves": ["plunge"], "wind": Balance.PLUNGE_CHARGE + 0.2}},
 	"seonghyeon": {"crush": "crush", "seong_slam": "slam", "suplex": "suplex", "guard_up": "guard", "seong_cqc": "quake"},
 	"jinyeong": {"jin_iai": "iai", "jin_crescent": {"moves": ["crescent", "crescent2"]}, "jin_small": "shrink", "jin_giant": "call", "jin_wheel": "wheel"},
+	"yehyeon": {"yeh_sword": {"moves": ["cut", "stab"], "gap": Balance.HIT_GAP}, "yeh_flame": "flame", "yeh_verdict": "verdict", "yeh_judge_time": "time", "yeh_rampage": {"moves": ["rampage", "rampage2", "rampage", "rampage2"], "gap": Balance.YEH_RAMPAGE_GAP}, "yeh_butcher": "butcher", "yeh_slay_time": "rage", "yeh_myeol": "myeol", "yeh_sal": "sal", "yeh_advent": "advent"},
 	"taehyeon": {"blood_lance": "stab", "blood_sweep": "sweep", "blood_bite": "bite", "blood_thorn": "thorn", "blood_chain": "chain", "blood_rain": {"moves": ["rain", "rain"], "gap": Balance.RAIN_GAP * 3.0}, "false_don": "charge", "blood_veil": "veil"},
 	"rin": RIN,
 	"rin_mask": RIN,

@@ -29,6 +29,7 @@ const COLORS := {
 	"yukhap": Color("e8a4d0"), "scabbard": Color("e8a4d0"), "sakjal": Color("e8a4d0"), "taesan": Color("e8a4d0"), "wolnyeo": Color("e8a4d0"), "plunge": Color("8cc8ff"), "seolui_cqc": Color("e8a4d0"),
 	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
 	"jin_iai": Color("a8a8ec"), "jin_crescent": Color("a8a8ec"), "jin_small": Color("a8a8ec"), "jin_giant": Color("a8a8ec"), "jin_wheel": Color("a8a8ec"),
+	"yeh_sword": Color("d8dcf0"), "yeh_flame": Color("d8dcf0"), "yeh_verdict": Color("d8dcf0"), "yeh_judge_time": Color("d8dcf0"), "yeh_rampage": Color("e82c40"), "yeh_butcher": Color("e82c40"), "yeh_slay_time": Color("e82c40"), "yeh_myeol": Color("f07a80"), "yeh_sal": Color("f07a80"), "yeh_advent": Color("f07a80"),
 	"blood_lance": Color("b02848"), "blood_bite": Color("b02848"), "blood_thorn": Color("b02848"), "blood_chain": Color("b02848"), "blood_rain": Color("b02848"), "blood_veil": Color("b02848"), "false_don": Color("b02848"),
 	"colpi": Color("f0b030"), "coniglio": Color("f0b030"), "cervo": Color("f0b030"), "elefante": Color("f0b030"), "disposal": Color("f0b030"),
 	"iron_wire": Color("c4ccdc"), "iron_dust": Color("c4ccdc"), "barbed_wire": Color("c4ccdc"), "iron_beads": Color("c4ccdc"), "chain_spike": Color("c4ccdc"), "iron_recall": Color("c4ccdc"), "crush_iron": Color("c4ccdc"), "girders": Color("c4ccdc"), "silver_stage": Color("c4ccdc"),
@@ -64,7 +65,11 @@ func _init(player: Player, new_star: Dictionary, is_offer := false) -> void:
 	var band := ColorRect.new()
 	band.color = color
 	_put(band, Rect2(9, 12, SIZE.x - 18, BAND - 6))
+	var wide := UiKit.REGULAR.get_string_size(info.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var name_label := UiKit.label(info.name, 24, UiKit.NIGHT)
+	if wide > SIZE.x - 24: # 긴 이름은 띠에 들어가게 줄인다.
+		name_label.add_theme_font_override("font", UiKit.BOLD)
+		name_label.add_theme_font_size_override("font_size", 16)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
