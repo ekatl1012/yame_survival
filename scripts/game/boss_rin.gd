@@ -111,7 +111,7 @@ var _wire_left := 0.0
 var _spin := {} ## 시련의 도는 거미줄 {web, hand, left, wait}
 var _ring := {} ## 짓이기기의 고리 {at, r, gap, hand}
 var _walls: Array[Dictionary] = [] ## 떨어진 철골 {from, to, left}
-var _touch_wait := 0.0
+var _touch_waits := {} ## 사람 -> 다시 다칠 때까지
 var _shield := 0.0
 var _shield_full := 1.0
 var _shield_left := 0.0
@@ -248,6 +248,16 @@ func strike_iron(is_hit: Callable) -> void:
 			_open_cage()
 
 
+## 칠 수 있는 쇳조각과, 우리의 금 간 면
+func iron_points() -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for shard in _floor.shards:
+		points.append(shard.at + Vector2(0, -5))
+	if not _cage.is_empty():
+		points.append_array(_cage_points())
+	return points
+
+
 func _cut_wires(at: Vector2) -> void:
 	for i in range(_hands.size() - 1, -1, -1):
 		var wire := _floor.wires[i]
@@ -321,8 +331,7 @@ func _step_spin(delta: float) -> void:
 	if _spin.wait <= 0.0:
 		_spin.wait = 0.05
 		_spin.hand.shape = _web_shape(_spin.web)
-	if _spin.hand.shape.has(_player.position) and _touch(0.9):
-		_player.tangled_left = TANGLE_TIME
+	_touch(_spin.hand.shape.has, 0.9, func(): _player.tangled_left = TANGLE_TIME)
 	if _spin.left <= 0.0:
 		_end_spin()
 
@@ -371,8 +380,7 @@ func _hang(wire: PackedVector2Array) -> void:
 func _step_wires(delta: float) -> void:
 	if _hands.is_empty():
 		return
-	if _hands.any(func(hand): return hand.shape.has(_player.position)):
-		_touch(0.8)
+	_touch(func(at): return _hands.any(func(hand): return hand.shape.has(at)), 0.8)
 	_wire_left -= delta
 	if _wire_left <= 0.0:
 		_end_wires()
@@ -444,7 +452,7 @@ func _spike_road(from: Vector2) -> PackedVector2Array:
 
 ## 쇳가루가 묻은 플레이어가 곧 있을 자리
 func _ahead() -> Vector2:
-	var is_walking := Input.get_vector("move_left", "move_right", "move_up", "move_down") != Vector2.ZERO
+	var is_walking := _player.is_walking()
 	return _player.position + (_player.facing * _player.move_speed() * LEAD if is_walking else Vector2.ZERO)
 
 
@@ -589,8 +597,7 @@ func _step_ring(delta: float) -> void:
 		return
 	_ring.r += RING_SPEED * delta
 	_ring.hand.shape = _ring_shape(_ring.at, _ring.r, _ring.gap)
-	if _ring.hand.shape.has(_player.position):
-		_touch(1.4)
+	_touch(_ring.hand.shape.has, 1.4)
 	if _ring.r > RING_REACH:
 		_end_ring()
 
@@ -626,12 +633,32 @@ func _step_walls(delta: float) -> void:
 		wall.left -= delta
 	_walls = _walls.filter(func(wall): return wall.left > 0.0)
 	_floor.girders = _walls
+	for person in _player.people():
+		_push_out(person)
+
+
+## 떨어진 철골에 막힌다.
+func _push_out(person: Player) -> void:
 	for wall in _walls:
-		var near := Geometry2D.get_closest_point_to_segment(_player.position, wall.from, wall.to)
-		var gap := _player.position - near
+		var near := Geometry2D.get_closest_point_to_segment(person.position, wall.from, wall.to)
+		var gap := person.position - near
 		if gap.length() < GIRDER_WALL + 5.0:
 			var out: Vector2 = gap.normalized() if gap != Vector2.ZERO else wall.from.direction_to(wall.to).orthogonal()
-			_player.position = near + out * (GIRDER_WALL + 5.0)
+			person.position = near + out * (GIRDER_WALL + 5.0)
+
+
+func is_tied() -> bool:
+	return not _cage.is_empty() or _pull_left > 0.0
+
+
+func hold(me: Player, delta: float) -> void:
+	_push_out(me)
+	if _player != me:
+		return
+	if _pull_left > 0.0:
+		_pull(delta)
+	if not _cage.is_empty():
+		_keep_in_cage()
 
 
 ## 철판 휩쓸기: 앞의 넓은 반원. 길을 막던 철골도 함께 쓸려 간다.
@@ -650,12 +677,17 @@ func _sweep() -> void:
 			_player.dash(from.direction_to(_player.position) * 90.0, 0.2))
 
 
-## 닿아 있으면 다치는 자리. 잠깐씩 쉬며 때린다. 다치게 했으면 true.
-func _touch(ratio: float) -> bool:
-	if _touch_wait > 0.0 or _player.is_hidden():
-		return false
-	_touch_wait = TOUCH_WAIT
-	return _player.take_damage(Piece.dice(1, damage * ratio), self)
+## 닿아 있으면 다치는 자리. 사람마다 잠깐씩 쉬며 때린다. after는 다친 사람마다 부르는 것
+func _touch(is_in: Callable, ratio: float, after := Callable()) -> void:
+	var target := _player
+	for person in _player.people():
+		if _touch_waits.get(person, 0.0) > 0.0 or person.is_hidden() or not is_in.call(person.position):
+			continue
+		_touch_waits[person] = TOUCH_WAIT
+		_player = person
+		if person.take_damage(Piece.dice(1, damage * ratio), self) and after.is_valid():
+			after.call()
+	_player = target
 
 
 # --- 기만, 오만, 태만 ---
@@ -828,6 +860,10 @@ func _step_pull(delta: float) -> void:
 	if _pull_left <= 0.0:
 		return
 	_pull_left -= delta
+	_pull(delta)
+
+
+func _pull(delta: float) -> void:
 	if _player.position.distance_to(position) > 26.0:
 		_player.position = _player.position.move_toward(position, PULL_SPEED * delta)
 
@@ -871,6 +907,10 @@ func _step_cage(delta: float) -> void:
 		return
 	_cage.left -= delta
 	_cage.half = CAGE_LAST.lerp(CAGE, clampf(_cage.left / CAGE_TIME, 0.0, 1.0))
+	_keep_in_cage()
+
+
+func _keep_in_cage() -> void:
 	_player.position = _player.position.clamp(_cage.center - _cage.half + Vector2(6, 6), _cage.center + _cage.half - Vector2(6, 6))
 
 
@@ -898,8 +938,8 @@ func _step_trial(delta: float) -> void:
 		_pile_wait = PILE_EVERY
 		for i in PILE:
 			_drop(Vector2(randf_range(_area.position.x, _area.end.x), randf_range(_area.position.y, _area.end.y)))
-	if not _fence.is_empty() and not _fence.rect.has_point(_player.position):
-		_touch(1.0)
+	if not _fence.is_empty():
+		_touch(func(at): return not _fence.rect.has_point(at), 1.0)
 	_step_pull(delta)
 	_step_cage(delta)
 
@@ -908,7 +948,8 @@ func _step_trial(delta: float) -> void:
 
 func _passive_step(hurried: float) -> void:
 	var delta := hurried / Trials.boss("hurry") if trial else hurried # 여기의 시간은 시련에서도 빨라지지 않는다.
-	_touch_wait -= delta
+	for person: Variant in _touch_waits.keys():
+		_touch_waits[person] -= delta
 	for cloud in _floor.clouds:
 		cloud.left -= delta
 	_floor.clouds = _floor.clouds.filter(func(cloud): return cloud.left > 0.0)

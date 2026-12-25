@@ -73,6 +73,19 @@ static func _repeat(point: Vector2, count: int) -> PackedVector2Array:
 	return points
 
 
+## 다인전에서 보낼 수 있게 적는다.
+func pack() -> Array:
+	return [kind, _outline, _seed]
+
+
+static func unpack(data: Array) -> DangerShape:
+	var outline: Array[PackedVector2Array] = []
+	var from: Array[PackedVector2Array] = []
+	outline.assign(data[1])
+	from.assign(data[2])
+	return _make(outline, from, data[0])
+
+
 func has(at: Vector2) -> bool:
 	var inside := false
 	for points in _outline:

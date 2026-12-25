@@ -93,15 +93,20 @@ var shield := 0.0 ## 보호막이 더 막을 수 있는 피해
 var shield_left := 0.0
 var fastest_enemy := 0.0 ## 시야 안에서 가장 빠른 적의 속도. Game이 매 프레임 채운다.
 var dash_velocity := Vector2.ZERO ## 돌진이나 도약으로 움직이는 속도
+var mates: Array[Fighter] = [] ## 다인전에서 함께 싸우는 다른 사람들과 그 아군. BossLink가 채운다.
 var allies: Array[Summon] = [] ## 필드에 있는 아군. Game과 같은 목록이다.
 
 var skill_strikes := 0 ## 망치.R: 지금까지 쓴 SPACE 스킬의 수
 var rush := 0.0 ## 신발.N: SPACE 스킬을 쓴 뒤 빨라진 비율
 var rush_left := 0.0
+var rival_pace := 1.0 ## 경쟁전에서 상대가 느리게 만든 빠르기의 배수. Duel이 채운다.
+var heal_room := INF ## 경쟁전에서 더 회복할 수 있는 체력. Duel이 채운다.
 var lit := 0 ## 등대의 등불이 비추는 적의 수. Game이 채운다.
 
 var _stand_ready := true ## 왕관.Q: 이번 10웨이브 묶음에 아직 버틸 수 있다.
 var _dash_left := 0.0
+var look := SaveData.look ## 이 판에서 입은 모습
+var is_moving := false ## 이번 프레임에 걸었는지
 var _leaping := false ## 도약 중에는 피해를 받지 않는다.
 var _leap_ready := false ## 다음 SPACE 스킬이 강해진다.
 var _castling_used := false
@@ -113,7 +118,7 @@ var _skill_waits := {} ## 스킬 -> 남은 쿨타임(초)
 
 func _ready() -> void:
 	stats.is_mine = true
-	hero.set_look(SaveData.look)
+	hero.set_look(look)
 	hero.ready_motion()
 	inventory.changed.connect(func():
 		hero.set_equipment(inventory.equipment, inventory.hidden)
@@ -134,6 +139,7 @@ func _process(delta: float) -> void:
 		_leaping = false
 	act(delta, move_speed(), strike_interval())
 	_wave_time += delta
+	is_moving = position != from
 	_step_warmth(delta, position != from)
 	pilhyeon.is_still = position == from
 	damyeon.step(delta, position != from)
@@ -232,7 +238,7 @@ func _step_attack(delta: float, interval: float) -> void:
 		super(delta, interval)
 		return
 	_cooldown = maxf(_cooldown - delta, 0.0)
-	var wants := Input.is_action_pressed("attack") and terra.domain_left <= 0.0
+	var wants := Input.is_action_pressed("attack") and not is_busy and terra.domain_left <= 0.0
 	if is_flaming and not wants:
 		_stop_flame(interval)
 	elif not is_flaming and wants and _cooldown <= 0.0 and mp > _flame_cost() * Balance.FLAME_START:
@@ -309,7 +315,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	if attacker:
 		amount *= attacker.force()
-		if attacker.ills.no_boost > 0.0 and not attacker.is_boss: # 강화 절단
+		if attacker.is_held("no_boost") and not attacker.is_boss: # 강화 절단
 			amount = minf(amount, 1.0)
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
 	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness())
@@ -516,6 +522,53 @@ func _lose(amount: float) -> void:
 		yehyeon.on_low()
 
 
+## 맞은 뒤의 짧은 무적이 끝났는지
+func is_open() -> bool:
+	return _invincible <= 0.0
+
+
+func is_leaping() -> bool:
+	return _leaping
+
+
+## 다인전: 쓰러졌다가 다시 일어난다.
+func rise() -> void:
+	dead = false
+	hp = stats.max_hp() * Balance.REVIVE_HP
+	mp = stats.max_mp()
+	stagger_left = 0.0
+	_invincible = Balance.REVIVE_SAFE
+	hero.rotation = 0.0
+	hero.set_tint(Color.WHITE)
+
+
+## 함께 싸우는 다른 사람과 그 아군까지 모두. 보스가 넓게 때릴 때 쓴다.
+func company() -> Array[Fighter]:
+	var list: Array[Fighter] = [self]
+	list.append_array(allies)
+	list.append_array(mates)
+	return list
+
+
+## 함께 싸우는, 서 있는 사람들
+func people() -> Array[Player]:
+	var list: Array[Player] = [self]
+	for mate in mates:
+		if mate is Player:
+			list.append(mate)
+	return list
+
+
+## 이동 키를 누르고 있는지
+func is_walking() -> bool:
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down") != Vector2.ZERO
+
+
+## 의식의 세계에서 그 방향키를 방금 눌렀는지
+func has_pressed(key: String) -> bool:
+	return Input.is_action_just_pressed(key)
+
+
 ## 체력이 흐트러지는 선 아래로 내려가는지
 func crosses_line(before: float, after: float) -> bool:
 	var most := stats.max_hp()
@@ -557,6 +610,13 @@ func gain_tech(star: Dictionary) -> void:
 		change_stats(func(): stats.bonus[effect] += star.bonus[effect])
 	change_stats(func(): stats.diagonal = techs.passive("diagonal"))
 	jinyeong.on_open(star)
+
+
+## 이 판에서만 그 스킨을 입는다. 저장된 모습은 그대로다.
+func wear(costume: String) -> void:
+	look = look.merged({"costume": costume}, true)
+	hero.set_look(look)
+	hero.ready_motion()
 
 
 ## 테크 패시브의 값. 흐트러진 동안에는 봉인되어 0이다.
@@ -1069,7 +1129,7 @@ func is_held() -> bool:
 func move_speed() -> float:
 	if is_held() or boss_trapped_left > 0.0:
 		return 0.0
-	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + (rush if rush_left > 0.0 else 0.0))
+	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
@@ -1104,7 +1164,8 @@ func care(owner := "") -> float:
 ## 옥가락지: 내가 회복한 만큼의 절반을 아군도 회복한다.
 func heal(amount: float) -> void:
 	var before := hp
-	super(amount * (1.0 + inventory.effect("heal_more") + passive("somania") + Trials.bonus("mending") / 100.0))
+	super(minf(amount * (1.0 + inventory.effect("heal_more") + passive("somania") + Trials.bonus("mending") / 100.0), heal_room))
+	heal_room -= hp - before
 	var share := (hp - before) * inventory.effect("shared_heal")
 	if share > 0.0:
 		for ally in allies:

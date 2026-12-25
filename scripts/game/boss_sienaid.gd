@@ -189,7 +189,7 @@ func _step_rise(delta: float) -> void:
 	_motion.step(delta, false)
 	for root in _roots.duplicate():
 		root.step(delta)
-		if root.covers(_player.position) and not _player.dead:
+		if _is_stepped(root):
 			_roots.erase(root)
 			root.fade()
 			_rise_hp -= Balance.PRIEST_ROOTS_HP.y
@@ -207,6 +207,11 @@ func _step_rise(delta: float) -> void:
 	hp = maxf(max_hp * _rise_hp * clampf(1.0 - _rise_left / Balance.PRIEST_RISE_TIME, 0.0, 1.0), 1.0)
 	if _rise_left <= 0.0:
 		_stand_again()
+
+
+## 서 있는 누군가가 밟았는지
+func _is_stepped(circle: HolyCircle) -> bool:
+	return _player.people().any(func(person): return not person.dead and circle.covers(person.position))
 
 
 func _begin_rise() -> void:
@@ -475,7 +480,7 @@ func _open_field() -> void:
 func _step_circles(delta: float) -> void:
 	for spot in _prayers.duplicate():
 		spot.step(delta)
-		if spot.covers(_player.position) and not _player.dead:
+		if _is_stepped(spot):
 			_prayers.erase(spot)
 			weigh(0, Balance.JUDGE_PRAYER)
 			_effects.play("sie_heal", spot.position + Vector2(0, -12))
@@ -494,8 +499,7 @@ func _heal_field() -> void:
 	for person: WernaPair in [self, _do]:
 		if (person == self or has_do()) and _field.covers(person.position):
 			person.mend(Balance.PRIEST_FIELD_HEAL)
-	var team: Array[Fighter] = [_player]
-	team.append_array(_player.allies)
+	var team: Array[Fighter] = _player.company()
 	for fighter in team:
 		if fighter.dead or not _field.covers(fighter.position):
 			continue

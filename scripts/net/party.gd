@@ -1,0 +1,502 @@
+class_name Party
+extends Node
+## 다인전의 연결. 방장이 서버가 되고, 모두가 이 노드 하나로 주고받는다. 메뉴와 게임을 오가도 남아 있도록 루트에 붙인다.
+
+signal changed ## 사람이 들어오거나 나가거나, 방의 규칙이 바뀌었다.
+signal failed(reason: String)
+signal started
+signal missed ## 답장 코드를 넣었는데 시간 안에 아무도 들어오지 않았다.
+
+const MOST := 4
+const COLORS: Array[Color] = [Color("ffb347"), Color("6fd0ff"), Color("9be36b"), Color("ff8fc7"), Color("c9a2ff"), Color("ffe66b"), Color("5fe0c0"), Color("ff7a6b")]
+const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(초)
+const PUNCH_GAP := 0.3
+const KEEP_GAP := 8.0 ## 공유기가 길을 닫지 않게 보내는 간격
+const TRY_TIME := 6.0 ## 주소 하나를 시도하는 시간
+const HELLO_TIME := 6.0
+const STALL_TIME := 25000 ## 이만큼(밀리초) 소식이 없으면 끊어진 것으로 본다.
+
+static var now: Party ## 다인전이 아니면 null
+
+var is_host := false
+var code: InviteCode ## 내가 보낼 코드
+var is_strict := false
+var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. away는 지난 판의 결과를 아직 보고 있는지
+var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10"} ## kind: coop, duel. mode: plain, rp. waves: 경쟁전의 마지막 웨이브
+var is_playing := false
+var coop: Coop ## 게임 쪽에서 받는 곳
+
+var _port := 0
+var _hosts: Array = []
+var _their: InviteCode
+var _tries: Array[Array] = []
+var _try_index := -1
+var _try_left := 0.0
+var _punches: Array[Dictionary] = [] ## {addresses, left}
+var _punch_wait := 0.0
+var _keep_wait := KEEP_GAP
+var _strangers := {} ## 아직 인사하지 않은 번호 -> 남은 시간
+var _is_joined := false
+var _early: Array[Array] = [] ## 게임 화면이 열리기 전에 온 소식 [보낸 사람, 종류, 내용]
+var _is_closed := false
+
+
+static func open(tree: SceneTree) -> Party:
+	close()
+	now = Party.new()
+	now.name = "Party"
+	tree.root.add_child(now)
+	return now
+
+
+static func close() -> void:
+	if is_instance_valid(now):
+		now._shut()
+		now.queue_free()
+	now = null
+
+
+static func is_on() -> bool:
+	return is_instance_valid(now) and now.is_playing
+
+
+## 메뉴로 돌아왔을 때 방이 그대로 남아 있는지
+static func is_gathered() -> bool:
+	return is_instance_valid(now) and not now.is_playing and not now._is_closed and not now.members.is_empty()
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	multiplayer.peer_connected.connect(_on_peer)
+	multiplayer.peer_disconnected.connect(_on_left)
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.server_disconnected.connect(func(): _fail("방장이 나갔거나 연결이 끊어졌습니다"))
+
+
+func me() -> int:
+	return multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
+
+
+func size() -> int:
+	return members.size()
+
+
+func others() -> Array:
+	return members.keys().filter(func(id): return id != me())
+
+
+func my_card() -> Dictionary:
+	return {"name": SaveData.nickname, "look": SaveData.look.duplicate()}
+
+
+# --- 방 만들기 ---
+
+func host() -> bool:
+	is_host = true
+	await _find_address()
+	if _is_closed:
+		return false
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_server(_port, MOST) != OK: # 한 자리를 더 두어, 가득 찼을 때 온 사람에게 까닭을 알려 준다.
+		_fail("방을 만들지 못했습니다. 잠시 뒤에 다시 해 주세요")
+		return false
+	multiplayer.multiplayer_peer = peer
+	code = _make_code(InviteCode.Kind.ROOM, randi())
+	_add_member(1, my_card())
+	return true
+
+
+## 친구의 답장 코드를 넣는다. 그쪽으로 길을 연다.
+func accept(text: String) -> String:
+	var answer := InviteCode.read(text)
+	var reason := _misread(text, answer)
+	if reason != "":
+		return reason
+	if answer.kind != InviteCode.Kind.ANSWER:
+		return "이것은 초대 코드입니다. 친구가 보내 준 답장 코드를 넣어 주세요"
+	if answer.token != code.token:
+		return "다른 방의 답장 코드입니다. 친구에게 지금 초대 코드로 다시 해 달라고 하세요"
+	_punches.append({"addresses": answer.addresses(code.public_ip), "left": PUNCH_TIME})
+	_punch_wait = 0.0
+	return ""
+
+
+## 들어온 사람에게는 더 두드리지 않는다. 주소가 바뀌어 보여서 찾을 수 없으면 먼저 넣은 것으로 본다.
+func _forget_punch(id: int) -> void:
+	if _punches.is_empty():
+		return
+	var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
+	var address := [line.get_remote_address(), line.get_remote_port()]
+	var found := _punches.find_custom(func(punch): return address in punch.addresses)
+	_punches.remove_at(maxi(found, 0))
+
+
+## 답장 코드를 넣고 이어지기를 기다리는 사람의 수
+func waiting() -> int:
+	return _punches.size()
+
+
+## 코드를 쓸 수 없는 까닭. 쓸 수 있으면 빈 문자열
+static func _misread(text: String, read: InviteCode) -> String:
+	if text.strip_edges() == "":
+		return "코드를 넣어 주세요"
+	if read == null:
+		return "잘못된 코드입니다. YAME- 부터 끝까지 빠짐없이 복사했는지 봐 주세요"
+	if read.version != Updater.current_version():
+		return "게임의 버전이 서로 다릅니다 (상대 v%s, 나 v%s). 둘 다 최신 버전으로 맞춰 주세요" % [read.version, Updater.current_version()]
+	return ""
+
+
+# --- 참가하기 ---
+
+## 방장의 코드를 읽고 답장 코드를 만든다. 잘못된 코드면 까닭을 돌려준다.
+func join(text: String) -> String:
+	_their = InviteCode.read(text)
+	var reason := _misread(text, _their)
+	if reason != "":
+		return reason
+	if _their.kind != InviteCode.Kind.ROOM:
+		return "이것은 답장 코드입니다. 방장이 보내 준 초대 코드를 넣어 주세요"
+	await _find_address()
+	if _is_closed:
+		return "닫혔습니다"
+	code = _make_code(InviteCode.Kind.ANSWER, _their.token)
+	_tries = _their.addresses(code.public_ip)
+	_try_next()
+	return ""
+
+
+## 다음 주소로 다시 두드린다.
+func _try_next() -> void:
+	_try_index = (_try_index + 1) % _tries.size()
+	_try_left = TRY_TIME
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_client(_tries[_try_index][0], _tries[_try_index][1], 0, 0, 0, _port) != OK:
+		multiplayer.multiplayer_peer = null
+		_try_left = 0.5
+		return
+	multiplayer.multiplayer_peer = peer
+
+
+func _on_connected() -> void:
+	_is_joined = true
+	_hello.rpc_id(1, _their.token, Updater.current_version(), my_card())
+
+
+# --- 주소 ---
+
+func _find_address() -> void:
+	_port = _free_port()
+	var seen: Dictionary = await Stun.ask(_port, get_tree())
+	_hosts = seen.hosts
+	is_strict = seen.strict
+	code = InviteCode.new()
+	code.public_ip = seen.ip
+	code.public_port = seen.port
+
+
+func _make_code(kind: InviteCode.Kind, token: int) -> InviteCode:
+	code.kind = kind
+	code.token = token
+	code.local_port = _port
+	for ip in IP.get_local_addresses():
+		if ip.is_valid_ip_address() and "." in ip and not ip.begins_with("127.") and not ip.begins_with("169.254."):
+			code.local_ips.append(ip)
+	if code.local_ips.is_empty():
+		code.local_ips.append("127.0.0.1")
+	return code
+
+
+static func _free_port() -> int:
+	var probe := PacketPeerUDP.new()
+	for i in 20:
+		var port := randi_range(20000, 48000)
+		if probe.bind(port, "0.0.0.0") == OK:
+			probe.close()
+			return port
+	return 0
+
+
+func _process(delta: float) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if is_host and peer and peer.host:
+		_punch_wait -= delta
+		if _punch_wait <= 0.0:
+			_punch_wait = PUNCH_GAP
+			for punch in _punches:
+				punch.left -= PUNCH_GAP
+				for address: Array in punch.addresses:
+					peer.host.socket_send(address[0], address[1], PackedByteArray([89]))
+			var tried := _punches.size()
+			_punches = _punches.filter(func(punch): return punch.left > 0.0)
+			if _punches.size() < tried:
+				missed.emit()
+		_keep_wait -= delta
+		if _keep_wait <= 0.0 and not is_playing:
+			_keep_wait = KEEP_GAP
+			for address: Array in _hosts:
+				peer.host.socket_send(address[0], address[1], Stun.request())
+		for id: int in _strangers.keys():
+			_strangers[id] -= delta
+			if _strangers[id] <= 0.0:
+				_strangers.erase(id)
+				peer.disconnect_peer(id)
+	elif not is_host and _their and not _is_joined and not _tries.is_empty():
+		_try_left -= delta
+		if _try_left <= 0.0:
+			_try_next()
+
+
+# --- 사람들 ---
+
+func _on_peer(id: int) -> void:
+	# 게임이나 인터넷이 잠깐 멈춰도 끊기지 않게 기다린다. 친구끼리는 방장을 거치므로 방장과의 연결만 정한다.
+	if is_host or id == 1:
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).set_timeout(0, STALL_TIME, STALL_TIME)
+	if is_host:
+		_strangers[id] = HELLO_TIME
+
+
+@rpc("any_peer", "reliable")
+func _hello(token: int, version: String, card: Dictionary) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not is_host or not _strangers.has(id):
+		return
+	_strangers.erase(id)
+	var reason := ""
+	if token != code.token:
+		reason = "다른 방의 코드입니다"
+	elif version != Updater.current_version():
+		reason = "게임의 버전이 서로 다릅니다 (방장 v%s, 나 v%s). 둘 다 최신 버전으로 맞춰 주세요" % [Updater.current_version(), version.left(12)]
+	elif is_playing:
+		reason = "이미 시작한 방입니다"
+	elif size() >= MOST:
+		reason = "방이 가득 찼습니다 (최대 %d명)" % MOST
+	if reason != "":
+		_refuse.rpc_id(id, reason)
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).peer_disconnect_later()
+		return
+	_forget_punch(id)
+	_add_member(id, card)
+	_share()
+
+
+@rpc("authority", "reliable")
+func _refuse(reason: String) -> void:
+	_fail(reason)
+
+
+func _add_member(id: int, card: Dictionary) -> void:
+	var used := members.values().map(func(member): return member.color)
+	var free := range(COLORS.size()).filter(func(i): return i not in used)
+	var teams := members.values().map(func(member): return member.team)
+	var team := 0
+	while team in teams:
+		team += 1
+	var title := str(card.get("name", "")).left(SaveData.NICKNAME_LENGTH).strip_edges()
+	members[id] = {"name": title if title else "플레이어 %d" % (size() + 1), "look": card.get("look", {}), "color": free.pick_random(), "team": team}
+	changed.emit()
+
+
+## 방의 모습을 모두에게 알린다.
+func _share() -> void:
+	if is_host:
+		_room.rpc(members, rules)
+		changed.emit()
+
+
+@rpc("authority", "reliable")
+func _room(new_members: Dictionary, new_rules: Dictionary) -> void:
+	members = new_members
+	rules = new_rules
+	changed.emit()
+
+
+func set_rule(key: String, value: String) -> void:
+	rules[key] = value
+	_share()
+
+
+## 팀을 바꾼다. 방장은 누구의 것이든, 다른 사람은 자기 것만 바꾼다.
+func set_team(id: int, team: int) -> void:
+	if is_host:
+		members[id].team = posmod(team, MOST)
+		_share()
+	elif id == me():
+		_ask_team.rpc_id(1, team)
+
+
+@rpc("any_peer", "reliable")
+func _ask_team(team: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if is_host and members.has(id) and not is_playing:
+		set_team(id, team)
+
+
+## 입은 모습이 바뀌었다.
+func set_look(look: Dictionary) -> void:
+	members[me()].look = look
+	_new_look.rpc(look)
+
+
+@rpc("any_peer", "reliable")
+func _new_look(look: Dictionary) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if members.has(id):
+		members[id].look = look
+		if not is_playing:
+			changed.emit()
+		if is_instance_valid(coop):
+			coop.on_look(id, look)
+
+
+func color(id: int) -> Color:
+	return COLORS[members[id].color] if members.has(id) else Color.WHITE
+
+
+func title(id: int) -> String:
+	return members[id].name if members.has(id) else ""
+
+
+func are_foes(a: int, b: int) -> bool:
+	return rules.kind == "duel" and a != b and members.has(a) and members.has(b) and members[a].team != members[b].team
+
+
+func start() -> void:
+	if is_host:
+		_begin.rpc()
+
+
+## 판이 끝난 뒤 같은 연결로 방에 돌아온다. 메뉴로 가면 방이 그대로 열린다.
+func come_back() -> void:
+	is_playing = false
+	coop = null
+	if is_host:
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = false
+		_mark_back(1)
+	else:
+		_back.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _back() -> void:
+	if is_host:
+		_mark_back(multiplayer.get_remote_sender_id())
+
+
+func _mark_back(id: int) -> void:
+	if members.has(id):
+		members[id].away = false
+		_share()
+
+
+## 아직 지난 판의 결과를 보고 있는 사람들의 이름
+func away_names() -> Array:
+	return members.values().filter(func(member): return member.get("away", false)).map(func(member): return member.name)
+
+
+@rpc("authority", "reliable", "call_local")
+func _begin() -> void:
+	is_playing = true
+	Waves.trial = rules.trial if rules.kind == "coop" else ""
+	for member: Dictionary in members.values():
+		member.away = true
+	_punches.clear()
+	_early.clear()
+	if is_host:
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = true
+	started.emit()
+
+
+func _on_left(id: int) -> void:
+	_strangers.erase(id)
+	if not members.has(id):
+		return
+	var who := title(id)
+	members.erase(id)
+	if is_instance_valid(coop):
+		coop.on_left(id, who)
+	if is_host:
+		_share()
+
+
+func _fail(reason: String) -> void:
+	if _is_closed:
+		return
+	_shut()
+	if is_instance_valid(coop):
+		coop.on_broken(reason)
+	failed.emit(reason)
+
+
+func _shut() -> void:
+	_is_closed = true
+	is_playing = false
+	_tries.clear()
+	if not is_inside_tree(): # 방을 연 채로 게임을 껐다.
+		return
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+
+
+# --- 게임 중에 주고받기 ---
+
+## 빠짐없이, 순서대로 닿아야 하는 일. to가 0이면 나를 뺀 모두에게 보낸다.
+func tell(kind: String, args: Array = [], to := 0) -> void:
+	if _is_closed:
+		return
+	if to == 0:
+		_event.rpc(kind, args)
+	elif to == me():
+		_take(me(), kind, args)
+	else:
+		_event.rpc_id(to, kind, args)
+
+
+## 놓쳐도 다음 것이 곧 오는 일
+func stream(kind: String, args: Array, to := 0) -> void:
+	if _is_closed:
+		return
+	if to == 0:
+		_flow.rpc(kind, args)
+	else:
+		_flow.rpc_id(to, kind, args)
+
+
+@rpc("any_peer", "reliable")
+func _event(kind: String, args: Array) -> void:
+	_take(multiplayer.get_remote_sender_id(), kind, args)
+
+
+@rpc("any_peer", "unreliable_ordered", "call_remote", 1)
+func _flow(kind: String, args: Array) -> void:
+	_take(multiplayer.get_remote_sender_id(), kind, args, false)
+
+
+func _take(from: int, kind: String, args: Array, is_kept := true) -> void:
+	if not members.has(from):
+		return
+	if is_instance_valid(coop):
+		coop.take(from, kind, args)
+	elif is_playing and is_kept: # 게임 화면이 아직 열리지 않았다.
+		_early.append([from, kind, args])
+
+
+## 게임 화면이 열리기 전에 온 소식을 뒤늦게 받는다.
+func catch_up() -> void:
+	var list := _early
+	_early = []
+	for one: Array in list:
+		_take(one[0], one[1], one[2])
+
+
+## 그 사람에게 갔다 오는 데 걸리는 시간(초)
+func ping(id: int) -> float:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer == null:
+		return 0.0
+	var line := peer.get_peer(id if is_host else 1)
+	return line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) / 1000.0 if line else 0.0

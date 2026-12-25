@@ -2,6 +2,8 @@ class_name TrialScreen
 extends Control
 ## 시련을 고르는 화면. 아직 쓰러뜨리지 못한 보스의 시련은 그림자만 보이고 고를 수 없다.
 
+signal picked(id: String) ## 다인전의 방에서 시련을 골랐다. 이 신호를 받는 곳이 있으면 바로 시작하지 않는다.
+
 const CARD := Vector2(236, 230)
 const COLUMNS := 5
 const GAP := 12
@@ -29,7 +31,7 @@ func _ready() -> void:
 		grid.add_child(_card(trial))
 	var back := UiKit.button("뒤로", queue_free, 240)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var saved := RunSave.peek(true)
+	var saved := RunSave.peek(true) if picked.get_connections().is_empty() else {}
 	if saved.is_empty():
 		v.add_child(back)
 	else:
@@ -56,9 +58,20 @@ func _card(trial: Dictionary) -> Button:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
 	v.add_child(UiKit.title(trial.name, 32, UiKit.CREAM if is_open else UiKit.MUTED))
-	var faces := UiKit.row(8)
-	faces.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(faces)
+	var shown := UiKit.row(8, faces(trial, is_open))
+	shown.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(shown)
+	v.add_child(_text(Trials.reward_text(trial), UiKit.GOLD if is_open else UiKit.MUTED))
+	var state := "%d번 깸" % SaveData.trial_clears(trial.id) if is_open else "잠김"
+	v.add_child(_text("%s / %s" % [state, Trials.most_text(trial)], UiKit.MUTED))
+	for child: Control in v.get_children() + shown.get_children():
+		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+## 그 시련에 나오는 보스들의 얼굴
+static func faces(trial: Dictionary, is_open := true) -> Array:
+	var list := []
 	for boss: Dictionary in Codex.BOSSES:
 		if boss.id in trial.bosses.split("+"):
 			var face := TextureRect.new()
@@ -67,13 +80,8 @@ func _card(trial: Dictionary) -> Button:
 			face.custom_minimum_size = FACE
 			face.clip_contents = true
 			face.modulate = Color.WHITE if is_open else Color(0.0, 0.0, 0.0, 0.7)
-			faces.add_child(face)
-	v.add_child(_text(Trials.reward_text(trial), UiKit.GOLD if is_open else UiKit.MUTED))
-	var state := "%d번 깸" % SaveData.trial_clears(trial.id) if is_open else "잠김"
-	v.add_child(_text("%s / %s" % [state, Trials.most_text(trial)], UiKit.MUTED))
-	for child: Control in v.get_children() + faces.get_children():
-		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return b
+			list.append(face)
+	return list
 
 
 func _text(text: String, color: Color) -> Label:
@@ -84,6 +92,10 @@ func _text(text: String, color: Color) -> Label:
 
 
 func _start(id: String) -> void:
+	if not picked.get_connections().is_empty():
+		picked.emit(id)
+		queue_free()
+		return
 	Waves.trial = id
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 

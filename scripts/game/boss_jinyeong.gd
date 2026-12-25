@@ -282,8 +282,7 @@ func _step_fire(delta: float) -> void:
 	if _fire_wait > 0.0 or fires.is_empty():
 		return
 	_fire_wait = Balance.JBOSS_FIRE_TICK
-	var fighters: Array[Fighter] = [_player]
-	fighters.append_array(_player.allies)
+	var fighters: Array[Fighter] = _player.company()
 	for fighter in fighters:
 		if fires.any(func(fire): return Geometry2D.get_closest_point_to_segment(fighter.position, fire.from, fire.to).distance_to(fighter.position) <= Balance.JBOSS_FIRE_HALF):
 			fighter.seep(Piece.dice(1, damage * Balance.JBOSS_FIRE_POWER), self)

@@ -20,6 +20,7 @@ var _hunt_strike := 0.0
 var _tired_left := 0.0
 var _burn_left := 0.0 ## 플레이어에게 붙은 불
 var _burn_wait := 0.0
+var _burnt: Player ## 그 불이 붙은 사람
 var _sins := 0 ## 시련: 죄의 선고
 var _sin_left := 0.0
 var _safe: Array[Vector2] = [] ## 심판의 시간에 비어 있는 흰 원
@@ -172,6 +173,7 @@ func _land_slay(fighters: Array[Fighter], power: float, show: Callable) -> void:
 func _kindle(fighter: Fighter) -> void:
 	if fighter == _player and _player.passive("undefined") <= 0.0 and not _player.werna.wards():
 		_burn_left = Balance.YBOSS_BURN_TIME
+		_burnt = _player
 
 
 func _step_burn(delta: float) -> void:
@@ -182,8 +184,9 @@ func _step_burn(delta: float) -> void:
 	if _burn_wait > 0.0:
 		return
 	_burn_wait = Balance.YBOSS_BURN_TICK
-	_effects.play("yeh_pillar_w", _player.position + YehyeonSkills.PILLAR_FOOT * 0.35, 0.0, 0.35)
-	_player.seep(Piece.dice(1, damage * Balance.YBOSS_BURN_POWER), self)
+	var burnt := _burnt if is_instance_valid(_burnt) else _player
+	_effects.play("yeh_pillar_w", burnt.position + YehyeonSkills.PILLAR_FOOT * 0.35, 0.0, 0.35)
+	burnt.seep(Piece.dice(1, damage * Balance.YBOSS_BURN_POWER), self)
 
 
 # --- 기술 ---

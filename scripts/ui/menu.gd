@@ -13,9 +13,13 @@ var _ui := Control.new()
 var _page: Control
 var _camp := Node2D.new()
 var _hero := HeroSprite.new()
+var _room: PartyScreen ## 열려 있는 멀티 플레이 화면
 
 
 func _ready() -> void:
+	if not Party.is_gathered():
+		Party.close()
+	Fighter.is_busy = false
 	# 밤의 들판에 모닥불을 피워 두고, 캐릭터가 곁에 서 있는다.
 	var ground := Ground.new()
 	ground.scale = Vector2.ONE * SCENE_ZOOM
@@ -31,6 +35,17 @@ func _ready() -> void:
 	UiKit.cover(_ui)
 	layer.add_child(_ui)
 	_show_main()
+	if Party.is_gathered(): # 다인전이 끝나고 방으로 돌아왔다.
+		_open_party()
+
+
+## 방에서 커스터마이징을 누르면 방을 잠시 가리고, 메인 화면으로 돌아올 때 다시 보인다.
+func _open_party() -> void:
+	_room = PartyScreen.new()
+	_room.dressing.connect(func():
+		_room.visible = false
+		_show_customize())
+	_ui.add_child(_room)
 
 
 func _process(delta: float) -> void:
@@ -62,16 +77,11 @@ func _show_main() -> void:
 	v.position = Vector2(100, 324)
 	v.add_theme_constant_override("separation", 10)
 	page.add_child(v)
-	var saved := RunSave.peek(false)
-	var play := UiKit.button("플레이", _play, 360, true) if saved.is_empty() else UiKit.button("이어하기  WAVE %d" % saved.wave, _continue, 360, true)
+	var play := UiKit.button("플레이", _show_play, 360, true)
 	play.custom_minimum_size.y = 76
-	play.add_theme_font_size_override("font_size", 48 if saved.is_empty() else 32)
+	play.add_theme_font_size_override("font_size", 48)
 	v.add_child(play)
-	var open_trials := func(): _ui.add_child(TrialScreen.new())
-	if saved.is_empty():
-		v.add_child(UiKit.button("시련", open_trials, 360))
-	else:
-		v.add_child(UiKit.row(14, [UiKit.button("새로 시작", _play, 173), UiKit.button("시련", open_trials, 173)]))
+	v.add_child(UiKit.button("멀티 플레이", _open_party, 360))
 	v.add_child(UiKit.row(14, [
 		UiKit.button("튜토리얼", func(): _ui.add_child(TutorialScreen.new()), 173),
 		UiKit.button("도감", func(): _ui.add_child(CodexScreen.new()), 173),
@@ -79,6 +89,9 @@ func _show_main() -> void:
 	v.add_child(UiKit.button("캐릭터 전적 보기", _show_records, 360))
 	v.add_child(UiKit.button("커스터마이징", _show_customize, 360))
 	play.grab_focus()
+	if is_instance_valid(_room) and not _room.visible:
+		_room.move_to_front() # 새로 만든 메인 화면보다 앞에 둔다.
+		_room.come_back()
 
 	var version := UiKit.label("v" + Updater.current_version() + ("   개발자 모드" if SaveData.is_dev else ""), 20, UiKit.MUTED)
 	version.position = Vector2(480, 668)
@@ -99,6 +112,26 @@ func _dev_lock() -> Button:
 		screen.changed.connect(_show_main)
 		_ui.add_child(screen))
 	return b
+
+
+## 혼자 하는 플레이: 일반전과 시련
+func _show_play() -> void:
+	var v := UiKit.centered(_new_page(), 16)
+	v.add_child(UiKit.title("플레이"))
+	var saved := RunSave.peek(false)
+	var first: Button
+	if saved.is_empty():
+		first = UiKit.button("일반전", _play, 420, true)
+		v.add_child(first)
+	else:
+		first = UiKit.button("일반전 이어하기  WAVE %d" % saved.wave, _continue, 420, true)
+		v.add_child(first)
+		v.add_child(UiKit.button("일반전 새로 시작", _play, 420))
+	v.add_child(UiKit.button("시련", func(): _ui.add_child(TrialScreen.new()), 420))
+	v.add_child(UiKit.button("뒤로", _show_main, 420))
+	for child in v.get_children():
+		child.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	first.grab_focus()
 
 
 func _play() -> void:
@@ -124,7 +157,8 @@ func _show_customize() -> void:
 	left.add_theme_constant_override("separation", 16)
 	left.add_child(view)
 	left.add_child(turn)
-	left.add_child(_nickname_field())
+	if not is_instance_valid(_room): # 방에 들어온 뒤에는 이름을 바꾸지 않는다.
+		left.add_child(nickname_field())
 	var colors := VBoxContainer.new()
 	colors.alignment = BoxContainer.ALIGNMENT_CENTER
 	colors.add_theme_constant_override("separation", 8)
@@ -164,7 +198,7 @@ func _show_customize() -> void:
 	back.grab_focus()
 
 
-func _nickname_field() -> Control:
+static func nickname_field() -> LineEdit:
 	var field := LineEdit.new()
 	field.text = SaveData.nickname
 	field.placeholder_text = "닉네임"

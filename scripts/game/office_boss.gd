@@ -2,6 +2,10 @@ class_name OfficeBoss
 extends Boss
 ## 피스 사무소와 테라기담 1의 보스 공통: 정해진 간격으로 기술 하나를 쓰고, 체력이 절반 아래로 내려가면 흐트러졌다가 2막에 들어간다.
 
+signal covered(args: Array) ## 구름으로 가렸다. 다인전에서 다른 화면에도 같은 구름을 띄운다.
+
+signal shown(method: String, args: Array) ## 따로 만들어 그린 것. 다인전에서 다른 화면에서도 같은 것을 부른다.
+
 enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
@@ -170,10 +174,10 @@ func step(delta: float, _alone: bool) -> void:
 	var walking := false
 	if not casting and not _player.is_hidden():
 		_wait -= delta * pace() * (1.0 if trial else Balance.BOSS_QUICK)
-		if _wait <= 0.0 and (duo and duo.holds(self) or ills.locked > 0.0):
+		if _wait <= 0.0 and (duo and duo.holds(self) or is_held("locked")):
 			_wait = 0.1
 		if _wait <= 0.0:
-			if ills.no_core <= 0.0:
+			if not is_held("no_core"):
 				_wait = _next_wait()
 				_use_skill()
 			elif _use_gimmick(): # 핵심 절단: 체력에 따라 쓰는 기믹만 나온다.
@@ -273,7 +277,7 @@ func lock_skill() -> void:
 
 
 func is_locked(skill: String) -> bool:
-	return ills.no_make > 0.0 and skill == _locked
+	return is_held("no_make") and skill == _locked
 
 
 func _skill_names() -> Array:
@@ -361,6 +365,23 @@ func on_left_alone() -> void:
 	left_alone = true
 
 
+# --- 다인전 ---
+
+## 한 사람에게 걸어 둔 것이 있어 지금은 노리는 사람을 바꾸지 않는지
+func is_tied() -> bool:
+	return false
+
+
+## 노리던 사람이 쓰러졌다. 그 사람에게 걸어 둔 것을 거둔다.
+func let_go() -> void:
+	pass
+
+
+## 받는 쪽: 사람을 가두거나 밀어내는 것은 저마다 스스로 셈한다.
+func hold(_me: Player, _delta: float) -> void:
+	pass
+
+
 # --- 보스마다 채우는 부분 ---
 
 ## 시련에서만 더 쓰는 기술들
@@ -417,10 +438,14 @@ func _strike_down(fighters: Array[Fighter], ratio: float, show: Callable, after:
 		show.call()
 	var hit_player := false
 	for fighter in fighters:
+		var target := _player
+		if fighter is Player: # 다인전에서는 맞은 사람마다 그 사람을 노린 것처럼 한다.
+			_player = fighter
 		if fighter.take_damage(Piece.dice(1, damage * ratio * _against(fighter)), self):
-			hit_player = hit_player or fighter == _player
+			hit_player = hit_player or fighter == target
 			if after.is_valid():
 				after.call(fighter)
+		_player = target
 	_on_land(hit_player)
 
 
@@ -474,6 +499,7 @@ func _show_line(sheet: String, from: Vector2, to: Vector2, drawn: float, centere
 
 ## 연기나 구름이 at의 둘레를 가린다. 그 밑의 붉은 영역도 함께 가려진다.
 func _cover(at: Vector2, count: int, reach: Vector2, time: float, tint := Color.WHITE) -> void:
+	covered.emit([at, count, reach, time, tint])
 	for i in count:
 		var puff := Sprite2D.new()
 		puff.texture = preload("res://assets/sprites/cloud_puff.png")

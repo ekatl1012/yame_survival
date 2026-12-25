@@ -100,8 +100,9 @@ func step(delta: float) -> void:
 	var reach := WALTZ_LENGTH if _dance == "waltz" else THREAD_LENGTH
 	_hand.shape = DangerShape.line(_center - way * reach, _center + way * reach, WALTZ_WIDTH if _dance == "waltz" else 7.0)
 	_show(delta, way, reach)
-	if is_moving and _hand.shape.has(_player.position):
-		_player.take_damage(Piece.dice(1, _her.damage * 2.4), _her)
+	for person in _player.people():
+		if is_moving and _hand.shape.has(person.position):
+			person.take_damage(Piece.dice(1, _her.damage * 2.4), _her)
 	if _left <= 0.0:
 		stop()
 

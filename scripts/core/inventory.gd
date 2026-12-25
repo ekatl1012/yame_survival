@@ -9,7 +9,11 @@ const TWINS := {"judge_sword": "slayer_sword", "slayer_sword": "judge_sword"}
 var items: Array[Dictionary] = []
 var equipment := {} ## 칸 -> 장착한 아이템
 var hidden: Array[String] = [] ## 외형 보기를 끈 칸
-var fate_points := 0
+var fate_points := 0:
+	set(value):
+		if not is_fateless:
+			fate_points = value
+var is_fateless := false ## RP 모드: 이 판에서는 운명점을 어디서도 얻지 않는다.
 var dice: Array[int] = [0, 0, 0, 0, 0, 0] ## 등급마다 가진 강화 주사위의 수
 
 var is_elf := false ## 엘프로 취급되는지. 엘프 장비의 추가 효과를 받는다.
@@ -101,6 +105,16 @@ func unequip(slot: String) -> bool:
 	items.append(equipment[slot])
 	equipment.erase(slot)
 	_apply_enhance()
+	changed.emit()
+	return true
+
+
+## 가방에서 빼서 남에게 준다. 가방에 없으면(장착 중이면) false.
+func give_away(item: Dictionary) -> bool:
+	var index := _find(item)
+	if index < 0:
+		return false
+	items.remove_at(index)
 	changed.emit()
 	return true
 

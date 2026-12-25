@@ -45,6 +45,7 @@ const STORM_WARNING := 1.3
 const STORM_REACH := 3 ## 어전 대국이 플레이어 둘레 몇 칸까지 터지는지
 
 var act := Act.CHILDREN
+var crushed: Array[Fighter] = [] ## 마지막 판 뒤집기에 맞은 사람들
 var charges := CHARGES
 var sealed: Array[String] = [] ## 대국: 지금 봉인된 스킬 칸
 var cell := Vector2i.ZERO
@@ -104,7 +105,7 @@ func step(delta: float, alone: bool) -> void:
 			if _move > 0.0:
 				_move = maxf(_move - delta, 0.0)
 				position = _from.lerp(_to, 1.0 - _move / MOVE_TIME)
-			elif can_act and ills.no_core <= 0.0 and ills.locked <= 0.0 and danger.left(self) <= 0.0 and not _player.is_hidden():
+			elif can_act and not is_held("no_core") and not is_held("locked") and danger.left(self) <= 0.0 and not _player.is_hidden():
 				_duel()
 	_sprite.frame = 1 if act == Act.STUNNED or act == Act.FLIP else 0
 	# 뒤에 선 플레이어가 가려지지 않게 비쳐 보인다.
@@ -323,6 +324,7 @@ func _warn_last() -> void:
 	last_warning.emit()
 	_prepare("flip", LAST_WARNING * _tempo)
 	danger.warn(self, _board.cells().filter(func(at): return at not in safe), LAST_WARNING * _tempo, func(fighters: Array[Fighter]):
+		crushed = fighters
 		_crush(fighters, LAST_RATIO)
 		fallen.emit(_player in fighters and not _is_flip_proof(_player)), safe)
 
@@ -335,7 +337,7 @@ func _crush(fighters: Array[Fighter], ratio: float) -> void:
 
 ## 이음: 여섯 명을 모두 열면 판 뒤집기에 다치지 않는다.
 func _is_flip_proof(fighter: Fighter) -> bool:
-	return fighter == _player and _player.office.all_together()
+	return fighter is Player and fighter.office.all_together()
 
 
 func _safe_cells() -> Array[Vector2i]:

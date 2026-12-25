@@ -38,8 +38,11 @@ func step(target: Vector2, pickup_range: float, delta: float, inventory: Invento
 
 
 func _draw() -> void:
-	var bob := 1.5 * sin(Time.get_ticks_msec() * 0.004)
 	for d in _drops:
-		var color := Items.color(d.item)
-		draw_texture_rect(GLOW, Rect2(d.pos - Vector2(20, 20), Vector2(40, 40)), false, Color(color, 0.55))
-		draw_texture(Items.icon(d.item), d.pos + Vector2(-8, -9 + bob), Items.tint(d.item))
+		paint(self, d.item, d.pos)
+
+
+static func paint(to: CanvasItem, item: Dictionary, at: Vector2) -> void:
+	var bob := 1.5 * sin(Time.get_ticks_msec() * 0.004)
+	to.draw_texture_rect(GLOW, Rect2(at - Vector2(20, 20), Vector2(40, 40)), false, Color(Items.color(item), 0.55))
+	to.draw_texture(Items.icon(item), at + Vector2(-8, -9 + bob), Items.tint(item))

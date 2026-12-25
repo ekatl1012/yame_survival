@@ -1,0 +1,581 @@
+class_name PartyScreen
+extends Control
+## 멀티 플레이: 방을 만들거나 초대 코드로 들어가고, 모이면 무엇을 할지 정해 시작한다.
+## 판이 끝난 뒤 방이 남아 있으면 그 방을 바로 연다.
+
+signal dressing ## 방에서 커스터마이징을 눌렀다.
+
+const WIDE := 1160.0
+const HALF := 572.0 ## 둘로 나눈 칸의 폭
+const GAP := 16
+const FIELD := 48.0 ## 글 칸과 그 옆 버튼의 높이
+const ME := Vector2(340, 146) ## 내 칸은 더 넓고, 캐릭터도 더 크다.
+const PERSON := Vector2(257, 146)
+const SLOW_TIME := 60.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
+const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀"]
+const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff")]
+const RULES := {
+	"plain": "한곳에 모여 함께 싸웁니다. 쓰러지면 지켜보다가,\n보스를 잡으면 모두 다시 일어납니다",
+	"duel": "%d웨이브까지 한곳에서 몹을 나눠 잡고, %d웨이브에는 서로 싸웁니다",
+	"at_once": "몹 없이 바로 서로 싸웁니다",
+	"boss": "그 사이 보스는 함께 잡고, 보상은 각자 받습니다",
+	"team": "팀은 자유입니다. 이름 아래의 팀을 눌러 바꾸세요",
+	"rp": "인물을 골라 그 테크를 모두 열고 시작하고, 운명점은 없습니다",
+}
+
+var _box := VBoxContainer.new()
+var _note := UiKit.label("", 24, UiKit.EMBER) ## 잘못된 점이나 지금 하는 일
+var _is_busy := false
+var _is_sure := false ## 나가기를 한 번 눌러 물어봤다.
+var _waited := -1.0 ## 답장 코드를 보여 준 뒤 지난 시간. 그 화면이 아니면 음수
+var _slow: Label
+
+
+func _ready() -> void:
+	UiKit.cover(self, 0.94)
+	var v := UiKit.centered(self, 10)
+	_box.add_theme_constant_override("separation", 12)
+	_box.custom_minimum_size.x = WIDE
+	v.add_child(_box)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.custom_minimum_size.y = 30
+	v.add_child(_note)
+	if Party.is_gathered():
+		_listen()
+		_show_room()
+	else:
+		_show_door()
+
+
+func _exit_tree() -> void:
+	if not Party.is_on():
+		Party.close()
+
+
+func _process(delta: float) -> void:
+	if _waited >= 0.0:
+		_waited += delta
+		_slow.visible = _waited > SLOW_TIME
+
+
+func _clear(title: String, size := 48) -> void:
+	for child in _box.get_children():
+		_box.remove_child(child)
+		child.queue_free()
+	_say("")
+	_waited = -1.0
+	_is_sure = false
+	_box.add_child(UiKit.title(title, size))
+
+
+func _say(text: String) -> void:
+	_note.text = UiKit.wrap(text, WIDE)
+
+
+func _text(text: String, color := UiKit.MUTED) -> Label:
+	var l := _line(UiKit.wrap(text, WIDE), color)
+	_box.add_child(l)
+	return l
+
+
+func _line(text: String, color := UiKit.MUTED) -> Label:
+	var l := UiKit.label(text, 24, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _row(buttons: Array) -> void:
+	_box.add_child(UiKit.row(GAP, buttons))
+
+
+func _gap(height := 8.0) -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = height
+	_box.add_child(gap)
+
+
+# --- 방 만들기와 참가하기 ---
+
+func _show_door() -> void:
+	_clear("멀티 플레이")
+	_text("최대 %d명이 함께합니다. 한 사람이 방을 만들고 초대 코드를 친구에게 보내면 됩니다" % Party.MOST)
+	_gap()
+	var field := Menu.nickname_field()
+	_row([_line("내 이름", UiKit.CREAM), field])
+	_gap()
+	var host := UiKit.button("방 만들기", _host, 300, true)
+	var join := UiKit.button("참가하기", _show_join, 300)
+	_row([_with_hint(host, "내가 방장이 됩니다"), _with_hint(join, "초대 코드를 받았습니다")])
+	_gap()
+	_row([UiKit.button("뒤로", queue_free, 240)])
+	host.grab_focus()
+
+
+func _with_hint(b: Button, hint: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_child(b)
+	v.add_child(_line(hint))
+	return v
+
+
+func _listen() -> void:
+	Party.now.changed.connect(_on_changed)
+	Party.now.failed.connect(_on_failed)
+	Party.now.missed.connect(_on_missed)
+	Party.now.started.connect(_on_started)
+
+
+func _open_party() -> void:
+	Party.open(get_tree())
+	_listen()
+
+
+func _host() -> void:
+	_open_party()
+	_clear("방을 만드는 중")
+	_text("친구가 찾아올 내 인터넷 주소를 알아보고 있습니다")
+	_row([UiKit.button("그만두기", _leave, 240)])
+	await Party.now.host()
+
+
+func _show_join() -> void:
+	_clear("참가하기")
+	_steps(1)
+	_text("방장이 보낸 초대 코드를 넣으세요", UiKit.CREAM)
+	var field := _code_field("YAME-", WIDE - 2 * (170 + GAP))
+	var enter := _side_button("다음", func(): _join(field.text), 170, true)
+	field.text_submitted.connect(_join)
+	_row([field, _side_button("붙여넣기", _paste.bind(field, _join), 170), enter])
+	_gap()
+	_row([UiKit.button("뒤로", _show_door, 240)])
+	field.grab_focus()
+
+
+## 참가하는 순서. now는 지금 할 일
+func _steps(now: int) -> void:
+	var steps := ["1. 초대 코드 넣기", "2. 답장 코드 보내기", "3. 방장이 넣으면 이어짐"]
+	var row := UiKit.row(28)
+	for i in steps.size():
+		row.add_child(UiKit.title(steps[i], 24, UiKit.GOLD if i + 1 == now else Color(UiKit.MUTED, 0.6)))
+	_box.add_child(row)
+	_gap()
+
+
+func _join(text: String) -> void:
+	if _is_busy:
+		return
+	_is_busy = true
+	_open_party()
+	var party := Party.now
+	_say("내 인터넷 주소를 알아보는 중")
+	var reason: String = await party.join(text)
+	if not is_instance_valid(self):
+		return
+	_is_busy = false
+	if not is_inside_tree() or not is_instance_valid(party) or Party.now != party:
+		return
+	if reason != "":
+		Party.close()
+		_say(reason)
+		return
+	_show_answer()
+
+
+func _show_answer() -> void:
+	_clear("참가하기")
+	_steps(2)
+	_text("이 답장 코드를 방장에게 보내세요. 방장이 넣으면 저절로 방에 들어갑니다", UiKit.CREAM)
+	_row(_code_row(Party.now.code.write(), WIDE))
+	_text("코드에는 내 인터넷 주소(IP)가 들어 있습니다. 같이 할 친구에게만 보내세요")
+	_warn_strict()
+	_gap()
+	_row([UiKit.button("그만두기", _leave, 240)])
+	_slow = _text("방장이 코드를 넣었는데도 이어지지 않으면, 그만두고 새 초대 코드로 다시 해 보세요.\n인터넷 종류에 따라 직접 이어지지 않는 곳도 있습니다", UiKit.EMBER)
+	_slow.visible = false
+	_waited = 0.0
+	_say("방장을 기다리는 중")
+
+
+func _code_field(hint: String, width: float) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = hint
+	field.max_length = 200
+	field.custom_minimum_size = Vector2(width, FIELD)
+	return field
+
+
+func _side_button(text: String, action: Callable, width: float, primary := false) -> Button:
+	var b := UiKit.button(text, action, int(width), primary)
+	b.custom_minimum_size.y = FIELD
+	b.add_theme_font_size_override("font_size", 32)
+	return b
+
+
+## 붙여넣은 글이 코드로 읽히면 바로 다음으로 넘어간다.
+func _paste(field: LineEdit, to_do: Callable) -> void:
+	field.text = DisplayServer.clipboard_get().strip_edges().left(field.max_length)
+	to_do.call(field.text)
+
+
+## 내 코드와 복사 버튼
+func _code_row(code: String, width: float) -> Array:
+	var field := _code_field("", width - 130 - GAP)
+	field.text = code
+	field.editable = false
+	field.selecting_enabled = true
+	field.add_theme_color_override("font_uneditable_color", UiKit.GOLD)
+	field.add_theme_stylebox_override("read_only", UiKit.box(UiKit.NIGHT, UiKit.GOLD, false, Vector2(12, 6)))
+	var copy := _side_button("복사", Callable(), 130, true)
+	copy.focus_mode = Control.FOCUS_NONE
+	copy.pressed.connect(func():
+		DisplayServer.clipboard_set(code)
+		copy.text = "복사됨")
+	return [field, copy]
+
+
+func _warn_strict() -> void:
+	if Party.now.code.public_ip == "":
+		_text("밖에서 보이는 주소를 알아내지 못해, 같은 공유기 안에서만 이어질 수 있습니다", UiKit.EMBER)
+	elif Party.now.is_strict:
+		_text("이 인터넷은 직접 이어지기 어려운 종류라, 연결되지 않을 수 있습니다", UiKit.EMBER)
+
+
+# --- 모인 뒤 ---
+
+## 커스터마이징을 마쳤다. 바뀐 모습을 모두에게 알린다.
+func come_back() -> void:
+	visible = true
+	if Party.is_gathered():
+		Party.now.set_look(SaveData.look.duplicate())
+		_show_room()
+
+
+func _on_changed() -> void:
+	if is_inside_tree() and is_instance_valid(Party.now) and not Party.now.members.is_empty():
+		_show_room()
+
+
+func _show_room() -> void:
+	var party := Party.now
+	var old := _box.find_child("Answer", true, false) as LineEdit
+	var typed := old.text if old else ""
+	var is_typing := old != null and old.has_focus()
+	var old_waves := _box.find_child("Waves", true, false) as LineEdit
+	var typed_waves := old_waves.text if old_waves and old_waves.has_focus() else "-"
+	_clear("방  %d/%d" % [party.size(), Party.MOST], 32)
+	var people := UiKit.row(GAP)
+	for id: int in party.members:
+		people.add_child(_person(id))
+	for i in Party.MOST - party.size():
+		people.add_child(_empty_seat())
+	_box.add_child(people)
+	_box.add_child(_rules())
+	var waves := _box.find_child("Waves", true, false) as LineEdit
+	if waves and typed_waves != "-": # 적던 것을 이어서 적는다.
+		waves.grab_focus()
+		waves.text = typed_waves
+		waves.deselect()
+		waves.caret_column = typed_waves.length()
+	if party.is_host and party.size() < Party.MOST:
+		var field := _invite(typed)
+		if is_typing:
+			field.grab_focus()
+			field.caret_column = typed.length()
+	_gap(0)
+	var buttons := [UiKit.button("나가기", _ask_leave, 200)]
+	if party.is_host:
+		var start := UiKit.button("시작", _start, 260, true)
+		start.disabled = _block() != ""
+		buttons.append(start)
+	_row(buttons)
+	_say_state()
+
+
+## 지금 무엇을 기다리는지
+func _say_state() -> void:
+	var party := Party.now
+	if party.is_host and party.waiting() > 0:
+		_say("친구와 연결하는 중입니다. 1분쯤 걸릴 수 있습니다")
+	else:
+		_say(_block() if party.is_host or not party.away_names().is_empty() else "방장이 시작하기를 기다리는 중")
+
+
+func _panel(line := Color("6b5443"), pad := Vector2(16, 12)) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.COAL, line, true, pad))
+	return panel
+
+
+func _person(id: int) -> Control:
+	var party := Party.now
+	var member: Dictionary = party.members[id]
+	var is_me := id == party.me()
+	var panel := _panel(Party.COLORS[member.color], Vector2(10, 8))
+	panel.custom_minimum_size = ME if is_me else PERSON
+	var view := HeroView.new(member.look, 3 if is_me else 2)
+	view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	var title := UiKit.label(member.name, 24, Party.COLORS[member.color])
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(title)
+	var marks: Array[String] = []
+	if id == 1:
+		marks.append("방장")
+	if is_me:
+		marks.append("나")
+	if member.get("away", false):
+		marks.append("결과 보는 중")
+	if not marks.is_empty():
+		v.add_child(UiKit.label(", ".join(marks), 24, UiKit.MUTED))
+	var buttons := UiKit.row(8)
+	buttons.alignment = BoxContainer.ALIGNMENT_BEGIN
+	if party.rules.kind == "duel":
+		buttons.add_child(_team_button(id, member.team))
+	if is_me:
+		buttons.add_child(_small_button("꾸미기", dressing.emit, 100))
+	v.add_child(buttons)
+	panel.add_child(UiKit.row(10, [view, v]))
+	return panel
+
+
+## 누르면 다음 팀으로 넘어간다. 방장은 누구의 팀이든, 다른 사람은 자기 팀만 바꾼다.
+func _team_button(id: int, team: int) -> Button:
+	var party := Party.now
+	var b := _small_button(TEAM_NAMES[team], func(): party.set_team(id, posmod(team + 1, Party.MOST)), 84)
+	for state in ["font_color", "font_hover_color", "font_focus_color", "font_disabled_color"]:
+		b.add_theme_color_override(state, TEAM_COLORS[team])
+	b.disabled = not party.is_host and id != party.me()
+	b.tooltip_text = "" if b.disabled else "누르면 팀이 바뀝니다"
+	return b
+
+
+func _small_button(text: String, action: Callable, width: float) -> Button:
+	var b := UiKit.button(text, action)
+	b.theme_type_variation = "SmallButton"
+	b.custom_minimum_size = Vector2(width, 38)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_font_override("font", UiKit.REGULAR)
+	b.add_theme_font_size_override("font_size", 24)
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+func _empty_seat() -> Control:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.NIGHT, UiKit.ASH, false, Vector2(10, 8)))
+	panel.custom_minimum_size = PERSON
+	var text := _line("빈 자리", Color(UiKit.MUTED, 0.5))
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	panel.add_child(text)
+	return panel
+
+
+## 친구를 부르는 두 단계
+func _invite(typed: String) -> LineEdit:
+	var send := VBoxContainer.new()
+	send.add_child(UiKit.label("1. 초대 코드를 복사해 친구에게 보내기", 24, UiKit.CREAM))
+	send.add_child(UiKit.row(8, _code_row(Party.now.code.write(), HALF - 32 + GAP - 8)))
+	var take := VBoxContainer.new()
+	take.add_child(UiKit.label("2. 친구가 보내 준 답장 코드 넣기", 24, UiKit.CREAM))
+	var field := _code_field("YAME-", HALF - 32 - 170 - 110 - 16)
+	field.name = "Answer"
+	field.text = typed
+	field.text_submitted.connect(func(_text): _accept(field))
+	take.add_child(UiKit.row(8, [field, _side_button("붙여넣기", _paste.bind(field, func(_text): _accept(field)), 170), _side_button("연결", _accept.bind(field), 110)]))
+	var both := UiKit.row(GAP)
+	for step: VBoxContainer in [send, take]:
+		step.add_theme_constant_override("separation", 8)
+		var panel := _panel()
+		panel.custom_minimum_size.x = HALF
+		panel.add_child(step)
+		both.add_child(panel)
+	_box.add_child(both)
+	_text("코드에는 내 인터넷 주소(IP)가 들어 있습니다. 같이 할 친구에게만 보내세요")
+	_warn_strict()
+	return field
+
+
+# --- 규칙 ---
+
+## 방장이 고르고, 다른 사람에게는 고른 것만 밝게 보인다. 오른쪽에는 고른 것의 설명이 뜬다.
+func _rules() -> Control:
+	var rules := Party.now.rules
+	var left := VBoxContainer.new()
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(_choice([["협력전", rules.kind == "coop", _pick.bind("kind", "coop")], ["경쟁전", rules.kind == "duel", _pick.bind("kind", "duel")]]))
+	if rules.kind == "duel":
+		left.add_child(_choice([["일반", rules.mode == "plain", _pick.bind("mode", "plain")], ["RP", rules.mode == "rp", _pick.bind("mode", "rp")]]))
+	else:
+		left.add_child(_choice([["일반전", rules.trial == "", _pick.bind("trial", "")], ["시련", rules.trial != "", _pick_trial]]))
+	var trial := Trials.find(rules.trial) if rules.kind == "coop" else {}
+	var right: Control
+	if trial.is_empty():
+		right = _duel_view() if rules.kind == "duel" else _line(RULES.plain, UiKit.CREAM)
+	else:
+		right = _trial_view(trial)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var panel := _panel()
+	panel.custom_minimum_size.x = WIDE
+	panel.add_child(UiKit.row(24, [left, right]))
+	return panel
+
+
+## 경쟁전의 웨이브 수와 설명. 방장만 수를 바꾼다.
+func _duel_view() -> Control:
+	var party := Party.now
+	var last := int(party.rules.waves)
+	var counts := UiKit.row(8, [_line("웨이브 수", UiKit.CREAM), _wave_step("-", last - 1), _wave_field(), _wave_step("+", last + 1)])
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.add_child(counts)
+	v.add_child(_line(RULES.duel % [last - 1, last] if last > 1 else RULES.at_once, UiKit.CREAM))
+	if last > 10: # 10의 배수 웨이브가 마지막 앞에 있을 때만 보스가 나온다.
+		v.add_child(_line(RULES.boss))
+	v.add_child(_line(RULES.rp if party.rules.mode == "rp" else RULES.team))
+	return v
+
+
+func _wave_step(text: String, count: int) -> Button:
+	var b := _small_button(text, _set_waves.bind(count), 48)
+	b.disabled = not Party.now.is_host or count < 1 or count > Balance.DUEL_WAVES_MOST
+	return b
+
+
+## 웨이브 수를 직접 적는 칸. 적는 대로 바로 바뀐다.
+func _wave_field() -> LineEdit:
+	var field := LineEdit.new()
+	field.name = "Waves"
+	field.text = Party.now.rules.waves
+	field.max_length = 2
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.editable = Party.now.is_host
+	field.select_all_on_focus = true
+	field.custom_minimum_size.x = 72
+	field.text_changed.connect(func(text: String):
+		if text.is_valid_int():
+			_set_waves(int(text)))
+	field.text_submitted.connect(func(_text): field.release_focus())
+	field.focus_exited.connect(func(): field.text = Party.now.rules.waves if is_instance_valid(Party.now) else field.text)
+	return field
+
+
+func _set_waves(count: int) -> void:
+	if count >= 1 and count <= Balance.DUEL_WAVES_MOST:
+		_pick("waves", str(count))
+
+
+func _choice(list: Array) -> Control:
+	var is_host := Party.now.is_host
+	var row := UiKit.row(8)
+	for one: Array in list:
+		var b := _side_button(one[0], one[2], 170, one[1])
+		b.focus_mode = Control.FOCUS_NONE
+		b.disabled = not is_host and not one[1]
+		b.mouse_filter = Control.MOUSE_FILTER_STOP if is_host else Control.MOUSE_FILTER_IGNORE
+		row.add_child(b)
+	return row
+
+
+func _pick(key: String, value: String) -> void:
+	if Party.now.rules[key] != value:
+		Party.now.set_rule(key, value)
+
+
+func _pick_trial() -> void:
+	var screen := TrialScreen.new()
+	screen.picked.connect(func(id: String):
+		if is_instance_valid(Party.now): # 고르는 사이에 연결이 끊어졌을 수 있다.
+			_pick("trial", id))
+	add_child(screen)
+
+
+## 고른 시련의 보스와 보상
+func _trial_view(trial: Dictionary) -> Control:
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 4)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(UiKit.label(trial.name, 32, UiKit.GOLD, UiKit.BOLD))
+	words.add_child(UiKit.label("깨면 모두 " + Trials.reward_text(trial).replace("\n", " "), 24, UiKit.CREAM))
+	words.add_child(UiKit.label("YAME DICE 1개도 받습니다. 나는 %d번 깼습니다" % SaveData.trial_clears(trial.id), 24))
+	return UiKit.row(20, TrialScreen.faces(trial) + [words])
+
+
+## 아직 시작할 수 없는 까닭
+func _block() -> String:
+	var party := Party.now
+	var away := party.away_names()
+	if not away.is_empty():
+		return "%s 님이 아직 지난 판의 결과를 보고 있습니다" % ", ".join(away)
+	if party.size() < 2:
+		return "친구가 들어오면 시작할 수 있습니다"
+	if party.rules.kind == "duel" and party.members.values().all(func(member): return member.team == party.members[1].team):
+		return "모두 같은 팀입니다. 팀을 나눠 주세요"
+	return ""
+
+
+func _accept(field: LineEdit) -> void:
+	var reason := Party.now.accept(field.text)
+	if reason == "":
+		field.clear()
+		_say_state()
+	else:
+		_say(reason)
+
+
+func _start() -> void:
+	if _block() == "":
+		Party.now.start()
+
+
+func _on_started() -> void:
+	get_tree().change_scene_to_file.call_deferred("res://scenes/game.tscn")
+
+
+## 답장 코드를 넣었는데 이어지지 않았다.
+func _on_missed() -> void:
+	_say("친구와 이어지지 않았습니다. 친구가 참가 화면을 닫지 않았는지 보고, 코드를 다시 주고받아 주세요")
+
+
+func _on_failed(reason: String) -> void:
+	Party.close()
+	if is_inside_tree():
+		_close_picker()
+		_show_door()
+		_say(reason)
+
+
+func _close_picker() -> void:
+	for child in get_children():
+		if child is TrialScreen:
+			child.queue_free()
+
+
+## 다른 사람이 있는 방에서는 한 번 더 묻는다.
+func _ask_leave() -> void:
+	if _is_sure or Party.now.size() < 2:
+		_leave()
+		return
+	_is_sure = true
+	_say("방장이 나가면 방이 닫힙니다. 나가려면 한 번 더 누르세요" if Party.now.is_host else "나가려면 한 번 더 누르세요")
+
+
+func _leave() -> void:
+	Party.close()
+	_show_door()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible: # 커스터마이징하는 중
+		return
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		if Party.is_gathered():
+			_ask_leave()
+		elif is_instance_valid(Party.now):
+			_leave()
+		else:
+			queue_free()

@@ -25,6 +25,7 @@ var board := Board.new()
 var boss: Boss ## 보스전이 아니면 null
 var duo: Duo ## 퀸이 아닌 보스전에서 싸우는 사람들
 var stains := Stains.new(danger)
+var coop: Coop ## 다인전이 아니면 null
 var mimic := Mimic.new() ## 보스 공운루와 싸우는 동안 빗나간 공격을 베낀다. 보스 발렌치나에게는 빗나간 것만 알린다.
 
 var chess_skills: ChessSkills
@@ -55,6 +56,7 @@ var _actors := Node2D.new()
 var _camera := Camera2D.new()
 var _hud := Hud.new()
 var _screens := CanvasLayer.new()
+var _watch_bar := WatchBar.new() ## 관전하는 동안 뜨는 이름과 화살표 버튼
 var _spawn_timer := 0.0
 var _spawn_interval := 1.0
 var _wave_running := false
@@ -76,6 +78,7 @@ var _smoke := CenserSmoke.new() ## 향로지기가 깔아 놓은 연기
 var _puddles := InkPuddles.new() ## 먹물 아야오가 남긴 웅덩이
 var _webs := Webs.new() ## 거미집 테마의 늘어진 붉은 실
 var _boss_room := BossRoom.new() ## 뤼엔의 잿빛 홀과 발렌치나의 붉은 방
+var _place := Vector2.ZERO ## 테마가 시작된 자리. 바닷가와 세계수를 놓는 기준
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
@@ -156,6 +159,19 @@ func _ready() -> void:
 	drops.refused.connect(_hud.notice.bind("인벤토리가 가득 찼습니다"))
 	_add_sight()
 	_hud.setup(self)
+	_hud.add_sibling(_watch_bar)
+	if Party.is_on():
+		coop = Coop.new(self)
+		add_child(coop)
+		if RolePlay.is_on(): # 인물을 고른 뒤에 arrive()를 부른다.
+			player.inventory.is_fateless = true
+			player.techs.is_loose = true
+			_open(PersonPicker.new(self))
+		elif Waves.trial == "":
+			coop.arrive() # 모두 들어오면 begin_party()가 불린다.
+		else:
+			_offer_gift()
+		return
 	if RunSave.is_resuming:
 		RunSave.is_resuming = false
 		_resume(RunSave.peek(Waves.trial != ""))
@@ -179,6 +195,19 @@ func _fill_dev() -> void:
 ## 시련은 스킬 하나를 골라 들고 시작한다.
 func _offer_gift() -> void:
 	var gift := GiftPicker.new(player)
+	if coop:
+		coop.is_choosing_gift = true
+		gift.tree_exited.connect(func():
+			if is_inside_tree() and not coop.is_over:
+				coop.arrive_with_gift())
+		gift.left_trial.connect(func(): # 나가기를 묻는 창이 떠 있는 동안 뒤의 카드가 넘어가지 않게 한다.
+			gift.set_process_input(false)
+			open_pause()
+			_screens.get_child(-1).tree_exited.connect(func():
+				if is_instance_valid(gift):
+					gift.set_process_input(true)))
+		_open(gift)
+		return
 	gift.tree_exited.connect(func():
 		if is_inside_tree():
 			_start_wave(Trials.LAST if SaveData.is_dev else 1)) # 개발자 모드의 시련은 보스전만 치른다.
@@ -192,7 +221,7 @@ func _offer_gift() -> void:
 
 ## 시련을 깨서 끝난 판이 아니면 저장할 수 있다.
 func can_save() -> bool:
-	return not player.dead and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
+	return coop == null and not player.dead and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
 
 
 ## 보스전은 그 웨이브의 처음부터 다시 한다.
@@ -235,22 +264,24 @@ func _drop_save() -> void:
 
 
 func _process(delta: float) -> void:
-	if player.dead:
+	if player.dead and (coop == null or coop.is_over):
 		return
 	elapsed += delta
-	_ground.follow(player.position)
-	_city.follow(player.position, delta)
-	_alley.follow(player.position, delta)
-	_ruins.follow(player.position, delta)
-	_webs.follow(player.position, delta)
-	_neon.follow(player.position, delta)
-	_garden.follow(player.position, delta)
-	_holy_land.follow(player.position, delta)
-	_elvenheim.follow(player.position, delta)
-	_shore.follow(player.position, delta)
+	var center := _eye().position
+	_ground.follow(center)
+	_city.follow(center, delta)
+	_alley.follow(center, delta)
+	_ruins.follow(center, delta)
+	_webs.follow(center, delta)
+	_neon.follow(center, delta)
+	_garden.follow(center, delta)
+	_holy_land.follow(center, delta)
+	_elvenheim.follow(center, delta)
+	_shore.follow(center, delta)
 	_update_sight(delta)
-	orbs.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
-	drops.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta, player.inventory)
+	if not player.dead:
+		orbs.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta)
+		drops.step(player.position + Vector2(0, -8), player.stats.pickup_range(), delta, player.inventory)
 	player.office.step(delta, danger.threatens(player.position))
 	var seen := enemies.filter(func(enemy): return not enemy.is_thing and enemy.position.distance_to(player.position) <= player.sight())
 	for enemy: Enemy in seen:
@@ -264,13 +295,16 @@ func _process(delta: float) -> void:
 	player.pilhyeon.step(delta, seen)
 	player.lit = mini(seen.size(), Balance.LANTERN_MAX)
 	_step_ills(delta)
+	if _is_guest(): # 몹은 방장이 움직인다.
+		_step_as_guest(delta)
+		return
 	_spawn(delta)
 	var enemy_delta := delta * player.office.enemy_rate()
 	_move_enemies(enemy_delta)
 	mimic.step(enemy_delta)
 	if boss:
 		_step_boss(enemy_delta)
-	var targets := _fighters()
+	var targets := _targets()
 	if sienaid_skills.partner():
 		targets.append(sienaid_skills.partner())
 	danger.step(enemy_delta, targets)
@@ -283,7 +317,11 @@ func _process(delta: float) -> void:
 		for enemy in enemies:
 			enemy.position = _elvenheim.to_land(enemy.position)
 	_shake_camera(delta)
-	if _wave_running and boss == null and to_spawn.is_empty() and foes_left() == 0 and not player.dead:
+	if coop:
+		coop.step(delta)
+	if _wave_running and boss == null and to_spawn.is_empty() and foes_left() == 0 and (not player.dead or coop):
+		if coop and coop.shares():
+			coop.finish_wave()
 		_finish_wave()
 
 
@@ -294,11 +332,18 @@ func foes_left() -> int:
 
 ## 게임 창을 벗어나면(다른 창으로 옮기거나 최소화하면) 멈춘다.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not player.dead and _screens.get_child_count() == 0:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and coop == null and is_node_ready() and not player.dead and _screens.get_child_count() == 0:
 		open_pause()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if coop and player.dead and not coop.is_over and _screens.get_child_count() == 0 and event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		open_pause()
+	if coop and coop.is_watching() and _screens.get_child_count() == 0:
+		for step: int in [-1, 1]:
+			if event.is_action_pressed("move_left" if step < 0 else "move_right"):
+				coop.turn(step)
 	if player.dead or _screens.get_child_count() > 0:
 		return
 	if event.is_action_pressed("profile"):
@@ -348,17 +393,18 @@ func _add_sight() -> void:
 
 
 func _update_sight(delta: float) -> void:
-	_sight = lerpf(_sight, player.sight(), minf(delta * 6.0, 1.0))
+	var eye := _eye()
+	_sight = lerpf(_sight, eye.sight(), minf(delta * 6.0, 1.0))
 	var view := get_viewport_rect().size
-	var center := player.get_global_transform_with_canvas() * Vector2(0, -10)
+	var center := eye.get_global_transform_with_canvas() * Vector2(0, -10)
 	for shade: ShaderMaterial in [_sight_material, _danger_material, _figure_material]:
 		shade.set_shader_parameter("center", center / view)
 		shade.set_shader_parameter("view", view)
 		shade.set_shader_parameter("radius", _sight * Balance.BASE_ZOOM)
 	player.fastest_enemy = 0.0
 	for enemy in enemies:
-		var distance := enemy.position.distance_to(player.position)
-		if distance <= player.sight():
+		var distance := enemy.position.distance_to(eye.position)
+		if distance <= eye.sight():
 			player.fastest_enemy = maxf(player.fastest_enemy, enemy.speed)
 		enemy.revealed = enemy.ills.watched > 0.0 and player.passive("deep_watch") > 0.0
 		enemy.modulate.a = 1.0 if enemy.always_seen or enemy.revealed else 1.0 - smoothstep(_sight - 8.0, _sight + 6.0, distance)
@@ -368,7 +414,13 @@ func _update_sight(delta: float) -> void:
 
 ## 웨이브에 들어가기 전에, YAME DICE가 있으면 쓸지 묻는다. 새 테마 앞에서는 테마를, 보스전 앞에서는 히든 시련의 확률을 정한다.
 func _enter_wave(number: int) -> void:
-	if Waves.trial == "" and SaveData.yame_dice > 0:
+	if coop and coop.pot.asks(number, _theme, _boss_kind):
+		coop.pot.open(number, Trials.hidden_for(_theme, _boss_kind))
+		return
+	if coop and coop.theme_pot.asks(number):
+		coop.theme_pot.open(number)
+		return
+	if Waves.trial == "" and SaveData.yame_dice > 0 and coop == null:
 		if Waves.starts_block(number):
 			var picker := ThemePicker.new()
 			picker.answered.connect(func(theme: String): _start_wave(number, theme))
@@ -390,17 +442,27 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 		var trial := Trials.find(Waves.trial)
 		_theme = (picked if picked else Waves.pick_theme()) if trial.is_empty() else str(trial.theme)
 		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
+		if _is_guest():
+			_theme = coop.theme
+			_boss_kind = coop.boss_kind
+			_place = coop.place
+		else:
+			_place = _eye().position
 		_elvenheim.forget()
 		player.sienaid.start_theme(_theme == Sienaid.HOME)
 		_show_ground()
 	Waves.hidden = ""
 	if Waves.is_boss(wave) and Waves.trial == "":
-		if _offer.is_empty():
+		if coop: # 히든 시련은 들어오기 전에 함께 정했다.
+			_offer = NO_OFFER
+		elif _offer.is_empty():
 			_offer = Trials.hidden_for(_theme, _boss_kind) if randf() < Trials.hidden_chance(dice) else NO_OFFER
 	else:
 		_offer = ""
-	_checkpoint = RunSave.capture(self, "start") if Waves.is_boss(wave) else {}
-	to_spawn = Waves.roster(_theme, wave)
+	_checkpoint = RunSave.capture(self, "start") if Waves.is_boss(wave) and coop == null else {}
+	to_spawn = _roster()
+	if coop and coop.shares() and coop.is_host():
+		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena()})
 	_spawn_interval = Balance.SPAWN_DURATION / maxi(to_spawn.size(), 1)
 	_spawn_timer = 1.0
 	_wave_running = true
@@ -413,13 +475,22 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	if _stagger_next:
 		_stagger_next = false
 		player.stagger()
-	if Waves.is_boss(wave):
+	if coop and coop.duel and coop.duel.is_last(wave):
+		coop.duel.open()
+	elif Waves.is_boss(wave):
+		if coop:
+			Waves.hidden = coop.pot.take()
 		if _offer in ["", NO_OFFER]:
 			_enter_boss()
 		else:
 			_offer_trial()
 	else:
 		_hud.banner("WAVE %d" % wave, Trials.find(Waves.trial).get("name", Waves.THEMES[_theme].name) if is_new_theme else "")
+
+
+## 다인전: 함께 고른 테마로 웨이브를 연다. 방장만 부른다.
+func open_block(number: int, theme: String) -> void:
+	_start_wave(number, theme)
 
 
 func _enter_boss() -> void:
@@ -450,8 +521,8 @@ func _show_ground() -> void:
 	_neon.show_street(_theme == "nahia" and not room, _ground.bounds)
 	_garden.show_garden(_theme == "garden", _ground.bounds)
 	_holy_land.show_land(_theme == "holy_land" and not room)
-	_elvenheim.show_land(_theme == Sienaid.HOME and not room, player.position)
-	_shore.show_shore(_theme == "terra", _ground.bounds, player.position)
+	_elvenheim.show_land(_theme == Sienaid.HOME and not room, _place)
+	_shore.show_shore(_theme == "terra", _ground.bounds, _place)
 	_set_darkness(_darkness())
 
 
@@ -459,7 +530,7 @@ func _spawn(delta: float) -> void:
 	if to_spawn.is_empty():
 		return
 	_spawn_timer -= delta
-	while _spawn_timer <= 0.0 and not to_spawn.is_empty() and enemies.size() < Balance.MAX_ALIVE:
+	while _spawn_timer <= 0.0 and not to_spawn.is_empty() and enemies.size() < _most_alive():
 		_spawn_timer += _spawn_interval
 		var enemy := _add_enemy(to_spawn.pop_back(), _edge_position())
 		if enemy is ElfMob:
@@ -468,6 +539,20 @@ func _spawn(delta: float) -> void:
 
 
 func _add_enemy(kind: String, at: Vector2) -> Enemy:
+	var enemy := make_enemy(kind, at)
+	if coop:
+		var ratio := coop.scale_for(Balance.PARTY_MOB_HP)
+		enemy.hp *= ratio
+		enemy.max_hp *= ratio
+		enemy.damage *= coop.scale_for(Balance.PARTY_MOB_DAMAGE)
+	if enemy is Piece:
+		enemy.enter(board, board.nearest_free(at), _near_player(at))
+	_put_enemy(enemy, enemy.position if enemy is Piece else at)
+	return enemy
+
+
+## 몹을 만들기만 하고 필드에 놓지는 않는다.
+func make_enemy(kind: String, at: Vector2) -> Enemy:
 	var enemy: Enemy
 	match kind:
 		Waves.DOG: enemy = Dog.new(wave)
@@ -492,9 +577,7 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		enemy.damage *= Balance.CHESS_DAMAGE
 	if enemy is Seaborn:
 		enemy.codex.append(enemy.family)
-	if enemy is Piece:
-		enemy.enter(board, board.nearest_free(at), player)
-	_put_enemy(enemy, enemy.position if enemy is Piece else at)
+	enemy.position = at
 	enemy.noted.connect(func(text): effects.number(enemy.position + Vector2(0, -26), text, UiKit.CREAM, 0.9, 24))
 	if _theme == "office": # 검은 몸이 어두운 거리에 묻히지 않게 한다.
 		enemy.show_outline()
@@ -520,6 +603,8 @@ func _ruin_mob(kind: String) -> RuinMob:
 		if enemy in enemies:
 			var egg := WatcherEgg.new(enemy, wave)
 			egg.hatched.connect(_hatch, CONNECT_DEFERRED)
+			if coop:
+				coop.toughen(egg, Balance.PARTY_MOB_HP)
 			_put_enemy(egg, at), CONNECT_DEFERRED)
 	return enemy
 
@@ -541,7 +626,7 @@ func _ayao_mob(kind: String) -> AyaoMob:
 	var enemy := AyaoMob.new(kind, wave)
 	enemy.others = enemies
 	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
-	enemy.spilled.connect(_puddles.add)
+	enemy.spilled.connect(spill.bind("ink"))
 	return enemy
 
 
@@ -549,7 +634,7 @@ func _holy_mob(kind: String) -> HolyMob:
 	var enemy := HolyMob.new(kind, wave)
 	enemy.player = player
 	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
-	enemy.smoked.connect(_smoke.add)
+	enemy.smoked.connect(spill.bind("smoke"))
 	return enemy
 
 
@@ -561,7 +646,7 @@ func _elf_mob(kind: String) -> ElfMob:
 
 ## 엘프가 세계수에서 플레이어 근처로 뛰어내린다.
 func _drop_elf(elf: ElfMob) -> void:
-	elf.position = _elvenheim.landing(player.position)
+	elf.position = _elvenheim.landing(_someone().position)
 	elf.fall_from(_elvenheim.branch(elf.position))
 
 
@@ -575,7 +660,7 @@ func _hatch(at: Vector2) -> void:
 func _seaborn(kind: String) -> Seaborn:
 	var enemy := Seaborn.new(kind, wave)
 	enemy.stains = stains
-	enemy.fighters = _fighters
+	enemy.fighters = _targets
 	enemy.left_behind.connect(func(family: String, at: Vector2):
 		var remains := Remains.new(family)
 		remains.others = enemies
@@ -584,6 +669,9 @@ func _seaborn(kind: String) -> Seaborn:
 
 
 func _put_enemy(enemy: Enemy, at: Vector2) -> void:
+	if _is_guest() and enemy.net_id == 0: # 방장이 알린 몹만 놓는다.
+		enemy.queue_free()
+		return
 	enemy.danger = danger
 	enemy.position = at
 	if not enemy.is_boss:
@@ -599,13 +687,43 @@ func _fighters() -> Array[Fighter]:
 	return fighters
 
 
+## 적이 노릴 수 있는 모두. 다인전에서는 다른 사람도 들어간다. 쓰러진 사람은 빼지만, 첫 자리는 늘 이쪽 플레이어다.
+func _targets() -> Array[Fighter]:
+	var fighters := _fighters()
+	if coop and coop.shares():
+		for other: Player in coop.standing():
+			fighters.append(other)
+			fighters.append_array(other.allies)
+	return fighters
+
+
+## 서 있는 사람 가운데 아무나 한 명
+func _someone() -> Player:
+	if coop == null or not coop.shares():
+		return player
+	var people: Array = coop.standing()
+	if not player.dead:
+		people.append(player)
+	return player if people.is_empty() else people.pick_random()
+
+
+## at에 가장 가까운, 서 있는 사람
+func _near_player(at: Vector2) -> Player:
+	var nearest := player
+	if coop and coop.shares():
+		for other: Player in coop.standing():
+			if nearest.dead or other.position.distance_squared_to(at) < nearest.position.distance_squared_to(at):
+				nearest = other
+	return nearest
+
+
 func _view_radius() -> float:
 	return get_viewport_rect().size.length() / 2.0 / Balance.BASE_ZOOM
 
 
 ## 화면 바로 바깥의 무작위 위치
 func _edge_position() -> Vector2:
-	return player.position + Vector2.from_angle(randf() * TAU) * (_view_radius() + 20.0)
+	return _someone().position + Vector2.from_angle(randf() * TAU) * (_view_radius() + 20.0)
 
 
 func _move_enemies(delta: float) -> void:
@@ -617,24 +735,27 @@ func _move_enemies(delta: float) -> void:
 		thing.queue_free()
 	var bites: Array[Array] = [] # 제어를 잃은 몹들이 이번에 문 것
 	for enemy in enemies:
-		if enemy.ills.panic > 0.0 and enemy.can_flee():
-			enemy.flee(player.position, delta)
+		if enemy is Rival: # 그 사람이 스스로 움직인다.
 			continue
-		if (enemy.ills.no_control > 0.0 or enemy.ills.puppet > 0.0) and not enemy.is_boss:
+		if enemy.is_held("panic") and enemy.can_flee():
+			enemy.flee(_near_player(enemy.position).position, delta)
+			continue
+		if (enemy.is_held("no_control") or enemy.is_held("puppet")) and not enemy.is_boss:
 			var prey := _nearest_prey(enemy)
 			if enemy.betray(prey, delta):
 				bites.append([enemy, prey])
 			continue
-		if (enemy.ills.no_core > 0.0 or enemy.ills.locked > 0.0) and not enemy.is_boss:
+		if (enemy.is_held("no_core") or enemy.is_held("locked")) and not enemy.is_boss:
 			enemy.shuffle_to(_nearest_fighter(enemy.position), delta)
 			continue
-		enemy.chase(player if enemy.ills.taunt > 0.0 and not player.is_hidden() else _nearest_fighter(enemy.position), delta)
-		if player.dead:
+		enemy.chase(_prey_of(enemy), delta)
+		if player.dead and coop == null:
 			return
-		if boss == null and not enemy.is_thing and enemy.position.distance_to(player.position) > limit:
+		if boss == null and not enemy.is_thing and enemy.position.distance_to(_near_player(enemy.position).position) > limit:
 			danger.clear(enemy)
 			if enemy is Piece:
-				enemy.enter(board, board.nearest_free(_edge_position()), player)
+				var edge := _edge_position()
+				enemy.enter(board, board.nearest_free(edge), _near_player(edge))
 			elif enemy is ElfMob:
 				_drop_elf(enemy)
 			else:
@@ -645,19 +766,52 @@ func _move_enemies(delta: float) -> void:
 			extra_hit(bite[1], Piece.dice(1, bite[0].damage) * Balance.BETRAY_POWER, Rei.PINK)
 	# 몹끼리, 그리고 우리 편과 겹치지 않게 밀어낸다. 체스 기물은 제 칸에 선다.
 	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is NahiaMob or enemy is AyaoMob or enemy is HolyMob or enemy is ElfMob or enemy is RuinMob and not enemy.is_buried)
-	for i in dogs.size():
-		var a: Enemy = dogs[i]
-		for j in range(i + 1, dogs.size()):
-			var gap: Vector2 = dogs[j].position - a.position
-			var d2 := gap.length_squared()
-			if d2 < 4.0 * Enemy.RADIUS * Enemy.RADIUS and d2 > 0.001:
-				var d := sqrt(d2)
-				var push := gap / d * (2.0 * Enemy.RADIUS - d) * minf(delta * 12.0, 0.5)
-				a.position -= push
-				dogs[j].position += push
+	_spread(dogs, minf(delta * 12.0, 0.5))
+	var people := _targets().filter(func(fighter): return not fighter.dead or coop == null)
 	for dog: Enemy in dogs:
-		for fighter in _fighters():
+		for fighter: Fighter in people:
 			dog.keep_off(fighter)
+
+
+## 겹친 몹들을 서로 밀어낸다. 몸보다 조금 큰 칸으로 나눠, 가까운 것끼리만 본다.
+func _spread(dogs: Array, strength: float) -> void:
+	const NEXT: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
+	var width := 2.0 * Enemy.RADIUS
+	var cells := {}
+	for dog: Enemy in dogs:
+		var cell := Vector2i((dog.position / width).floor())
+		if cells.has(cell):
+			cells[cell].append(dog)
+		else:
+			cells[cell] = [dog]
+	for cell: Vector2i in cells:
+		var here: Array = cells[cell]
+		for way in NEXT:
+			if not cells.has(cell + way):
+				continue
+			var near: Array = cells[cell + way]
+			for i in here.size():
+				var a: Enemy = here[i]
+				for j in range(i + 1 if way == Vector2i.ZERO else 0, near.size()):
+					var b: Enemy = near[j]
+					var gap := b.position - a.position
+					var d2 := gap.length_squared()
+					if d2 < width * width and d2 > 0.001:
+						var d := sqrt(d2)
+						var push := gap / d * (width - d) * strength
+						a.position -= push
+						b.position += push
+
+
+## 그 적이 이번에 노릴 우리 편. 도발에 걸렸으면 건 사람만 노린다.
+func _prey_of(enemy: Enemy) -> Fighter:
+	if enemy.ills.taunt > 0.0 and not player.is_hidden() and not player.dead:
+		return player
+	if coop:
+		for id: int in enemy.grips:
+			if enemy.is_gripped(id, "taunt") and coop.others.has(id) and not coop.others[id].dead and not coop.others[id].is_hidden():
+				return coop.others[id]
+	return _nearest_fighter(enemy.position)
 
 
 ## 제어를 잃은 몹이 노릴 다른 몹
@@ -678,6 +832,14 @@ func _nearest_fighter(at: Vector2) -> Fighter:
 	for ally in summons:
 		if ally.position.distance_squared_to(at) < nearest.position.distance_squared_to(at):
 			nearest = ally
+	if coop == null or not coop.shares():
+		return nearest
+	var is_seen := nearest in summons or not player.dead and not player.is_hidden()
+	for other: Player in coop.standing():
+		for fighter: Fighter in ([other] if not other.is_hidden() else []) + other.allies:
+			if not is_seen or fighter.position.distance_squared_to(at) < nearest.position.distance_squared_to(at):
+				nearest = fighter
+				is_seen = true
 	return nearest
 
 
@@ -691,7 +853,8 @@ func _finish_wave() -> void:
 	for ally in summons:
 		ally.calm()
 	var raised := player.finish_wave(wave)
-	player.heal_all(Balance.WAVE_HEAL + player.stats.bonus.rest + player.inventory.effect("rest"))
+	if not player.dead:
+		player.heal_all(Balance.WAVE_HEAL + player.stats.bonus.rest + player.inventory.effect("rest"))
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
 	if Waves.trial != "" and wave >= Trials.LAST:
@@ -702,7 +865,7 @@ func _finish_wave() -> void:
 	player.inventory.fate_points += fate + extra
 	if Waves.trial == "" and wave % Balance.DICE_WAVES == 0:
 		_win_dice()
-	_hud.banner("WAVE %d 클리어" % wave, "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "") + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
+	_hud.banner("WAVE %d 클리어" % wave, ("" if player.inventory.is_fateless else "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "")) + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
 	_dice_won = 0
 	_cards = Cards.draw(3).map(func(card): return card.id)
 	await get_tree().create_timer(1.4, false).timeout
@@ -715,6 +878,10 @@ func _win_dice() -> void:
 
 
 func _offer_cards() -> void:
+	if coop:
+		if coop.is_over:
+			return
+		_close_screens()
 	if _cards.is_empty(): # 카드를 적어 두지 않던 때에 저장한 판
 		_cards = Cards.draw(3).map(func(card): return card.id)
 	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used)
@@ -730,7 +897,10 @@ func _clear_trial() -> void:
 	SaveData.add_trial(trial.id)
 	_drop_save()
 	_hud.banner(trial.name, "클리어")
+	if coop:
+		coop.finish_run()
 	await get_tree().create_timer(2.0, false).timeout
+	_close_screens()
 	_hud.visible = false
 	_open(DeathScreen.new(make_record(), trial))
 
@@ -744,7 +914,11 @@ func _on_card(card: Dictionary) -> void:
 
 
 func _next_wave() -> void:
-	if is_inside_tree():
+	if not is_inside_tree():
+		return
+	if coop and coop.shares():
+		coop.ready_next()
+	else:
 		_enter_wave(wave + 1)
 
 
@@ -752,7 +926,9 @@ func _next_wave() -> void:
 
 ## 플레이어가 선 곳 둘레의 8×8칸이 무대가 된다. 밖으로는 나갈 수 없다.
 func _start_boss() -> void:
-	board.bounds = Rect2i(Board.cell_of(player.position) - Vector2i(4, 1), Vector2i(8, 8))
+	board.bounds = coop.arena if _is_guest() else _arena()
+	if coop:
+		_gather_in()
 	player.seonghyeon.on_boss()
 	_show_ground()
 	for id in _boss_kind.split("+"):
@@ -765,6 +941,27 @@ func _start_boss() -> void:
 	var look := create_tween().set_trans(Tween.TRANS_SINE)
 	look.tween_property(_camera, "position:y", -80.0, 0.4)
 	look.tween_property(_camera, "position:y", -12.0, 0.5).set_delay(1.3)
+
+
+## 선 곳 둘레의 8×8칸
+func _arena() -> Rect2i:
+	return Rect2i(Board.cell_of(_eye().position) - Vector2i(4, 1), Vector2i(8, 8))
+
+
+## 다인전: 무대에서 멀리 있던 사람은 안으로 옮긴다. 모두가 한 자리에 겹치지 않게 옆으로 벌려 선다.
+func _gather_in() -> void:
+	var area := board.area()
+	for fighter in _fighters():
+		if not area.has_point(fighter.position):
+			var ids: Array = Party.now.members.keys()
+			fighter.position = area.position + area.size * Vector2(0.5, 0.4) + Vector2(ids.find(Party.now.me()) * 36.0 - 54.0, 20.0)
+
+
+## 싸움터 밖으로 나가지 못한다.
+func _keep_inside() -> void:
+	var area := board.area().grow(-4)
+	for fighter in _fighters():
+		fighter.position = fighter.position.clamp(area.position, area.end)
 
 
 ## 지금 싸우는 보스들. 둘이 함께 나오면 두 명이다.
@@ -787,6 +984,8 @@ func _start_office_boss() -> void:
 	duo = Duo.new(people)
 	duo.stand()
 	boss = people[0]
+	for i in people.size():
+		people[i].net_id = BossLink.FIRST_ID + i if coop else 0
 	for person in people:
 		_put_enemy(person, person.position)
 		person.noted.connect(func(text): _note_at(person, text, -56.0))
@@ -795,7 +994,10 @@ func _start_office_boss() -> void:
 			person.eggs_laid.connect(func(spots: Array[Vector2]):
 				enemies.erase(person)
 				for spot in spots:
-					_put_enemy(Egg.new(wave), spot))
+					var egg := Egg.new(wave)
+					if coop:
+						coop.toughen(egg, Balance.PARTY_BOSS_HP)
+					_put_enemy(egg, spot))
 		if person is BossDamyeon:
 			person.closing.connect(_close_dusk)
 			person.opened.connect(func():
@@ -808,7 +1010,8 @@ func _start_office_boss() -> void:
 			person.shaken.connect(shake)
 			person.mimic = mimic
 			mimic.start(false)
-			mimic.missed.connect(person.on_missed)
+			if not _is_guest(): # 다른 사람이 빗맞힌 것은 Coop이 방장에게 알린다.
+				mimic.missed.connect(person.on_missed)
 		if person is BossSeolui:
 			person.shaken.connect(shake)
 			person.flashed.connect(flash)
@@ -853,14 +1056,22 @@ func _start_office_boss() -> void:
 		if person is BossPilhyeon:
 			person.shaken.connect(shake)
 			person.posted.connect(_hud.post_note)
-			person.called.connect(func(thing: Enemy, at: Vector2): _put_enemy(thing, at), CONNECT_DEFERRED)
+			person.called.connect(func(thing: Enemy, at: Vector2):
+				if coop and thing is TaleTv:
+					coop.toughen(thing, Balance.PARTY_BOSS_HP)
+				_put_enemy(thing, at), CONNECT_DEFERRED)
 			person.darkened.connect(func(time: float): flash(PilhyeonSkills.DARK, time, 0.8))
 		if person is BossUnru:
 			mimic.start()
-			mimic.copied.connect(person.learn)
-			mimic.missed.connect(person.punish)
+			if not _is_guest():
+				mimic.copied.connect(person.learn)
+				mimic.missed.connect(person.punish)
 			person.vanished.connect(func(): enemies.erase(person))
 			person.returned.connect(func(): enemies.append(person))
+	if coop:
+		var all: Array[Boss] = []
+		all.assign(people)
+		coop.meet(all)
 
 
 func _start_queen() -> void:
@@ -884,16 +1095,18 @@ func _start_queen() -> void:
 	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO)))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.fallen.connect(_on_explosion)
+	if coop:
+		coop.meet([queen] as Array[Boss])
 
 
 func _step_boss(delta: float) -> void:
+	if coop:
+		coop.link.aim()
 	if duo:
 		duo.step(delta, not enemies.any(func(enemy): return enemy is Egg))
 	else:
 		boss.step(delta, enemies.is_empty())
-	var area := board.area().grow(-4)
-	for fighter in _fighters():
-		fighter.position = fighter.position.clamp(area.position, area.end)
+	_keep_inside()
 
 
 ## 플레이어에게서 떨어진 빈칸마다 하나씩 내보낸다.
@@ -907,7 +1120,7 @@ func _call_children(kinds: Array[String]) -> void:
 
 func _on_charge_broken() -> void:
 	_shake = 4.0
-	effects.shatter(_throne.position + Vector2(0, 40))
+	effects.draw_apart(effects.shatter.bind(_throne.position + Vector2(0, 40)))
 	_note_at(_throne, "기물 %d" % (boss as Queen).charges, 60.0)
 
 
@@ -917,7 +1130,7 @@ func _on_descend() -> void:
 	tween.tween_property(throne, "modulate:a", 0.0, 0.5)
 	tween.tween_callback(throne.queue_free)
 	_shake = 6.0
-	effects.wave(boss.position, 60.0, Color("efe6d6"))
+	effects.draw_apart(effects.wave.bind(boss.position, 60.0, Color("efe6d6")))
 	enemies.append(boss)
 	_note_at(boss, "흐트러짐", -90.0)
 
@@ -930,8 +1143,9 @@ func _on_explosion(player_hit: bool) -> void:
 	flip.slammed.connect(func(): _shake = 12.0)
 	_over_dark.add_child(flip)
 	var queen := boss
-	for i in 6:
-		effects.wave(queen.position + Vector2(randf_range(-60, 60), randf_range(-80, 20)), randf_range(30, 70), Color("ffb066"))
+	effects.draw_apart(func():
+		for i in 6:
+			effects.wave(queen.position + Vector2(randf_range(-60, 60), randf_range(-80, 20)), randf_range(30, 70), Color("ffb066")))
 	_on_boss_fallen(player_hit)
 
 
@@ -942,13 +1156,19 @@ func _on_person_fallen(person: OfficeBoss) -> void:
 	if duo.members.size() < 2:
 		_on_boss_fallen()
 		return
+	if coop:
+		coop.tell_down(person, false)
 	kills += 1
 	enemies.erase(person)
-	person.fall()
+	effects.draw_apart(func():
+		person.fall()
+		effects.wave(person.position, 60.0, Color("ffb066")))
 	person.queue_free()
 	_shake = maxf(_shake, 6.0)
-	effects.wave(person.position, 60.0, Color("ffb066"))
-	duo.leave(person)
+	if _is_guest(): # 남은 사람이 어떻게 달라지는지는 방장이 알려 준다.
+		duo.members.erase(person)
+	else:
+		duo.leave(person)
 	boss = duo.members[0]
 
 
@@ -957,16 +1177,25 @@ func _on_boss_fallen(player_hit := false) -> void:
 	if boss == null:
 		return
 	var body := boss
+	if coop and coop.is_host():
+		coop.raise_all()
+		if body is Queen:
+			coop.tell_down(body, true, body.crushed)
+		else:
+			coop.tell_down(body, true)
 	boss = null
 	duo = null
 	stains.clear()
 	mimic.stop()
 	player.facing_queen = false
 	enemies.erase(body)
-	body.fall()
+	effects.draw_apart(func():
+		body.fall()
+		effects.wave(body.position, 60.0, Color("ffb066")))
 	body.queue_free()
+	if coop:
+		coop.part()
 	_shake = maxf(_shake, 8.0)
-	effects.wave(body.position, 60.0, Color("ffb066"))
 	board.bounds = Rect2i()
 	_show_ground()
 	if player.dead:
@@ -1329,7 +1558,10 @@ func targets_in(is_hit: Callable, is_attack := true) -> Array[Enemy]:
 		mimic.mark(is_hit)
 		damyeon_skills.scorch_allies(is_hit)
 		if boss is BossRin:
-			(boss as BossRin).strike_iron(is_hit)
+			if coop:
+				coop.condition.strike_iron(boss, is_hit)
+			else:
+				(boss as BossRin).strike_iron(is_hit)
 	var found := enemies.filter(func(enemy): return enemy.body().any(is_hit))
 	aimed = found.size()
 	return found
@@ -1344,7 +1576,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	if enemy == player.pilhyeon.whisper: # 의식의 세계에서는 서로 공격할 수 없다.
 		return false
 	if enemy is BossJinyeong and enemy.returns():
-		enemy.turn_back(damage * player.power())
+		ask(enemy, "turn_back", [damage * player.power()])
 		return false
 	var is_sure: bool = blow.has("skill") and blow.get("from", "") == player.pilhyeon.sure_skill
 	if not is_sure and _is_dodged(enemy):
@@ -1365,7 +1597,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.damyeon.on_skill_hit(blow.get("from", ""))
 		player.ruen.on_skill_hit(blow.get("from", ""))
 		player.sienaid.on_skill_hit(enemy)
-		enemy.on_skilled()
+		ask(enemy, "on_skilled")
 		damage = damage * player.damyeon.story_power() + player.passive("flat")
 	var pierce := damage * player.passive("pierce")
 	if pierce > 0.0:
@@ -1442,7 +1674,7 @@ func _add_gear_ills(enemy: Enemy, dealt: float, blow: Dictionary) -> void:
 
 ## 적이 이번 공격을 피했는지. 확정 피해와 상태 이상의 피해는 피하지 못한다.
 func _is_dodged(enemy: Enemy) -> bool:
-	if enemy not in enemies or not enemy.dodges():
+	if enemy not in enemies or not (coop.condition.dodges(enemy) if coop else enemy.dodges()):
 		return false
 	effects.number(enemy.position + _scatter(), "회피", Color("a9c4e8"), 0.6, 24)
 	return true
@@ -1455,7 +1687,7 @@ func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, no
 	damage *= enemy.resist(blow.get("magic", false)) * (1.0 + Balance.COLLAPSE_POWER if enemy.ills.collapse > 0.0 else 1.0)
 	var ignores: bool = blow.has("skill") and player.passive("ignore_reduce") > 0.0
 	var dealt := maxf(enemy.reduce(damage), damage) if ignores else enemy.reduce(damage)
-	if enemy.glimpses(dealt):
+	if coop.condition.glimpses(enemy, dealt) if coop else enemy.glimpses(dealt):
 		_note_at(enemy, "순간포착", -56.0)
 		return false
 	if _hit(enemy, dealt, push, note_at):
@@ -1492,7 +1724,7 @@ func extra_hit(enemy: Enemy, damage: float, color: Color) -> bool:
 	if player.rei.is_cut("boost"):
 		damage = minf(damage, 1.0)
 	effects.number(enemy.position + _scatter(), str(maxi(roundi(damage), 1)), color, Effects.NUMBER_TIME, 24)
-	if not enemy.lose(damage):
+	if not (coop.strike(enemy, damage, Vector2.ZERO, false) if coop else enemy.lose(damage)):
 		return false
 	_defeat(enemy)
 	return true
@@ -1589,13 +1821,14 @@ func _hit(enemy: Enemy, damage: float, push: Vector2, note_at := Vector2.ZERO) -
 	if player.rei.is_cut("boost"): # 강화 절단: 무엇으로 때리든 1이다.
 		damage = minf(damage, 1.0)
 	effects.number(enemy.position + note_at, str(roundi(damage)), Color("fff3d6"))
-	if not enemy.hit(damage, push):
+	if not (coop.strike(enemy, damage, push, true) if coop else enemy.hit(damage, push)):
 		return false
 	_defeat(enemy)
 	return true
 
 
-func _defeat(enemy: Enemy) -> void:
+## is_told: 쓰러진 것을 방장이 먼저 알려 주었다.
+func _defeat(enemy: Enemy, is_told := false) -> void:
 	if enemy is OfficeBoss:
 		_on_person_fallen(enemy)
 		return
@@ -1606,17 +1839,18 @@ func _defeat(enemy: Enemy) -> void:
 		enemy.gone = true
 		effects.shatter(enemy.position + Vector2(0, -6))
 		return
+	if coop and coop.shares() and not is_told:
+		if _is_guest():
+			coop.tell_kill(enemy)
+		else:
+			coop.tell_fallen(enemy)
 	kills += 1
 	player.count_kill()
 	player.damyeon.on_kill(enemy)
 	player.vector.on_kill(enemy)
 	unru_skills.draw_soul(enemy.position)
 	pilhyeon_skills.on_fallen(enemy)
-	var at := _shore.to_land(enemy.position) # 바다에 빠진 것은 물가로 떠밀려 온다.
-	if not enemy.is_spawn:
-		orbs.drop(at, enemy.xp)
-	if not enemy.is_spawn and randf() < player.drop_chance():
-		drops.drop(at, Items.roll(_theme))
+	_leave_loot(enemy)
 	enemies.erase(enemy)
 	dabi_skills.pass_on(enemy)
 	if enemy.ills.spore > 0.0: # 포자는 가장 가까운 적에게 옮겨 간다.
@@ -1632,6 +1866,16 @@ func _defeat(enemy: Enemy) -> void:
 		_spark(enemy.position)
 
 
+## 경험치와 아이템을 떨어뜨린다. 다인전에서는 사람마다 따로 굴린다.
+func _leave_loot(enemy: Enemy, is_mine := true) -> void:
+	if enemy.is_spawn:
+		return
+	var at := _shore.to_land(enemy.position) # 바다에 빠진 것은 물가로 떠밀려 온다.
+	orbs.drop(at, enemy.xp, str(enemy.net_id) if enemy.net_id else "")
+	if is_mine and randf() < player.drop_chance():
+		drops.drop(at, Items.roll(_theme))
+
+
 ## 남은 불씨: 쓰러진 적이 터져 주변의 적에게 가장 높은 스탯의 주사위만큼 피해를 준다. 이 피해로 쓰러진 적도 터질 수 있다.
 func _spark(at: Vector2) -> void:
 	effects.play("spark", at + Vector2(0, -6), 0.0, Balance.SPARK_RADIUS / 30.0)
@@ -1644,7 +1888,7 @@ func _spark(at: Vector2) -> void:
 func _on_reflect(amount: float, attacker: Enemy) -> void:
 	note("반사", UiKit.CREAM)
 	if attacker in enemies:
-		_hit(attacker, attacker.reduce(amount), player.position.direction_to(attacker.position) * 170.0)
+		_hit(attacker, attacker.reduce(amount) / (attacker.power if attacker is Rival else 1.0), player.position.direction_to(attacker.position) * 170.0)
 
 
 ## 캐릭터 머리 위에 잠깐 뜨는 글자
@@ -1958,11 +2202,226 @@ func _on_shock(fighter: Fighter) -> void:
 
 
 func _on_death() -> void:
-	_wave_running = false
+	if coop == null or not coop.shares():
+		_wave_running = false
 	_drop_save()
 	_hud.visible = false
+	if coop:
+		_fall_in_party()
+		return
 	await get_tree().create_timer(1.0).timeout
 	_open(DeathScreen.new(make_record()))
+
+
+# --- 다인전 ---
+
+## 적에게 일어난 일을 알린다. 다인전에서 방장이 아니면 방장의 보스에게 시킨다.
+func ask(enemy: Enemy, method: String, args: Array = []) -> void:
+	if coop:
+		coop.condition.ask(enemy, method, args)
+	else:
+		enemy.callv(method, args)
+
+
+## 몹을 방장에게 맡기고 있는지
+func _is_guest() -> bool:
+	return coop != null and coop.is_guest()
+
+
+## 화면의 한가운데에 있는 사람. 쓰러져서 관전할 때만 다른 사람이다.
+func _eye() -> Player:
+	return coop.eye() if coop else player
+
+
+func add_actor(node: Node2D) -> void:
+	_actors.add_child(node)
+
+
+## 몹과 사람이 서 있는 곳
+func actors() -> Node2D:
+	return _actors
+
+
+func add_over_dark(node: Node2D) -> void:
+	_over_dark.add_child(node)
+
+
+## at이 바다나 나무 속, 보스전의 무대 밖이면 안쪽으로 옮긴 자리
+func to_land(at: Vector2) -> Vector2:
+	if board.bounds.has_area():
+		var stage := board.area().grow(-8.0)
+		at = at.clamp(stage.position, stage.end)
+	return _elvenheim.to_land(_shore.to_land(at))
+
+
+func notice(text: String) -> void:
+	_hud.notice(text)
+
+
+## 화면의 가운데가 가리키는 자리
+func screen_center() -> Vector2:
+	return _camera.get_screen_center_position()
+
+
+## 모두 들어왔다. 나란히 서서 시작한다.
+func begin_party() -> void:
+	_enter_wave(1)
+
+
+func _roster() -> Array[String]:
+	var list := Waves.roster(_theme, wave)
+	if coop == null or not coop.shares():
+		return list
+	if _is_guest(): # 남은 수만 맞춘다. 방장이 다시 알려 준다.
+		return list
+	if coop.duel:
+		return coop.duel.roster(list)
+	var more := roundi(list.size() * (coop.scale_for(Balance.PARTY_MOB_COUNT) - 1.0))
+	for i in more:
+		list.insert(randi() % (list.size() + 1), list.pick_random())
+	return list
+
+
+func _most_alive() -> int:
+	if coop and coop.duel:
+		return mini(Balance.MAX_ALIVE * Party.now.size(), Balance.DUEL_MAX_ALIVE)
+	return roundi(Balance.MAX_ALIVE * (coop.scale_for(Balance.PARTY_MOB_COUNT) if coop else 1.0))
+
+
+## 방장이 연 웨이브를 따라 시작한다.
+func follow_wave(number: int) -> void:
+	_start_wave(number)
+
+
+## 방장이 보스 한 명이 쓰러졌다고 알려 왔다.
+func follow_fall(person: Boss, is_last: bool, was_crushed: bool) -> void:
+	if person == null:
+		return
+	coop.forget_enemy(person.net_id)
+	if not is_last:
+		_on_person_fallen(person as OfficeBoss)
+		return
+	boss = person
+	if person is Queen:
+		_on_explosion(was_crushed)
+	else:
+		_on_boss_fallen()
+
+
+func follow_finish() -> void:
+	if _wave_running:
+		danger.zones.clear()
+		danger.moving.clear()
+		_finish_wave()
+
+
+## 모두 카드를 골랐다. 방장만 부른다.
+func open_next() -> void:
+	_enter_wave(wave + 1)
+
+
+## 히든 시련을 함께 정했다. 방장만 부른다.
+func open_boss(number: int) -> void:
+	_start_wave(number)
+
+
+## 방장이 알린 몹을 놓는다. 움직이지 않고, 예고도 여기서는 하지 않는다.
+func put_puppet(enemy: Enemy, at: Vector2) -> void:
+	_put_enemy(enemy, at)
+	enemy.danger = Danger.new()
+	if enemy is Piece: # 칸은 방장만 맡는다. 비어 있는 판이라 쓰러질 때도 아무 일이 없다.
+		enemy.board = board
+		enemy.player = player
+
+
+func _step_as_guest(delta: float) -> void:
+	coop.step(delta)
+	if boss:
+		mimic.step(delta)
+		_keep_inside()
+	danger.step(delta, _fighters())
+	stains.step(delta, _fighters())
+	_puddles.step(delta, player)
+	_smoke.step(delta, player)
+	for fighter in _fighters():
+		fighter.position = _elvenheim.to_land(_shore.to_land(fighter.position))
+	_shake_camera(delta)
+
+
+func defeat(enemy: Enemy, is_told := false) -> void:
+	_defeat(enemy, is_told)
+
+
+## 경쟁전의 마지막 웨이브: 몹이 없다고 웨이브가 끝나지 않게 한다.
+func hold_wave() -> void:
+	_wave_running = false
+
+
+## 싸움터의 가운데. 엘븐하임에서는 세계수의 밑동을 피해 그 앞에 둔다.
+func arena_center() -> Vector2:
+	return _elvenheim.tree + Vector2(0, 250) if _elvenheim.visible else _eye().position
+
+
+func enter_arena(bounds: Rect2i) -> void:
+	board.bounds = bounds
+	_boss_kind = "" # 보스의 방이 아니라 테마의 바닥을 깐다.
+	_show_ground()
+	_camera.reset_smoothing()
+
+
+func show_banner(text: String, sub: String) -> void:
+	_hud.banner(text, sub)
+
+
+## 다른 사람이 쓰러뜨린 몹을 치운다.
+func fall_quietly(enemy: Enemy) -> void:
+	_leave_loot(enemy, coop.duel == null) # 경쟁전의 아이템은 잡은 사람에게만 나온다.
+	enemies.erase(enemy)
+	enemy.fall()
+	enemy.queue_free()
+
+
+## 바닥에 남는 것은 각자 자기 화면에서 이어 간다.
+func spill(at: Vector2, kind: String) -> void:
+	if coop and coop.shares() and coop.is_host():
+		Party.now.tell("spill", [at, kind])
+	match kind:
+		"ink": _puddles.add(at)
+		"smoke": _smoke.add(at)
+
+
+## 쓰러졌다. 남은 사람을 지켜본다.
+func _fall_in_party() -> void:
+	coop.fell()
+	await get_tree().create_timer(1.2).timeout
+	if is_inside_tree() and player.dead and not coop.is_over:
+		watch(coop.eye())
+
+
+## 카메라를 그 사람에게 옮긴다.
+func watch(who: Player) -> void:
+	if _camera.get_parent() != who and who.is_inside_tree():
+		_camera.reparent(who, false)
+		_camera.reset_smoothing()
+	_watch_bar.show_for(coop)
+
+
+func revive() -> void:
+	player.rise()
+	_hud.visible = _screens.get_child_count() == 0
+	watch(player)
+
+
+## 판이 끝났다. reason이 있으면 연결이 끊어진 것이다.
+func end_party(reason: String) -> void:
+	_wave_running = false
+	_hud.visible = false
+	_watch_bar.visible = false
+	_close_screens()
+	await get_tree().create_timer(1.0).timeout
+	if is_inside_tree():
+		_close_screens() # 이긴 사람은 그사이에 창을 열 수 있다.
+		_open(DeathScreen.new(make_record(), {}, reason if reason else "모두 쓰러졌습니다"))
 
 
 # --- 화면 ---
@@ -2006,16 +2465,28 @@ func open_pause() -> void:
 
 
 ## 화면을 띄우는 동안 게임을 멈춘다. keep_hud가 true면 HUD를 그대로 둔다.
+func open_screen(screen: Control) -> void:
+	_open(screen)
+
+
 func _open(screen: Control, keep_hud := false) -> void:
-	get_tree().paused = true
+	get_tree().paused = coop == null
+	Fighter.is_busy = true
 	screen.process_mode = Node.PROCESS_MODE_ALWAYS
 	_hud.visible = keep_hud
 	screen.tree_exiting.connect(func():
 		if _screens.get_child_count() > 1: # 아래에 다른 화면이 남아 있다.
 			return
 		get_tree().paused = false
+		Fighter.is_busy = false
 		_hud.visible = not player.dead)
 	_screens.add_child(screen)
+
+
+## 다인전에서는 창을 연 채로 웨이브나 판이 끝날 수 있다. 다음 화면이 위에 겹치지 않게 닫는다.
+func _close_screens() -> void:
+	for screen in _screens.get_children():
+		screen.queue_free()
 
 
 func make_record() -> Dictionary:
@@ -2033,7 +2504,7 @@ func make_record() -> Dictionary:
 		"effects": s.summary() + _hud.powers(),
 		"stars": player.techs.opened(),
 		"cards": s.cards.duplicate(),
-		"look": SaveData.look.duplicate(),
+		"look": player.look.duplicate(),
 		"equipment": player.inventory.equipment.duplicate(true),
 		"gear_texts": _gear_texts(),
 		"hidden": player.inventory.hidden.duplicate(),

@@ -24,6 +24,7 @@ var _player: Player
 var _inventory: Inventory
 var _extracting := false
 var _enhancing := false ## 강화할 아이템을 고르는 중
+var _tossing := false ## 던질 아이템을 고르는 중. 다인전에서만 쓴다.
 var _picked: Array[Dictionary] = []
 var _dragging := false ## 추출할 아이템을 끌어서 고르는 중
 var _drag_adds := true ## 끌어서 지나간 칸을 고르는지, 고른 것을 푸는지. 처음 누른 칸으로 정한다.
@@ -41,6 +42,7 @@ var _table: Button
 var _enhance: Button
 var _to_dice: Button
 var _all: Button
+var _toss: Button
 var _fate_row: Control
 var _fate := UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
 var _note := PanelContainer.new()
@@ -78,7 +80,9 @@ func _ready() -> void:
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_all = UiKit.paper_button("", _pick_all, Vector2(124, 32))
 	_flatten(_all) # 옆의 안내 줄과 높이를 맞춘다.
-	body.add_child(UiKit.row(6, [_note, _all]))
+	_toss = UiKit.paper_button("", _set_tossing, Vector2(124, 32))
+	_flatten(_toss)
+	body.add_child(UiKit.row(6, [_note, _all, _toss]))
 	body.add_child(_build_bag())
 	body.add_child(_skill_row)
 	_build_skills()
@@ -96,6 +100,8 @@ func _ready() -> void:
 	tabs.position = Vector2(PAPER.get_width() * UiKit.PX - 6, 40)
 	corner.add_child(tabs)
 	_page = center
+	if Party.is_on(): # 창을 열어 둔 채로도 아이템을 줍는다.
+		_inventory.changed.connect(_refresh, CONNECT_DEFERRED)
 	_refresh()
 
 
@@ -109,7 +115,7 @@ func _build_equipment() -> Control:
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.COAL, UiKit.INK, false, Vector2(0, 0)))
 	frame.custom_minimum_size = Vector2(144, 218)
-	_view = HeroView.new(SaveData.look, 3, 16)
+	_view = HeroView.new(_player.look, 3, 16)
 	var level := UiKit.label("Lv.%d" % _player.stats.level, 32, UiKit.CREAM, UiKit.BOLD)
 	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var v := VBoxContainer.new()
@@ -127,6 +133,9 @@ func _build_equipment() -> Control:
 func _equip_slot(slot: String) -> Button:
 	var b := _cell(SLOT)
 	b.pressed.connect(func():
+		if _tossing:
+			_say("장착한 아이템은 빼야 던질 수 있습니다")
+			return
 		if _enhancing:
 			if _inventory.equipment.has(slot):
 				_open_enhance(_inventory.equipment[slot])
@@ -187,6 +196,7 @@ func _build_book() -> Control:
 	_table = UiKit.paper_button("TABLE", table_requested.emit, Vector2(76, 32))
 	_enhance = UiKit.paper_button("강화", func():
 		_enhancing = true
+		_tossing = false
 		_refresh(), Vector2(76, 32))
 	_cancel = UiKit.paper_button("취소", _set_extracting.bind(false), Vector2(76, 32))
 	_to_dice = UiKit.paper_button("주사위", _extract_to_dice, Vector2(76, 72))
@@ -330,12 +340,26 @@ func _open_enhance(item: Dictionary) -> void:
 func _set_extracting(on: bool) -> void:
 	_extracting = on
 	_enhancing = false
+	_tossing = false
 	_dragging = false
 	_picked.clear()
 	_refresh()
 
 
+## 던질 아이템을 고르기 시작하거나 그만둔다.
+func _set_tossing() -> void:
+	_tossing = not _tossing
+	_enhancing = false
+	_refresh()
+
+
 func _on_item(item: Dictionary) -> void:
+	if _tossing:
+		if Party.now.coop.tossed.toss(item):
+			_refresh()
+		else:
+			_say("지금은 던질 수 없습니다")
+		return
 	if _enhancing:
 		_open_enhance(item)
 		return
@@ -480,10 +504,12 @@ func _refresh() -> void:
 	_put_icon(_book, FATE if _extracting else BOOK, 2 if _extracting else 3)
 	_table.visible = not _extracting and not _enhancing
 	_enhance.visible = _table.visible
-	_book.visible = not _enhancing
+	_book.visible = not _enhancing and not (_extracting and _inventory.is_fateless) # RP 모드에서는 주사위로만 바꾼다.
 	_to_dice.visible = _extracting
-	_fate_row.visible = not _extracting # 큰 버튼 두 개가 들어갈 자리를 낸다. 운명점은 위쪽 HUD에도 보인다.
+	_fate_row.visible = not _extracting and not _inventory.is_fateless # 큰 버튼 두 개가 들어갈 자리를 낸다. 운명점은 위쪽 HUD에도 보인다.
 	_all.visible = _extracting
+	_toss.visible = Party.is_on() and not _extracting
+	_toss.text = "그만" if _tossing else "던지기"
 	_cancel.visible = _extracting or _enhancing
 	_fill_bag()
 	_show_picked()
@@ -529,6 +555,8 @@ func _fill_bag() -> void:
 func _say_hint() -> void:
 	if _enhancing:
 		_say("강화할 아이템을 누르세요. 가진 강화 주사위 %d개" % _inventory.dice.reduce(func(sum, count): return sum + count))
+	elif _tossing:
+		_say("던질 아이템을 누르세요. 앞에 떨어집니다")
 	elif _extracting:
 		if _picked.is_empty():
 			_say("누르거나 끌어서 추출할 아이템을 고르세요")
@@ -539,7 +567,7 @@ func _say_hint() -> void:
 			low += Items.point_range(item)[0]
 			high += Items.point_range(item)[1]
 		var lost := "강화 사라짐! " if _picked.any(func(item): return item.has("sockets")) else ""
-		_say("%s주사위 %d / 운명점 %d~%d" % [lost, _picked.size(), low, high])
+		_say("%s주사위 %d" % [lost, _picked.size()] + ("" if _inventory.is_fateless else " / 운명점 %d~%d" % [low, high]))
 	else:
 		_say("인벤토리 %d / %d" % [_inventory.items.size(), _inventory.capacity()])
 

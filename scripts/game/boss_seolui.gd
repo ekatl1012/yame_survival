@@ -250,8 +250,9 @@ func _step_dance(delta: float) -> void:
 		_motion.strike("dance" if _dance_turn else "dance2") # 박자마다 도는 쪽을 바꾼다.
 		_dance_turn = not _dance_turn
 		_effects.play("wolnyeo", position + CHEST, randf() * TAU, _hand.radius / 50.0)
-	if position.distance_to(_player.position) <= _hand.radius:
-		_player.take_damage(Piece.dice(1, damage * 1.3 * _power), self)
+	for person in _player.people():
+		if position.distance_to(person.position) <= _hand.radius:
+			person.take_damage(Piece.dice(1, damage * 1.3 * _power), self)
 	if _dance <= 0.0:
 		_drop_hand()
 

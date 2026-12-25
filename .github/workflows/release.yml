@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: 버전 정하기 # 27번째 실행이 1.1.0이다.
-        run: echo "VERSION=1.1.$((GITHUB_RUN_NUMBER - 27))" >> "$GITHUB_ENV"
+      - name: 버전 정하기 # 32번째 실행이 2.0.0이다.
+        run: echo "VERSION=2.0.$((GITHUB_RUN_NUMBER - 32))" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
 

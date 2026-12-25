@@ -450,8 +450,8 @@ const LIST: Array[Dictionary] = [
 		{"id": "sie_purity", "name": "청정", "needs": ["sie_eye"], "cost": 5, "pos": Vector2(860, 150), "passive": {"purity": 0.25},
 			"text": "마물에게 주는 피해가 25% 늘어납니다. 광역 회복이 가까운 마물에게는 피해로 들어갑니다.\n마물: 시테러, 뒤틀림, 땅강아쥐, 웨어울프, 어둠파수꾼, 뇌무"},
 		{"id": "sie_inferno", "name": "[R] 지옥 염화", "needs": ["sie_purity"], "cost": 10, "pos": Vector2(830, 330), "key": "skill_r", "skill": "sie_inferno", "passive": {"holiness": 1.0}},
-		{"id": "sie_foe", "name": "나의 원수, 나의 친우여.", "needs": ["sie_eye"], "cost": 3, "pos": Vector2(610, 260), "passive": {"sie_foe": 1.0},
-			"text": "보스 유키노는 악 100으로 시작하고 줄지 않아, 시에나이드의 스킬에 받는 피해가 50% 늘어납니다."},
+		{"id": "sie_foe", "name": "나의 원수, 나의 친우여.", "needs": ["sie_eye"], "cost": 1, "pos": Vector2(610, 260), "passive": {"sie_foe": 1.0},
+			"text": "보스 세이렌::유키노는 악 100으로 시작하고 줄지 않아, 시에나이드의 스킬에 받는 피해가 50% 늘어납니다.\n세이렌::유키노는 아직 나오지 않습니다."},
 	]},
 	{"name": "태독시", "stars": [
 		{"id": "taedok", "name": "태독시", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "bonus": {"mp": 0.1},

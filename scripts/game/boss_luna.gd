@@ -205,6 +205,11 @@ func _throw_shards() -> void:
 
 func _show_shard(from: Vector2, to: Vector2) -> void:
 	_motion._time = BossMotion.HIT_STEP * 3.0 # 동작에 그려진 파편은 건너뛴다. 날아가는 여섯과 겹쳐 보인다.
+	shown.emit("_fly_shard", [from, to])
+	_fly_shard(from, to).tween_callback(func(): _effects.play("luna_shatter", to + CHEST, from.angle_to_point(to)))
+
+
+func _fly_shard(from: Vector2, to: Vector2) -> Tween:
 	var shard := Sprite2D.new()
 	shard.texture = SHARD
 	shard.position = from + CHEST
@@ -212,9 +217,8 @@ func _show_shard(from: Vector2, to: Vector2) -> void:
 	_effects.add_child(shard)
 	var tween := shard.create_tween()
 	tween.tween_property(shard, "position", to + CHEST, FLY_TIME)
-	tween.tween_callback(func():
-		_effects.play("luna_shatter", shard.position, shard.rotation)
-		shard.queue_free())
+	tween.tween_callback(shard.queue_free)
+	return tween
 
 
 # --- 2페이즈 ---
@@ -462,8 +466,7 @@ func _step_stare(delta: float) -> void:
 	if _stare.tick <= 0.0:
 		_stare.tick += Balance.LUNA_STARE_EVERY
 		_effects.play("luna_stare", position + FLOOR, _stare.way.angle(), Balance.LUNA_STARE[1] / STARE_DRAWN)
-		var fighters: Array[Fighter] = [_player]
-		fighters.append_array(_player.allies)
+		var fighters: Array[Fighter] = _player.company()
 		for fighter in fighters:
 			if _stare.hand.shape.has(fighter.position) and not (fighter == _player and _player.is_hidden()):
 				fighter.seep(Piece.dice(1, damage * Balance.LUNA_STARE_POWER), self)

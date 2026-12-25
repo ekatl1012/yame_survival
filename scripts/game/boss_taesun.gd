@@ -63,8 +63,9 @@ func _use_gimmick() -> bool:
 func _passive_step(delta: float) -> void:
 	_bomb_wait -= delta
 	_bomb_left -= delta
-	if _bomb_left > 0.0 and _player.position.distance_to(_bomb_at) < BOMB_RADIUS:
-		_player.dimmed_left = maxf(_player.dimmed_left, 0.2)
+	for person in _player.people():
+		if _bomb_left > 0.0 and person.position.distance_to(_bomb_at) < BOMB_RADIUS:
+			person.dimmed_left = maxf(person.dimmed_left, 0.2)
 	if left_alone:
 		_release_wait -= delta
 	if _hidden > 0.0:

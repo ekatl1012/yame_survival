@@ -80,7 +80,19 @@ static func hidden_for(theme: String, bosses: String) -> String:
 
 ## 지금 시련의 보스에 곱하는 값(BOSS)
 static func boss(key: String) -> float:
-	return find(active()).get("boss", BOSS)[key]
+	return _for_party(key, find(active()).get("boss", BOSS)[key])
+
+
+## 다인전에서는 함께하는 사람이 늘수록 시련이 더 어려워진다.
+static func _for_party(key: String, value: float) -> float:
+	var more := Party.now.size() - 1 if Party.is_on() else 0
+	if more <= 0:
+		return value
+	if key == "chain":
+		return value + more / Balance.PARTY_TRIAL_CHAIN
+	if Balance.PARTY_TRIAL_LESS.has(key):
+		return maxf(value * (1.0 - Balance.PARTY_TRIAL_LESS[key] * more), minf(value, Balance.PARTY_TRIAL_LEAST[key]))
+	return value * (1.0 + Balance.PARTY_TRIAL_MORE.get(key, 0.0) * more)
 
 
 ## 몹 하나를 시련에 맞게 강하게 한다.
@@ -91,6 +103,10 @@ static func toughen(enemy: Enemy, wave: int) -> void:
 	enemy.max_hp *= lerpf(1.0, mobs.hp, part)
 	enemy.hp = enemy.max_hp
 	enemy.damage *= lerpf(1.0, mobs.damage, part)
+	if Party.is_on():
+		var more := Party.now.size() - 1
+		enemy.damage *= 1.0 + Balance.PARTY_TRIAL_MOBS.damage * more * part
+		haste *= 1.0 + Balance.PARTY_TRIAL_MOBS.haste * more * part
 	enemy.speed *= haste
 	enemy.haste = haste
 

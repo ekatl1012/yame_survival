@@ -261,6 +261,7 @@ func _process(_delta: float) -> void:
 		var is_hot := p.valentina.foresight <= 0 and p.techs.has("foresight")
 		_counters.foresight.icon.texture = UiKit.scaled(FORESIGHT_HOT if is_hot else COUNTERS.foresight[1], 2)
 	_fate.text = str(p.inventory.fate_points)
+	_fate.get_parent().visible = not p.inventory.is_fateless
 	for key in SKILL_KEYS:
 		_update_slot(key)
 	_feather_slot.visible = p.inventory.effect("feathers") > 0.0

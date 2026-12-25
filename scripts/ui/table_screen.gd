@@ -84,7 +84,7 @@ func _ready() -> void:
 		_wisps.append(Vector3(randf_range(-150.0, 150.0), randf(), randf() * TAU))
 
 	var hero := HeroSprite.new()
-	hero.set_look(SaveData.look)
+	hero.set_look(_player.look)
 	hero.set_zoom(4.0)
 	hero.position = Vector2(0, 78)
 	hero.set_shader(SOUL)
@@ -115,6 +115,7 @@ func _ready() -> void:
 	points.alignment = BoxContainer.ALIGNMENT_BEGIN
 	points.mouse_filter = Control.MOUSE_FILTER_STOP
 	points.tooltip_text = "운명점"
+	points.visible = not _player.inventory.is_fateless
 	_place(points, Rect2(36, 26, 90, 40))
 	_back = _sky_button("뒤로", _go_back, Vector2(100, 44))
 	_place(_back, Rect2(1144, 26, 100, 44))
@@ -414,6 +415,8 @@ func _status(star: Dictionary) -> String:
 		if _player.techs.is_chosen(star):
 			return "사용 중, 눌러서 스킬 꽂기" if star.get("skill", "") == "bookmark" else "사용 중"
 		return "각인됨, 눌러서 사용" if _player.techs.can_switch(star) else "각인됨, 다음 웨이브에 바꿀 수 있음"
+	if _player.inventory.is_fateless:
+		return "RP 모드에서는 새로 새기지 않습니다"
 	if not _player.techs.is_reachable(star):
 		return "이어진 별을 먼저 새겨야 합니다"
 	if _player.inventory.fate_points < star.cost:

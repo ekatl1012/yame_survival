@@ -433,7 +433,7 @@ func _step_trance(delta: float) -> void:
 		return
 	if not _is_blocked and not _has_erred:
 		for key: String in KEYS:
-			if Input.is_action_just_pressed(key):
+			if _player.has_pressed(key):
 				_is_blocked = key == _trance_key
 				_has_erred = not _is_blocked
 	if _trance_tick > 0.0:
@@ -753,6 +753,16 @@ func _stop() -> void:
 	super()
 	_clear_tales()
 	_wake()
+
+
+func is_tied() -> bool:
+	return _trance > 0.0 or not _tales.is_empty() or not _shot.is_empty()
+
+
+func let_go() -> void:
+	_clear_tales()
+	_wake()
+	_drop_shot()
 
 
 func _leave() -> void:

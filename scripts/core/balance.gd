@@ -314,7 +314,53 @@ const STAGGER_SIGHT_MULT := 0.5
 
 # --- 웨이브 ---
 const SPAWN_DURATION := 12.0 ## 한 웨이브의 적이 모두 등장하는 데 걸리는 시간(초)
+## 다인전: 한 명 늘 때마다 커지는 비율
+const PARTY_MOB_COUNT := 0.5
+const PARTY_MOB_HP := 0.2
+const PARTY_MOB_DAMAGE := 0.05
+const PARTY_BOSS_HP := 0.8
+const PARTY_BOSS_DAMAGE := 0.1
+## 다인전의 시련은 한 명 늘 때마다 여기에 더 어려워진다: 피해와 기믹이 돌아오는 빠르기는 더하고, 예고와 기술 사이의 간격은 줄인다.
+const PARTY_TRIAL_MORE := {"damage": 0.25, "hurry": 0.15}
+const PARTY_TRIAL_LESS := {"tempo": 0.1, "interval": 0.12}
+const PARTY_TRIAL_LEAST := {"tempo": 0.5, "interval": 0.35} ## 아무리 줄여도 피할 틈은 남긴다.
+const PARTY_TRIAL_CHAIN := 2 ## 이만큼 늘 때마다 연속 기술이 하나 는다.
+const PARTY_TRIAL_MOBS := {"damage": 0.15, "haste": 0.05}
+
+## 다인전: 아이템 던지기
+const TOSS_REACH := 64.0 ## 던져서 떨어지는 거리
+const TOSS_SPREAD := 0.3 ## 이어서 던진 것이 겹치지 않게 좌우로 벌어지는 각도
+const TOSS_HEIGHT := 24.0
+const TOSS_FLIGHT := 0.45 ## 날아가는 시간(초). 떨어진 뒤부터 주울 수 있다.
+const TOSS_WAIT := 1.5 ## 던진 사람이 다시 줍지 못하는 시간(초)
+const TOSS_FORGET := 8.0 ## 던진 사람이 물러나지 않아도 다시 주울 수 있게 되는 시간(초)
+const TOSS_ASK_AGAIN := 2.0 ## 방장의 답이 없을 때 다시 묻기까지(초)
+const TOSS_PULL := 260.0 ## 주운 사람에게 날아가는 빠르기
+const REVIVE_HP := 0.5 ## 보스를 잡아 다시 일어날 때의 체력
+const REVIVE_SAFE := 2.0
 const MAX_ALIVE := 70
+## 경쟁전
+const DUEL_RISE := 5.0 ## 마지막 웨이브 전에 쓰러진 뒤 다시 일어날 때까지(초)
+const DUEL_ARENA := Vector2i(10, 8) ## 싸움터의 칸
+const DUEL_GAP := 130.0 ## 싸움터의 가운데에서 처음 서는 자리까지
+const DUEL_COUNT := 3.0 ## 싸움을 시작하기 전에 세는 시간(초)
+const DUEL_POWER := 0.68 ## 상대의 체력은 그 웨이브의 보스를 이 값으로 나눈 만큼 버틴다. duel_power()가 쓴다.
+const DUEL_HP := Vector2(40, 28) ## 그 웨이브까지 온 사람의 보통 최대 체력: 처음 값, 웨이브마다 느는 값
+const DUEL_BLOW_CAP := 0.3 ## 한 번에 잃는 체력의 한도(최대 체력의 비율)
+const DUEL_SEEP_CAP := 0.01 ## 1/15초마다 스며들 수 있는 피해의 한도(최대 체력의 비율). 넘는 것은 때린 피해로 셈한다.
+const DUEL_STUN_MAX := 1.0 ## 한 번에 기절하는 시간의 한도(초)
+const DUEL_STUN_REST := 3.0 ## 기절에서 깬 뒤 다시 기절하지 않는 시간(초)
+const DUEL_PACE_MIN := 0.5 ## 아무리 느려져도 남는 이동 속도
+const DUEL_HEAL_RATE := 0.02 ## 1초에 회복할 수 있는 양(최대 체력의 비율). 쓰지 않으면 DUEL_HEAL_MAX까지 쌓인다.
+const DUEL_HEAL_MAX := 0.15
+const DUEL_MAX_ALIVE := 140 ## 여럿이어도 동시에 나와 있는 몹은 이만큼까지. 한 웨이브의 수는 그대로다.
+const DUEL_BEAT := 1.0 ## 싸움의 세기를 다시 재는 간격(초)
+const DUEL_LOSS := 0.04 ## 맞고 있는 사람이 1초에 잃는 체력의 목표(최대 체력의 비율). 모두의 피해에 같은 배수를 곱해 맞춘다.
+const DUEL_WEIGHT := Vector2(0.35, 12.0) ## 그 배수의 한도
+const DUEL_WEIGHT_STEP := 1.35 ## 그 배수가 한 번에 바뀌는 한도
+const DUEL_LIMIT := 60.0 ## 이 시간이 지나면 회복이 막히고 피해가 점점 커진다.
+const DUEL_LATE := 0.05 ## 그 뒤로 1초마다 커지는 피해
+const DUEL_TIE := 0.4 ## 마지막 두 팀이 이 시간 안에 함께 쓰러지면 무승부
 
 const RUSH_TIME := 1.0 ## 신발.N으로 더 빨라지는 시간(초)
 const QUAKE_EVERY := 5 ## 망치.R: 이 횟수째 SPACE 스킬마다 둘레를 친다.
@@ -1072,6 +1118,11 @@ static func boss_xp(wave: int) -> int:
 	return roundi(enemy_count(wave) * dog_stats(wave).xp * BOSS_XP)
 
 
+## 경쟁전: 보스에게 줄 피해를 사람에게 줄 피해로 바꾸는 배수. 웨이브가 뒤일수록 피해가 커지므로 작아진다.
+static func duel_power(wave: int) -> float:
+	return DUEL_POWER * (DUEL_HP.x + DUEL_HP.y * wave) / boss_stats(wave).hp
+
+
 ## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다. 시련의 보스는 훨씬 강하다.
 static func boss_stats(wave: int) -> Dictionary:
 	var stats := _growth(wave)
@@ -1774,3 +1825,4 @@ const MBOSS_TIRED := 2.5 ## 난도질 뒤에 숨을 고르는 시간
 const MBOSS_AWE_TIME := 1.5 ## 위엄
 const MBOSS_AWE_RADIUS := 124.0
 const MBOSS_AWE_POWER := 2.4
+const DUEL_WAVES_MOST := 99 ## 경쟁전에서 정할 수 있는 가장 늦은 마지막 웨이브

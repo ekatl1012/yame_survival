@@ -63,6 +63,11 @@ var enemies: Array[Enemy] = [] ## 머리 위에 상태 이상을 보여줄 적. 
 
 var mimic: Mimic ## 그린 연출을 지켜보는 것
 
+signal drawn(method: String, args: Array) ## 그린 연출. 다인전에서 다른 사람에게도 보여준다.
+
+var tells_numbers := false ## 보스가 움직이는 동안. 보스가 띄운 글자도 다른 사람에게 보여준다.
+var is_echo := false ## 다른 사람이 그린 것을 옮겨 그리는 중
+
 const PETAL := preload("res://assets/ui/petal.png")
 const WATCHED := preload("res://assets/ui/ill_watched.png")
 const EXPOSED := preload("res://assets/ui/ill_exposed.png")
@@ -105,14 +110,33 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 		"circle":
 			wave(origin + direction * reach * Balance.SLAM_FORWARD, reach * Balance.SLAM_RADIUS, data.color, gray)
 		_:
-			var s := _sprite(SLASH, origin, data.color)
-			s.rotation = direction.angle()
-			s.scale = Vector2.ONE * reach / SLASH_RADIUS
-			_play(s, gray)
+			slash(origin, direction, reach, data.color, gray)
+
+
+func slash(origin: Vector2, direction: Vector2, reach: float, color: Color, gray := false) -> void:
+	_tell("slash", [origin, direction, reach, color, gray])
+	var s := _sprite(SLASH, origin, color)
+	s.rotation = direction.angle()
+	s.scale = Vector2.ONE * reach / SLASH_RADIUS
+	_play(s, gray)
+
+
+## 다인전에서 양쪽이 저마다 그릴 연출. 다른 사람에게는 보내지 않는다.
+func draw_apart(action: Callable) -> void:
+	var before := is_echo
+	is_echo = true
+	action.call()
+	is_echo = before
+
+
+func _tell(method: String, args: Array) -> void:
+	if not is_echo:
+		drawn.emit(method, args)
 
 
 ## 스킬마다 따로 그린 연출. angle은 도는 각도, mirrored는 위아래를 뒤집어 반대로 벤 것처럼 보이게 한다.
 func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false, tint := Color.WHITE) -> void:
+	_tell("play", [sheet, at, angle, size, gray, mirrored, tint])
 	var data: Array = SHEETS[sheet]
 	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
 	s.rotation = angle
@@ -124,6 +148,7 @@ func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, 
 ## 캐릭터의 뒤에 그리는 연출
 ## is_reversed면 거꾸로 되감는다.
 func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false, tint := Color.WHITE) -> void:
+	_tell("play_behind", [sheet, at, size, is_reversed, tint])
 	var data: Array = SHEETS[sheet]
 	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
 	s.scale = Vector2.ONE * size
@@ -140,6 +165,7 @@ func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false, 
 
 ## 베낀 연출(Mimic.draw)을 from에서 turn 방향으로 되풀이한다.
 func echo(look: Dictionary, from: Vector2, turn: float, shader: Shader) -> void:
+	_tell("echo", [Parcel.pack(look), from, turn, Parcel.pack(shader)])
 	var s := _sprite(look.texture, from + look.at.rotated(turn), Color.WHITE, look.frames)
 	s.offset = look.offset
 	s.scale = look.scale
@@ -152,6 +178,7 @@ func echo(look: Dictionary, from: Vector2, turn: float, shader: Shader) -> void:
 
 ## 앞으로 날아가는 연출
 func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float, tint := Color.WHITE, size := 1.0) -> void:
+	_tell("fly", [sheet, from, direction, length, time, tint, size])
 	var data: Array = SHEETS[sheet]
 	var s := _sprite(load("res://assets/effects/%s.png" % sheet), from, tint, data[0])
 	s.rotation = direction.angle()
@@ -163,6 +190,7 @@ func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: 
 
 ## 앞으로 길게 찌르는 궤적
 func line(origin: Vector2, direction: Vector2, length: float, color := Color.WHITE, gray := false) -> void:
+	_tell("line", [origin, direction, length, color, gray])
 	var s := _sprite(THRUST, origin, color)
 	s.offset.x = THRUST.get_width() / 8.0 # 그림의 왼쪽 끝이 캐릭터에 오게 한다.
 	s.rotation = direction.angle()
@@ -172,6 +200,7 @@ func line(origin: Vector2, direction: Vector2, length: float, color := Color.WHI
 
 ## 둥글게 퍼지는 충격파
 func wave(center: Vector2, radius: float, color := Color.WHITE, gray := false) -> void:
+	_tell("wave", [center, radius, color, gray])
 	var s := _sprite(SLAM, center, color)
 	s.scale = Vector2.ONE * radius / SLAM_RADIUS
 	_play(s, gray)
@@ -188,7 +217,8 @@ func _sprite(texture: Texture2D, at: Vector2, color: Color, frames := 4) -> Spri
 
 
 func _play(s: Sprite2D, gray: bool, time := SLASH_TIME) -> void:
-	mimic.draw(s, time)
+	if not is_echo:
+		mimic.draw(s, time)
 	if gray:
 		s.material = ShaderMaterial.new()
 		s.material.shader = HeroSprite.GRAY
@@ -200,6 +230,7 @@ func _play(s: Sprite2D, gray: bool, time := SLASH_TIME) -> void:
 
 ## 유리가 깨지듯 조각이 흩어진다.
 func shatter(at: Vector2) -> void:
+	_tell("shatter", [at])
 	var glass := CPUParticles2D.new()
 	glass.position = at
 	glass.texture = preload("res://assets/sprites/glass.png")
@@ -223,6 +254,8 @@ func shatter(at: Vector2) -> void:
 
 
 func number(at: Vector2, text: String, color: Color, time := NUMBER_TIME, font_size := 32) -> void:
+	if tells_numbers:
+		_tell("number", [at, text, color, time, font_size])
 	_numbers.append({"pos": at, "text": text, "color": color, "age": 0.0, "time": time, "size": font_size})
 
 

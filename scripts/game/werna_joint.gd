@@ -127,8 +127,7 @@ func step(delta: float) -> void:
 
 
 func _strike(shape: DangerShape, ratio: float) -> void:
-	var fighters: Array[Fighter] = [_player]
-	fighters.append_array(_player.allies)
+	var fighters: Array[Fighter] = _player.company()
 	for fighter in fighters:
 		if shape.has(fighter.position):
 			fighter.take_damage(Piece.dice(1, _werna.damage * ratio), _werna)
@@ -317,7 +316,7 @@ func _face() -> void:
 	var spot := _gold
 	_ceres._act("holy", Balance.PAIR_MEMORY_TIME)
 	_ceres._warn(DangerShape.outside(_area, spot, Balance.PAIR_FACE_RADIUS), Balance.PAIR_MEMORY_TIME, Balance.PAIR_MEMORY_POWER, func():
-		if _player.position.distance_to(spot) <= Balance.PAIR_FACE_RADIUS:
+		if _player.people().any(func(person): return person.position.distance_to(spot) <= Balance.PAIR_FACE_RADIUS):
 			_faced += 1
 		_gold = Vector2.INF
 		_show_volley())

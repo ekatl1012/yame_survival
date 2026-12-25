@@ -6,6 +6,8 @@ var strike := Techs.BASIC ## 골라 둔 SPACE 공격 (Techs.STRIKES)
 
 var switches := 1 ## 이번 웨이브에 쓰던 스킬을 다른 것으로 바꿀 수 있는 횟수
 
+var is_loose := false ## RP 모드: 쓰는 스킬을 횟수 없이 바꾼다.
+
 var _opened := {} ## 별 id -> 별
 var _chosen := {} ## 키 -> 그 키로 쓰는 별
 
@@ -51,14 +53,14 @@ func is_free(star: Dictionary) -> bool:
 
 
 func can_switch(star: Dictionary) -> bool:
-	return is_free(star) or switches > 0
+	return is_free(star) or switches > 0 or is_loose
 
 
 ## 쓰는 스킬을 바꾼다. 이번 웨이브에 이미 바꿨으면 그대로 두고 false.
 func switch(star: Dictionary) -> bool:
 	if not can_switch(star):
 		return false
-	if not is_free(star):
+	if not is_free(star) and not is_loose:
 		switches -= 1
 	choose(star)
 	return true

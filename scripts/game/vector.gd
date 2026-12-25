@@ -47,7 +47,7 @@ func start_wave() -> void:
 
 
 func finish_wave() -> void:
-	if _p.techs.passive("cash_grab") > 0.0 and randf() < _p.techs.passive("cash_grab"):
+	if _p.techs.passive("cash_grab") > 0.0 and not _p.inventory.is_fateless and randf() < _p.techs.passive("cash_grab"):
 		_p.inventory.fate_points += 1
 		noted.emit("현금 강탈: 운명점 +1")
 	_p.inventory.fate_points += int(_p.inventory.effect("wave_fate"))

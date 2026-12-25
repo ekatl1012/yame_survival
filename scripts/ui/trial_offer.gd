@@ -18,12 +18,14 @@ const FACE_COLOR := Color(1.0, 0.5, 0.42, 0.15)
 const QUEEN_FACE := Rect2(32, 38, 36, 36)
 
 var _trial: Dictionary
+var _is_mine := true ## 내가 정하는지. 다인전에서는 방장이 정한다.
 var _glow := Control.new()
 var _clock := 0.0
 
 
-func _init(trial: Dictionary) -> void:
+func _init(trial: Dictionary, is_mine := true) -> void:
 	_trial = trial
+	_is_mine = is_mine
 
 
 func _ready() -> void:
@@ -51,10 +53,16 @@ func _ready() -> void:
 		words.add_child(_prize(grade))
 	words.add_child(_gap(20))
 	var leave := _button("이탈", LEAVE, false)
-	words.add_child(UiKit.row(24, [leave, _button("입장", ENTER, true)]))
+	if _is_mine:
+		words.add_child(UiKit.row(24, [leave, _button("입장", ENTER, true)]))
+	else:
+		words.add_child(UiKit.title("방장이 정하는 중", 36))
 	var note := UiKit.label("*이탈 시 정상 보스전으로 진행됩니다.", 24, DEEP)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.add_child(note)
+	if not _is_mine:
+		leave.queue_free()
+		return
 	leave.grab_focus() # 누르던 키로 덜컥 도전하지 않게 한다.
 
 

@@ -61,6 +61,11 @@ func holds(person: OfficeBoss) -> bool:
 	return mate.in_gimmick or warnings >= (MAX_WARNINGS + (1 if person.trial and Trials.boss("tempo") < 1.0 else 0))
 
 
+## 합동기를 쓰는 중이거나 쓰려고 기다리는지
+func is_joined() -> bool:
+	return _gathering or _joint_left > 0.0
+
+
 func _step_joint(delta: float) -> void:
 	if members.size() < 2 or not members[0].has_joint():
 		return

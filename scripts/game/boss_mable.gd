@@ -97,14 +97,16 @@ func _passive_step(delta: float) -> void:
 # --- 은둔 생활과 흘려 넘기기 ---
 
 ## 숨을 고르거나 흐트러지거나 모습을 감춘 동안에는 피하지 못한다.
+func can_dodge() -> bool:
+	return is_able() and _tired <= 0.0 and not is_unseen() and (_parry > 0.0 or _glow > 0)
+
+
 func dodges() -> bool:
-	if not is_able() or _tired > 0.0 or is_unseen():
+	if not can_dodge():
 		return false
 	if _parry > 0.0:
 		_counter()
 		return true
-	if _glow <= 0:
-		return false
 	_glow -= 1
 	if _glow <= 0:
 		_glow_wait = Balance.MBOSS_HIDE_REST

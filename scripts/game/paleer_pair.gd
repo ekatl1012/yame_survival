@@ -10,8 +10,7 @@ func mate() -> PaleerPair:
 
 
 func _fighters() -> Array[Fighter]:
-	var list: Array[Fighter] = [_player]
-	list.append_array(_player.allies)
+	var list: Array[Fighter] = _player.company()
 	return list
 
 

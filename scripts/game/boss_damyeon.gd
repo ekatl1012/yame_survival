@@ -685,6 +685,7 @@ func _echoes() -> void:
 
 ## 잠깐 서 있다 사라지는 빛의 분신
 func _show_ghost(at: Vector2) -> void:
+	shown.emit("_show_ghost", [at])
 	var ghost := Sprite2D.new()
 	ghost.texture = _sprite.texture
 	ghost.hframes = _sprite.hframes

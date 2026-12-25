@@ -3,11 +3,14 @@ extends Control
 ## 판이 끝난 화면: 이번 판의 최종 프로필과, 프로필 저장 / 다시 하기 / 메뉴. 시련을 깼으면 얻은 보상도 보여준다.
 
 var _record: Dictionary
+var _party_end := "" ## 다인전이 끝난 까닭. 다인전이 아니면 빈 문자열
+var _is_party := is_instance_valid(Party.now)
 var _cleared: Dictionary ## 깬 시련. 쓰러졌으면 비어 있다.
 
 
-func _init(record: Dictionary, cleared := {}) -> void:
+func _init(record: Dictionary, cleared := {}, party_end := "") -> void:
 	_record = record
+	_party_end = party_end
 	_cleared = cleared
 
 
@@ -15,9 +18,9 @@ func _ready() -> void:
 	UiKit.cover(self, 0.86)
 	var v := UiKit.centered(self, 18)
 	if _cleared.is_empty():
-		v.add_child(UiKit.title("쓰러졌습니다", 72, UiKit.EMBER))
+		v.add_child(UiKit.title("쓰러졌습니다" if _party_end.is_empty() else _party_end, 72 if _party_end.is_empty() else 48, UiKit.GOLD if _party_end.begins_with("승리") else UiKit.EMBER))
 	else:
-		v.add_theme_constant_override("separation", 12)
+		v.add_theme_constant_override("separation", 4 if _is_party else 12) # 다인전은 안내가 한 줄 더 있다.
 		v.add_child(UiKit.title(_cleared.name + " 클리어", 48, UiKit.GOLD))
 		v.add_child(UiKit.row(12, [UiKit.title(_reward(1), 32), UiKit.icon(UiKit.YAME_DICE, 1), UiKit.title("YAME DICE +1", 32, UiKit.GOLD)]))
 		v.add_child(UiKit.title("지금까지 %d번 깨서 %s (적용 횟수 %s)" % [SaveData.trial_clears(_cleared.id), _reward(SaveData.trial_clears(_cleared.id)), Trials.most_text(_cleared)], 24, UiKit.MUTED))
@@ -29,8 +32,36 @@ func _ready() -> void:
 		save.disabled = SaveData.add_record(_record)
 		save.text = "저장됨" if save.disabled else "저장 실패"
 		retry.grab_focus())
-	v.add_child(UiKit.row(24, [save, retry, menu]))
-	retry.grab_focus()
+	if not _is_party:
+		v.add_child(UiKit.row(24, [save, retry, menu]))
+		retry.grab_focus()
+		return
+	retry.queue_free()
+	retry = menu # 저장한 뒤에 초점이 갈 버튼
+	if not Party.is_on(): # 연결이 끊어졌다.
+		v.add_child(UiKit.row(24, [save, menu]))
+		menu.grab_focus()
+		return
+	var room := UiKit.button("방으로", _back_to_room, 240, true)
+	retry = room
+	v.add_child(UiKit.row(24, [save, room, menu]))
+	var note := UiKit.title("메뉴로 가면 방이 닫히고 모두 나가게 됩니다" if Party.now.is_host else "방으로 돌아가면 같은 사람들과 바로 다시 할 수 있습니다", 24, UiKit.MUTED)
+	v.add_child(note)
+	Party.now.failed.connect(_on_broken.bind(room, menu, note))
+	room.grab_focus()
+
+
+## 결과를 보는 사이에 방이 닫혔다.
+func _on_broken(reason: String, room: Button, menu: Button, note: Label) -> void:
+	room.disabled = true
+	note.text = reason
+	menu.grab_focus()
+
+
+## 연결을 끊지 않고 메뉴로 간다. 메뉴는 방을 바로 연다.
+func _back_to_room() -> void:
+	Party.now.come_back()
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 
 func _reward(times: int) -> String:

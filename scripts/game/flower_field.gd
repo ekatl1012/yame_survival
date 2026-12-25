@@ -9,14 +9,16 @@ const GROW := 0.32
 const TICK := 1.0
 
 var left := 0.0
+var radius := 0.0
 
 var _age := 0.0
 var _tick := TICK
 var _sprite := Sprite2D.new()
 
 
-func _init(radius: float, time: float) -> void:
+func _init(size: float, time: float) -> void:
 	left = time
+	radius = size
 	z_index = -5
 	_sprite.texture = SHEET
 	_sprite.hframes = FRAMES

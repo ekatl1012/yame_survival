@@ -207,6 +207,8 @@ const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"),
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": preload("res://assets/sprites/move_sienaid_bare.png")} ## 도를 내보내 빈손인 시에나이드
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": preload("res://assets/sprites/move_jinyeong_s.png")} ## 소인화한 이진영
 const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": preload("res://assets/sprites/move_yehyeon_s.png")} ## 도살의 시간이나 강림 동안의 이예현
+signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
+
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
 const SKIN_FOOT := 3.0 ## 스킨 그림의 바닥에서 발까지의 도트 수
@@ -324,6 +326,8 @@ func set_shader(shader: Shader) -> void:
 
 ## 공격한 자세를 잠깐 보여준다. 기본 모습에는 그런 그림이 없다.
 func strike() -> void:
+	if _strike_left < STRIKE_TIME * 0.5:
+		posed.emit("")
 	_strike_left = STRIKE_TIME
 
 
@@ -332,6 +336,7 @@ func act(skill: String) -> bool:
 	var data := SkinMoves.find(costume, skill)
 	if data.is_empty():
 		return false
+	posed.emit(skill)
 	ready_motion()
 	_moves_left.clear()
 	_motion.flip_h = _skin.flip_h
@@ -416,6 +421,7 @@ func set_slaying(on: bool) -> void:
 
 
 func stop_motion() -> void:
+	posed.emit("-")
 	if _motion:
 		_moves_left.clear()
 		_motion.stop()
@@ -572,3 +578,11 @@ func _animate_skin(facing: Vector2, moving: bool) -> void:
 	elif is_step and is_person:
 		_skin.frame = 1
 	_skin.position.y = -1.0 if is_step and not is_person else 0.0
+
+
+func is_slaying() -> bool:
+	return _is_slaying
+
+
+func is_unveiled() -> bool:
+	return _is_unveiled

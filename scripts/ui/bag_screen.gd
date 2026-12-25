@@ -28,6 +28,8 @@ func _fill() -> void:
 	_detail.add_theme_constant_override("separation", 10)
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_detail)
+	if Party.is_on(): # 창을 열어 둔 채로도 아이템을 줍는다.
+		_inventory.changed.connect(_refresh, CONNECT_DEFERRED)
 	_refresh()
 
 
@@ -90,5 +92,10 @@ func _show_picked() -> void:
 		screen.tree_exited.connect(_refresh)
 		add_child(screen), Vector2(120, 44))
 	var buttons := UiKit.row(8, [equip, enhance])
+	if Party.is_on():
+		buttons.add_child(UiKit.paper_button("던지기", func():
+			if Party.now.coop.tossed.toss(_picked):
+				_picked = {}
+				_refresh(), Vector2(104, 44)))
 	buttons.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_detail.add_child(buttons)

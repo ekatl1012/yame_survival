@@ -49,7 +49,8 @@ func _passive_step(delta: float) -> void:
 	for mud in _mud:
 		mud.left -= delta
 	_mud = _mud.filter(func(mud): return mud.left > 0.0)
-	_player.slowed = MUD_SLOW if _mud.any(func(mud): return mud.center.distance_to(_player.position) < mud.radius) else 0.0
+	for person in _player.people():
+		person.slowed = MUD_SLOW if _mud.any(func(mud): return mud.center.distance_to(person.position) < mud.radius) else 0.0
 	_floor.queue_redraw()
 
 
@@ -127,7 +128,8 @@ func _draw_mud() -> void:
 
 
 func _leave() -> void:
-	_player.slowed = 0.0
+	for person in _player.people():
+		person.slowed = 0.0
 
 
 # --- 시련 ---

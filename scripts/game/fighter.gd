@@ -10,6 +10,8 @@ const SHADOW := preload("res://assets/sprites/fighter_shadow.png")
 const HURT_COLOR := Color(1.0, 0.45, 0.4)
 const STUN_COLOR := Color(0.5, 0.62, 1.0)
 
+static var is_busy := false ## 창을 열어 둔 동안. 다인전에서는 멈추지 않으므로 움직이거나 공격하지 않게 한다.
+
 var stats := PlayerStats.new()
 var hp := stats.max_hp()
 var facing := Vector2.DOWN
@@ -54,12 +56,14 @@ func act(delta: float, speed: float, interval: float) -> void:
 
 ## 움직이려는 방향
 func _steer() -> Vector2:
+	if is_busy:
+		return Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 
 func _step_attack(delta: float, interval: float) -> void:
 	_cooldown = maxf(_cooldown - delta, 0.0)
-	if _cooldown <= 0.0 and Input.is_action_pressed("attack"):
+	if _cooldown <= 0.0 and not is_busy and Input.is_action_pressed("attack"):
 		_cooldown = interval
 		hero.strike()
 		attacked.emit(self)

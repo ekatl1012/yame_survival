@@ -46,6 +46,8 @@ func _ready() -> void:
 func _add_header() -> void:
 	_place(UiKit.title("%s 스킬" % NAMES[_key], 48, UiKit.GOLD), Rect2(0, 72, 1280, 60))
 	var left := UiKit.label("스킬 변경은 웨이브마다 한 번: %s" % ("지금 바꿀 수 있음" if _player.techs.switches > 0 else "다음 웨이브에 바꿀 수 있음"), 24, UiKit.MUTED)
+	if _player.techs.is_loose:
+		left.text = "스킬을 마음대로 바꿀 수 있음"
 	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(left, Rect2(0, 132, 1280, 32))
 

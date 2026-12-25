@@ -13,7 +13,7 @@ const GOLD := Color("ffdc78")
 const SILVER := Color("c8e4f0")
 const DARK := Color("9c8cbc")
 const HOME := "elvenheim" ## 세계수가 있는 테마
-const FOE := "yukino" ## 나의 원수, 나의 친우여.
+const FOE := "siren_yukino" ## 나의 원수, 나의 친우여. 용살기담에 나올 세이렌::유키노. 테라기담의 유키노는 아니다.
 ## 마물로 보는 몹. 시테러는 모두 마물이다.
 const MONSTERS: Array[String] = ["lamp", "jiangshi", "lion", "pup", "wolf", "watcher", "regen"]
 

@@ -476,7 +476,7 @@ func _step_pools(delta: float) -> void:
 		if is_drunk:
 			hp = minf(hp + max_hp * POOL_HEAL, max_hp)
 			_effects.number(position + Vector2(0, -56), "+", BLOOD, 0.8, 32)
-		if is_drunk or pool.left <= 0.0 or pool.position.distance_to(_player.position) < BloodPool.RADIUS:
+		if is_drunk or pool.left <= 0.0 or _player.people().any(func(person): return pool.position.distance_to(person.position) < BloodPool.RADIUS):
 			_effects.play("blood_spill", pool.position)
 			_pools.erase(pool)
 			pool.queue_free()

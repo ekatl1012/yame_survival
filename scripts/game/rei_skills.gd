@@ -70,7 +70,7 @@ func _cut(enemy: Enemy, kind: String, time: float) -> void:
 			enemy.ills.no_make = time
 			if enemy.is_boss:
 				if enemy is OfficeBoss:
-					(enemy as OfficeBoss).lock_skill()
+					_game.ask(enemy, "lock_skill")
 			else:
 				_game.extra_hit(enemy, enemy.max_hp * Balance.CUT_HURT, Rei.PINK)
 		"control":

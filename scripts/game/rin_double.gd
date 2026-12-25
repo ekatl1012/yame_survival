@@ -58,6 +58,25 @@ func chase(target: Fighter, delta: float) -> void:
 	queue_redraw()
 
 
+func puppet_figure() -> Sprite2D:
+	return _motion
+
+
+func is_changed() -> bool:
+	return _sprite.texture == BossRin.MASKED
+
+
+func change(on: bool) -> void:
+	if on != is_changed():
+		wear(on)
+
+
+func tick_puppet(delta: float) -> void:
+	super(delta)
+	_sprite.flip_h = _motion.flip_h
+	_motion.modulate = _sprite.modulate
+
+
 func body() -> Array[Vector2]:
 	return [position + Vector2(0, -7), position + Vector2(0, -24)]
 

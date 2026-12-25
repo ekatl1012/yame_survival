@@ -85,8 +85,8 @@ func step(delta: float, fighters: Array[Fighter]) -> void:
 		flash.left = FLASH_TIME
 		flashes.append(flash)
 		var hit := fighters.filter(func(fighter): return not fighter.dead and _catches(zone, fighter))
-		if player.is_hidden() and not (zone.owner and zone.owner.relentless):
-			hit.erase(player)
+		if not (zone.owner and zone.owner.relentless):
+			hit = hit.filter(func(fighter): return not (fighter is Player and fighter.is_hidden()))
 		zone.land.call(hit)
 		if zone.owner and not zone.get("faint", false):
 			landed.emit(zone.owner)

@@ -2,6 +2,8 @@ class_name Stains
 extends Node2D
 ## 바닥에 한동안 남아 밟은 우리 편을 다치게 하는 자리: 시테러의 명흔과 아르가네스의 푸른 불길.
 
+signal added(method: String, args: Array) ## 다인전에서 다른 화면에도 같은 자리를 남긴다.
+
 const PATCH := preload("res://assets/sprites/stain.png") ## 지름 40의 얼룩 네 가지
 const PATCH_SIZE := 40.0
 const TICK := 1.0
@@ -24,6 +26,7 @@ func _init(new_danger: Danger) -> void:
 
 ## 붉게 예고한 뒤 명흔을 남긴다. damage는 1초마다 입는 피해.
 func add_patch(at: Vector2, radius: float, damage: float) -> void:
+	added.emit("add_patch", [at, radius, damage])
 	danger.warn_circle(null, at, radius, Balance.STAIN_WARNING, func(_fighters: Array[Fighter]):
 		_patches.append({"center": at, "radius": radius, "left": Balance.STAIN_TIME, "look": randi() % 4, "damage": damage})
 		if _patches.size() > Balance.STAIN_MAX:
@@ -31,6 +34,7 @@ func add_patch(at: Vector2, radius: float, damage: float) -> void:
 
 
 func add_fire(from: Vector2, to: Vector2, half_width: float, time: float, damage: float) -> void:
+	added.emit("add_fire", [from, to, half_width, time, damage])
 	_fires.append({"shape": DangerShape.line(from, to, half_width), "from": from, "to": to, "half_width": half_width, "left": time, "damage": damage})
 
 

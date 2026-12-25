@@ -83,7 +83,7 @@ func _trial_skills() -> Array[Callable]:
 
 ## 투시: 체력이 75% 아래면 내가 움직이는 쪽을 앞서 노린다.
 func _target() -> Vector2:
-	var is_walking := Input.get_vector("move_left", "move_right", "move_up", "move_down") != Vector2.ZERO
+	var is_walking := _player.is_walking()
 	if hp >= max_hp * WATCH_LINE or not is_walking:
 		return _player.position
 	return _player.position + _player.facing * _player.move_speed() * LEAD

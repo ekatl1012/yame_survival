@@ -41,6 +41,8 @@ var gone := false ## 스스로 사라졌다. 다음 프레임에 치워진다.
 var is_thing := false ## 몹이 아닌 것. 남은 적으로 세지 않는다.
 var faction := "" ## 소속. 손가락이면 finger, 그 가운데 검지면 index
 var ills := Ills.new()
+var net_id := 0 ## 다인전에서 방장이 붙인 번호
+var grips := {} ## 다인전에서 다른 사람이 건 것들. 번호 -> {pace, force, bits}
 
 var _sprite := Sprite2D.new()
 var _flash := 0.0
@@ -173,7 +175,7 @@ func pace() -> float:
 		slow = maxf(slow, Balance.MAB_SCAR_SLOW_BOSS if is_boss else Balance.MAB_SCAR_SLOW)
 	if ills.panic > 0.0 and is_boss:
 		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
-	return 1.0 - slow
+	return minf(1.0 - slow, outer_pace())
 
 
 ## 이 적이 주는 피해에 곱하는 값
@@ -181,7 +183,7 @@ func force() -> float:
 	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0) \
 			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0) \
 			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos > 0.0 else 1.0) \
-			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar > 0.0 else 1.0)
+			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar > 0.0 else 1.0) * outer_force()
 
 
 ## 공격에 맞는다. 쓰러지면 true.
@@ -274,3 +276,55 @@ func is_winding() -> bool:
 ## 쓰러져서 사라지기 직전에 부른다.
 func fall() -> void:
 	danger.clear(self)
+
+
+# --- 다인전 ---
+
+func outer_pace() -> float:
+	return grips.values().reduce(func(least, grip): return minf(least, grip.pace), 1.0)
+
+
+## 다른 사람들이 약하게 만든 만큼 주는 피해에 곱하는 값. but은 스스로 셈할 사람이라 뺀다.
+func outer_force(but := 0) -> float:
+	var ratio := 1.0
+	for id: int in grips:
+		if id != but:
+			ratio *= grips[id].force
+	return ratio
+
+
+func is_gripped(id: int, ill: String) -> bool:
+	return grips.has(id) and grips[id].bits & 1 << Coop.GRIPS.find(ill) != 0
+
+
+## 나나 다른 사람이 그 상태에 빠뜨렸는지
+func is_held(ill: String) -> bool:
+	return ills.get(ill) > 0.0 or grips.keys().any(func(id): return is_gripped(id, ill))
+
+
+func stun_left() -> float:
+	return _stun
+
+
+func flash() -> void:
+	_flash = 0.09
+
+
+## 다른 화면에 장면을 알릴 그림
+func puppet_figure() -> Sprite2D:
+	return figure()[0]
+
+
+## 겉모습이 둘인 몹이 지금 둘째 모습인지
+func is_changed() -> bool:
+	return false
+
+
+func change(_on: bool) -> void:
+	pass
+
+
+## 방장이 움직이는 몹의 색과 기절 시간만 흐르게 한다.
+func tick_puppet(delta: float) -> void:
+	_tick(delta)
+	queue_redraw()

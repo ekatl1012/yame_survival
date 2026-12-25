@@ -279,7 +279,8 @@ func on_kill() -> void:
 	if kills >= Balance.KILLER_KILLS:
 		kills = 0
 		_p.inventory.fate_points += 1 + Trials.extra_fate()
-		noted.emit("운명점 +1")
+		if not _p.inventory.is_fateless:
+			noted.emit("운명점 +1")
 
 
 # --- 스킬 ---
