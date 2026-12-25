@@ -275,6 +275,8 @@ func _coniglio(is_counter := false) -> void:
 			if found:
 				break
 			time += COUNTER_DELAY
+		if not found: # 빠져나갈 길을 못 찾았으면 곧게 벤다.
+			shape = _coniglio_line(from, way, size)
 	_face(way)
 	_act("coniglio", time)
 	var to := from + way * length

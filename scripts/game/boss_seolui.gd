@@ -143,12 +143,15 @@ func _use_gimmick() -> bool:
 	return true
 
 
-## 분노는 다음 기술에 쓴다.
+## 분노는 다음 기술에 쓴다. 운기조식과 천매낙강기에는 쓰지 않고 남겨 둔다.
 func _use_skill() -> void:
+	var was_wrathful := _is_wrathful
 	_power = WRATH_POWER if _is_wrathful else 1.0
 	_size = WRATH_SIZE if _is_wrathful else 1.0
 	_is_wrathful = false
 	super()
+	if in_gimmick:
+		_is_wrathful = was_wrathful
 
 
 func _engrave() -> void:

@@ -90,6 +90,8 @@ func step(delta: float, alone: bool) -> void:
 	if is_holding and _flash <= 0.0 and _stun <= 0.0:
 		_sprite.modulate *= FAITH_TINT
 		_motion.modulate = _sprite.modulate
+	if is_able() and phase == Phase.FREE and _motion.texture != FREE_MOVES and not is_casting(): # 봉인을 풀다가 끊겼으면 다시 푼다.
+		_unlock()
 	if is_able() and phase == Phase.FREE and _motion.texture == FREE_MOVES and not is_holding and hp < max_hp * Balance.LUNA_LINES[1]:
 		_unveil()
 	_step_refill(delta)

@@ -649,7 +649,7 @@ const POWERS := [
 	{"id": "grudge", "name": "원한", "icon": preload("res://assets/ui/count_grudge.png"), "on": "나",
 		"text": "피해를 받을 때마다 1 얻고(최대 5) 5초 동안 남습니다. 1마다 스킬 피해가 2%, 이음의 스킬이면 4% 늘어납니다."},
 	{"id": "seal", "name": "피의 봉인", "icon": preload("res://assets/ui/count_seal.png"), "on": "나",
-		"text": "10으로 웨이브를 시작해 스킬이 적을 맞힐 때마다 1씩 줄어듭니다. 줄어들수록 타누의 봉인을 풀 수 있습니다."},
+		"text": "10으로 웨이브를 시작해 적을 맞힌 스킬 한 번마다 1씩 줄어듭니다. 줄어들수록 타누의 봉인을 풀 수 있습니다."},
 	{"id": "plate", "name": "방패", "icon": preload("res://assets/ui/count_plate.png"), "on": "나",
 		"text": "체력보다 먼저 닳습니다. 웨이브가 끝나면 사라집니다."},
 	{"id": "souls", "name": "영혼", "icon": preload("res://assets/ui/count_soul.png"), "on": "나",

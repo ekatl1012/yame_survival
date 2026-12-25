@@ -629,7 +629,7 @@ func _move_enemies(delta: float) -> void:
 		enemy.chase(player if enemy.ills.taunt > 0.0 and not player.is_hidden() else _nearest_fighter(enemy.position), delta)
 		if player.dead:
 			return
-		if boss == null and enemy.position.distance_to(player.position) > limit:
+		if boss == null and not enemy.is_thing and enemy.position.distance_to(player.position) > limit:
 			danger.clear(enemy)
 			if enemy is Piece:
 				enemy.enter(board, board.nearest_free(_edge_position()), player)

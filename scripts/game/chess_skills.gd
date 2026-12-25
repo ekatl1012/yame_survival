@@ -42,8 +42,7 @@ func _cast_stone() -> void:
 
 
 func _cast_guard() -> void:
-	_player.shield = _stats.roll("vit") + _stats.roll("vit")
-	_player.shield_left = _time(Balance.SHIELD_TIME)
+	_player.raise_shield(_stats.roll("vit") + _stats.roll("vit"), _time(Balance.SHIELD_TIME))
 
 
 ## 트레블 오브 나이트: 앞으로 돌진한다. 빗나가면 가장 가까운 적을 스피어 바이 스피어로 찌른다.

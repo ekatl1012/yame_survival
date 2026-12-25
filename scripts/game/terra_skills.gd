@@ -221,7 +221,7 @@ func ring(enemy: Enemy, dealt: float, owner: String) -> void:
 	if is_instance_valid(enemy):
 		at = enemy.position
 	_game.effects.wave(at + Vector2(0, -9), Board.CELL * 1.5 if is_wide else 14.0, RING_COLOR)
-	for target: Enemy in _around(at) if is_wide else [enemy]:
+	for target: Variant in _around(at) if is_wide else [enemy]: # 울리기 전에 사라졌을 수 있다.
 		if _is_alive(target):
 			_game.extra_hit(target, damage, RING_COLOR)
 
@@ -404,8 +404,7 @@ func _cast_aid() -> void:
 		target.aid_left = _time(Balance.AID_TIME)
 		terra.aid_left = _time(Balance.AID_TIME)
 	else:
-		_player.shield = maxf(_player.shield, amount)
-		_player.shield_left = maxf(_player.shield_left, _time(Balance.AID_TIME))
+		_player.raise_shield(amount, _time(Balance.AID_TIME))
 	if not _is_copy:
 		terra.gain_light()
 

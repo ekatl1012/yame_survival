@@ -289,16 +289,15 @@ func _cross() -> void:
 	noted.emit("교차 절제")
 	var at := _target()
 	var turn := randf_range(0.4, PI / 2.0 - 0.4)
-	var kinds := Rei.CUTS.duplicate()
-	kinds.shuffle()
+	var kind: String = Rei.CUTS.pick_random()
 	var is_done := [false]
-	_show_icon(kinds[0], QUIRK_TIME)
+	_show_icon(kind, QUIRK_TIME)
 	for i in 2:
 		var ends := _across(at, Vector2.from_angle(turn if i == 0 else PI - turn))
 		_warn_quirk(ends[0], ends[1], PERFECT_HALF, QUIRK_TIME, func(fighter: Fighter):
 			if fighter == _player and not is_done[0]:
 				is_done[0] = true
-				_sever(fighter, kinds[i]))
+				_sever(fighter, kind))
 
 
 ## 해부도: 바닥이 아홉 칸으로 나뉘고 표시된 칸만 안전하다. 다음 칸이 미리 보인다.

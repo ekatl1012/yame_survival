@@ -108,7 +108,7 @@ func _cast_harpoon() -> void:
 	_player.dash(gap - gap.limit_length(Enemy.BODY_GAP + 8.0), Balance.HARPOON_TIME)
 	if not await _wait(Balance.HARPOON_TIME):
 		return
-	if target not in _game.enemies:
+	if not is_instance_valid(target) or target not in _game.enemies:
 		return
 	_play("harpoon", target.position + Vector2(0, -12))
 	_game.shake(4.0)
@@ -138,7 +138,7 @@ func _cast_cloudcut() -> void:
 	_player.dash(_player.facing * length, 0.22)
 	for i in 5:
 		for enemy in targets:
-			if enemy in _game.enemies:
+			if is_instance_valid(enemy) and enemy in _game.enemies: # 기다리는 사이 사라졌을 수 있다.
 				_hit("cloudcut", enemy, _stats.roll_damage("agi"), Vector2.ZERO)
 		if not await _wait(Balance.HIT_GAP * 0.7):
 			return
@@ -178,7 +178,7 @@ func _cast_carry() -> void:
 		return
 	for i in Balance.CARRY_SHOTS:
 		var target := targets[i % targets.size()]
-		if target not in _game.enemies:
+		if not is_instance_valid(target) or target not in _game.enemies:
 			target = _nearest(_seen())
 		if target:
 			_shoot("carry", target, func(enemy: Enemy, way: Vector2):

@@ -16,6 +16,7 @@ var ammo := Balance.MAGAZINE
 var is_holy := false ## 지금 탄창에 든 것이 신성탄인지
 var reloads := 0 ## 이번 웨이브에 재장전한 횟수
 var reload_left := 0.0
+var reload_time := Balance.RELOAD_TIME ## 지금 재장전에 걸리는 시간
 var weak_left := 0.0 ## 재장전 뒤의 취약
 var sanctity := 0 ## 신성
 var is_primed := false ## 반짝반짝!: 다음 탕!이 더 아프다.
@@ -89,11 +90,12 @@ func can_fire() -> bool:
 ## 탄이 가득 찼거나 이미 재장전하고 있으면 아무 일도 없다.
 func reload() -> void:
 	if reload_left <= 0.0 and ammo < size():
-		reload_left = Balance.QUICK_RELOAD if _p.passive("quick_hands") > 0.0 else Balance.RELOAD_TIME
+		reload_time = Balance.QUICK_RELOAD if _p.passive("quick_hands") > 0.0 else Balance.RELOAD_TIME
+		reload_left = reload_time
 
 
 func reload_ratio() -> float:
-	return clampf(1.0 - reload_left / (Balance.QUICK_RELOAD if _p.techs.passive("quick_hands") > 0.0 else Balance.RELOAD_TIME), 0.0, 1.0)
+	return clampf(1.0 - reload_left / reload_time, 0.0, 1.0)
 
 
 func _load() -> void:

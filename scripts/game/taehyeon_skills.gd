@@ -48,7 +48,7 @@ func _cast_blood_bite() -> void:
 	var way := _player.position.direction_to(enemy.position)
 	var gap := maxf(_player.position.distance_to(enemy.position) - Balance.BITE_GAP, 0.0)
 	_player.dash(way * gap, 0.12)
-	if not await _wait(0.12) or enemy not in _game.enemies:
+	if not await _wait(0.12) or not is_instance_valid(enemy) or enemy not in _game.enemies:
 		return
 	_play("blood_bite", enemy.position + Vector2(0, -12))
 	var before := enemy.hp
