@@ -11,7 +11,7 @@ const GAP := 16
 const FIELD := 48.0 ## 글 칸과 그 옆 버튼의 높이
 const ME := Vector2(340, 146) ## 내 칸은 더 넓고, 캐릭터도 더 크다.
 const PERSON := Vector2(257, 146)
-const SLOW_TIME := 60.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
+const SLOW_TIME := 45.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
 const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀"]
 const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff")]
 const RULES := {
@@ -29,6 +29,8 @@ var _is_busy := false
 var _is_sure := false ## 나가기를 한 번 눌러 물어봤다.
 var _waited := -1.0 ## 답장 코드를 보여 준 뒤 지난 시간. 그 화면이 아니면 음수
 var _slow: Label
+var _pending := false ## 답장 코드를 넣고 친구를 기다리는 중인지
+var _waited_friend := 0.0
 
 
 func _ready() -> void:
@@ -55,7 +57,11 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _waited >= 0.0:
 		_waited += delta
-		_slow.visible = _waited > SLOW_TIME
+		_slow.visible = _waited > SLOW_TIME or not InviteCode.can_meet(Party.now.code, Party.now.their_code())
+		_say("방장에게 닿았습니다. 들어가는 중" if Party.now.is_heard() else "방장을 기다리는 중  %d초" % _waited)
+	elif _pending and is_instance_valid(Party.now) and Party.now.waiting() > 0:
+		_waited_friend += delta
+		_say_pending()
 
 
 func _clear(title: String, size := 48) -> void:
@@ -187,13 +193,31 @@ func _show_answer() -> void:
 	_text("이 답장 코드를 방장에게 보내세요. 방장이 넣으면 저절로 방에 들어갑니다", UiKit.CREAM)
 	_row(_code_row(Party.now.code.write(), WIDE))
 	_text("코드에는 내 인터넷 주소(IP)가 들어 있습니다. 같이 할 친구에게만 보내세요")
-	_warn_strict()
-	_gap()
+	_row([_line("내 인터넷: %s" % _line_kind(Party.now.code)), _line("방장 인터넷: %s" % _line_kind(Party.now.their_code()))])
+	_gap(0)
 	_row([UiKit.button("그만두기", _leave, 240)])
-	_slow = _text("방장이 코드를 넣었는데도 이어지지 않으면, 그만두고 새 초대 코드로 다시 해 보세요.\n인터넷 종류에 따라 직접 이어지지 않는 곳도 있습니다", UiKit.EMBER)
+	_slow = _text(_advice(Party.now.their_code()), UiKit.EMBER)
 	_slow.visible = false
 	_waited = 0.0
-	_say("방장을 기다리는 중")
+
+
+## 그 코드를 만든 사람의 인터넷이 이어지기 쉬운지
+func _line_kind(code: InviteCode) -> String:
+	if code.is_open:
+		return "바로 들어올 수 있음"
+	if code.public_ip == "":
+		return "바깥 주소를 찾지 못함"
+	return "까다로움" if code.is_strict else "보통"
+
+
+## 이어지지 않을 때 무엇을 해 볼지
+func _advice(their: InviteCode) -> String:
+	var detour := "VPN을 쓰고 있다면 두 사람 다 끄고 새 코드로 다시 해 보세요"
+	if not InviteCode.can_meet(Party.now.code, their):
+		if Party.now.code.public_ip == "" or their.public_ip == "":
+			return "바깥 주소를 찾지 못한 쪽이 있어 같은 공유기 안에서만 이어집니다.\n인터넷과 VPN을 확인하고 새 코드로 다시 해 보세요"
+		return "두 사람의 인터넷이 모두 까다로워서 바로 이어지기 어렵습니다.\n%s.\n그래도 안 되면 방장을 바꾸거나 다른 인터넷에서 해 보세요" % detour
+	return "오래 걸리면 방장이 답장 코드를 넣었는지 확인하고, 새 초대 코드로 다시 해 보세요.\n%s" % detour
 
 
 func _code_field(hint: String, width: float) -> LineEdit:
@@ -236,8 +260,10 @@ func _code_row(code: String, width: float) -> Array:
 func _warn_strict() -> void:
 	if Party.now.code.public_ip == "":
 		_text("밖에서 보이는 주소를 알아내지 못해, 같은 공유기 안에서만 이어질 수 있습니다", UiKit.EMBER)
-	elif Party.now.is_strict:
-		_text("이 인터넷은 직접 이어지기 어려운 종류라, 연결되지 않을 수 있습니다", UiKit.EMBER)
+	elif Party.now.is_detoured:
+		_text("VPN을 쓰거나 공유기가 두 겹인 것 같습니다. VPN을 끄면 더 잘 이어집니다", UiKit.EMBER)
+	elif Party.now.code.is_strict and not Party.now.code.is_open:
+		_text("내 인터넷은 까다로운 종류라 이어지는 데 오래 걸리거나 안 될 수 있습니다", UiKit.EMBER)
 
 
 # --- 모인 뒤 ---
@@ -294,10 +320,22 @@ func _show_room() -> void:
 ## 지금 무엇을 기다리는지
 func _say_state() -> void:
 	var party := Party.now
-	if party.is_host and party.waiting() > 0:
-		_say("친구와 연결하는 중입니다. 1분쯤 걸릴 수 있습니다")
+	_pending = party.is_host and party.waiting() > 0
+	if _pending:
+		_say_pending()
 	else:
 		_say(_block() if party.is_host or not party.away_names().is_empty() else "방장이 시작하기를 기다리는 중")
+
+
+## 답장 코드를 넣은 뒤 얼마나 지났고 왜 늦어지는지
+func _say_pending() -> void:
+	var friend: InviteCode = Party.now.awaited()[0]
+	var text := "연결하는 중 %d초" % _waited_friend
+	if not InviteCode.can_meet(Party.now.code, friend):
+		text += ". %s 새 코드로 다시 해 보세요" % ("바깥 주소를 찾지 못했습니다. 인터넷을 확인하고" if "" in [Party.now.code.public_ip, friend.public_ip] else "둘 다 까다로운 인터넷입니다. VPN을 쓰면 끄고")
+	elif _waited_friend > 20.0:
+		text += ". 친구가 참가 화면을 열어 두었는지, VPN을 껐는지 확인해 주세요"
+	_say(text)
 
 
 func _panel(line := Color("6b5443"), pad := Vector2(16, 12)) -> PanelContainer:
@@ -521,6 +559,7 @@ func _accept(field: LineEdit) -> void:
 	var reason := Party.now.accept(field.text)
 	if reason == "":
 		field.clear()
+		_waited_friend = 0.0
 		_say_state()
 	else:
 		_say(reason)
@@ -537,7 +576,7 @@ func _on_started() -> void:
 
 ## 답장 코드를 넣었는데 이어지지 않았다.
 func _on_missed() -> void:
-	_say("친구와 이어지지 않았습니다. 친구가 참가 화면을 닫지 않았는지 보고, 코드를 다시 주고받아 주세요")
+	_say("친구와 이어지지 않았습니다. 친구가 참가 화면을 닫지 않았는지, 둘 다 VPN을 껐는지 보고 코드를 다시 주고받아 주세요")
 
 
 func _on_failed(reason: String) -> void:

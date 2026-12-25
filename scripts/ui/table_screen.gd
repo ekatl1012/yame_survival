@@ -216,10 +216,11 @@ func _show_tech(index: int) -> void:
 		bar.visible = true
 	_view = VIEW
 	_reach = Rect2()
+	var stars := RolePlay.shown_stars(tech)
 	var places := {}
-	for star: Dictionary in tech.stars:
+	for star: Dictionary in stars:
 		places[star.id] = star.pos
-	for star: Dictionary in tech.stars + tech.get("blends", []):
+	for star: Dictionary in stars + tech.get("blends", []):
 		var text: String = star.name + (" (%d)" % star.cost if star.has("cost") else "")
 		_add_star(star.pos, star.get("needs", []).map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
 		var half := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x / 2.0 if star.get("big", false) \

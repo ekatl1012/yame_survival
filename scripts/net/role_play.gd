@@ -45,6 +45,17 @@ static func _add_road(id: String, stars: Dictionary, list: Array[Dictionary]) ->
 		list.append(stars[id])
 
 
+## TABLE에 보여줄 별들. RP 모드에서는 어느 인물로도 열 수 없는 별을 뺀다.
+static func shown_stars(tech: Dictionary) -> Array:
+	if not is_on():
+		return tech.stars
+	var owned := {}
+	for id in people_of(tech):
+		for star in stars_of(id):
+			owned[star.id] = true
+	return tech.stars.filter(func(star): return owned.has(star.id))
+
+
 ## 그 인물이 쓰는 공격과 스킬의 별. 저절로 바뀌어 나가는 것은 뺀다.
 static func skills_of(id: String) -> Array[Dictionary]:
 	return stars_of(id).filter(func(star): return (star.has("space") or star.has("key")) and not star.has("follows"))

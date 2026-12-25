@@ -12,7 +12,7 @@ const COLORS: Array[Color] = [Color("ffb347"), Color("6fd0ff"), Color("9be36b"),
 const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(초)
 const PUNCH_GAP := 0.3
 const KEEP_GAP := 8.0 ## 공유기가 길을 닫지 않게 보내는 간격
-const TRY_TIME := 6.0 ## 주소 하나를 시도하는 시간
+const JOIN_TIME := 5.0 ## 찾은 길로 이어 보는 시간
 const HELLO_TIME := 6.0
 const STALL_TIME := 25000 ## 이만큼(밀리초) 소식이 없으면 끊어진 것으로 본다.
 
@@ -20,7 +20,7 @@ static var now: Party ## 다인전이 아니면 null
 
 var is_host := false
 var code: InviteCode ## 내가 보낼 코드
-var is_strict := false
+var is_detoured := false ## VPN을 쓰거나 공유기가 두 겹인 것으로 보이는지
 var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. away는 지난 판의 결과를 아직 보고 있는지
 var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10"} ## kind: coop, duel. mode: plain, rp. waves: 경쟁전의 마지막 웨이브
 var is_playing := false
@@ -28,11 +28,12 @@ var coop: Coop ## 게임 쪽에서 받는 곳
 
 var _port := 0
 var _hosts: Array = []
+var _door := PortDoor.new()
 var _their: InviteCode
-var _tries: Array[Array] = []
-var _try_index := -1
-var _try_left := 0.0
-var _punches: Array[Dictionary] = [] ## {addresses, left}
+var _knock: Knock ## 참가하는 쪽에서 길을 찾는 중이면
+var _join_left := 0.0 ## 찾은 길로 이어 보는 중이면 남은 시간
+var _punches: Array[Dictionary] = [] ## {code, addresses, left, side}
+var _side_doors: Array[SideDoor] = [] ## 친구가 쓰고 있는 옆문
 var _punch_wait := 0.0
 var _keep_wait := KEEP_GAP
 var _strangers := {} ## 아직 인사하지 않은 번호 -> 남은 시간
@@ -97,7 +98,7 @@ func host() -> bool:
 	if _is_closed:
 		return false
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_server(_port, MOST) != OK: # 한 자리를 더 두어, 가득 찼을 때 온 사람에게 까닭을 알려 준다.
+	if peer.create_server(_port, MOST * 4) != OK: # 자리를 더 두어, 길을 찾는 중인 사람과 가득 찼을 때 온 사람도 받는다.
 		_fail("방을 만들지 못했습니다. 잠시 뒤에 다시 해 주세요")
 		return false
 	multiplayer.multiplayer_peer = peer
@@ -116,7 +117,12 @@ func accept(text: String) -> String:
 		return "이것은 초대 코드입니다. 친구가 보내 준 답장 코드를 넣어 주세요"
 	if answer.token != code.token:
 		return "다른 방의 답장 코드입니다. 친구에게 지금 초대 코드로 다시 해 달라고 하세요"
-	_punches.append({"addresses": answer.addresses(code.public_ip), "left": PUNCH_TIME})
+	if _punches.any(func(punch): return punch.code.public_ip == answer.public_ip and punch.code.local_port == answer.local_port):
+		return "이미 넣은 코드입니다. 이어지기를 기다리는 중입니다"
+	var side: SideDoor = null
+	if code.is_strict and not answer.is_strict and answer.public_ip != "":
+		side = SideDoor.new(answer.public_ip, answer.public_port, _port)
+	_punches.append({"code": answer, "addresses": answer.addresses(code.public_ip), "left": PUNCH_TIME, "side": side})
 	_punch_wait = 0.0
 	return ""
 
@@ -128,12 +134,34 @@ func _forget_punch(id: int) -> void:
 	var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
 	var address := [line.get_remote_address(), line.get_remote_port()]
 	var found := _punches.find_custom(func(punch): return address in punch.addresses)
-	_punches.remove_at(maxi(found, 0))
+	if found < 0:
+		found = _punches.find_custom(func(punch): return punch.code.public_ip == address[0] or punch.side and punch.side.is_open())
+	var punch: Dictionary = _punches.pop_at(maxi(found, 0))
+	if punch.side:
+		if punch.side.is_open():
+			_side_doors.append(punch.side)
+		else:
+			punch.side.close()
 
 
 ## 답장 코드를 넣고 이어지기를 기다리는 사람의 수
 func waiting() -> int:
 	return _punches.size()
+
+
+## 이어지기를 기다리는 친구들의 코드
+func awaited() -> Array:
+	return _punches.map(func(punch): return punch.code)
+
+
+## 참가하는 쪽에서 방장의 코드. 아직 넣지 않았으면 null
+func their_code() -> InviteCode:
+	return _their
+
+
+## 참가하는 쪽에서 방장의 신호를 들었는지
+func is_heard() -> bool:
+	return _join_left > 0.0 or _knock != null and _knock.is_heard
 
 
 ## 코드를 쓸 수 없는 까닭. 쓸 수 있으면 빈 문자열
@@ -161,23 +189,30 @@ func join(text: String) -> String:
 	if _is_closed:
 		return "닫혔습니다"
 	code = _make_code(InviteCode.Kind.ANSWER, _their.token)
-	_tries = _their.addresses(code.public_ip)
-	_try_next()
+	_seek()
 	return ""
 
 
-## 다음 주소로 다시 두드린다.
-func _try_next() -> void:
-	_try_index = (_try_index + 1) % _tries.size()
-	_try_left = TRY_TIME
+## 방장에게 가는 길을 처음부터 찾는다.
+func _seek() -> void:
+	_join_left = 0.0
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	var heard := is_heard()
+	_knock = Knock.new(_port, code, _their)
+	_knock.is_heard = heard
+
+
+## 찾은 길로 방에 들어간다. way는 [방장 ip, 방장 포트, 내 포트]
+func _enter(way: Array) -> void:
+	_knock = null
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(_tries[_try_index][0], _tries[_try_index][1], 0, 0, 0, _port) != OK:
-		multiplayer.multiplayer_peer = null
-		_try_left = 0.5
+	if peer.create_client(way[0], way[1], 0, 0, 0, way[2]) != OK:
+		_seek()
 		return
 	multiplayer.multiplayer_peer = peer
+	_join_left = JOIN_TIME
 
 
 func _on_connected() -> void:
@@ -189,10 +224,16 @@ func _on_connected() -> void:
 
 func _find_address() -> void:
 	_port = _free_port()
+	_door.ask(_port)
 	var seen: Dictionary = await Stun.ask(_port, get_tree())
+	while not _door.is_done and is_inside_tree():
+		await get_tree().process_frame
 	_hosts = seen.hosts
-	is_strict = seen.strict
 	code = InviteCode.new()
+	code.is_strict = seen.strict
+	# 공유기가 아는 바깥 주소와 실제로 보이는 주소가 다르면, VPN을 쓰거나 공유기가 두 겹이라 연 문이 소용없다.
+	code.is_open = _door.is_open and _door.outer_ip == seen.ip
+	is_detoured = _door.is_open and _door.outer_ip != seen.ip
 	code.public_ip = seen.ip
 	code.public_port = seen.port
 
@@ -201,11 +242,7 @@ func _make_code(kind: InviteCode.Kind, token: int) -> InviteCode:
 	code.kind = kind
 	code.token = token
 	code.local_port = _port
-	for ip in IP.get_local_addresses():
-		if ip.is_valid_ip_address() and "." in ip and not ip.begins_with("127.") and not ip.begins_with("169.254."):
-			code.local_ips.append(ip)
-	if code.local_ips.is_empty():
-		code.local_ips.append("127.0.0.1")
+	code.local_ips = InviteCode.my_ips()
 	return code
 
 
@@ -228,11 +265,20 @@ func _process(delta: float) -> void:
 			for punch in _punches:
 				punch.left -= PUNCH_GAP
 				for address: Array in punch.addresses:
-					peer.host.socket_send(address[0], address[1], PackedByteArray([89]))
+					_punch(peer.host, address[0], address[1])
 			var tried := _punches.size()
+			for punch in _punches:
+				if punch.left <= 0.0 and punch.side:
+					punch.side.close()
 			_punches = _punches.filter(func(punch): return punch.left > 0.0)
 			if _punches.size() < tried:
 				missed.emit()
+		for punch in _punches:
+			if punch.side:
+				punch.side.poll(delta)
+			elif punch.code.is_strict and punch.code.public_ip != "": # 친구의 포트를 알 수 없으니 짐작해서 두드린다.
+				for i in Knock.GUESSES:
+					_punch(peer.host, punch.code.public_ip, randi_range(1024, 65535))
 		_keep_wait -= delta
 		if _keep_wait <= 0.0 and not is_playing:
 			_keep_wait = KEEP_GAP
@@ -243,10 +289,20 @@ func _process(delta: float) -> void:
 			if _strangers[id] <= 0.0:
 				_strangers.erase(id)
 				peer.disconnect_peer(id)
-	elif not is_host and _their and not _is_joined and not _tries.is_empty():
-		_try_left -= delta
-		if _try_left <= 0.0:
-			_try_next()
+	for side in _side_doors: # 방이 열려 있는 동안 계속 이어 준다.
+		side.poll(delta)
+	if _knock:
+		var way := _knock.poll(delta)
+		if not way.is_empty():
+			_enter(way)
+	elif _join_left > 0.0 and not _is_joined:
+		_join_left -= delta
+		if _join_left <= 0.0:
+			_seek()
+
+
+func _punch(host: ENetConnection, ip: String, port: int) -> void:
+	host.socket_send(ip, port, PackedByteArray([Knock.KNOCK]))
 
 
 # --- 사람들 ---
@@ -403,6 +459,9 @@ func _begin() -> void:
 	Waves.trial = rules.trial if rules.kind == "coop" else ""
 	for member: Dictionary in members.values():
 		member.away = true
+	for punch in _punches:
+		if punch.side:
+			punch.side.close()
 	_punches.clear()
 	_early.clear()
 	if is_host:
@@ -434,7 +493,18 @@ func _fail(reason: String) -> void:
 func _shut() -> void:
 	_is_closed = true
 	is_playing = false
-	_tries.clear()
+	_door.close()
+	if _knock:
+		_knock.close()
+		_knock = null
+	_join_left = 0.0
+	for punch in _punches:
+		if punch.side:
+			punch.side.close()
+	_punches.clear()
+	for side in _side_doors:
+		side.close()
+	_side_doors.clear()
 	if not is_inside_tree(): # 방을 연 채로 게임을 껐다.
 		return
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:

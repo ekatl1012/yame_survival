@@ -1,0 +1,54 @@
+class_name PortDoor
+extends RefCounted
+## 집 공유기에 내 포트로 오는 것을 들여보내 달라고 부탁한다(UPnP). 공유기가 받아 주면 친구가 바로 찾아올 수 있다.
+## 공유기의 답을 기다리는 동안 게임이 멈추지 않게 따로 돌린다.
+
+const FIND_TIME := 2000 ## 공유기를 찾는 시간(밀리초)
+const LEASE := 21600 ## 닫지 못하고 꺼져도 이만큼(초) 뒤에는 저절로 닫힌다.
+
+static var skips := false ## 시험할 때 공유기에 묻지 않는다.
+
+var is_open := false
+var is_done := false
+var outer_ip := "" ## 공유기가 말하는 바깥 주소
+
+var _port := 0
+var _is_closed := false
+var _router: UPNP
+
+
+func ask(port: int) -> void:
+	_port = port
+	if skips:
+		is_done = true
+		return
+	WorkerThreadPool.add_task(_open)
+
+
+func _open() -> void:
+	var router := UPNP.new()
+	var is_found := router.discover(FIND_TIME) == UPNP.UPNP_RESULT_SUCCESS and router.get_gateway() != null and router.get_gateway().is_valid_gateway()
+	var opened := is_found and (_add(router, LEASE) or _add(router, 0)) # 시간을 정할 수 없는 공유기도 있다.
+	_finish.call_deferred(router if opened else null, router.query_external_address() if opened else "")
+
+
+func _add(router: UPNP, lease: int) -> bool:
+	return router.add_port_mapping(_port, _port, "YAME_SURVIVAL", "UDP", lease) == UPNP.UPNP_RESULT_SUCCESS
+
+
+func _finish(router: UPNP, ip: String) -> void:
+	outer_ip = ip
+	is_done = true
+	is_open = router != null
+	_router = router
+	if _is_closed: # 기다리는 사이에 방을 닫았다.
+		close()
+
+
+## 열어 둔 문을 닫는다.
+func close() -> void:
+	_is_closed = true
+	is_open = false
+	if _router:
+		WorkerThreadPool.add_task(_router.delete_port_mapping.bind(_port, "UDP"))
+		_router = null
