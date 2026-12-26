@@ -92,7 +92,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -158,8 +158,10 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.seolui, data.get("seolui", {}))
 	_apply(player.seonghyeon, data.get("seonghyeon", {}))
 	_apply(player.jinyeong, data.get("jinyeong", {}))
+	player.jinyeong.mend(data.get("jinyeong", {}))
 	_apply(player.yehyeon, data.get("yehyeon", {}))
 	_apply(player.mable, data.get("mable", {}))
+	_apply(player.sila, data.get("sila", {}))
 	_apply(player.taehyeon, data.get("taehyeon", {}))
 	_apply(player.rin, data.get("rin", {}))
 	_apply(player.rei, data.get("rei", {}))

@@ -36,7 +36,7 @@ func _init(master: Player, summon: String) -> void:
 ## 진형과 박자가 흩어지지 않도록 플레이어와 같은 속도로 움직이고 같은 쿨타임으로 공격한다.
 func _process(delta: float) -> void:
 	if not dead and not _master.dead:
-		position += _master.dash_velocity * delta # 돌진과 도약도 함께 움직인다.
+		move_to(position + _master.dash_velocity * delta) # 돌진과 도약도 함께 움직인다.
 		act(delta, _master.move_speed(), _master.strike_interval())
 	aid_left = maxf(aid_left - delta, 0.0)
 	if aid_left <= 0.0:
@@ -66,7 +66,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if taken > 0.0:
 		amount -= taken
 		_master.lose_hp(taken)
-	return super(_absorb(amount * (1.0 - _master.werna.ally_guard()), attacker), attacker)
+	return super(_absorb(amount * (1.0 - _master.werna.ally_guard()) * (1.0 - _master.sila.ally_guard()), attacker), attacker)
 
 
 ## 보호막을 얻는다. 이미 있으면 큰 쪽을 남긴다.

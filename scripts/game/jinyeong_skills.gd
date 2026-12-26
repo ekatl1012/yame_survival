@@ -33,7 +33,7 @@ func scar() -> void:
 	_game.shake(2.0)
 	var power := _stats.skill_mult() * _player.power()
 	for enemy in _in_front(length, Balance.SCAR_HALF):
-		_game.extra_hit(enemy, _stats.roll_damage("str", 1, Balance.SCAR_POWER) * power, STAR)
+		_extra(enemy, _stats.roll_damage("str", 1, Balance.SCAR_POWER) * power)
 
 
 # --- 파성 ---
@@ -52,7 +52,20 @@ func _burst() -> void:
 	_game.shake(3.0)
 	var power := (1.0 + _player.inventory.effect("star_power")) * _stats.skill_mult() * _player.power()
 	for enemy in _in_circle(_middle(), radius):
-		_game.extra_hit(enemy, _stats.roll_damage("str", 3) * power, STAR)
+		_extra(enemy, _stats.roll_damage("str", 3) * power)
+
+
+func _extra(enemy: Enemy, damage: float) -> void:
+	if not _game.extra_hit(enemy, damage, STAR):
+		_player.jinyeong.haunt(enemy)
+
+
+# --- 필연쇄 ---
+
+## 잔영이 남은 적을 벤다. 피할 수 없다.
+func chain(enemy: Enemy) -> void:
+	_play("jin_cut", enemy.position + Vector2(0, -enemy.height() / 2.0), randf() * TAU)
+	_game.extra_hit(enemy, _stats.roll_damage("str+pro") * _stats.skill_mult() * _player.power(), STAR)
 
 
 # --- 스킬 ---
@@ -93,26 +106,38 @@ func _cast_jin_giant() -> void:
 	_game.shake(4.0)
 
 
+func _cast_jin_true() -> void:
+	_player.jinyeong.enlarge_true()
+	_play("jin_burst", _player.position + Vector2(0, -12), 0.0, 1.4)
+	_play("jin_giant", _player.position + Vector2(0, -40), 0.0, 1.3)
+	_game.note("전인화-진", STAR)
+	_game.shake(6.0)
+
+
 ## 백청검 제 4초 - 청륜: 둘레에 놓은 네 검흔이 잠시 뒤 한꺼번에 터진다. 여러 검흔에 닿아도 한 번만 맞는다.
+## 전인화-진이면 더 넓고, 놓자마자 터진다.
 func _cast_jin_wheel() -> void:
 	_player.jinyeong.has_wheeled = true
 	_player.jinyeong.vanish_left = Balance.WHEEL_TIME
 	var sides := _stats.die("str+pro+agi") # 터지기 전에 전인화가 끝나도 놓을 때의 스탯으로 친다.
 	var center := _middle()
-	var length := _range() * Balance.WHEEL_LENGTH
+	var is_true := _player.jinyeong.has_all()
+	var size := Balance.TRUE_WHEEL if is_true else 1.0
+	var length := _range() * Balance.WHEEL_LENGTH * size
 	var rifts: Array[Dictionary] = []
 	for i in 4:
 		var way := Vector2.from_angle(PI / 4.0 + i * PI / 2.0)
 		var line := way.orthogonal().rotated(0.25)
-		rifts.append({"at": center + way * _range() * Balance.WHEEL_FAR, "line": line})
-		_play("jin_rift", rifts[i].at, line.angle(), length / RIFT_DRAWN)
-	if not await _wait(Balance.WHEEL_TIME):
+		rifts.append({"at": center + way * _range() * Balance.WHEEL_FAR * size, "line": line})
+		if not is_true:
+			_play("jin_rift", rifts[i].at, line.angle(), length / RIFT_DRAWN)
+	if not is_true and not await _wait(Balance.WHEEL_TIME):
 		return
 	for rift in rifts:
 		_play("jin_rift_burst", rift.at, rift.line.angle(), length / RIFT_DRAWN)
 	_game.shake(7.0)
 	for enemy in _game.targets_in(func(at: Vector2):
-			return rifts.any(func(rift): return _game.in_line(at - rift.at + rift.line * length / 2.0, rift.line, length, Balance.WHEEL_HALF))):
+			return rifts.any(func(rift): return _game.in_line(at - rift.at + rift.line * length / 2.0, rift.line, length, Balance.WHEEL_HALF * size))):
 		_hit("jin_wheel", enemy, _stats.throw_damage(3, sides), center.direction_to(enemy.position) * 160.0)
 
 

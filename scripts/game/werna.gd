@@ -285,7 +285,7 @@ func _step_resist(delta: float) -> void:
 ## 저항이 있으면 하나를 써서 막는다.
 func wards() -> bool:
 	if resist <= 0 or _p.passive("love_story") <= 0.0:
-		return false
+		return _p.sila.wards()
 	resist -= 1
 	noted.emit("저항")
 	return true

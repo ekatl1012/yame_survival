@@ -5,7 +5,7 @@ extends Werna
 
 func wards() -> bool:
 	if resist <= 0 or _p.passive("love_story") <= 0.0:
-		return false
+		return _p.sila.wards()
 	resist -= 1
 	(_p as RemotePlayer)._pass("ward")
 	return true

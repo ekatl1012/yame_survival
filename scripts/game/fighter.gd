@@ -18,6 +18,9 @@ var facing := Vector2.DOWN
 var dead := false
 var hero := HeroSprite.new()
 
+var land := Callable() ## 갈 수 있는 자리로 옮겨 주는 함수. Game이 채운다. 움직인 바로 그 프레임에 불러야 빨라도 벽 밖이 비치지 않는다.
+var has_walked := false ## 이번 프레임에 스스로 움직였는지. 벽에 막혀 제자리여도 true
+
 var nerve := 0.0 ## 신경 손상
 var stunned := 0.0 ## 신경 손상으로 기절한 시간(초)
 
@@ -37,6 +40,7 @@ func _init() -> void:
 
 ## 이동과 공격 입력을 처리한다. speed는 이동 속도, interval은 공격 쿨타임.
 func act(delta: float, speed: float, interval: float) -> void:
+	has_walked = false
 	_step_nerve(delta)
 	if stunned > 0.0:
 		hero.animate(facing, false, delta, 0.0)
@@ -47,11 +51,17 @@ func act(delta: float, speed: float, interval: float) -> void:
 	if direction != Vector2.ZERO:
 		# 8방향으로 맞춰 공격 방향이 화면에 보이는 방향과 같게 한다.
 		facing = Vector2.from_angle(snappedf(direction.angle(), PI / 4))
-		position += direction * speed * delta
+		has_walked = speed * delta > 0.0
+		move_to(position + direction * speed * delta)
 	hero.animate(facing, direction != Vector2.ZERO, delta, 8.0 * speed / 86.0)
 	_invincible = maxf(_invincible - delta, 0.0)
 	hero.set_tint(HURT_COLOR if _invincible > 0.0 else Color.WHITE)
 	_step_attack(delta, interval)
+
+
+## 벽이나 바다, 나무 속이면 그 앞에 멈춘다.
+func move_to(at: Vector2) -> void:
+	position = land.call(at) if land.is_valid() else at
 
 
 ## 움직이려는 방향

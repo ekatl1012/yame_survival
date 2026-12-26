@@ -137,7 +137,7 @@ const THEMES := {
 	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon"]},
 	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen", "valentina"]},
 	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
-	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable"]},
+	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila"]},
 	"holy_land": {"name": "성국", "ground": preload("res://assets/sprites/holy_land.png"), "mix": HOLY_MIX, "bosses": ["luna"]},
 	"elvenheim": {"name": "엘븐하임", "ground": preload("res://assets/sprites/elven.png"), "mix": ELF_MIX, "bosses": ["sienaid+do", "siren_yukino"]},
 }

@@ -26,7 +26,7 @@ const SHEETS := {
 	"galla": [6, 0.26], "heaven": [6, 0.3], "heaven_hit": [6, 0.26], "snail": [9, 0.6], "kynee": [8, 0.75], "glance": [7, 0.45], "monster": [9, 0.6], "syzygy": [10, 0.9], "existence": [10, 0.7],
 	"ray": [7, 0.34], "lightstep": [7, 0.36], "voice": [9, 0.7], "meteor": [9, 0.5], "branch": [9, 0.6], "page": [6, 0.4],
 	"telekinesis": [7, 0.4], "kindle": [7, 0.4], "sparks": [6, 0.32], "ray_long": [7, 0.34], "heal": [8, 0.6], "unveil": [8, 0.6], "blindfold_off": [10, 1.1], "tendril": [7, 0.36], "tendril_up": [8, 0.5], "claw": [6, 0.28], "dig": [7, 0.4], "ao": [8, 0.5], "aka": [8, 0.45],
-	"fork_spoon": [7, 0.32], "arm_axe": [10, 0.45], "arm_stiletto": [10, 0.45], "arm_bastard": [10, 0.5], "arm_maul": [10, 0.55], "arm_rapier": [10, 0.5], "arm_greatsword": [10, 0.5], "arm_chain": [10, 0.55], "arm_cone": [10, 0.5], "arm_scythe": [10, 0.55],
+	"wave_mask": [12, 1.0], "fork_spoon": [7, 0.32], "arm_axe": [10, 0.45], "arm_stiletto": [10, 0.45], "arm_bastard": [10, 0.5], "arm_maul": [10, 0.55], "arm_rapier": [10, 0.5], "arm_greatsword": [10, 0.5], "arm_chain": [10, 0.55], "arm_cone": [10, 0.5], "arm_scythe": [10, 0.55],
 	"arm_axe_blue": [10, 0.45], "arm_stiletto_blue": [10, 0.45], "arm_bastard_blue": [10, 0.5], "arm_maul_blue": [10, 0.55], "arm_rapier_blue": [10, 0.5], "arm_greatsword_blue": [10, 0.5], "arm_chain_blue": [10, 0.55], "arm_cone_blue": [10, 0.5], "arm_scythe_blue": [10, 0.55],
 	"arm_hit": [10, 0.45], "arm_hit_blue": [10, 0.45], "arm_hold_axe": [6, 0.24], "arm_hold_stiletto": [6, 0.24], "arm_hold_bastard": [6, 0.24], "arm_hold_maul": [6, 0.24], "arm_hold_rapier": [6, 0.24], "arm_hold_greatsword": [6, 0.24], "arm_hold_cone": [6, 0.24], "arm_hold_scythe": [6, 0.24],
 	"web_stab": [6, 0.3], "web_slash": [6, 0.32], "whiskey": [8, 0.45], "star_cut": [7, 0.35],
@@ -52,6 +52,7 @@ const SHEETS := {
 	"jin_aura": [7, 0.3], "jin_scar": [9, 0.6], "jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
 	"yeh_sword": [7, 0.3], "yeh_stab": [7, 0.3], "yeh_flame": [8, 0.45], "yeh_blade": [9, 0.55], "yeh_rampage": [6, 0.26], "yeh_spin": [8, 0.4], "yeh_spin2": [8, 0.4], "yeh_dash": [8, 0.4], "yeh_pillar": [9, 0.5], "yeh_pillar_w": [9, 0.5], "yeh_judge": [10, 0.7], "yeh_rage": [10, 0.7], "yeh_advent": [10, 0.75], "yeh_execute": [7, 0.4],
 	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
+	"sila_hwa": [8, 0.42], "sila_hwa_front": [8, 0.42], "sila_mist": [11, 0.6], "sila_hyeol": [9, 0.5], "sila_geom": [9, 0.55], "sila_gi": [7, 0.32], "sila_stage": [14, 1.0],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
@@ -77,6 +78,7 @@ const RADIANT := preload("res://assets/ui/ill_radiance.png")
 const EVIL := preload("res://assets/ui/ill_evil.png")
 const SOAKED := preload("res://assets/ui/ill_soaked.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
+const AFTERIMAGE := preload("res://assets/ui/ill_afterimage.png")
 const WET := preload("res://assets/ui/ill_wet.png")
 const SCAR := preload("res://assets/effects/mab_scar.png") ## 다섯 장면. 마지막 장면이 남아 있는 모습
 const JUDGED := preload("res://assets/ui/ill_yeh_sin.png")
@@ -148,11 +150,13 @@ func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, 
 
 ## 캐릭터의 뒤에 그리는 연출
 ## is_reversed면 거꾸로 되감는다.
-func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false, tint := Color.WHITE) -> void:
-	_tell("play_behind", [sheet, at, size, is_reversed, tint])
+func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false, tint := Color.WHITE, angle := 0.0, mirrored := false) -> void:
+	_tell("play_behind", [sheet, at, size, is_reversed, tint, angle, mirrored])
 	var data: Array = SHEETS[sheet]
 	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
 	s.scale = Vector2.ONE * size
+	s.rotation = angle
+	s.flip_v = mirrored
 	s.z_index = BEHIND
 	if not is_reversed:
 		_play(s, false, data[1])
@@ -362,7 +366,7 @@ func _draw_ills(enemy: Enemy) -> void:
 	if ills.evil > 0:
 		var side := enemy.position + Vector2(11, -enemy.height() - 9.0)
 		draw_set_transform(Vector2.ZERO)
-		draw_texture(EVIL, (side + Vector2(-9, -7)).round())
+		draw_texture(EVIL, (side + Vector2(-16, -10)).round())
 		_draw_text(side + Vector2(5, 0), str(ills.evil), 24, Color("e88878"))
 	if ills.yeh_sin > 0:
 		var side := enemy.position + Vector2(-12, -enemy.height() - 21.0)
@@ -387,6 +391,8 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(HUNTED)
 	if ills.wet > 0.0:
 		icons.append(WET)
+	if ills.afterimage > 0.0:
+		icons.append(AFTERIMAGE)
 	if ills.swan:
 		icons.append(Siren.SWAN_ICON)
 	if ills.song > 0.0:

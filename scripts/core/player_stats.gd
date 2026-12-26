@@ -15,6 +15,7 @@ var bonus := {
 	"attack": 0.0, "hp": 0.0, "mp": 0.0, "speed": 0.0, "range": 0.0, "haste": 0.0, "pickup": 0.0, "luck": 0.0,
 	"edge": 0.0, "spark": 0.0, "warmth": 0.0, "opening": 0.0, "brink": 0.0, "pact": 0.0, "reap": 0.0, "rest": 0.0,
 } ## 카드로 얻은 값
+var fused := {} ## 장착한 아이템의 합성으로 얻은 값. 키는 bonus와 같다.
 var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
@@ -39,6 +40,11 @@ var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
 
 var _thrown := Vector2.ZERO ## 허세: 이번에 나온 피해 주사위의 합과, 두 번 굴려 높은 쪽만 썼을 때의 합
+
+
+## 카드로 얻은 값에 장착한 아이템의 합성을 더한 값
+func perk(key: String) -> float:
+	return bonus[key] + fused.get(key, 0.0)
 
 
 ## 투자한 값과 별로 영구히 오른 값
@@ -110,11 +116,11 @@ func die(stat: String, mult := 1.0) -> int:
 
 
 func max_hp() -> float:
-	return total("vit") * 10.0 * (1.0 + bonus.hp + gear_hp) * pow(1.0 - Balance.PACT_COST, bonus.pact) * (1.0 - worn * 0.01)
+	return total("vit") * 10.0 * (1.0 + perk("hp") + gear_hp) * pow(1.0 - Balance.PACT_COST, bonus.pact) * pow(1.0 - Balance.PACT_COST * Balance.FUSE_RATIO, fused.get("pact", 0.0)) * (1.0 - worn * 0.01)
 
 
 func max_mp() -> float:
-	return total("mag") / stature * 10.0 * (1.0 + bonus.mp + gear_mp)
+	return total("mag") / stature * 10.0 * (1.0 + perk("mp") + gear_mp)
 
 
 ## MP가 회복되는 모든 양에 곱한다.
@@ -207,7 +213,7 @@ func _throw(count: int, sides: int, low := 1) -> int:
 
 ## 피해 주사위의 가장 작은 눈. 무거운 주사위와 자격의 시련으로 커진다.
 func low_face(sides: int) -> int:
-	return Trials.low_face(int(bonus.edge) + (int(Trials.bonus("damage_low")) if is_mine else 0), sides)
+	return Trials.low_face(int(perk("edge")) + (int(Trials.bonus("damage_low")) if is_mine else 0), sides)
 
 
 ## 투자할 수 있는 최대치
@@ -268,16 +274,16 @@ func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 
 ## 주사위 눈에 곱하는 값
 func strike_mult(strike: String) -> float:
-	return Techs.STRIKES[strike].mult * (1.0 + bonus.attack if strike == Techs.BASIC else skill_mult())
+	return Techs.STRIKES[strike].mult * (1.0 + perk("attack") if strike == Techs.BASIC else skill_mult())
 
 
 ## 모든 스킬 피해에 곱하는 값
 func skill_mult() -> float:
-	return (1.0 + bonus.attack) * skill_damage_mult()
+	return (1.0 + perk("attack")) * skill_damage_mult()
 
 
 func move_speed() -> float:
-	return Balance.BASE_MOVE_SPEED * (1.0 + total("agi") * 0.01) * (1.0 + bonus.speed)
+	return Balance.BASE_MOVE_SPEED * (1.0 + total("agi") * 0.01) * (1.0 + perk("speed"))
 
 
 ## 보이는 반지름
@@ -290,27 +296,36 @@ func bag_size() -> int:
 	return base("vit") + gear_bag
 
 
-## 스킬 피해량에 곱한다.
+## 스킬 피해량에 곱한다. 근력으로 늘고, 쿨타임을 한계까지 줄이고 남은 숙련도 더해진다.
 func skill_damage_mult() -> float:
-	return 1.0 + total("pro") * 0.5 / 100.0
+	return 1.0 + total("str") * Balance.STR_SKILL_POWER + spare_pro() * Balance.PRO_SKILL_POWER
 
 
 ## 스킬 쿨타임에 곱한다.
 func skill_cooldown_mult() -> float:
-	return 1.0 - minf(total("pro") * 0.5 / 100.0, Balance.PRO_COOLDOWN_MAX + (Trials.bonus("cooldown") / 100.0 if is_mine else 0.0))
+	return 1.0 - minf(total("pro") * Balance.PRO_COOLDOWN, _cooldown_limit())
+
+
+## 쿨타임을 한계까지 줄이고 남은 숙련
+func spare_pro() -> float:
+	return maxf(total("pro") - _cooldown_limit() / Balance.PRO_COOLDOWN, 0.0)
+
+
+func _cooldown_limit() -> float:
+	return Balance.PRO_COOLDOWN_MAX + (Trials.bonus("cooldown") / 100.0 if is_mine else 0.0)
 
 
 func attack_interval(strike: String) -> float:
-	var interval: float = Balance.STRIKE_COOLDOWN[strike] / (1.0 + bonus.haste)
+	var interval: float = Balance.STRIKE_COOLDOWN[strike] / (1.0 + perk("haste"))
 	return interval if strike == Techs.BASIC else maxf(interval * skill_cooldown_mult(), Balance.COOLDOWN_MIN)
 
 
 func attack_range() -> float:
-	return Balance.ATTACK_RANGE * (1.0 + bonus.range)
+	return Balance.ATTACK_RANGE * (1.0 + perk("range") + (Trials.bonus("reach") / 100.0 if is_mine else 0.0))
 
 
 func pickup_range() -> float:
-	return Balance.PICKUP_RANGE * (1.0 + bonus.pickup)
+	return Balance.PICKUP_RANGE * (1.0 + perk("pickup"))
 
 
 ## 경험치를 더하고 오른 레벨 수를 돌려준다.

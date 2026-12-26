@@ -227,6 +227,8 @@ static func nickname_field() -> LineEdit:
 func _show_records() -> void:
 	var v := UiKit.centered(_new_page())
 	v.add_child(UiKit.title("캐릭터 전적"))
+	if SaveData.best_wave > 0:
+		v.add_child(UiKit.title("최고 웨이브 %d" % SaveData.best_wave, 32, UiKit.GOLD))
 	var back := UiKit.button("뒤로", _show_main, 240)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if SaveData.records.is_empty():

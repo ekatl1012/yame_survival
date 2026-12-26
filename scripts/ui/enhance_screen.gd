@@ -53,7 +53,11 @@ func _refresh() -> void:
 	var close := UiKit.paper_button("X", queue_free, Vector2(38, 38))
 	close.tooltip_text = "닫기  Esc"
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_body.add_child(UiKit.row(14, [frame, title, close]))
+	var fuse := UiKit.paper_button("합성", _open_fuse, Vector2(84, 38))
+	fuse.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	fuse.disabled = _item.grade == 0
+	fuse.tooltip_text = "가장 낮은 등급이라 바칠 아이템이 없습니다" if fuse.disabled else "낮은 등급의 아이템을 바쳐 효과를 붙입니다"
+	_body.add_child(UiKit.row(14, [frame, title, fuse, close]))
 
 	_sockets = sockets_row(_item, 84, _socket, func(index: int):
 		_socket = index
@@ -67,6 +71,12 @@ func _refresh() -> void:
 	for grade in Items.GRADES.size():
 		dice.add_child(_die_button(grade))
 	_body.add_child(dice)
+
+
+func _open_fuse() -> void:
+	var screen := FuseScreen.new(_inventory, _item)
+	screen.tree_exited.connect(_refresh)
+	add_child(screen)
 
 
 func _die_button(grade: int) -> Control:

@@ -46,6 +46,12 @@ const ICONS := {
 	"mab_boots": preload("res://assets/ui/item_mab_boots.png"),
 	"mab_strap": preload("res://assets/ui/item_mab_strap.png"),
 	"mab_gloves": preload("res://assets/ui/item_mab_gloves.png"),
+	"sila_bloodflow": preload("res://assets/ui/item_sila_bloodflow.png"),
+	"sila_hakama": preload("res://assets/ui/item_sila_hakama.png"),
+	"sila_horn": preload("res://assets/ui/item_sila_horn.png"),
+	"sila_hydrangea": preload("res://assets/ui/item_sila_hydrangea.png"),
+	"sila_scarf": preload("res://assets/ui/item_sila_scarf.png"),
+	"sila_shoes": preload("res://assets/ui/item_sila_shoes.png"),
 	"siren_necklace": preload("res://assets/ui/item_siren_necklace.png"),
 	"aqua_sword": preload("res://assets/ui/item_aqua_sword.png"),
 	"despair_rapier": preload("res://assets/ui/item_despair_rapier.png"),
@@ -491,6 +497,18 @@ const THEMES := {
 			"text": "민첩 +3\n공격을 피하면 MP 3 회복(1초에 한 번)"},
 		{"id": "mab_gloves", "name": "손가락 없는 장갑", "slot": "accessory", "owner": "mable", "grade": 0, "effects": {"space_power": [0.03, 0.03]},
 			"text": "SPACE 스킬 공격력 +3%"},
+		{"id": "sila_hydrangea", "name": "붉은 수국", "slot": "accessory", "owner": "sila", "grade": 4, "raises": {"mag": 8, "vit": 8}, "effects": {"sila_blood_more": [2.0, 2.0]},
+			"text": "마력, 체력 +8\n혈흔의 한도가 12가 됨"},
+		{"id": "sila_bloodflow", "name": "피의 흐름", "slot": "weapon", "owner": "sila", "grade": 3, "raises": {"mag": 6}, "effects": {"sila_first": [2.0, 2.0], "space_power": [0.0, 0.12], "key_power": [0.0, 0.12]},
+			"text": "마력 +6\n실라의 스킬 피해 +12%\n웨이브를 시작할 때 혈흔 2"},
+		{"id": "sila_horn", "name": "붉은 술 뿔장식", "slot": "head", "owner": "sila", "grade": 2, "raises": {"mag": 5}, "effects": {"sila_dye_more": [2.0, 2.0]},
+			"text": "마력 +5\n날염이 2초 더 이어짐"},
+		{"id": "sila_hakama", "name": "물든 하카마", "slot": "clothes", "owner": "sila", "grade": 2, "effects": {"guard": [0.05, 0.05], "sila_ease": [0.2, 0.2]},
+			"text": "받는 피해 -5%\n실라의 스킬로 스스로 잃는 체력 -20%"},
+		{"id": "sila_shoes", "name": "낡은 가죽신", "slot": "shoes", "owner": "sila", "grade": 1, "effects": {"speed": [0.04, 0.04], "sila_dye_speed": [0.04, 0.04]},
+			"text": "이동속도 +4%\n날염 동안은 +8%"},
+		{"id": "sila_scarf", "name": "미완성된 핏빛 목도리", "slot": "accessory", "owner": "sila", "grade": 0, "effects": {"rest": [0.02, 0.02]},
+			"text": "웨이브 종료 회복량 +2%"},
 		{"id": "shining_shard", "name": "빛나는 파편", "slot": "accessory", "owner": "ceres", "grade": 0, "effects": {"power": [0.02, 0.02], "mag_more": [0.0, 1.0]},
 			"text": "가하는 피해 +2%\n세레스의 탄창 +1"},
 		{"id": "cracker_box", "name": "반짝이는 폭죽 상자", "slot": "accessory", "owner": "ceres", "grade": 1, "effects": {"cracker": [0.25, 0.25]},
@@ -732,7 +750,39 @@ static func enhanced_text(item: Dictionary) -> String:
 ## 효과 설명과 강화
 static func describe(item: Dictionary) -> String:
 	var gains := enhanced_text(item)
-	return item.get("text", "") + ("\n강화 %d번: " % enhance_count(item) + gains if gains else "")
+	var text: String = item.get("text", "") + ("\n강화 %d번: " % enhance_count(item) + gains if gains else "")
+	var fused := fused_lines(item)
+	return text + ("\n합성 %d번: " % fuse_count(item) + ", ".join(fused) if fused else "")
+
+
+# --- 합성. fused는 붙은 카드 id -> 횟수, faces는 운명 굴리기로 스탯마다 나온 눈의 합, offered는 등급 -> 그 등급을 바쳐 합성한 횟수 ---
+
+## 이 등급의 아이템을 다음에 몇 개 바쳐야 하는지. 바칠 때마다 두 배가 된다.
+static func fuse_cost(item: Dictionary, grade: int) -> int:
+	return 1 << int(item.get("offered", {}).get(grade, 0))
+
+
+static func fuse_count(item: Dictionary) -> int:
+	return item.get("fused", {}).values().reduce(func(sum, count): return sum + count, 0)
+
+
+## 강화나 합성을 한 아이템인지. 바치거나 추출하면 함께 사라진다.
+static func is_worked(item: Dictionary) -> bool:
+	return item.has("sockets") or item.has("fused")
+
+
+## 합성으로 붙은 효과를 한 줄씩
+static func fused_lines(item: Dictionary) -> Array[String]:
+	var lines: Array[String] = []
+	var fused: Dictionary = item.get("fused", {})
+	for card in Cards.LIST: # 붙은 순서와 상관없이 늘 같은 차례로 적는다.
+		if fused.has(card.id) and not card.has("roll"):
+			lines.append(Cards.fuse_text(card.id, fused[card.id]))
+	var faces: Dictionary = item.get("faces", {})
+	for stat in PlayerStats.ORDER:
+		if faces.has(stat):
+			lines.append("%s +%.1f" % [PlayerStats.NAMES[stat], faces[stat] * Balance.FUSE_RATIO])
+	return lines
 
 
 static func enhance_range(grade: int) -> Array[int]:

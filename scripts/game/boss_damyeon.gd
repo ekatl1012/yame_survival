@@ -54,7 +54,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -423,6 +423,8 @@ func _cast_page(page: String) -> void:
 			_warn(DangerShape.line(from, to, 18.0), 0.85, 1.6, func():
 				_show_line("yeh_dash", from + CHEST * 0.5, to + CHEST * 0.5, YehyeonSkills.DASH_DRAWN, true)
 				_warn(DangerShape.line(from, to, 18.0), 0.9, 1.6, func(): BossYehyeon.show_fire(_effects, from, to)))
+		"sila": # 고리가 넓게 퍼진다. 바짝 붙으면 닿지 않는다.
+			_warn(DangerShape.ring(from, Balance.VBOSS_HYEOL.x, Balance.VBOSS_HYEOL.y), 1.05, 1.7, func(): _effects.play("sila_hyeol", from, 0.0, Balance.VBOSS_HYEOL.y / SilaSkills.HYEOL_DRAWN, false, false, BossSila.DARK))
 		"mable": # 나를 지나는 긴 띠 셋을 차례로 벤다.
 			for i in 3:
 				_after(i * 0.38, func():

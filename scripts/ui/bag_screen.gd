@@ -81,7 +81,7 @@ func _show_picked() -> void:
 	_detail.add_child(EnhanceScreen.sockets_row(_picked, 40))
 	var text := MarginContainer.new() # 글이 길면 스크롤 막대가 옆에 선다.
 	text.add_theme_constant_override("margin_right", 14)
-	text.add_child(_text(_picked.get("text", "")))
+	text.add_child(_text("\n".join([_picked.get("text", "")] + Items.fused_lines(_picked).map(func(line): return "합성: " + line))))
 	_scroll(_detail, text)
 	var equip := UiKit.paper_button("장착", func():
 		_inventory.equip(_picked)

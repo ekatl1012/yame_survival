@@ -222,7 +222,7 @@ func _show_tech(index: int) -> void:
 		places[star.id] = star.pos
 	for star: Dictionary in stars + tech.get("blends", []):
 		var text: String = star.name + (" (%d)" % star.cost if star.has("cost") else "")
-		_add_star(star.pos, star.get("needs", []).map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
+		_add_star(star.pos, star.get("needs", star.get("near", [])).filter(func(id): return places.has(id)).map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
 		var half := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x / 2.0 if star.get("big", false) \
 				else UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / 2.0
 		var around := Rect2(star.pos - Vector2(half, 36), Vector2(half * 2.0, 98)) # 별과 그 아래 이름
@@ -406,7 +406,7 @@ func _fit_note() -> void:
 
 func _status(star: Dictionary) -> String:
 	if star.has("of"):
-		return "합쳐짐, 자동으로 사용" if star.of.all(_player.techs.has) else "양옆의 두 스킬을 모두 새기면 합쳐집니다"
+		return "합쳐짐, 자동으로 사용" if star.of.all(_player.techs.has) else star.get("hint", "양옆의 두 스킬을 모두 새기면 합쳐집니다")
 	if not star.has("cost"):
 		return "아직 정해지지 않았습니다"
 	if star.has("waits_for"):

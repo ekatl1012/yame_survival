@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -94,6 +94,7 @@ const INFINITY_GUARD := 0.8 ## 무하한
 const SHOCK_MP := 30.0
 
 # --- 능력 카드 ---
+const FUSE_RATIO := 0.2 ## 합성으로 붙는 효과는 카드의 이만큼만 적용된다.
 const PACT_COST := 0.1 ## 피의 계약 한 장마다 줄어드는 최대 체력의 비율
 const SPARK_RADIUS := 36.0 ## 남은 불씨가 터지는 반지름
 const WARMTH_DELAY := 1.5 ## 불가의 온기가 시작될 때까지 가만히 있어야 하는 시간(초)
@@ -1139,6 +1140,9 @@ static func boss_stats(wave: int) -> Dictionary:
 		stats.hp *= pow(calm, BOSS_TOUGH)
 	return stats
 
+const STR_SKILL_POWER := 0.005 ## 근력 1마다 늘어나는 스킬 피해의 비율
+const PRO_COOLDOWN := 0.005 ## 숙련 1마다 줄어드는 스킬 쿨타임의 비율
+const PRO_SKILL_POWER := 0.005 ## 쿨타임이 한계까지 준 뒤, 남은 숙련 1마다 늘어나는 스킬 피해의 비율
 const PRO_COOLDOWN_MAX := 0.75 ## 숙련으로 줄일 수 있는 쿨타임의 한계. 강화로 숙련이 100을 넘을 수 있고, 합리의 시련으로 한계도 오른다.
 const COOLDOWN_MIN := 0.2 ## 쿨타임이 모두 사라져도 같은 스킬 사이에 남는 간격(초)
 
@@ -1635,6 +1639,9 @@ const SMALL_TIME := 30.0 ## 소인화
 const SMALL_STATS := 1.0 / 3.0
 const GIANT_TIME := 10.0 ## 전인화
 const GIANT_STATS := 5.0
+const TRUE_STATS := 2.0 ## 전인화-진. 소인화로 줄기 전의 스탯에 곱한다.
+const TRUE_WHEEL := 1.2 ## 전인화-진: 청륜이 넓어지는 배수
+const CHAIN_EVERY := 30.0 ## 필연쇄: 잔영이 베는 간격(초)
 const WHEEL_TIME := 2.0 ## 청륜: 검흔이 터질 때까지, 그리고 피해를 받지 않는 시간(초)
 const WHEEL_LENGTH := 3.6
 const WHEEL_HALF := 26.0
@@ -1934,3 +1941,94 @@ const SRN_SORROW_EVERY := 4.0 ## 이만큼 지날 때마다 1 줄어든다.
 const SRN_HINDER_POWER := 0.15 ## 보스의 흑조로 줄어드는 내 피해
 const SRN_HINDER_LULL := 0.4 ## 보스의 노래로 느려지는 비율
 const SRN_HINDER_SINK := 0.1 ## 보스의 해협으로 느려지는 비율
+
+# --- 실라 (플레이어) ---
+const SILA_TURN := 5.0 ## 1턴의 길이(초)
+const SILA_BLOOD_MAX := 10 ## 혈흔
+const SILA_BLOOD_TIME := 5.0
+const SILA_BLOOD_POWER := 0.03
+const SILA_BLOOD_REACH := 0.02
+const SILA_DYE_BLOOD := 5 ## 혈염검에 필요한 혈흔
+const SILA_DYE_POWER := 0.1 ## 그보다 더 태운 혈흔 하나마다 늘어나는 스킬 피해
+const SILA_DYE_HARM := 1.5 ## 날염 동안 스스로 잃는 체력의 배수
+const SILA_HARM_CAP := 0.06 ## 자해: 정해진 시간 동안 잃는 최대 체력 비율의 한도
+const SILA_HARM_TIME := 10.0
+const SILA_HARM_LINE := 0.1 ## 체력이 이 비율 이하이면 잃지 않는다.
+const SILA_STAIN_MAX := 7 ## 사염
+const SILA_STAIN_MP := 0.15
+const SILA_STAIN_HURT := 0.02 ## 피로 물든 자: 사염 하나가 되는 피해
+const SILA_HWA_GAP := 2.0
+const SILA_HWA_COST := 0.005
+const SILA_HYEOL_COST := 0.02
+const SILA_HYEOL_POWER := 2.6
+const SILA_HYEOL_REACH := 1.85
+const SILA_HYEOL_BLOOD := 2
+const SILA_HYEOL_SHELTER := 1.0
+const SILA_SHELTER := 0.3 ## 혈전과 135번째 스테이지로 줄어드는 피해
+const SILA_STAGE_HEAL := 0.1
+const SILA_STAGE_SHELTER := 3.0
+const SILA_GI_COST := 0.02
+const SILA_GI_POWER := 0.85
+const SILA_GI_HITS := 4
+const SILA_GI_GAP := 0.2
+const SILA_GI_REACH := 2.3
+const SILA_GI_ANGLE := 100.0 ## 좌우로 닿는 각도
+const SILA_GI_STAIN := 2
+const SILA_FLOW_REST := 10.0 ## 혈류 전환
+const SILA_FLOW_RATIO := 2.0
+const SILA_FLOW_CAP := 0.03
+const SILA_FLOW_TIME := 5.0
+const SILA_RADIATE_STAIN := 2 ## 방사
+const SILA_RESIST_TIME := 20.0 ## 연사
+const SILA_CHARGE_TIME := 5.0 ## 기모으기
+const SILA_CHARGE_MAX := 2
+const SILA_CHARGE_POWER := 0.1
+const SILA_TOKEN_RAISE := 15 ## 무언가의 증표
+
+## 보스 실라. 시간은 예고에서 공격까지(초), 힘은 공격력의 배수
+const VBOSS_HP := 1.1
+const VBOSS_SPEED := 0.8
+const VBOSS_BLOOD_MAX := 10
+const VBOSS_BLOOD_TIME := 5.0
+const VBOSS_BLOOD_EACH := 0.02 ## 혈흔 하나마다 늘어나는 피해와 범위
+const VBOSS_HWA_TIME := 0.8 ## 화
+const VBOSS_HWA_NEXT := 0.35
+const VBOSS_HWA_RADIUS := 34.0
+const VBOSS_HWA_STEP := 54.0 ## 다음 원까지의 거리
+const VBOSS_HWA_POWER := 1.2
+const VBOSS_HWA_COST := 0.005
+const VBOSS_HYEOL_TIME := 1.0 ## 혈전
+const VBOSS_HYEOL := Vector2(38, 112) ## 안쪽과 바깥쪽 반지름
+const VBOSS_HYEOL_POWER := 1.7
+const VBOSS_HYEOL_COST := 0.01
+const VBOSS_FAN_TIME := 3.0 ## 방사
+const VBOSS_FAN_SHIELD := 0.03
+const VBOSS_FAN_POWER := 2.2
+const VBOSS_FAN_LOSS := 4
+const VBOSS_FAN_STOP := 2.0
+const VBOSS_GEOM_TIME := 1.2 ## 혈염검
+const VBOSS_GEOM := Vector2(120, 80) ## 닿는 거리와 좌우 각도
+const VBOSS_GEOM_POWER := 1.8
+const VBOSS_DYE_TIME := 12.0
+const VBOSS_GI_TIME := 0.7 ## 기염혈상
+const VBOSS_GI_LEAST := 0.6 ## 시련에서도 비켜설 수 있는 가장 짧은 예고
+const VBOSS_GI_FIRST := 0.5 ## 첫 번째는 이만큼 더 일찍 알려 준다.
+const VBOSS_GI_POWER := 1.6
+const VBOSS_REST_TIME := 3.0 ## 날염이 끝난 뒤
+const VBOSS_REST_TAKEN := 0.2
+const VBOSS_SPLASH_EVERY := 20.0 ## 튀는 피
+const VBOSS_SPLASH_RAISE := 1.0
+const VBOSS_SPLASH_TIME := 6.0
+const VBOSS_SPLASH_COVER := 0.3
+const VBOSS_SPLASH_COVER_TRIAL := 0.6
+const VBOSS_LILIES := 4 ## 붉은 수국
+const VBOSS_LILY_HITS := 2
+const VBOSS_LILY_NEAR := 70.0
+const VBOSS_LILY_BLOOD := 2
+const VBOSS_LILY_BACK := 25.0
+const VBOSS_POOL_TIME := 6.0 ## 시련: 물든 바닥
+const VBOSS_POOL_LOSS := 0.015
+const VBOSS_STAIN_MAX := 7
+const VBOSS_STAGE_TIME := 1.5 ## 시련: 135번째 스테이지
+const VBOSS_STAGE_HEAL := 0.03
+const VBOSS_STAGE_BREAK := 0.01

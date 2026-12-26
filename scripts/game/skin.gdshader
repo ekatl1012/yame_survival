@@ -5,6 +5,7 @@ uniform int frames = 1;
 uniform int rows = 1;
 uniform float lift = 0.0; // 서 있는 그림보다 발밑의 여백이 더 넓은 만큼(도트)
 uniform bool cracked = false;
+uniform bool threads = false; // 실라처럼 가는 실을 두르는 모습. 실에는 외곽선을 두르지 않는다.
 uniform bool eyes_open = false; // 공운루가 삭망을 써서 앞머리에 가린 눈이 보인다.
 uniform sampler2D cracks : filter_nearest;
 uniform vec4 gold : source_color = vec4(0.94, 0.85, 0.46, 1.0);
@@ -20,7 +21,15 @@ void fragment() {
 			vec2 way = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
 			vec2 at = UV + way * TEXTURE_PIXEL_SIZE;
 			if (at.y > 0.0 && at.y < 1.0 && floor(at * grid) == frame && texture(TEXTURE, at).a > 0.5) {
-				COLOR = gold;
+				bool thick = true;
+				if (threads) { // 실은 한두 도트로 끊긴다. 도트가 넷 넘게 이어지고 양옆도 차 있어야 몸이다.
+					vec2 on = way * TEXTURE_PIXEL_SIZE;
+					vec2 side = way.yx * TEXTURE_PIXEL_SIZE;
+					thick = texture(TEXTURE, at + on * 2.0).a > 0.5 && texture(TEXTURE, at + on * 3.0).a > 0.5 && texture(TEXTURE, at + on + side).a > 0.5 && texture(TEXTURE, at + on - side).a > 0.5;
+				}
+				if (thick) {
+					COLOR = gold;
+				}
 			}
 		}
 	} else {

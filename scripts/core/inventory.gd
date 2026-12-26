@@ -166,10 +166,41 @@ func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
 	return gain
 
 
+## item보다 등급이 낮은 아이템들을 바쳐 웨이브 카드 하나를 무작위로 붙인다. 붙은 카드를 돌려주고, 바칠 수 없으면 빈 사전.
+func fuse(item: Dictionary, offers: Array[Dictionary]) -> Dictionary:
+	if offers.is_empty():
+		return {}
+	var grade: int = offers[0].grade
+	if grade >= item.grade or offers.size() != Items.fuse_cost(item, grade):
+		return {}
+	if offers.any(func(offer): return offer.grade != grade or _find(offer) < 0):
+		return {}
+	for offer in offers:
+		items.remove_at(_find(offer))
+	var card: Dictionary = Cards.LIST.pick_random()
+	if card.has("roll"):
+		card = Cards.roll(card)
+		_count_up(item, "faces", card.stat, card.face)
+	_count_up(item, "fused", card.id)
+	_count_up(item, "offered", grade)
+	_apply_enhance()
+	changed.emit()
+	return card
+
+
+## 아이템에 적어 둔 사전의 값을 올린다.
+static func _count_up(item: Dictionary, field: String, key: Variant, amount := 1) -> void:
+	var counts: Dictionary = item.get(field, {}).duplicate()
+	counts[key] = counts.get(key, 0) + amount
+	item[field] = counts
+
+
 ## 장착한 아이템이 올리는 스탯과 강화를 스탯에 더한다.
 func _apply_enhance() -> void:
 	var before := _stats.max_hp()
 	_stats.enhanced.clear()
+	_stats.fused.clear()
+	var faces := {}
 	_stats.gear_mp = effect("max_mp")
 	_stats.gear_hp = effect("max_hp")
 	_stats.gear_bag = int(effect("bag"))
@@ -180,6 +211,18 @@ func _apply_enhance() -> void:
 		var gains := Items.enhanced(item)
 		for stat: String in gains:
 			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + gains[stat]
+		var fused: Dictionary = item.get("fused", {})
+		for id: String in fused:
+			var perks := Cards.fuse_gains(id, fused[id])
+			for key: String in perks:
+				_stats.fused[key] = _stats.fused.get(key, 0.0) + perks[key]
+		var rolled: Dictionary = item.get("faces", {})
+		for stat: String in rolled:
+			faces[stat] = faces.get(stat, 0) + rolled[stat]
+	for stat: String in faces: # 장착한 것을 모두 더해 1이 찰 때마다 1씩 오른다.
+		var whole := int(faces[stat] * Balance.FUSE_RATIO + 0.001)
+		if whole > 0:
+			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + whole
 	if before > 0.0 and not is_equal_approx(before, _stats.max_hp()):
 		max_hp_scaled.emit(_stats.max_hp() / before)
 

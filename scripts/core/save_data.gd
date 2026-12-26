@@ -43,6 +43,7 @@ var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 ->
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
 var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 저장 칸을 열 때 쓴다. 죽어도 남는다.
 var save_slots := RunSave.SLOTS ## 보통 플레이의 저장 칸 수. 죽어도 남는다.
+var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이브. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 
 
@@ -137,6 +138,24 @@ func has_met(chapter: String, id: String) -> bool:
 	return id in met[chapter]
 
 
+## 도달한 웨이브를 적는다. 더 높을 때만 바뀐다.
+func reach_wave(wave: int) -> void:
+	if wave > best_wave:
+		best_wave = wave
+		save_file()
+
+
+## 최고 웨이브를 적기 전에 남긴 전적과 저장한 판에서 가장 높은 웨이브를 찾는다.
+func _best_before() -> int:
+	var best := 0
+	for record: Dictionary in records:
+		if str(record.get("trial", "")) == "":
+			best = maxi(best, int(record.get("wave", 0)))
+	for at in range(1, save_slots + 1):
+		best = maxi(best, int(RunSave.peek(false, at).get("wave", 0)))
+	return best
+
+
 func add_win(boss: String) -> void:
 	defeated[boss] = wins(boss) + 1
 	save_file()
@@ -219,6 +238,7 @@ func _forget() -> void:
 	yame_dice = 0
 	save_slots = RunSave.SLOTS
 	defeated = {}
+	best_wave = 0
 
 
 func save_file() -> bool:
@@ -226,7 +246,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "skins": skins, "styles": styles, "met": met}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "met": met}, "\t"))
 
 
 func load_file() -> void:
@@ -272,3 +292,4 @@ func load_file() -> void:
 	save_slots = clampi(int(data.get("save_slots", RunSave.SLOTS)), RunSave.SLOTS, RunSave.SLOTS_MOST)
 	if data.get("records") is Array:
 		records = data.records.filter(func(r): return r is Dictionary)
+	best_wave = maxi(int(data.best_wave), 0) if data.has("best_wave") else _best_before()

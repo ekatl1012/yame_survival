@@ -29,6 +29,12 @@ const WORN := {
 	"mab_boots": preload("res://assets/sprites/worn_mab_boots.png"),
 	"mab_strap": preload("res://assets/sprites/worn_mab_strap.png"),
 	"mab_gloves": preload("res://assets/sprites/worn_mab_gloves.png"),
+	"sila_bloodflow": preload("res://assets/sprites/worn_sila_bloodflow.png"),
+	"sila_hakama": preload("res://assets/sprites/worn_sila_hakama.png"),
+	"sila_horn": preload("res://assets/sprites/worn_sila_horn.png"),
+	"sila_hydrangea": preload("res://assets/sprites/worn_sila_hydrangea.png"),
+	"sila_scarf": preload("res://assets/sprites/worn_sila_scarf.png"),
+	"sila_shoes": preload("res://assets/sprites/worn_sila_shoes.png"),
 	"siren_necklace": preload("res://assets/sprites/worn_siren_necklace.png"),
 	"aqua_sword": preload("res://assets/sprites/worn_aqua_sword.png"),
 	"despair_rapier": preload("res://assets/sprites/worn_despair_rapier.png"),
@@ -213,6 +219,7 @@ const GRAY := preload("res://scripts/game/gray.gdshader")
 const SKIN := preload("res://scripts/game/skin.gdshader")
 const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": preload("res://assets/sprites/move_ruen_bare.png")} ## 가면을 벗은 뤼엔
 const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": preload("res://assets/sprites/move_luna_free.png")} ## 자물쇠를 푼 루나
+const FREE_SILA := {"sheet": preload("res://assets/sprites/boss_sila_free.png"), "moves": preload("res://assets/sprites/move_sila_free.png")} ## 날염에 들어 붉은 실의 검을 든 실라
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": preload("res://assets/sprites/move_sienaid_bare.png")} ## 도를 내보내 빈손인 시에나이드
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": preload("res://assets/sprites/move_jinyeong_s.png")} ## 소인화한 이진영
 const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": preload("res://assets/sprites/move_yehyeon_s.png")} ## 도살의 시간이나 강림 동안의 이예현
@@ -365,6 +372,7 @@ func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
 	made.set_shader_parameter("rows", s.vframes)
 	made.set_shader_parameter("lift", foot - SKIN_FOOT)
 	made.set_shader_parameter("cracks", SKIN_CRACKS)
+	made.set_shader_parameter("threads", costume == "sila")
 	return made
 
 
@@ -441,7 +449,7 @@ func ready_motion() -> void:
 	_fit()
 
 
-## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보이고, 루나는 자물쇠를 풀고, 시에나이드는 검을 내려놓는다. 다른 스킨은 그대로다.
+## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보이고, 루나는 자물쇠를 풀고, 실라는 붉은 실의 검을 들고, 시에나이드는 검을 내려놓는다. 다른 스킨은 그대로다.
 func set_revealed(on: bool) -> void:
 	_is_revealed = on
 	if costume == "ruen":
@@ -452,6 +460,10 @@ func set_revealed(on: bool) -> void:
 		_skin.texture = FREE_LUNA.sheet if on else Skins.LIST.luna.sheet
 		if _motion:
 			_motion.texture = FREE_LUNA.moves if on else SkinMoves.sheet(Luna.ID)
+	elif costume == Sila.ID:
+		_skin.texture = FREE_SILA.sheet if on else Skins.LIST.sila.sheet
+		if _motion:
+			_motion.texture = FREE_SILA.moves if on else SkinMoves.sheet(Sila.ID)
 	elif costume == Sienaid.ID:
 		_skin.texture = BARE_SIENAID.sheet if on else Skins.LIST.sienaid.sheet
 		if _motion:

@@ -32,6 +32,7 @@ var seonghyeon := Seonghyeon.new(self) ## 태독시의 이성현
 var jinyeong := Jinyeong.new(self) ## 태독시의 이진영
 var yehyeon := Yehyeon.new(self) ## 태독시의 이예현
 var mable := Mable.new(self) ## 테라기담 2의 메이블
+var sila := Sila.new(self) ## 테라기담 2의 실라
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
 var rin := Rin.new(self) ## 나히아의 시로가네 린
 var rei := Rei.new(self) ## 나히아의 키리사키 레이
@@ -132,28 +133,29 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if dead:
 		return
-	var from := position
+	var is_dashing := _dash_left > 0.0 and dash_velocity != Vector2.ZERO
 	if _dash_left > 0.0:
-		position += dash_velocity * delta
+		move_to(position + dash_velocity * delta)
 		_dash_left -= delta
 	else:
 		dash_velocity = Vector2.ZERO
 		_leaping = false
 	act(delta, move_speed(), strike_interval())
 	_wave_time += delta
-	is_moving = position != from
-	_step_warmth(delta, position != from)
-	pilhyeon.is_still = position == from
-	damyeon.step(delta, position != from)
+	is_moving = is_dashing or has_walked
+	_step_warmth(delta, is_moving)
+	pilhyeon.is_still = not is_moving
+	damyeon.step(delta, is_moving)
 	ruen.step(delta)
 	valentina.step(delta)
-	seolui.step(delta, position != from)
+	seolui.step(delta, is_moving)
 	seonghyeon.step(delta)
 	jinyeong.step(delta)
 	yehyeon.step(delta)
 	mable.step(delta)
+	sila.step(delta)
 	taehyeon.step(delta)
-	rin.step(delta, position != from)
+	rin.step(delta, is_moving)
 	rei.step(delta)
 	werna.step(delta)
 	ceres.step(delta)
@@ -339,7 +341,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -355,10 +357,13 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		struck_back.emit(attacker)
 	var blocked := minf(shield, amount)
 	shield -= blocked
+	var is_shielded := attacker and blocked > 0.0 and blocked >= amount
 	blocked += office.block(amount - blocked)
 	blocked += terra.block(amount - blocked, attacker)
 	amount += sure - blocked
 	if amount <= 0.0:
+		if is_shielded:
+			sila.on_shielded()
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		return true
 	if attacker and pilhyeon.glimpsed(amount):
@@ -518,6 +523,7 @@ func _lose(amount: float) -> void:
 		unru.on_hurt()
 		seolui.on_hurt((before - hp) / stats.max_hp())
 		sienaid.on_lost((before - hp) / stats.max_hp())
+		sila.on_hurt((before - hp) / stats.max_hp())
 		damyeon.absorb(before - hp)
 		taehyeon.on_low(before)
 	if dead:
@@ -633,7 +639,7 @@ func passive(effect: String) -> float:
 
 ## 적 하나를 쓰러뜨렸을 때 아이템이 나올 확률
 func drop_chance() -> float:
-	return Items.DROP_CHANCE + stats.bonus.luck + passive("luck") + inventory.effect("luck")
+	return Items.DROP_CHANCE + stats.perk("luck") + passive("luck") + inventory.effect("luck")
 
 
 ## 지금 나가는 SPACE 공격. 흐트러지면 기본 공격으로 바뀐다.
@@ -750,6 +756,7 @@ func start_wave(wave: int) -> void:
 	jinyeong.start_wave()
 	yehyeon.start_wave()
 	mable.start_wave()
+	sila.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
 	rei.clear()
@@ -833,6 +840,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("last_ember") > 0.0:
 			for stat in Dabi.STATS:
 				change_stats(stats.raise.bind(stat, Balance.EMBER_RAISE))
+		if techs.passive("sila_token") > 0.0:
+			for stat in Sila.STATS:
+				change_stats(stats.raise.bind(stat, Balance.SILA_TOKEN_RAISE))
 		if techs.passive("mab_step") > 0.0:
 			change_stats(stats.raise.bind("agi", Balance.MAB_STEP_RAISE))
 		if techs.passive("endless_hunt") > 0.0:
@@ -851,6 +861,7 @@ func finish_wave(wave: int) -> Array[String]:
 	jinyeong.finish_wave()
 	yehyeon.finish_wave()
 	mable.finish_wave()
+	sila.finish_wave()
 	taehyeon.finish_wave()
 	rin.finish_wave()
 	rei.clear()
@@ -926,7 +937,7 @@ func space_power() -> float:
 	if strike() == Techs.BASIC:
 		return 1.0
 	return (1.0 + passive("space_power") + office.space_power() + seolui.space_power()) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * luna.skill_power(Techs.STRIKES[strike()].owner) * dabi.skill_power(Techs.STRIKES[strike()].owner) * siren.sword_power(strike()) * unru.cast_power * seolui.skill_power()
+			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * luna.skill_power(Techs.STRIKES[strike()].owner) * dabi.skill_power(Techs.STRIKES[strike()].owner) * sila.skill_power(Techs.STRIKES[strike()].owner) * siren.sword_power(strike()) * unru.cast_power * seolui.skill_power()
 
 
 ## Q/E/R 스킬 피해의 배수
@@ -934,7 +945,7 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power()
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power()
 
 
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
@@ -965,13 +976,13 @@ func power() -> float:
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
 func card_power() -> float:
-	var ratio: float = stats.bonus.opening if _wave_time < Balance.OPENING_TIME else 0.0
-	return ratio + (stats.bonus.brink if hp <= stats.max_hp() * Balance.BRINK_LINE else 0.0)
+	var ratio: float = stats.perk("opening") if _wave_time < Balance.OPENING_TIME else 0.0
+	return ratio + (stats.perk("brink") if hp <= stats.max_hp() * Balance.BRINK_LINE else 0.0)
 
 
 ## 불가의 온기: 가만히 있으면 1초마다 회복한다.
 func _step_warmth(delta: float, is_moving: bool) -> void:
-	if is_moving or stats.bonus.warmth <= 0.0:
+	if is_moving or stats.perk("warmth") <= 0.0:
 		_still_time = 0.0
 		return
 	_still_time += delta
@@ -979,7 +990,7 @@ func _step_warmth(delta: float, is_moving: bool) -> void:
 		return
 	_still_time -= 1.0
 	var before := hp
-	heal(stats.max_hp() * stats.bonus.warmth)
+	heal(stats.max_hp() * stats.perk("warmth"))
 	if hp > before:
 		warmed.emit(hp - before)
 
@@ -1029,8 +1040,8 @@ func skill_mp(star: Dictionary) -> float:
 ## 적이 쓰러질 때마다 부른다. 아군이 쓰러뜨린 적도 센다.
 func count_kill() -> void:
 	wave_kills += 1
-	if stats.bonus.reap > 0.0:
-		heal(stats.bonus.reap)
+	if stats.perk("reap") > 0.0:
+		heal(stats.perk("reap"))
 	office.on_kill()
 	terra.on_kill()
 	unru.on_kill()
@@ -1146,7 +1157,7 @@ func is_held() -> bool:
 func move_speed() -> float:
 	if is_held() or boss_trapped_left > 0.0:
 		return 0.0
-	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace
+	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + sila.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())

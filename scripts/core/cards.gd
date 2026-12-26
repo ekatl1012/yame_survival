@@ -22,6 +22,19 @@ const LIST: Array[Dictionary] = [
 ]
 
 
+## 합성으로 붙어도 줄지 않는 카드
+const FUSE_WHOLE: Array[String] = ["edge", "warmth"]
+## 합성으로 붙은 효과의 글. %s에는 붙은 횟수만큼 더한 값이 들어간다.
+const FUSE_TEXTS := {
+	"attack": "공격력 +%s%%", "hp": "최대 체력 +%s%%", "speed": "이동속도 +%s%%", "range": "공격 범위 +%s%%", "haste": "공격 속도 +%s%%",
+	"pickup": "경험치 획득 범위 +%s%%", "luck": "아이템 드랍율 +%s%%", "edge": "피해 주사위의 가장 작은 눈 +%s",
+	"spark": "처치한 적이 %s%% 확률로 터져 주변에 피해", "warmth": "1.5초 서 있으면 1초마다 체력 %s%% 회복",
+	"opening": "웨이브 시작 후 10초 동안 가하는 피해 +%s%%", "brink": "체력 40%% 이하일 때 가하는 피해 +%s%%",
+	"reap": "적을 처치할 때마다 체력 %s 회복", "rest": "웨이브 종료 회복량 +%s%%",
+}
+const FUSE_COUNTED: Array[String] = ["edge", "reap"] ## 비율이 아니라 수로 적는 효과
+
+
 ## except에 적힌 카드는 빼고 뽑는다.
 static func draw(count: int, except: Array = []) -> Array[Dictionary]:
 	var pool := LIST.filter(func(card): return card.id not in except)
@@ -34,6 +47,28 @@ static func find(id: String) -> Dictionary:
 		if card.id == id:
 			return card
 	return {}
+
+
+## 합성으로 count번 붙은 카드가 주는 값. pact는 붙은 횟수 그대로이고, 비율은 PlayerStats가 줄인다.
+static func fuse_gains(id: String, count: int) -> Dictionary:
+	var gains: Dictionary = find(id).get("gains", {}).duplicate()
+	for key: String in gains:
+		gains[key] *= count * (1.0 if id in FUSE_WHOLE or key == "pact" else Balance.FUSE_RATIO)
+	return gains
+
+
+## 합성으로 count번 붙은 카드의 효과를 적은 글. 운명 굴리기는 나온 눈이 따로 있어 여기서 적지 않는다.
+static func fuse_text(id: String, count: int) -> String:
+	var gains := fuse_gains(id, count)
+	if id == "pact":
+		var lost := 1.0 - pow(1.0 - Balance.PACT_COST * Balance.FUSE_RATIO, count)
+		return "공격력 +%s%%, 최대 체력 -%s%%" % [_short(gains.attack * 100.0), _short(lost * 100.0)]
+	return FUSE_TEXTS[id] % _short(gains[id] * (1.0 if id in FUSE_COUNTED else 100.0))
+
+
+## 소수는 한 자리까지, 0이면 떼고 적는다.
+static func _short(value: float) -> String:
+	return ("%.1f" % value).trim_suffix(".0")
 
 
 ## 운명 굴리기: 카드에 굴린 눈(face)과 오를 스탯(stat)을 적어 돌려준다.

@@ -30,6 +30,7 @@ func _init(new_id: int, coop: Coop) -> void:
 	stats = RemoteStats.new()
 	rei = RemoteRei.new(self)
 	mable = RemoteMable.new(self)
+	sila = RemoteSila.new(self)
 	siren = RemoteSiren.new(self)
 	werna = RemoteWerna.new(self)
 

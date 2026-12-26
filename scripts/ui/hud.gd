@@ -30,6 +30,7 @@ const BOSS_ICONS := {
 	"blood_shield": preload("res://assets/ui/count_blood_shield.png"),
 	"iron_veil": preload("res://assets/ui/count_iron_veil.png"),
 	"sie_faith": preload("res://assets/ui/count_sie_faith.png"),
+	"sila_blood": preload("res://assets/ui/count_sila_blood.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -38,6 +39,10 @@ const COUNTERS := {
 	"star_break": ["파성", preload("res://assets/ui/count_star_break.png")],
 	"yeh_time": ["심판의 시간, 도살의 시간, 강림", preload("res://assets/ui/count_yeh_time.png")],
 	"mab_hermit": ["은둔 생활ㅡ회피 확률", preload("res://assets/ui/count_dodge.png")],
+	"sila_blood": ["혈흔, 날염", preload("res://assets/ui/count_sila_blood.png")],
+	"sila_stained": ["사염", preload("res://assets/ui/count_sila_stained.png")],
+	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
+	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
 	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
@@ -451,6 +456,10 @@ func _count(id: String) -> String:
 		"jin_form": return "%d초" % ceili(_game.player.jinyeong.giant_left if _game.player.jinyeong.is_giant() else _game.player.jinyeong.small_left) if _game.player.jinyeong.is_small() else "-"
 		"yeh_time": return "%d초" % ceili(_game.player.yehyeon.time_left()) if _game.player.yehyeon.time_left() > 0.0 else "-"
 		"mab_hermit": return "%d%%" % roundi(_game.player.mable.chance() * 100.0)
+		"sila_blood": return "%d" % _game.player.sila.blood + ("  날염 %d초" % ceili(_game.player.sila.dye_left) if _game.player.sila.is_dyed() else "")
+		"sila_stained": return str(_game.player.sila.stain)
+		"sila_charge": return str(_game.player.sila.charge)
+		"sila_burst": return str(_game.player.sila.resist)
 		"white_night": return "강림" if office.advent else str(ceili(office.faith))
 		"apocalypse": return str(office.eggs)
 		"orchestra": return str(office.movement)

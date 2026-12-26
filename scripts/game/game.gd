@@ -41,6 +41,7 @@ var seonghyeon_skills: SeonghyeonSkills
 var jinyeong_skills: JinyeongSkills
 var yehyeon_skills: YehyeonSkills
 var mable_skills: MableSkills
+var sila_skills: SilaSkills
 var taehyeon_skills: TaehyeonSkills
 var rin_skills: RinSkills
 var rei_skills: ReiSkills
@@ -69,6 +70,7 @@ var _theme := "" ## 이번 10웨이브 묶음의 테마(Waves.THEMES)
 var _boss_kind := "" ## 그 묶음의 끝에 나올 보스. 둘이 함께면 +로 잇는다.
 var _city := City.new() ## 피스 사무소 테마의 거리
 var _veil := HurtVeil.new()
+var _blood_veil: BloodVeil
 var _alley := Alley.new() ## 홍원 테마의 골목
 var _ruins := Ruins.new() ## 태독시 테마의 멸망한 서울 도심
 var _neon := Neon.new() ## 나히아 테마의 밤거리
@@ -105,6 +107,7 @@ func _ready() -> void:
 	_actors.add_child(_elvenheim.trunk)
 	_actors.add_child(_elvenheim.crown)
 	effects.player = player
+	player.land = to_land.bind(4.0)
 	effects.mimic = mimic
 	effects.summons = summons
 	effects.enemies = enemies
@@ -127,6 +130,8 @@ func _ready() -> void:
 	jinyeong_skills = JinyeongSkills.new(self)
 	yehyeon_skills = YehyeonSkills.new(self)
 	mable_skills = MableSkills.new(self)
+	sila_skills = SilaSkills.new(self)
+	_blood_veil = BloodVeil.new(player, danger, enemies)
 	taehyeon_skills = TaehyeonSkills.new(self)
 	rin_skills = RinSkills.new(self)
 	rei_skills = ReiSkills.new(self)
@@ -137,7 +142,7 @@ func _ready() -> void:
 	siren_skills = SirenSkills.new(self)
 	vector_skills = VectorSkills.new(self)
 	dabi_skills = DabiSkills.new(self)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -153,7 +158,7 @@ func _ready() -> void:
 	player.shattered.connect(func(): note("파편 -%d" % Balance.SHARD_COST))
 	player.matched.connect(func(): note("성냥개비"))
 	player.shocked.connect(_on_shock)
-	player.masked.connect(func(): note("파도치는 가면", RuenArms.BLUE))
+	player.masked.connect(_on_masked)
 	player.stood.connect(_on_last_stand, CONNECT_DEFERRED)
 	player.guarded.connect(func(): note("왕관.K"))
 	orbs.collected.connect(_on_xp)
@@ -439,6 +444,8 @@ func _enter_wave(number: int) -> void:
 ## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
 func _start_wave(number: int, picked := "", dice := 0) -> void:
 	wave = number
+	if Waves.trial == "":
+		SaveData.reach_wave(wave)
 	var is_new_theme := _theme.is_empty() or Waves.starts_block(wave)
 	if is_new_theme:
 		var trial := Trials.find(Waves.trial)
@@ -828,6 +835,9 @@ func _nearest_prey(hunter: Enemy) -> Enemy:
 
 
 func _nearest_fighter(at: Vector2) -> Fighter:
+	var red := _red_ones() # 피로 물든 자
+	if not red.is_empty():
+		return red.reduce(func(a, b): return a if a.position.distance_squared_to(at) <= b.position.distance_squared_to(at) else b)
 	var nearest: Fighter = unru_skills.decoy if player.is_hidden() else player # 숨으면 숨은 자리를 뒤쫓는다.
 	if player.passive("mab_hermit") > 0.0 and not summons.is_empty(): # 은둔 생활: 나보다 아군을 먼저 노린다.
 		nearest = summons[0]
@@ -845,6 +855,14 @@ func _nearest_fighter(at: Vector2) -> Fighter:
 	return nearest
 
 
+## 피로 물든 자를 열어 적이 가장 먼저 노리는 사람들
+func _red_ones() -> Array[Player]:
+	var list: Array[Player] = [player]
+	if coop and coop.shares():
+		list.append_array(coop.standing())
+	return list.filter(func(person): return person.sila.draws_eyes())
+
+
 func _finish_wave() -> void:
 	_wave_running = false
 	stains.clear()
@@ -856,7 +874,7 @@ func _finish_wave() -> void:
 		ally.calm()
 	var raised := player.finish_wave(wave)
 	if not player.dead:
-		player.heal_all(Balance.WAVE_HEAL + player.stats.bonus.rest + player.inventory.effect("rest"))
+		player.heal_all(Balance.WAVE_HEAL + player.stats.perk("rest") + player.inventory.effect("rest"))
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
 	if Waves.trial != "" and wave >= Trials.LAST:
@@ -1057,6 +1075,13 @@ func _start_office_boss() -> void:
 			person.shaken.connect(shake)
 		if person is BossSiren:
 			person.shaken.connect(shake)
+		if person is BossSila: # 몹들이 움직이는 도중에 목록이 바뀌지 않게 한 박자 늦게 놓는다.
+			person.shaken.connect(shake)
+			person.splashed.connect(_blood_veil.splash)
+			person.fallen.connect(func(_player_hit: bool): _blood_veil.wipe())
+			person.called.connect(func(thing: Enemy, at: Vector2):
+				if person in enemies:
+					_put_enemy(thing, at), CONNECT_DEFERRED)
 		if person is BossPilhyeon:
 			person.shaken.connect(shake)
 			person.posted.connect(_hud.post_note)
@@ -1360,6 +1385,8 @@ func swing(fighter: Fighter) -> void:
 		if is_skill:
 			player.skill_strikes += 1
 			reach *= (1.0 + player.strike_gear("reach")) * player.seolui.reach() * player.office.reach() * player.terra.blade_reach(data.get("owner", "")) * player.taehyeon.reach(strike) * player.mable.blow_reach
+			if data.get("owner", "") == Sila.ID:
+				reach *= player.sila.reach()
 			if strike == "good_faith":
 				reach *= 1.0 + player.inventory.effect("bell_reach")
 			is_long = player.strike_gear("long_whip") > 0.0 and player.skill_strikes % Balance.LONG_WHIP_EVERY == 0
@@ -1383,6 +1410,8 @@ func swing(fighter: Fighter) -> void:
 		var form: String = data.forms[i] if data.has("forms") else strike
 		if strike in Siren.FORMS:
 			siren_skills.draw_strike(strike, origin, direction, reach, fighter != player)
+		elif strike == "sila_hwa":
+			sila_skills.draw_strike(origin, direction, reach, fighter != player)
 		elif not is_bang and not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
 			effects.strike(form, origin, direction, reach, fighter != player, i)
 		is_skill_out = fighter == player and is_skill
@@ -1490,6 +1519,8 @@ func swing(fighter: Fighter) -> void:
 		if is_skill:
 			player.ruen.on_used(data.get("owner", ""))
 			player.seonghyeon.on_used(data.get("owner", ""))
+			if strike == "sila_hwa":
+				player.sila.draw_thread()
 		mimic.finish()
 		_after_space()
 
@@ -1649,6 +1680,8 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.rei.sip(dealt)
 	player.pilhyeon.on_hit()
 	player.siren.on_hit(enemy)
+	if blow.get("owner", "") == Jinyeong.ID and not is_down:
+		player.jinyeong.haunt(enemy)
 	pilhyeon_skills.shadow(enemy, before - maxf(enemy.hp, 0.0), blow)
 	ceres_skills.pop_cracker()
 	if not is_down:
@@ -1771,6 +1804,11 @@ func _step_ills(delta: float) -> void:
 		var damage := enemy.ills.step(delta)
 		if damage > 0.0:
 			extra_hit(enemy, damage, _ill_color(enemy.ills))
+		if enemy.ills.afterimage > 0.0:
+			enemy.ills.afterimage -= delta
+			if enemy.ills.afterimage <= 0.0:
+				enemy.ills.afterimage += Balance.CHAIN_EVERY
+				jinyeong_skills.chain(enemy)
 		if enemy.ills.is_steaming:
 			enemy.ills.is_steaming = false
 			vector_skills.steam(enemy)
@@ -1892,7 +1930,7 @@ func _defeat(enemy: Enemy, is_told := false) -> void:
 			nearest.ills.add_spore(enemy.ills.spore)
 	enemy.fall()
 	enemy.queue_free()
-	if randf() < player.stats.bonus.spark:
+	if randf() < player.stats.perk("spark"):
 		_spark(enemy.position)
 
 
@@ -1912,7 +1950,7 @@ func _spark(at: Vector2) -> void:
 	var s := player.stats
 	var best: String = PlayerStats.ORDER.reduce(func(top, stat): return stat if s.total(stat) > s.total(top) else top)
 	for enemy in targets_in(func(point): return point.distance_to(at) <= Balance.SPARK_RADIUS, false):
-		extra_hit(enemy, s.roll_damage(best) * (1.0 + s.bonus.attack) * player.power(), SPARK_COLOR)
+		extra_hit(enemy, s.roll_damage(best) * (1.0 + s.perk("attack")) * player.power(), SPARK_COLOR)
 
 
 func _on_reflect(amount: float, attacker: Enemy) -> void:
@@ -1924,6 +1962,12 @@ func _on_reflect(amount: float, attacker: Enemy) -> void:
 ## 캐릭터 머리 위에 잠깐 뜨는 글자
 func note(text: String, color := UiKit.GOLD) -> void:
 	effects.number(player.position + Vector2(0, -2.0 - player.hero.height()), text, color)
+
+
+## 뤼엔의 금 간 가면이 머리 위에서 모였다가 다시 흩어진다.
+func _on_masked() -> void:
+	effects.play("wave_mask", player.position + Vector2(0, -21.0 - player.hero.height()))
+	effects.number(player.position + Vector2(0, -30.0 - player.hero.height()), "파도치는 가면", RuenArms.BLUE) # 가면 위에
 
 
 ## 그 키의 스킬을 쓴다. 쓸 수 없으면 까닭을 알려준다.
@@ -1977,7 +2021,7 @@ func cast_block(star: Dictionary) -> String:
 		return "쿨타임 %.1f초" % player.skill_wait(star.skill)
 	elif player.is_in_motion():
 		return "앞 스킬의 동작이 아직 끝나지 않았습니다"
-	if player.is_staggered() and star.get("skill") != "existence": # 실존만은 흐트러져도 쓴다.
+	if player.is_staggered() and star.get("skill") not in ["existence", "sila_135"]: # 실존과 135번째 스테이지는 흐트러져도 쓴다.
 		return "흐트러져서 스킬을 쓸 수 없습니다"
 	var reason := player.terra.cast_block(star.get("skill", ""))
 	if reason.is_empty():
@@ -1993,7 +2037,7 @@ func cast_block(star: Dictionary) -> String:
 	if reason.is_empty():
 		reason = vector_skills.cast_block(star.get("skill", "")) + dabi_skills.cast_block(star.get("skill", ""))
 	if reason.is_empty():
-		reason = player.jinyeong.cast_block(star.get("skill", "")) + player.yehyeon.cast_block(star.get("skill", ""))
+		reason = player.jinyeong.cast_block(star.get("skill", "")) + player.yehyeon.cast_block(star.get("skill", "")) + player.sila.cast_block(star.get("skill", ""))
 	if reason.is_empty():
 		reason = player.valentina.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
@@ -2040,6 +2084,7 @@ func _summon(kind: String) -> void:
 func add_ally(kind: String) -> Summon:
 	var ally := Summon.new(player, kind)
 	summons.append(ally)
+	ally.land = to_land.bind(4.0)
 	ally.attacked.connect(_on_attack)
 	ally.shocked.connect(_on_shock)
 	ally.died.connect(_on_ally_death.bind(ally))
@@ -2050,6 +2095,7 @@ func add_ally(kind: String) -> Summon:
 func use_skill(star: Dictionary) -> void:
 	var mp := player.skill_mp(star)
 	player.damyeon.on_cast()
+	player.sila.on_cast()
 	player.last_key = star.key
 	if star.skill == "bookmark":
 		_use_bookmark(mp)
@@ -2089,6 +2135,7 @@ func _caster(owner: String) -> SkillCaster:
 		Jinyeong.ID: return jinyeong_skills
 		Yehyeon.ID: return yehyeon_skills
 		Mable.ID: return mable_skills
+		Sila.ID: return sila_skills
 		"taehyeon": return taehyeon_skills
 		"rin": return rin_skills
 		"rei": return rei_skills
@@ -2142,7 +2189,7 @@ func free_cast(key: String) -> bool:
 	var star := player.skill_on(key)
 	if star.is_empty() or star.has("summon") or star.skill in ["seolui_cqc", "bookmark"] or Techs.SKILLS[star.skill].has("once"):
 		return false
-	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill) + player.yehyeon.cast_block(star.skill)).is_empty():
+	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill) + player.yehyeon.cast_block(star.skill) + player.sila.cast_block(star.skill)).is_empty():
 		return false
 	_caster(Techs.SKILLS[star.skill].owner).cast(star.skill)
 	return true
@@ -2277,10 +2324,10 @@ func add_over_dark(node: Node2D) -> void:
 	_over_dark.add_child(node)
 
 
-## at이 바다나 나무 속, 보스전의 무대 밖이면 안쪽으로 옮긴 자리
-func to_land(at: Vector2) -> Vector2:
+## at이 바다나 나무 속, 보스전의 무대 밖이면 안쪽으로 옮긴 자리. edge는 무대의 벽에서 떨어지는 거리
+func to_land(at: Vector2, edge := 8.0) -> Vector2:
 	if board.bounds.has_area():
-		var stage := board.area().grow(-8.0)
+		var stage := board.area().grow(-edge)
 		at = at.clamp(stage.position, stage.end)
 	return _elvenheim.to_land(_shore.to_land(at))
 

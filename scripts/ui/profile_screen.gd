@@ -464,10 +464,13 @@ func _effect(stat: String) -> String:
 	var extra: String = " (강화 +%d)" % s.enhanced[stat] if s.enhanced.has(stat) else ""
 	match stat:
 		"vit": return "최대 HP %d, 인벤토리 %d칸%s" % [roundi(s.max_hp()), s.bag_size(), extra]
-		"str": return "기본 공격 피해 %d~%d" % s.strike_range(Techs.BASIC).map(func(v): return roundi(v)) + extra
+		"str":
+			var power := s.total("str") * Balance.STR_SKILL_POWER * 100.0
+			return "스킬 피해 +%.1f%%, 기본 공격 피해 %d~%d" % ([power] + s.strike_range(Techs.BASIC).map(func(v): return roundi(v))) + extra
 		"agi": return "이동속도 +%d%%, 시야 +%.1f%%" % [roundi(s.total("agi")), s.total("agi") * 0.5] + extra
 		"mag": return "최대 MP %d, MP 회복 +%d%%" % [roundi(s.max_mp()), roundi((s.mp_gain_mult() - 1.0) * 100.0)] + extra
-	return "스킬 피해 +%.1f%%, 쿨타임 -%.1f%%" % [s.total("pro") * 0.5, (1.0 - s.skill_cooldown_mult()) * 100.0] + extra
+	var spare := s.spare_pro() * Balance.PRO_SKILL_POWER * 100.0
+	return "쿨타임 -%.1f%%" % ((1.0 - s.skill_cooldown_mult()) * 100.0) + (", 스킬 피해 +%.1f%%" % spare if spare > 0.0 else "") + extra
 
 
 func _refresh() -> void:
@@ -554,7 +557,7 @@ func _fill_bag() -> void:
 
 func _say_hint() -> void:
 	if _enhancing:
-		_say("강화할 아이템을 누르세요. 가진 강화 주사위 %d개" % _inventory.dice.reduce(func(sum, count): return sum + count))
+		_say("강화나 합성할 아이템을 누르세요. 가진 강화 주사위 %d개" % _inventory.dice.reduce(func(sum, count): return sum + count))
 	elif _tossing:
 		_say("던질 아이템을 누르세요. 앞에 떨어집니다")
 	elif _extracting:
@@ -566,7 +569,7 @@ func _say_hint() -> void:
 		for item in _picked:
 			low += Items.point_range(item)[0]
 			high += Items.point_range(item)[1]
-		var lost := "강화 사라짐! " if _picked.any(func(item): return item.has("sockets")) else ""
+		var lost := "강화 사라짐! " if _picked.any(Items.is_worked) else ""
 		_say("%s주사위 %d" % [lost, _picked.size()] + ("" if _inventory.is_fateless else " / 운명점 %d~%d" % [low, high]))
 	else:
 		_say("인벤토리 %d / %d" % [_inventory.items.size(), _inventory.capacity()])
@@ -586,6 +589,8 @@ func _describe(item: Dictionary) -> void:
 	if item.has("sockets"):
 		var sockets := Items.sockets(item)
 		_note_text.text += "  칸 %d/%d" % [sockets.size() - sockets.count({}), sockets.size()]
+	if item.has("fused"):
+		_note_text.text += "  합성 %d" % Items.fuse_count(item)
 	_note.add_theme_stylebox_override("panel", UiKit.box(Items.fill(item), UiKit.INK, false, Vector2(8, 1), 2))
 
 
