@@ -22,5 +22,11 @@ vec3 lift_hair(vec3 raw) {
 	if (code == 5) { // 앞머리. 가려진 동안만 결의 그늘이 진다.
 		return vec3(220.0, 216.0, 220.0) / 255.0;
 	}
+	if (code == 6) { // 흰자
+		return vec3(255.0, 252.0, 250.0) / 255.0;
+	}
+	if (code == 7) { // 눈동자의 빛
+		return vec3(168.0, 240.0, 238.0) / 255.0;
+	}
 	return raw;
 }

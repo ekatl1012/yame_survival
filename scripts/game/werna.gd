@@ -92,8 +92,15 @@ func team() -> Array[Fighter]:
 	return list
 
 
+## 내 회복이 닿는 모두. 다인전에서는 같은 팀 사람도 들어간다.
+func patients() -> Array[Fighter]:
+	var list := team()
+	list.append_array(_p.friends)
+	return list
+
+
 ## 저마다 최대 체력의 ratio만큼 회복한다.
-func mend_all(ratio: float, targets := team(), is_free := false) -> void:
+func mend_all(ratio: float, targets := patients(), is_free := false) -> void:
 	for target in targets:
 		mend(target, target.stats.max_hp() * ratio, is_free)
 
@@ -146,8 +153,8 @@ func is_harmed(target: Fighter) -> bool:
 
 ## 보호막을 준다. 이미 있으면 큰 쪽을 남긴다.
 func cover(target: Fighter, amount: float, time: float) -> void:
-	if target == _p:
-		_p.raise_shield(amount, time)
+	if target is Player:
+		target.raise_shield(amount, time)
 	else:
 		(target as Summon).raise_cover(amount, time)
 

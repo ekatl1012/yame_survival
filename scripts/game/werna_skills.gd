@@ -27,7 +27,7 @@ func on_space(strike: String, targets: int) -> void:
 		"good_faith":
 			if targets > 0:
 				var amount := _stats.roll("mag") * Balance.FAITH_HEAL
-				for ally in werna.team():
+				for ally in werna.patients():
 					werna.mend(ally, minf(amount, ally.stats.max_hp() * Balance.FAITH_CAP))
 		"face_it":
 			_player.raise_shield((_stats.roll("mag") + _stats.roll("mag")) * Balance.FACE_SHIELD, Balance.SHIELD_TIME)
@@ -51,7 +51,7 @@ func _step_fields(delta: float) -> void:
 			_game.aimed = 1
 			for enemy in _in_circle(field.position, Balance.BLOOM_RADIUS):
 				_hit("bloom_field", enemy, _stats.roll_damage("mag") * 0.6, Vector2.ZERO)
-			var inside := _player.werna.team().filter(func(ally): return ally.position.distance_to(field.position) <= Balance.BLOOM_RADIUS)
+			var inside := _player.werna.patients().filter(func(ally): return ally.position.distance_to(field.position) <= Balance.BLOOM_RADIUS)
 			var healed: Array[Fighter] = []
 			healed.assign(inside)
 			_player.werna.mend_all(Balance.BLOOM_HEAL * _ratio(), healed)
@@ -100,7 +100,7 @@ func _cast_stitch() -> void:
 		_hit("stitch", enemy, _stats.roll_damage("mag") * 3.0, Vector2.ZERO)
 	var werna := _player.werna
 	if not targets.is_empty():
-		werna.mend_all(Balance.STITCH_HEAL * _ratio(), werna.team(), true)
+		werna.mend_all(Balance.STITCH_HEAL * _ratio(), werna.patients(), true)
 	werna.counter_left = _time(Balance.STITCH_COUNTER)
 	werna.counter_ratio = _ratio()
 

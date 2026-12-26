@@ -252,6 +252,11 @@ func heal(amount: float) -> void:
 		_pass("heal", [amount])
 
 
+func raise_shield(amount: float, time: float) -> void:
+	if not dead:
+		_pass("raise_shield", [amount, time])
+
+
 func heal_all(_ratio: float) -> void:
 	pass
 

@@ -95,6 +95,7 @@ var shield := 0.0 ## 보호막이 더 막을 수 있는 피해
 var shield_left := 0.0
 var fastest_enemy := 0.0 ## 시야 안에서 가장 빠른 적의 속도. Game이 매 프레임 채운다.
 var dash_velocity := Vector2.ZERO ## 돌진이나 도약으로 움직이는 속도
+var friends: Array[Player] = [] ## 다인전에서 같은 팀인, 서 있는 다른 사람들. 내 회복이 닿는다. Coop이 채운다.
 var mates: Array[Fighter] = [] ## 다인전에서 함께 싸우는 다른 사람들과 그 아군. BossLink가 채운다.
 var allies: Array[Summon] = [] ## 필드에 있는 아군. Game과 같은 목록이다.
 

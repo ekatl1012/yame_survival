@@ -10,7 +10,8 @@ const CELL := 14 ## 몹 하나의 바이트 수
 const STEP := 4.0 ## 자리를 1/4도트까지 보낸다.
 const FOLLOW := 16.0
 const JUMP := 120.0
-const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "ward", "sila_ward", "sila_shelter"]
+const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "ward", "sila_ward", "sila_shelter"]
+const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter"] ## 방장이 아니어도 같은 팀에게 줄 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
@@ -286,6 +287,7 @@ func on_left(id: int, who: String) -> void:
 	ally_link.clear(other)
 	condition.forget(id)
 	others.erase(id)
+	_game.player.friends.erase(other)
 	if link:
 		link.forget(other)
 	if duel:
@@ -456,6 +458,7 @@ func _on_risen(from: int) -> void:
 
 ## 방장: 몹이 움직인 뒤에 부른다. 받는 쪽: 몹을 움직이는 대신 부른다.
 func step(delta: float) -> void:
+	_game.player.friends.assign(standing().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)))
 	_state_wait -= delta
 	if _state_wait <= 0.0:
 		_state_wait = maxf(_state_wait + STATE_TICK, 0.0)
@@ -845,8 +848,8 @@ func take(from: int, kind: String, args: Array) -> void:
 		"draw":
 			if shares():
 				_draw_others(args[0])
-		"suffer": # 방장이 몹을 계산하므로 방장에게서만 온다.
-			if from == 1 and args[0] in PASSED and not _game.player.dead:
+		"suffer": # 방장이 몹을 계산하므로 방장에게서만 온다. 회복은 같은 팀이면 누구에게서나 온다.
+			if (from == 1 and args[0] in PASSED or _is_kindness(from, args)) and not _game.player.dead:
 				condition.suffer(args[0], args[1].map(func(arg): return enemy_of(arg.enemy) if arg is Dictionary and arg.has("enemy") else arg), args[2])
 		"xp":
 			if duel:
@@ -891,6 +894,12 @@ func take(from: int, kind: String, args: Array) -> void:
 		"unwarn": _on_unwarn(args[0])
 		"moving": _on_moving(args[0])
 		"spill": _game.spill(args[0], args[1])
+
+
+## 같은 팀이 준 회복이나 보호막인지
+func _is_kindness(from: int, args: Array) -> bool:
+	return args[0] in KIND and others.has(from) and not Party.now.are_foes(from, Party.now.me()) \
+			and args[1].all(func(value): return value is float and is_finite(value) and value >= 0.0)
 
 
 func _pose(hero: HeroSprite, skill: String) -> void:

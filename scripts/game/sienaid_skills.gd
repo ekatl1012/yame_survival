@@ -62,11 +62,14 @@ func _cast_sie_guard() -> void:
 		_player.sienaid.on_guard(value)
 
 
-## 신성 구현 - 집중 회복. 광역 회복을 열었으면 아군도 함께 낫고, 청정까지 열었으면 가까운 마물이 다친다.
+## 신성 구현 - 집중 회복. 같은 팀 사람도 함께 낫는다. 광역 회복을 열었으면 아군도 함께 낫고, 청정까지 열었으면 가까운 마물이 다친다.
 func _cast_sie_heal() -> void:
 	var value := _stats.roll("mag") * Balance.SIE_HEAL
 	_player.terra.give_heal([_player] as Array[Fighter], minf(value, _player.stats.max_hp() * Balance.SIE_HEAL_CAP))
 	_play("sie_heal", _middle())
+	for friend in _player.friends: # 다인전에서는 같은 팀 사람도 함께 낫는다.
+		friend.heal(minf(value * _player.care(), friend.stats.max_hp() * Balance.SIE_HEAL_CAP))
+		_play("sie_heal", friend.position + Vector2(0, -9))
 	if _is_copy:
 		return
 	_player.sienaid.gain_from(value)

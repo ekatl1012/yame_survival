@@ -102,9 +102,15 @@ func _cast_sila_hyeol() -> void:
 ## 135번째 스테이지: 함께 싸우는 모두가 회복하고 피해를 덜 받는다. 흐트러져 있어도 쓸 수 있다.
 func _cast_sila_135() -> void:
 	var shelter := _time(Balance.SILA_SHELTER) * (0.5 if _player.is_staggered() else 1.0)
-	for person in _player.people():
+	var people := _player.people()
+	var targets := _player.company()
+	for friend in _player.friends: # mates는 방장이 보스와 싸울 때만 차 있다.
+		if friend not in people:
+			people.append(friend)
+			targets.append(friend)
+	for person in people:
 		person.sila.shelter(shelter, Balance.SILA_STAGE_SHELTER)
-	for target in _player.company():
+	for target in targets:
 		if target.dead:
 			continue
 		_player.terra.give_heal([target] as Array[Fighter], target.stats.max_hp() * _time(Balance.SILA_STAGE_HEAL))
