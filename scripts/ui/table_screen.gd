@@ -1,7 +1,7 @@
 class_name TableScreen
 extends Control
 ## TABLE: 스킬 테크 화면. 은하수 한가운데 떠 있는 영혼에 별(테크)들이 빛으로 이어진다.
-## 테크를 누르면 갈래가 별자리로 펼쳐지고, 그 별을 누르면 운명점을 써서 영혼에 새긴다.
+## 테크를 누르면 갈래가 별자리로 펼쳐지고, 그 별을 누르면 설명 창(StarWindow)이 떠서 운명점으로 영혼에 새길 수 있다.
 
 const SKY := preload("res://assets/ui/sky.png")
 const GLOW := preload("res://assets/ui/glow.png")
@@ -30,8 +30,10 @@ const PAN_SPEED := 720.0
 const LIGHT := Color("dfe6ff")
 const DIM := Color("8f97d8")
 const WHEEL_STEP := 90.0
-const NOTE_LINE := 31.0
-const TOP_NOTE := 72.0 ## 설명을 위에 적을 때, 제목 아래에서 시작하는 자리
+const WINDOW_SIDES := [140.0, 1140.0] ## 창을 띄울 때 누른 별이 비켜나는 자리(왼쪽, 오른쪽)
+const PAN_TIME := 0.22
+const SHADE := Color(0.016, 0.024, 0.078, 0.38) ## 창이 떠 있는 동안 별자리에 덮는 어둠
+const DARK := 0.09 ## 이보다 어두운 상징 색은 별빛을 더 밝힌다.
 const WHEEL := {
 	MOUSE_BUTTON_WHEEL_UP: Vector2(0, 1), MOUSE_BUTTON_WHEEL_DOWN: Vector2(0, -1),
 	MOUSE_BUTTON_WHEEL_LEFT: Vector2(1, 0), MOUSE_BUTTON_WHEEL_RIGHT: Vector2(-1, 0),
@@ -66,7 +68,12 @@ var _note := UiKit.label("", 24, DIM)
 var _points: Label
 var _burst_at := Vector2.ZERO
 var _burst := 1.0 ## 새기는 빛이 퍼진 정도(0~1)
+var _burst_color := UiKit.GOLD
 var _back: Button
+var _window: StarWindow ## 별 설명 창. 닫혀 있으면 null
+var _picked := {} ## 창에 띄운 별(_stars의 하나)
+var _slider: Tween ## 별자리를 옮기는 중인 움직임
+var _pan_before := Vector2.ZERO ## 창을 띄우기 전에 보던 자리
 var _twinkles: Array[Vector3] = [] ## 위치와 깜박이는 때
 var _wisps: Array[Vector3] = []
 
@@ -147,6 +154,10 @@ func _sky_button(text: String, action: Callable, min_size: Vector2) -> Button:
 # --- 별 배치 ---
 
 func _clear() -> void:
+	_stop_slide()
+	if _window != null:
+		_window.queue_free()
+		_window = null
 	for old in _nodes.get_children():
 		_nodes.remove_child(old)
 		old.queue_free()
@@ -243,6 +254,7 @@ func _move_to(pan: Vector2) -> void:
 
 ## 한 단계 키우거나(1) 줄인다(-1). at에 있던 별은 그 자리에 남는다.
 func _zoom_by(step: int, at: Vector2) -> void:
+	_stop_slide()
 	var before := _zoom
 	_set_step(clampi(_step + step, _lowest_step(), ZOOM_HIGH))
 	var pan := at - (at - _pan) * _zoom / before
@@ -337,32 +349,104 @@ func _add_star(at: Vector2, links: Array, text: String, big: bool, action := Cal
 
 # --- 테크 열기 ---
 
-## 열 수 있는 별은 새기고, 이미 새긴 SPACE 별은 그 공격으로 바꾼다.
+## 별을 옆으로 밀어 놓고 그 곁에 설명 창을 띄운다.
 func _press_star(star: Dictionary) -> void:
-	if star.has("of"): # 합쳐지는 별은 누르지 않아도 켜진다.
+	var picked := _stars.filter(func(each): return each.star == star)
+	if picked.is_empty() or _window != null:
 		return
-	if _player.open_tech(star):
-		_points.text = str(_player.inventory.fate_points)
-		_burst_at = star.pos
-		_burst = 0.0
-		for id in Skins.finished_by(star, _player.techs):
-			if SaveData.add_skin(id):
-				add_child(SkinCard.new(id))
-				DesktopFire.write_guests()
-		for person in _player.favor.finish(star, _player.techs):
-			add_child(FavorPicker.new(_player, person))
-	elif _player.techs.is_open(star):
-		_player.techs.switch(star)
-		if star.get("skill", "") == "bookmark":
-			add_child(BookmarkPicker.new(_player))
+	_picked = picked[0]
+	_pan_before = _pan
+	var on_right: bool = _picked.pos.x * _zoom + _pan.x < SCREEN.get_center().x
+	var is_engraved := _is_engraved(_picked)
+	var action := ""
+	var is_ready := false
+	if is_engraved and (star.has("space") or star.has("key")) and not star.has("of"):
+		var is_book: bool = star.get("skill", "") == "bookmark"
+		var is_chosen := _player.techs.is_chosen(star)
+		action = "스킬 꽂기" if is_book and is_chosen else "사용 중" if is_chosen else "사용하기"
+		is_ready = is_book if is_chosen else _player.techs.can_switch(star)
+	elif not is_engraved and star.has("cost") and not star.has("of") and not star.has("waits_for") and not _player.inventory.is_fateless:
+		action = "새기기 %d" % star.cost
+		is_ready = _player.techs.is_reachable(star) and _player.inventory.fate_points >= star.cost
+	elif is_engraved:
+		action = "각인됨"
+	_window = StarWindow.new(_player, star, on_right, "" if action == "각인됨" else _status(star), action, is_ready, is_engraved)
+	_window.engraved.connect(_engrave.bind(star))
+	_window.used.connect(_use.bind(star))
+	_window.closed.connect(_close_window)
+	add_child(_window)
+	_window.modulate.a = 0.0
+	_window.create_tween().tween_property(_window, "modulate:a", 1.0, 0.12)
+	_hovered = -1
+	_dim_names(true)
+	_describe()
+	_slide(Vector2(WINDOW_SIDES[0 if on_right else 1], StarWindow.ROOM.get_center().y) - _picked.pos * _zoom)
+
+
+## 창이 뜨고 닫힐 때 별자리를 부드럽게 옮긴다.
+func _slide(to: Vector2) -> void:
+	_stop_slide()
+	_slider = create_tween()
+	_slider.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD).tween_method(func(pan: Vector2):
+		_pan = pan.round()
+		_nodes.position = _pan, _pan, to, PAN_TIME)
+
+
+func _stop_slide() -> void:
+	if _slider != null:
+		_slider.kill()
+
+
+## 창이 떠 있는 동안 나머지 별의 이름을 어둡게 한다.
+func _dim_names(is_dim: bool) -> void:
+	for star in _stars:
+		star.label.modulate = Color(0.55, 0.56, 0.68) if is_dim and star != _picked else Color.WHITE
+
+
+func _close_window() -> void:
+	if _window == null:
+		return
+	_window.queue_free()
+	_window = null
+	_picked = {}
+	_dim_names(false)
+	_slide(_pan_before)
 	_describe()
 
 
-## 가리킨 별의 이름, 상태, 설명을 아래에 보여준다.
+## 운명점을 써서 별을 새긴다.
+func _engrave(star: Dictionary) -> void:
+	if not _player.open_tech(star):
+		return
+	_points.text = str(_player.inventory.fate_points)
+	_burst_at = star.pos
+	_burst = 0.0
+	_burst_color = Crests.colors(Crests.of(star))[0]
+	_close_window()
+	for id in Skins.finished_by(star, _player.techs):
+		if SaveData.add_skin(id):
+			add_child(SkinCard.new(id))
+			DesktopFire.write_guests()
+	for person in _player.favor.finish(star, _player.techs):
+		add_child(FavorPicker.new(_player, person))
+
+
+## 이미 새긴 스킬을 그 키에 놓는다.
+func _use(star: Dictionary) -> void:
+	_player.techs.switch(star)
+	_close_window()
+	if star.get("skill", "") == "bookmark":
+		add_child(BookmarkPicker.new(_player))
+
+
+## 가리킨 별의 이름과 상태를 아래에 보여준다. 설명은 별을 누르면 뜨는 창에 있다.
 func _describe() -> void:
 	_head.text = ""
 	_note.text = ""
-	_fit_note()
+	_head.position.y = 620.0
+	_note.position.y = 652.0
+	if _window != null:
+		return
 	if _open_tech < 0:
 		if _hovered >= 0:
 			var count: int = _maps[_hovered].dots.size()
@@ -379,29 +463,7 @@ func _describe() -> void:
 		return
 	var star: Dictionary = _stars[_hovered].star
 	_head.text = "%s: %s" % [star.name, _status(star)]
-	_note.text = UiKit.wrap(Techs.describe(star), 1160.0)
-	_fit_note()
-
-
-## 설명이 길면 띠를 넓힌다. 넓어진 아래 띠가 가리킨 별을 가리면 위쪽 띠에 적는다.
-## 넓어진 띠는 마우스를 막지 않아서, 가려진 별도 누를 수 있다.
-func _fit_note() -> void:
-	var up := maxi(_note.text.count("\n") - 1, 0) * NOTE_LINE
-	var is_above := false
-	if up > 0.0 and _hovered >= 0:
-		var b: Button = _stars[_hovered].button
-		var top := b.position.y + _pan.y
-		var bottom := top + b.size.y
-		# 두 쪽 다 가리면 덜 가리는 쪽에 적는다.
-		is_above = bottom > 612.0 - up and TOP_NOTE + 108.0 + up - top < bottom - 612.0 + up
-	var bar := _bars[0 if is_above else 1]
-	for each in _bars:
-		each.mouse_filter = Control.MOUSE_FILTER_IGNORE if up > 0.0 and each == bar else Control.MOUSE_FILTER_STOP
-	_bars[0].size.y = TOP_NOTE + 108.0 + up if is_above else 84.0
-	_bars[1].position.y = 612.0 if is_above else 612.0 - up
-	_bars[1].size.y = 720.0 - _bars[1].position.y
-	_head.position.y = TOP_NOTE + 8.0 if is_above else 620.0 - up
-	_note.position.y = TOP_NOTE + 40.0 if is_above else 652.0 - up
+	_note.text = "눌러서 설명 보기"
 
 
 func _status(star: Dictionary) -> String:
@@ -415,15 +477,15 @@ func _status(star: Dictionary) -> String:
 		if not star.has("space") and not star.has("key"):
 			return "각인됨"
 		if _player.techs.is_chosen(star):
-			return "사용 중, 눌러서 스킬 꽂기" if star.get("skill", "") == "bookmark" else "사용 중"
-		return "각인됨, 눌러서 사용" if _player.techs.can_switch(star) else "각인됨, 다음 웨이브에 바꿀 수 있음"
+			return "사용 중"
+		return "각인됨, 사용할 수 있음" if _player.techs.can_switch(star) else "각인됨, 다음 웨이브에 바꿀 수 있음"
 	if _player.inventory.is_fateless:
 		return "RP 모드에서는 새로 새기지 않습니다"
 	if not _player.techs.is_reachable(star):
-		return "이어진 별을 먼저 새겨야 합니다"
+		return "먼저 새길 별: " + ", ".join(star.needs.filter(func(id): return not _player.techs.has(id)).map(func(id): return Techs.LIST[_open_tech].stars.filter(func(each): return each.id == id)[0].name))
 	if _player.inventory.fate_points < star.cost:
-		return "운명점 %d 필요" % star.cost
-	return "눌러서 새기기, 운명점 %d" % star.cost
+		return "운명점이 모자랍니다"
+	return "새길 수 있음"
 
 
 # --- 그리기 ---
@@ -434,7 +496,8 @@ func _process(delta: float) -> void:
 	_burst = minf(_burst + delta / BURST_TIME, 1.0)
 	var engraved := _hovered >= 0 and _thread >= 1.0
 	_mark.modulate.a = move_toward(_mark.modulate.a, 1.0 if engraved else 0.0, delta * 3.0)
-	_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
+	if _window == null and _nodes.position == _pan: # 창이 떠 있거나 별자리가 미끄러지는 동안에는 옮기지 않는다.
+		_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
 	_soul.scale = Vector2.ONE * snappedf(_zoom, 0.25) # 영혼의 도트도 고른 크기로만 커진다.
 	_soul.position = _pan + (CENTER + Vector2(0, snappedf(sin(_time * 1.3) * 7.0, PX))) * _zoom
 	queue_redraw()
@@ -462,6 +525,8 @@ func _draw() -> void:
 		_draw_map(map)
 	if _burst < 1.0:
 		_draw_burst()
+	if _window != null:
+		_draw_picked()
 
 
 func _dot(at: Vector2, color: Color) -> void:
@@ -508,14 +573,22 @@ func _draw_thread(star: Dictionary, to: Vector2, hovered: bool) -> void:
 	var end := length - (72.0 if _open_tech < 0 else 24.0) * _zoom
 	var name_box: Rect2 = _names.get(star.pos, Rect2())
 	var next_box: Rect2 = _names.get(to, Rect2())
+	var colors := Crests.colors(Crests.of(star.star)) if _open_tech >= 0 else [LIGHT]
+	var is_near := _open_tech < 0 or _player.techs.is_reachable(star.star)
+	var count := 0
 	var bright := 0.55 if _step >= ZOOM_ONE else 0.75 # 멀리서 보면 점이 작아지는 만큼 밝힌다.
 	var at := (28.0 if _open_tech < 0 else 24.0) * _zoom
 	while at < end:
 		var part := at / end
 		var lit := engraved or hovered and part <= _thread
-		var color := Color(LIGHT, bright + 0.2 * sin(_time * 2.0 - part * 9.0))
+		# 색이 여럿이면 번갈아 나온다. 새긴 별의 빛줄기는 꽉 찬다.
+		var tint: Color = colors[count / (8 if lit else 4) % colors.size()]
+		count += 1
+		var color := Color(tint, bright + 0.2 * sin(_time * 2.0 - part * 9.0) if is_near else bright * 0.75)
 		if lit:
-			color = Color(UiKit.GOLD, 0.95)
+			color = Color(tint if _open_tech >= 0 else UiKit.GOLD, 0.95)
+		elif tint.get_luminance() < DARK * 2.0:
+			color.a = 0.95
 		var spot := (from + way * at / length).snappedf(_unit)
 		if name_box.has_point(spot) or next_box.has_point(spot):
 			color.a *= 0.4
@@ -546,11 +619,40 @@ func _is_engraved(star: Dictionary) -> bool:
 	return not star.star.is_empty() and _player.techs.is_open(star.star)
 
 
+## 별 둘레의 은은한 별빛. 주인의 상징 색이고, 색이 여럿이면 조금씩 비껴 겹친다.
+func _draw_halo(star: Dictionary, is_strong: bool, shine: float) -> void:
+	var is_open := _is_engraved(star)
+	var is_near: bool = star.star.is_empty() or star.star.has("of") or _player.techs.is_reachable(star.star)
+	var colors := Crests.colors(Crests.of(star.star))
+	var wide := (46.0 if star.big else 34.0 if is_open else 25.0) * (1.25 if is_strong else 1.0) * 2.0
+	var power := (0.6 if is_open or is_strong else 0.46 if is_near else 0.3) + shine
+	for i in colors.size():
+		var off := Vector2.from_angle(-2.4 + TAU * i / colors.size()) * wide * 0.15 if colors.size() > 1 else Vector2.ZERO
+		var dark: bool = colors[i].get_luminance() < DARK
+		_glow(star.pos + off, Vector2.ONE * wide * (0.85 if colors.size() > 1 else 1.0), Color(colors[i], power * (1.5 if dark else 1.0)))
+
+
+## 창에 띄운 별. 나머지 별자리는 어둡게 하고, 별에서 창까지 빛줄기를 잇는다.
+func _draw_picked() -> void:
+	draw_rect(Rect2(-_pan + Vector2(0, 84), SCREEN.size - Vector2(0, 84)), SHADE)
+	_draw_halo(_picked, true, 0.1)
+	var texture: Texture2D = STAR_BIG if _picked.big else STAR_SMALL
+	var at: Vector2 = _picked.pos * _zoom
+	var side := texture.get_size() * _unit
+	draw_texture_rect(texture, Rect2((at - side / 2.0).round(), side), false, UiKit.GOLD)
+	var edge := (_window.panel.position.x if at.x + _pan.x < _window.panel.position.x else _window.panel.end.x) - _pan.x
+	var way := signf(edge - at.x)
+	var count := 0
+	for far in range(40, int(absf(edge - at.x)) - 4, 9):
+		draw_rect(Rect2(Vector2(at.x + way * far, at.y).snappedf(PX), Vector2.ONE * PX), Color(_window.colors[count / 4 % _window.colors.size()], 0.9))
+		count += 1
+
+
 ## 별을 새기는 순간 사방으로 퍼지는 빛
 func _draw_burst() -> void:
 	var fade := 1.0 - _burst
 	var glow := Vector2.ONE * (120.0 + 260.0 * _burst)
-	_glow(_burst_at, glow, Color(UiKit.GOLD, fade))
+	_glow(_burst_at, glow, Color(_burst_color, fade * 0.8))
 	for i in 24:
 		var far := (150.0 if i % 2 == 0 else 95.0) * sqrt(_burst)
 		_spark(_burst_at + Vector2.from_angle(TAU * i / 24.0) * far, Color(UiKit.CREAM, fade))
@@ -564,8 +666,10 @@ func _draw_star(star: Dictionary, hovered: bool) -> void:
 		color = UiKit.GOLD
 	elif not star.star.is_empty() and not _player.techs.is_reachable(star.star):
 		color = DIM.darkened(0.25) # 아직 열 수 없는 별은 흐리다.
-	var glow := Vector2.ONE * (144.0 if star.big else 84.0) * (1.25 if hovered else 1.0)
-	_glow(star.pos, glow, Color(color, 0.32 + 0.16 * shine))
+	if _open_tech < 0:
+		_glow(star.pos, Vector2.ONE * (144.0 if star.big else 84.0) * (1.25 if hovered else 1.0), Color(color, 0.32 + 0.16 * shine))
+	else:
+		_draw_halo(star, hovered, 0.08 * shine)
 	var side := texture.get_size() * _unit
 	draw_texture_rect(texture, Rect2((star.pos * _zoom - side / 2.0).round(), side), false, color)
 
@@ -573,7 +677,9 @@ func _draw_star(star: Dictionary, hovered: bool) -> void:
 # --- 닫기 ---
 
 func _go_back() -> void:
-	if _open_tech >= 0:
+	if _window != null:
+		_close_window()
+	elif _open_tech >= 0:
 		_show_all()
 	else:
 		queue_free()
