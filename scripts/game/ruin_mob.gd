@@ -109,6 +109,15 @@ func dodges() -> bool:
 	return is_buried
 
 
+## 다인전의 참가자는 땅속에 있는지를 방장에게 듣는다. 모르면 튀어나온 뒤에도 맞지 않는다.
+func is_changed() -> bool:
+	return is_buried
+
+
+func change(on: bool) -> void:
+	is_buried = on
+
+
 func pace() -> float:
 	return super() * (FURY if _fury > 0.0 else 1.0) * (CHEER if _cheer > 0.0 else 1.0)
 

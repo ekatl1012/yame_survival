@@ -78,6 +78,15 @@ func dodges() -> bool:
 	return _is_falling
 
 
+## 다인전의 참가자는 뛰어내리는 중인지를 방장에게 듣는다.
+func is_changed() -> bool:
+	return _is_falling
+
+
+func change(on: bool) -> void:
+	_is_falling = on
+
+
 func can_flee() -> bool:
 	return not _is_falling
 
