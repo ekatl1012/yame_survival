@@ -4,7 +4,7 @@ extends SkillPicker
 
 signal left_trial ## 고르지 않고 메뉴로 돌아간다.
 
-const LACKING: Array[String] = ["eclipse", "accel", "holy_form", "grand", "sie_inferno", "water_prison"] ## 다른 별로 쌓는 수치가 있어야 쓸 수 있는 스킬
+const LACKING: Array[String] = ["eclipse", "accel", "holy_form", "grand", "sie_inferno", "water_prison", "sharpen", "arayasaki", "iron_recall"] ## 다른 별로 쌓는 수치나 다른 스킬이 있어야 계속 쓸 수 있는 스킬
 const BARRED: Array[String] = ["disposal"] ## 들고 갈 수 없는 스킬. 처분은 예지안을 모두 잃어야 쓰는데, 예지안 없이 고르면 처음부터 쓸 수 있게 된다.
 const KEYS: Array[String] = ["attack", "skill_q", "skill_e", "skill_r"]
 

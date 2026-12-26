@@ -32,7 +32,7 @@ func _init(player: Player) -> void:
 
 func step(delta: float) -> void:
 	weak_left = maxf(weak_left - delta, 0.0)
-	if _p.is_staggered() or not is_open():
+	if _p.is_staggered() or not has_gun():
 		return
 	if ammo <= 0 and reload_left <= 0.0:
 		reload()
@@ -58,6 +58,12 @@ func start_wave() -> void:
 
 func is_open() -> bool:
 	return _p.techs.passive("silver") > 0.0
+
+
+## 재장전할 일이 있는지. 시련에서 세레스의 별 없이 탄을 쓰는 스킬만 들고 와도 재장전한다.
+func has_gun() -> bool:
+	return is_open() or _p.techs.opened().any(func(id):
+		return id == "bang" or need(_p.techs.star(id).get("skill", "")) > 0)
 
 
 # --- 탄창 ---

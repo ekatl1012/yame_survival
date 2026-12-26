@@ -132,15 +132,8 @@ func _dev_lock() -> Button:
 func _show_play() -> void:
 	var v := UiKit.centered(_new_page(), 16)
 	v.add_child(UiKit.title("플레이"))
-	var saved := RunSave.peek(false)
-	var first: Button
-	if saved.is_empty():
-		first = UiKit.button("일반전", _play, 420, true)
-		v.add_child(first)
-	else:
-		first = UiKit.button("일반전 이어하기  WAVE %d" % saved.wave, _continue, 420, true)
-		v.add_child(first)
-		v.add_child(UiKit.button("일반전 새로 시작", _play, 420))
+	var first := UiKit.button("일반전", _open_saves, 420, true)
+	v.add_child(first)
 	v.add_child(UiKit.button("시련", func(): _ui.add_child(TrialScreen.new()), 420))
 	v.add_child(UiKit.button("뒤로", _show_main, 420))
 	for child in v.get_children():
@@ -148,14 +141,20 @@ func _show_play() -> void:
 	first.grab_focus()
 
 
+## 저장한 판이 하나도 없으면 첫 칸으로 바로 시작한다.
+func _open_saves() -> void:
+	if range(1, SaveData.save_slots + 1).all(func(at): return RunSave.peek(false, at).is_empty()):
+		RunSave.slot = 1
+		_play()
+		return
+	var saves := SaveScreen.new()
+	saves.picked.connect(_play)
+	_ui.add_child(saves)
+
+
 func _play() -> void:
 	Waves.trial = ""
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
-
-
-func _continue() -> void:
-	RunSave.is_resuming = true
-	_play()
 
 
 func _show_customize() -> void:

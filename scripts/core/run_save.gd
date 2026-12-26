@@ -1,27 +1,34 @@
 class_name RunSave
-## 하던 판을 파일로 남기고 되살린다. 보통 플레이와 시련을 따로 한 판씩 보관한다.
+## 하던 판을 파일로 남기고 되살린다. 보통 플레이는 칸마다 한 판씩, 시련은 한 판을 보관한다.
 ## 몹은 종류, 자리, 체력만 남기고, 보스전은 그 웨이브가 시작되던 때로 돌아간다.
 
 const VERSION := 1
+const SLOTS := 2 ## 처음부터 있는 보통 플레이의 저장 칸 수
+const SLOTS_MOST := 10 ## YAME DICE로 늘릴 수 있는 끝
+const SLOT_PRICE := 1 ## 저장 칸 하나를 늘리는 데 드는 YAME DICE
+const NAME_LENGTH := 12
 const DEV_PATHS := {false: "user://dev_run.save", true: "user://dev_run_trial.save"}
 const PATHS := {false: "user://run.save", true: "user://run_trial.save"}
 ## 되살리지 않는 값: 다른 곳에서 채우거나 보스전에만 쓰는 것
 const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed", "shaded", "is_entranced", "stage", "whisper"]
 
+static var slot := 1 ## 지금 하는(또는 곧 시작할) 보통 플레이가 저장되는 칸. 1부터
 static var is_resuming := false ## 다음에 열리는 판을 저장한 판으로 시작한다.
 
 
-static func _path(is_trial := Waves.trial != "") -> String:
-	return (DEV_PATHS if SaveData.is_dev else PATHS)[is_trial]
+## 첫 칸은 칸이 없던 때의 파일을 그대로 쓴다.
+static func _path(is_trial := Waves.trial != "", at := slot) -> String:
+	var path: String = (DEV_PATHS if SaveData.is_dev else PATHS)[is_trial]
+	return path if is_trial or at == 1 else "%s_%d.save" % [path.trim_suffix(".save"), at]
 
 
 static func exists(is_trial: bool) -> bool:
 	return not peek(is_trial).is_empty()
 
 
-## 저장한 판. 없거나 읽을 수 없으면 빈 사전
-static func peek(is_trial: bool) -> Dictionary:
-	var file := FileAccess.open(_path(is_trial), FileAccess.READ)
+## 저장한 판. 없거나 읽을 수 없으면 빈 사전. at은 보통 플레이의 칸
+static func peek(is_trial: bool, at := slot) -> Dictionary:
+	var file := FileAccess.open(_path(is_trial, at), FileAccess.READ)
 	if file == null or file.get_length() < 4:
 		return {}
 	var data: Variant = file.get_var()
@@ -30,17 +37,42 @@ static func peek(is_trial: bool) -> Dictionary:
 	return {}
 
 
+static func slot_name(at: int, data: Dictionary) -> String:
+	var name: String = data.get("name", "")
+	return "SAVE %d" % at if name.is_empty() else name
+
+
+## 저장한 판의 이름을 바꾼다. 비우면 SAVE 1 같은 이름으로 돌아간다.
+static func rename(at: int, name: String) -> void:
+	var data := peek(false, at)
+	if not data.is_empty():
+		data.name = name.strip_edges().left(NAME_LENGTH)
+		_store(data, _path(false, at))
+
+
+## 저장한 때(유닉스 시각)
+static func saved_at(at: int, data: Dictionary) -> int:
+	return data.get("saved_at", FileAccess.get_modified_time(_path(false, at)))
+
+
 static func write(data: Dictionary) -> bool:
-	var file := FileAccess.open(_path(), FileAccess.WRITE)
+	data.saved_at = int(Time.get_unix_time_from_system())
+	if Waves.trial == "":
+		data.name = peek(false).get("name", "")
+	return _store(data, _path())
+
+
+static func _store(data: Dictionary, path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
 	return file.store_var(data)
 
 
-static func erase() -> void:
-	if FileAccess.file_exists(_path()):
-		DirAccess.remove_absolute(_path())
+static func erase(is_trial := Waves.trial != "", at := slot) -> void:
+	if FileAccess.file_exists(_path(is_trial, at)):
+		DirAccess.remove_absolute(_path(is_trial, at))
 
 
 # --- 담기 ---
@@ -181,7 +213,10 @@ static func _apply(thing: Object, state: Dictionary) -> void:
 		var value: Variant = state[property.name]
 		var now: Variant = thing.get(property.name)
 		if now is Array and value is Array:
-			now.assign(value)
+			if value.is_empty(): # 빈 목록은 종류가 맞지 않아 옮겨 담지 못할 수 있다.
+				now.clear()
+			else:
+				now.assign(value)
 		elif now is Dictionary and value is Dictionary:
 			now.merge(value, true)
 		elif typeof(now) == typeof(value):

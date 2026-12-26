@@ -41,7 +41,8 @@ var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다.
 var styles: Array[String] = [] ## YAME DICE로 연 머리, 눈, 옷. "갈래/이름". 죽어도 남는다.
 var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
-var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징을 열 때 쓴다. 죽어도 남는다.
+var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 저장 칸을 열 때 쓴다. 죽어도 남는다.
+var save_slots := RunSave.SLOTS ## 보통 플레이의 저장 칸 수. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 
 
@@ -90,6 +91,14 @@ func buy_style(part: String, id: String) -> bool:
 		return false
 	styles.append("%s/%s" % [part, id])
 	return spend_dice(Styles.PRICE)
+
+
+## YAME DICE를 내고 저장 칸을 하나 늘린다. 모자라거나 더 늘릴 수 없으면 false
+func buy_slot() -> bool:
+	if save_slots >= RunSave.SLOTS_MOST or yame_dice < RunSave.SLOT_PRICE:
+		return false
+	save_slots += 1
+	return spend_dice(RunSave.SLOT_PRICE)
 
 
 ## 스킨을 입는다. 빈 문자열이면 기본 모습으로 돌아간다.
@@ -208,6 +217,7 @@ func _forget() -> void:
 	met = {"mob": [], "boss": [], "item": [], "ill": []}
 	trials = {}
 	yame_dice = 0
+	save_slots = RunSave.SLOTS
 	defeated = {}
 
 
@@ -216,7 +226,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "skins": skins, "styles": styles, "met": met}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "skins": skins, "styles": styles, "met": met}, "\t"))
 
 
 func load_file() -> void:
@@ -259,5 +269,6 @@ func load_file() -> void:
 	else: # YAME DICE가 생기기 전에 깬 시련도 쳐 준다.
 		for id: String in trials:
 			yame_dice += trial_clears(id)
+	save_slots = clampi(int(data.get("save_slots", RunSave.SLOTS)), RunSave.SLOTS, RunSave.SLOTS_MOST)
 	if data.get("records") is Array:
 		records = data.records.filter(func(r): return r is Dictionary)

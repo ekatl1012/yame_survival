@@ -1,6 +1,7 @@
 extends Control
 ## 첫 화면: 새 버전을 확인한 뒤 메뉴로 넘어간다. 메뉴에서 다시 확인하러 돌아오기도 한다.
 
+const SETTLE_FRAMES := 4 ## 업데이트를 확인하기 전에 보낼 프레임 수
 const TROUBLE_TIME := 3.0 ## 업데이트하지 못한 까닭을 보여주는 시간(초)
 
 
@@ -14,6 +15,9 @@ func _ready() -> void:
 	add_child(updater)
 	updater.progress.connect(func(ratio): status.text = "새 버전 받는 중 %d%%" % clampi(int(ratio * 100), 0, 100))
 	updater.replacing.connect(func(): status.text = "새 버전으로 바꾸는 중")
+	# 게임을 켜며 그림을 읽는 데 걸린 시간(10초가 넘기도 한다)이 다음 프레임에 한꺼번에 흘러, 접속해 보기도 전에 시간 초과가 된다.
+	for i in SETTLE_FRAMES:
+		await get_tree().process_frame
 	if await updater.run(not Updater.trouble.is_empty()):
 		get_tree().quit()
 		return

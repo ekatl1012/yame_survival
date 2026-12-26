@@ -53,6 +53,8 @@ func _ask_party(is_leaving: bool) -> void:
 
 func _hint() -> String:
 	var lines: Array[String] = []
+	if Waves.trial == "":
+		lines.append("[%s]에 저장합니다" % RunSave.slot_name(RunSave.slot, RunSave.peek(false)))
 	if _game.boss:
 		lines.append("보스전은 저장하면 이 웨이브의 처음부터 다시 시작합니다")
 	if _game.other_save() > 0:
