@@ -94,9 +94,8 @@ func _reached(id: String, from: Vector2, way: Vector2, size: float, spot: Vector
 
 ## 위스키 한 잔: 적이 쓰러진 자리 둘레 3x3칸이 터진다.
 func blast(at: Vector2) -> void:
-	var cell := Board.cell_of(at)
 	_game.effects.play("whiskey", at + Vector2(0, -8))
-	for enemy in _game.targets_in(func(point: Vector2): return Board.distance(Board.cell_of(point), cell) <= 1, false):
+	for enemy in _game.targets_in(func(point: Vector2): return Board.in_block(at, point), false):
 		_game.extra_hit(enemy, _stats.roll_damage("str") * _player.power(), DRUNK_COLOR)
 
 

@@ -2,7 +2,8 @@ class_name BossRuhen
 extends TerraBoss
 ## 뤼헨: 방패를 세우고 버티며, 아르가네스가 받을 피해를 나누어 받는다.
 
-const MOVES := preload("res://assets/sprites/move_ruhen.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_ruhen.png")
 const PLATE := 0.03
 const PLATE_TIME := 5.0
 const BROKEN_STUN := 2.0

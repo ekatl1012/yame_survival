@@ -178,7 +178,7 @@ func _cast_space_dagger() -> void:
 	if not await _wait(length / Balance.KNIFE_SPEED):
 		return
 	_play("puff", _middle())
-	_player.position += way * length
+	_player.blink(way * length)
 	var radius := _range() * Balance.DAGGER_RADIUS
 	_play("space_cut", _middle(), 0.0, radius / 50.0)
 	_game.shake(2.0)

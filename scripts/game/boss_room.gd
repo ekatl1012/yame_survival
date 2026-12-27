@@ -1,6 +1,6 @@
 class_name BossRoom
-extends Node2D
-## 보스전에서 테마의 배경을 대신하는 방. 모두 장식이라 길을 막지 않는다.
+extends Backdrop
+## 보스전에서 테마의 배경을 대신하는 방. 벽 앞의 가구는 Scenery가 세우고, 부서진다.
 ## 발렌치나는 붉은 방(무늬가 새겨진 기둥, 술 장식장, 벽에 걸린 무기, 안락의자),
 ## 뤼엔은 잿빛 홀(안개 낀 도시가 보이는 높은 창, 창살문, 검은 기둥, 먹 가시 더미)에서 싸운다.
 ## 벡터와 다비는 폐창고(한쪽만 그을린 벽, 깨진 천창의 푸른 빛, 낡은 경고판, 새는 물)에서 싸운다.
@@ -8,6 +8,7 @@ extends Node2D
 ## 성국의 루나는 둥근 천장이 있는 신전, 시에나이드와 도는 세계수의 밑동 앞 이끼 낀 석단에서 싸운다.
 
 const CELL := Vector2(96, 80) ## 가구 그림 한 칸
+const DEEP := 8.0 ## 가구 밑동의 깊이
 const SIDE := 96.0 ## 벽이 무대의 양옆으로 더 이어지는 길이
 const RIPPLE_BEAT := 160 ## 물결이 한 칸 흐르는 데 걸리는 시간(ms)
 const RIPPLE := Color("7d9acb")
@@ -18,21 +19,25 @@ const TEMPLE := {
 	furniture = preload("res://assets/sprites/temple_props.png"),
 	props = [[0, 0.04], [1, 0.19], [2, 0.34], [2, 0.66], [1, 0.81], [0, 0.96]],
 	fires = [0],
+	strong = [90.0, 60.0, 50.0, 200.0],
 }
 ## 보스마다 방 하나. props는 무대 위쪽 가장자리에 놓인 것들이다. [그림 번호, 무대에서의 가로 자리(비율)] corner는 바닥의 오른쪽 위에 얹는 얼룩, ripples는 바닥을 천천히 흐르는 잔물결의 수,
-## side는 벽이 양옆으로 더 이어지는 길이, around는 무대를 둘러싸는 그림(가운데가 비어 있음)이다.
+## side는 벽이 양옆으로 더 이어지는 길이, around는 무대를 둘러싸는 그림(가운데가 비어 있음)이다. strong은 가구마다 부서지는 피해, irons는 철제 가구의 번호
 const ROOMS := {
 	"valentina": {
 		floor = preload("res://assets/sprites/red_room.png"),
 		wall = preload("res://assets/sprites/red_room_wall.png"),
 		furniture = preload("res://assets/sprites/red_room_props.png"),
 		props = [[0, 0.05], [2, 0.2], [3, 0.8], [1, 0.95]],
+		strong = [60.0, 60.0, 30.0, 80.0],
 	},
 	"ruen": {
 		floor = preload("res://assets/sprites/hall.png"),
 		wall = preload("res://assets/sprites/hall_wall.png"),
 		furniture = preload("res://assets/sprites/hall_props.png"),
 		props = [[0, 0.05], [1, 0.24], [2, 0.76], [3, 0.95]],
+		strong = [40.0, 100.0, 60.0, 40.0],
+		irons = [1],
 	},
 	"luna": TEMPLE,
 	"vector+dabi": {
@@ -40,19 +45,24 @@ const ROOMS := {
 		wall = preload("res://assets/sprites/warehouse_wall.png"),
 		furniture = preload("res://assets/sprites/warehouse_props.png"),
 		props = [[0, 0.06], [1, 0.27], [2, 0.74], [3, 0.94]],
+		strong = [60.0, 80.0, 100.0, 30.0],
+		irons = [1, 2],
 		corner = preload("res://assets/sprites/warehouse_burn.png"),
 	},
 	"sienaid+do": {
 		floor = preload("res://assets/sprites/elven_floor.png"),
 		wall = preload("res://assets/sprites/elven_wall.png"),
+		felled = preload("res://assets/sprites/elven_wall_felled.png"), ## 세계수가 부서졌을 때의 벽
 		furniture = preload("res://assets/sprites/elven_room_props.png"),
 		props = [[2, 0.05], [0, 0.2], [1, 0.33], [1, 0.67], [0, 0.8], [3, 0.94]],
+		strong = [70.0, 10.0, 15.0, 160.0],
 	},
 	"siren_yukino": {
 		floor = preload("res://assets/sprites/strait.png"),
 		wall = preload("res://assets/sprites/strait_wall.png"),
 		furniture = preload("res://assets/sprites/strait_props.png"),
 		props = [[1, 0.05], [0, 0.19], [1, 0.34], [3, 0.5], [1, 0.67], [2, 0.82], [3, 0.95]],
+		strong = [260.0, 220.0, 60.0, 120.0],
 		ripples = 26,
 		side = 320.0,
 		around = preload("res://assets/sprites/strait_edge.png"),
@@ -61,6 +71,7 @@ const ROOMS := {
 
 var _area := Rect2()
 var _room := {}
+var _is_felled := false
 var _beat := 0 ## 불꽃과 물결의 장면
 
 
@@ -70,11 +81,41 @@ func _init() -> void:
 
 
 ## 보스 [param kind]의 방을 무대 [param area]의 뒤에 세운다. 방이 없는 보스면 숨긴다.
-func show_room(kind: String, area: Rect2) -> void:
+func show_room(kind: String, area: Rect2, is_felled := false) -> void:
 	_room = ROOMS.get(kind, {})
 	visible = not _room.is_empty()
 	_area = area
+	_is_felled = is_felled
 	queue_redraw()
+	if not visible:
+		return
+	cell = CELL
+	sheet = _room.furniture
+	irons.assign(_room.get("irons", []))
+	toughness.clear()
+	bases.clear()
+	for kind_of: int in _room.strong.size():
+		var look := look_rect(kind_of)
+		toughness[kind_of] = _room.strong[kind_of]
+		bases[kind_of] = [base(look.size.x * 0.8, DEEP, look.get_center().x)]
+
+
+func has_streets() -> bool:
+	return false
+
+
+func on_stage() -> Array[Array]:
+	return along_wall(_room.props, _area)
+
+
+func is_lively(kind: int) -> bool:
+	return kind in _room.get("fires", [])
+
+
+func paint(on: CanvasItem, kind: int, at: Vector2) -> void:
+	super(on, kind, at)
+	if is_lively(kind):
+		HolyLand.draw_flame(on, Vector2(0, -41), _beat)
 
 
 func _process(_delta: float) -> void:
@@ -93,7 +134,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _room.is_empty() or not _area.has_area():
 		return
-	var wall: Texture2D = _room.wall
+	var wall: Texture2D = _room.felled if _is_felled and _room.has("felled") else _room.wall
 	var size := wall.get_size()
 	var side: float = _room.get("side", SIDE)
 	var width := _area.size.x + side * 2.0
@@ -103,11 +144,6 @@ func _draw() -> void:
 	if _room.has("around"):
 		draw_texture(_room.around, _area.position - Vector2(side, 0))
 	_draw_ripples(_room.get("ripples", 0))
-	for prop: Array in _room.props:
-		var at := _area.position + Vector2(_area.size.x * prop[1], 10)
-		draw_texture_rect_region(_room.furniture, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(prop[0] * CELL.x, 0), CELL))
-		if prop[0] in _room.get("fires", []):
-			HolyLand.draw_flame(self, at + Vector2(0, -41), _beat)
 
 
 ## 잔물결: 옆으로 흐르면서 길어졌다가 사라진다. 예고가 묻히지 않도록 가늘고 옅게 그린다.

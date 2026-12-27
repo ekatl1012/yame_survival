@@ -5,7 +5,8 @@ extends OfficeBoss
 
 signal shaken(power: float)
 
-const MOVES := preload("res://assets/sprites/move_siren_yukino.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_siren_yukino.png")
 const SWAN := preload("res://assets/effects/srn_swan.png")
 const VEIL := preload("res://assets/effects/srn_veil.png")
 const FRAMES := 8 ## 흑조와 물막의 장면 수

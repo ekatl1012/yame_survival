@@ -19,7 +19,7 @@ var _age := 0.0
 
 
 func _init(wave: int) -> void:
-	super("bishop", wave, preload("res://assets/sprites/piece_bishop.png"))
+	super("bishop", wave, preload("res://assets/sprites/walk_piece_bishop.png"), true)
 
 
 func chase(target: Fighter, delta: float) -> void:
@@ -28,7 +28,15 @@ func chase(target: Fighter, delta: float) -> void:
 		noted.emit("전개")
 	_age += delta
 	super(target, delta)
-	_sprite.self_modulate.a = HIDDEN_ALPHA if _sprite.frame == Pose.IDLE else 1.0
+	_sprite.self_modulate.a = HIDDEN_ALPHA if _sprite.frame not in [Pose.READY, Pose.STRIKE] else 1.0
+
+
+func _walk_ways() -> Array[Vector2i]:
+	return Board.DIAGONAL
+
+
+func _can_reach(goal: Vector2i) -> bool:
+	return goal in _best_road(Board.DIAGONAL, ROAD_LENGTH, goal)
 
 
 func _think(target: Fighter) -> void:

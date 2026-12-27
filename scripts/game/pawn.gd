@@ -3,9 +3,9 @@ extends Piece
 ## 폰: 곧게 한 칸씩 걷고, 검과 망치는 대각선 앞을, 창은 곧은 앞을 친다.
 
 const TEXTURES := {
-	"sword": preload("res://assets/sprites/pawn_sword.png"),
-	"spear": preload("res://assets/sprites/pawn_spear.png"),
-	"hammer": preload("res://assets/sprites/pawn_hammer.png"),
+	"sword": preload("res://assets/sprites/walk_pawn_sword.png"),
+	"spear": preload("res://assets/sprites/walk_pawn_spear.png"),
+	"hammer": preload("res://assets/sprites/walk_pawn_hammer.png"),
 }
 const WARNING := {"sword": 0.5, "spear": 0.6, "hammer": 0.9}
 const CROWD_REACH := 2 ## 집단 행동이 닿는 칸 수
@@ -14,8 +14,16 @@ var kind: String
 
 
 func _init(weapon: String, wave: int) -> void:
-	super(weapon, wave, TEXTURES[weapon])
+	super(weapon, wave, TEXTURES[weapon], true)
 	kind = weapon
+
+
+func _walk_ways() -> Array[Vector2i]:
+	return Board.ORTHOGONAL
+
+
+func _can_reach(goal: Vector2i) -> bool:
+	return _shapes(cell).any(func(shape): return goal in shape)
 
 
 func _think(target: Fighter) -> void:
@@ -37,7 +45,11 @@ func _think(target: Fighter) -> void:
 		if gap < shortest:
 			shortest = gap
 			best = to
-	if best != cell:
+	if best == cell:
+		return
+	if walks:
+		_walk_to(best)
+	else:
 		_go(best)
 
 

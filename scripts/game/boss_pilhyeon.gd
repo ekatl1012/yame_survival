@@ -8,7 +8,8 @@ signal posted(text: String, time: float) ## 화면 위에 쪽지가 붙는다.
 signal called(thing: Enemy, at: Vector2) ## 분신이나 TV를 무대에 놓는다.
 signal darkened(time: float)
 
-const MOVES := preload("res://assets/sprites/move_pilhyeon.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_pilhyeon.png")
 const WALK := 80.0
 const REACH := 46.0
 const KNIFE_TIME := 0.5 ## 칼을 겨누는 시간(초). 이보다 짧으면 KNIFE_LEAST

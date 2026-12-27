@@ -2,7 +2,8 @@ class_name BossArgia
 extends OfficeBoss
 ## 아르지아: 공격이 빗나갈 때마다 분함이 쌓이고, 5가 되면 크게 터뜨린 뒤 지친다.
 
-const MOVES := preload("res://assets/sprites/move_argia.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_argia.png")
 const TRAIN_INTERVAL := 15.0
 const FURY := 5
 const FURY_SCALE := 1.5

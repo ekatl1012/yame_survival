@@ -83,9 +83,9 @@ static func capture(game: Game, phase: String) -> Dictionary:
 	var data := {
 		"version": VERSION, "phase": phase, "trial": Waves.trial,
 		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
-		"theme": game._theme, "tree": game._elvenheim.tree, "boss_kind": game._boss_kind,
+		"theme": game._theme, "tree": game._elvenheim.tree, "felled": game._elvenheim.is_felled, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
-		"summoned": game._summoned.duplicate(), "split_used": game.split_used,
+		"summoned": game._summoned.duplicate(), "split_used": game.split_used, "broken": game.prop_state().broken, "worn": game.prop_state().worn, "place": game._place,
 		"cards": game._cards.duplicate(), "stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
 		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
 		"player": _fighter(player),
@@ -136,6 +136,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game.elapsed = data.elapsed
 	game._theme = data.theme
 	game._elvenheim.tree = data.get("tree", Vector2.INF)
+	game._elvenheim.is_felled = data.get("felled", false)
 	game._boss_kind = data.boss_kind
 	game._stagger_next = data.stagger_next
 	game._offer = data.get("offer", "")
@@ -144,6 +145,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game.orbs._orbs.assign(data.orbs)
 	game.drops._drops.assign(data.drops)
 	_restore_techs(player.techs, data)
+	player.take_spear()
 	_apply(player.inventory, data.inventory)
 	_apply(player.stats, data.player.stats)
 	player.inventory.changed.emit()

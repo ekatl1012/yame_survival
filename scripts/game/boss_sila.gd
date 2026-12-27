@@ -7,8 +7,10 @@ signal shaken(power: float)
 signal splashed(cover: float) ## 화면의 cover만큼을 피로 가린다.
 signal called(thing: Enemy, at: Vector2) ## 붉은 수국을 무대에 놓는다.
 
-const MOVES := preload("res://assets/sprites/move_sila.png")
-const FREE_MOVES := preload("res://assets/sprites/move_sila_free.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_sila.png")
+static var FREE_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_sila_free.png")
 const FREE_SHEET := preload("res://assets/sprites/boss_sila_free.png")
 const AURA := preload("res://assets/effects/sila_aura.png")
 const STAGE := preload("res://assets/effects/sila_stage.png")

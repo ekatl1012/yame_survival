@@ -2,8 +2,10 @@ class_name BossJinyeong
 extends OfficeBoss
 ## 이진영: 별을 불러 부순다. 궁지에 몰리면 흐트러짐을 떨치고 몸을 줄여 전인화한다. 그 뒤로는 다른 기술만 쓴다.
 
-const MOVES := preload("res://assets/sprites/move_jinyeong.png")
-const SMALL_MOVES := preload("res://assets/sprites/move_jinyeong_s.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_jinyeong.png")
+static var SMALL_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_jinyeong_s.png")
 const SMALL := preload("res://assets/sprites/boss_jinyeong_s.png")
 const FIRE := preload("res://assets/effects/jin_fire.png")
 const FLOW := preload("res://assets/effects/jin_flow.png")

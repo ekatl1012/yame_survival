@@ -35,6 +35,8 @@ var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피�
 var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
 var omen_bonus := 0.0 ## 문명 :: 장엄제: 기댓값보다 높게 나온 주사위의 추가 피해
 var bluffs := false ## 허세: 처음 때리는 적에게 피해 주사위를 두 번 굴린다. Vector가 채운다.
+var _lows := 0 ## 이어서 나온 최솟값의 수
+var _highs := 0 ## 이어서 나온 최댓값의 수
 var rerolls := 0 ## 아집: 이번 스킬에서 낮게 나온 주사위를 더 굴릴 수 있는 횟수
 var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
@@ -155,10 +157,11 @@ func plain_damage(stat: String) -> int:
 
 
 func throw_plain(sides: int) -> int:
-	return _throw(1, sides)
+	return _throw(1, top_face(sides))
 
 
 func throw_damage(count: int, sides: int, low := 1) -> int:
+	sides = top_face(sides)
 	var top := count * sides
 	var sum := top
 	var added := 0.0
@@ -206,14 +209,32 @@ func _full_throw(count: int, sides: int) -> int:
 
 func _throw(count: int, sides: int, low := 1) -> int:
 	var sum := 0
+	low = clampi(low, low_face(sides), sides)
 	for i in count:
-		sum += randi_range(clampi(low, low_face(sides), sides), sides)
+		sum += randi_range(low, sides)
+	if is_mine and low < sides:
+		_count_streak(sum == low * count, sum == sides * count)
 	return sum
 
 
-## 피해 주사위의 가장 작은 눈. 무거운 주사위와 자격의 시련으로 커진다.
+## 업적: 한 번에 굴린 주사위가 모두 최솟값이거나 모두 최댓값인 것이 이어지는지 센다.
+func _count_streak(is_low: bool, is_high: bool) -> void:
+	_lows = _lows + 1 if is_low else 0
+	_highs = _highs + 1 if is_high else 0
+	if _lows == Feats.STREAK:
+		SaveData.do_deed("dice_low")
+	if _highs == Feats.STREAK:
+		SaveData.do_deed("dice_high")
+
+
+## 피해 주사위의 가장 큰 눈. 업적의 보상으로 커진다.
+func top_face(sides: int) -> int:
+	return sides + (Feats.gift("high") if is_mine else 0)
+
+
+## 피해 주사위의 가장 작은 눈. 무거운 주사위와 자격의 시련, 업적의 보상으로 커진다.
 func low_face(sides: int) -> int:
-	return Trials.low_face(int(perk("edge")) + (int(Trials.bonus("damage_low")) if is_mine else 0), sides)
+	return Trials.low_face(int(perk("edge")) + (int(Trials.bonus("damage_low")) + Feats.gift("low") if is_mine else 0), sides)
 
 
 ## 투자할 수 있는 최대치
@@ -258,11 +279,11 @@ func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 	if data.has("parts"):
 		var ends: Array[float] = [0.0, 0.0]
 		for part: Array in data.parts:
-			ends[0] += low_face(die(part[0], stat_mult)) * part[1] * strike_mult(strike)
-			ends[1] += die(part[0], stat_mult) * part[1] * strike_mult(strike)
+			ends[0] += low_face(top_face(die(part[0], stat_mult))) * part[1] * strike_mult(strike)
+			ends[1] += top_face(die(part[0], stat_mult)) * part[1] * strike_mult(strike)
 		return ends
 	var count: int = data.get("count", 1)
-	var sides := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult)
+	var sides := top_face(die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult))
 	var low := maxi(low_face(sides), _edge(data, stat_mult)) * count
 	var top := sides * count
 	if strike == "lance":

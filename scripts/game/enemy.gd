@@ -24,6 +24,7 @@ var xp := 1
 var haste := 1.0 ## 공격이 돌아오는 빠르기
 var knockback := Vector2.ZERO
 var danger: Danger
+var is_huge := false ## 덩치가 커서 플레이어가 몸으로 밀 수 없다.
 var on_board := false ## 체스판의 칸에 서는 몹. 다른 몹이나 우리 편에게 밀리지 않는다.
 var always_seen := false ## 시야 밖에서도 보인다.
 var revealed := false ## 깊은 투시: 관찰이 붙어 시야 밖에서도 보인다. Game이 매 프레임 채운다.
@@ -87,6 +88,8 @@ func _tick(delta: float) -> bool:
 
 ## 상대와 겹치면 밖으로 밀려난다. 발 위치가 떨어져 있어야 누가 앞인지 보인다.
 func keep_off(target: Fighter) -> void:
+	if is_huge:
+		return
 	var gap := (position - target.position) * Vector2(BODY_WIDTH, 1.0)
 	if gap.length() < BODY_GAP:
 		var side := gap.normalized() if gap != Vector2.ZERO else Vector2.RIGHT

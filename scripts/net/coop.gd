@@ -92,8 +92,29 @@ func _ready() -> void:
 		if shares():
 			Party.now.tell("xp", [parts]))
 	if shares():
+		_join_props()
 		_join_bosses()
 	_game.effects.drawn.connect(func(method: String, args: Array): _drawings.append([method, args]))
+
+
+## 구조물의 소식을 받는다. 참가자는 때렸다고만 알리고, 다치고 부서지는 것은 방장이 정해 모두에게 알린다.
+func _join_props() -> void:
+	listen("prop_hit", func(_from: int, args: Array):
+		if is_host():
+			_game.wear_prop(args[0], args[1], args[2], args[3]))
+	listen("tree_hit", func(from: int, args: Array):
+		if is_host():
+			_game.judge_tree(from, args[0]))
+	listen("tree_down", func(from: int, args: Array):
+		if from == 1 and not is_host():
+			_game.fell_tree(args[0] == Party.now.me()))
+	listen("slain", func(from: int, args: Array):
+		var foe: Enemy = enemy_of(args[0])
+		if from == 1 and is_instance_valid(foe):
+			_game.on_slain(foe, args[1]))
+	listen("prop_worn", func(from: int, args: Array):
+		if from == 1 and not is_host():
+			_game.settle_prop(args[0], args[1], args[2]))
 
 
 ## 보스전의 소식을 받는다. 모두 방장이 보낸다.
@@ -458,6 +479,7 @@ func _on_risen(from: int) -> void:
 
 ## 방장: 몹이 움직인 뒤에 부른다. 받는 쪽: 몹을 움직이는 대신 부른다.
 func step(delta: float) -> void:
+	_game.player.is_mourning = others.values().any(func(other): return other.dead and not Party.now.are_foes(Party.now.me(), other.id))
 	_game.player.friends.assign(standing().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)))
 	_state_wait -= delta
 	if _state_wait <= 0.0:
@@ -602,6 +624,8 @@ func _on_blows(from: int, seq: int, blows: Array) -> void:
 
 func _count_blow(enemy: Enemy, blow: Array, from: int) -> void:
 	if enemy.hit(blow[1], blow[2]) if blow[3] else enemy.lose(blow[1]):
+		if enemy.is_boss:
+			Party.now.tell("slain", [enemy.net_id, blow[4]], from)
 		_fall(enemy, from)
 
 
@@ -755,7 +779,7 @@ func strike(enemy: Enemy, amount: float, push: Vector2, is_hit: bool) -> bool:
 		return enemy.hit(amount, push) if is_hit else enemy.lose(amount)
 	if is_host():
 		return Condition.strike_as(enemy, _game.player, amount, push, is_hit)
-	_blows.append([enemy.net_id, amount, push, is_hit])
+	_blows.append([enemy.net_id, amount, push, is_hit, _game.last_skill()])
 	if is_hit:
 		enemy.flash()
 	if enemy.is_thing:

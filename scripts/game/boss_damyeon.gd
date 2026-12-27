@@ -9,8 +9,10 @@ signal shaken(power: float)
 
 const BLIND_SHEET := preload("res://assets/sprites/boss_damyeon_blind.png")
 const UNVEIL_SHEET := preload("res://assets/sprites/boss_damyeon_unveil.png")
-const BLIND_MOVES := preload("res://assets/sprites/move_damyeon_blind.png")
-const SEEN_MOVES := preload("res://assets/sprites/move_damyeon.png")
+static var BLIND_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_damyeon_blind.png")
+static var SEEN_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_damyeon.png")
 const LIGHT := Color("ffe9a8")
 const WALK := 88.0
 const RAY_DRAWN := 400.0 ## 그림 속 빛광선의 길이

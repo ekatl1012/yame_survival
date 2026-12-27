@@ -82,6 +82,13 @@ var _puddles := InkPuddles.new() ## 먹물 아야오가 남긴 웅덩이
 var _webs := Webs.new() ## 거미집 테마의 늘어진 붉은 실
 var _boss_room := BossRoom.new() ## 뤼엔의 잿빛 홀과 발렌치나의 붉은 방
 var _place := Vector2.ZERO ## 테마가 시작된 자리. 바닷가와 세계수를 놓는 기준
+var _scenery := Scenery.new(_actors) ## 테마의 서 있는 구조물
+var _prop_age := 0 ## 구조물이 새로 선 웨이브. 다인전에서 앞 테마의 구조물에 대한 늦은 소식을 거른다.
+var _smashing := "" ## 지금 닿는 자리를 찾고 있는 SPACE 공격. 구조물의 피해를 정할 때 쓴다.
+var _last_skill := "" ## 지금 때리는 스킬. 마지막 일격이 무엇인지 볼 때 쓴다.
+var _tree_mark := _make_tree_mark() ## 세계수를 때린 피해를 재는 허수아비. 적의 목록에는 없다.
+var _is_in_iron := false ## 철제 구조물 속에 서 있는지
+var _stood := {} ## 나와 아군이 지난 프레임에 선 자리
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
@@ -107,7 +114,7 @@ func _ready() -> void:
 	_actors.add_child(_elvenheim.trunk)
 	_actors.add_child(_elvenheim.crown)
 	effects.player = player
-	player.land = to_land.bind(4.0)
+	player.land = _land_player
 	effects.mimic = mimic
 	effects.summons = summons
 	effects.enemies = enemies
@@ -142,6 +149,16 @@ func _ready() -> void:
 	siren_skills = SirenSkills.new(self)
 	vector_skills = VectorSkills.new(self)
 	dabi_skills = DabiSkills.new(self)
+	_scenery.fell.connect(func(at: Vector2, wide: float):
+		if at.distance_to(player.position) <= player.sight() + 60.0:
+			shake(clampf(wide / 24.0, 1.0, 4.0)))
+	_scenery.worn.connect(func(name: Vector3i, total: float):
+		if coop:
+			Party.now.tell("prop_worn", [_prop_age, name, total]))
+	_scenery.struck.connect(func(name: Vector3i, amount: float, by_iron: bool):
+		Party.now.tell("prop_hit", [_prop_age, name, amount, by_iron], 1))
+	danger.struck.connect(_smash_by_enemy)
+	board.is_walled = func(at: Vector2): return _scenery.covers(at)
 	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
@@ -167,7 +184,7 @@ func _ready() -> void:
 	_add_sight()
 	_hud.setup(self)
 	_hud.add_sibling(_watch_bar)
-	if not RunSave.is_resuming and not RolePlay.is_on() and Waves.trial == "": # 시련에는 붙지 않는다.
+	if not RunSave.is_resuming:
 		player.inventory.fate_points = Feats.start_fate()
 	if Party.is_on():
 		SaveData.do_deed("party")
@@ -249,6 +266,8 @@ func _resume(data: Dictionary) -> void:
 	_is_saved = true
 	RunSave.restore(self, data)
 	_camera.reset_smoothing()
+	_place = data.get("place", player.position)
+	_scenery.mend(data.get("broken", []), data.get("worn", {}))
 	_show_ground()
 	if data.phase == "start":
 		_start_wave(wave)
@@ -320,6 +339,7 @@ func _process(delta: float) -> void:
 	if sienaid_skills.partner():
 		targets.append(sienaid_skills.partner())
 	danger.step(enemy_delta, targets)
+	_smash_by_moving()
 	stains.step(enemy_delta, _fighters())
 	_puddles.step(enemy_delta, player)
 	_smoke.step(enemy_delta, player)
@@ -328,6 +348,7 @@ func _process(delta: float) -> void:
 	if _elvenheim.visible:
 		for enemy in enemies:
 			enemy.position = _elvenheim.to_land(enemy.position)
+	_block_steps()
 	_shake_camera(delta)
 	if coop:
 		coop.step(delta)
@@ -340,6 +361,11 @@ func _process(delta: float) -> void:
 ## 필드에 살아 있는 적의 수. 유해처럼 몹이 아닌 것은 세지 않는다.
 func foes_left() -> int:
 	return enemies.reduce(func(count, enemy): return count + (0 if enemy.is_thing else 1), 0)
+
+
+func _exit_tree() -> void:
+	_tree_mark.free()
+	MoveSheets.prepare("")
 
 
 ## 게임 창을 벗어나면(다른 창으로 옮기거나 최소화하면) 멈춘다.
@@ -463,6 +489,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 		else:
 			_place = _eye().position
 		_elvenheim.forget()
+		_scenery.mend()
+		_prop_age = number
 		player.sienaid.start_theme(_theme == Sienaid.HOME)
 		_show_ground()
 	Waves.hidden = ""
@@ -525,19 +553,84 @@ func _offer_trial() -> void:
 
 ## 테마의 바닥을 깐다. 보스전에는 무대 안에만 있다.
 func _show_ground() -> void:
+	MoveSheets.prepare(_boss_kind)
 	var room := _boss_kind if board.bounds.has_area() and BossRoom.ROOMS.has(_boss_kind) else ""
 	_ground.show_floor(BossRoom.ROOMS[room].floor if room else Waves.THEMES[_theme].ground, board.area() if board.bounds.has_area() else Rect2(), room != "")
 	_city.show_street(_theme == "office", _ground.bounds)
 	_alley.show_street(_theme == "china", _ground.bounds)
 	_ruins.show_street(_theme == "taedok", _ground.bounds)
 	_webs.show_web(_theme == "web" and not room, _ground.bounds)
-	_boss_room.show_room(room, _ground.bounds)
+	_boss_room.show_room(room, _ground.bounds, _elvenheim.is_felled)
 	_neon.show_street(_theme == "nahia" and not room, _ground.bounds)
 	_garden.show_garden(_theme == "garden", _ground.bounds)
 	_holy_land.show_land(_theme == "holy_land" and not room)
 	_elvenheim.show_land(_theme == Sienaid.HOME and not room, _place)
 	_shore.show_shore(_theme == "terra", _ground.bounds, _place)
+	var streets := [_city, _alley, _ruins, _webs, _neon, _garden, _holy_land, _elvenheim, _shore, _boss_room].filter(func(place): return place.visible)
+	_scenery.is_told = _is_guest()
+	_scenery.show(streets[0] if streets else null, _ground.bounds)
+	_scenery.follow(_people_spots())
 	_set_darkness(_darkness())
+
+
+## 사람들이 선 자리
+func _people_spots() -> Array[Vector2]:
+	var spots: Array[Vector2] = [_eye().position]
+	for fighter in _fighters():
+		if fighter is Player:
+			spots.append(fighter.position)
+	return spots
+
+
+## 나와 아군이 구조물의 밑동을 지나가지 못하게 한다.
+func _block_steps() -> void:
+	_scenery.follow(_people_spots())
+	var stood := {}
+	for fighter: Fighter in [player] + summons:
+		var before: Vector2 = _stood.get(fighter, fighter.position)
+		if fighter == player:
+			fighter.position = _step_player(before)
+		else:
+			fighter.position = _scenery.go_round(fighter.get_instance_id(), before, fighter.position, before + before.direction_to(fighter.position) * 120.0)
+		stood[fighter] = fighter.position
+	_stood = stood
+	var bodies: Array[Vector2] = _people_spots()
+	for one: Node2D in enemies + summons:
+		bodies.append(one.position)
+	_scenery.veil(_eye().position, bodies, danger)
+
+
+## 고속이동과 순간이동은 구조물을 넘어가고, 철제 조작(시로가네 린)은 철제 구조물 속을 지나다닌다.
+func _step_player(before: Vector2) -> Vector2:
+	if player.is_flying():
+		return player.position
+	var has_blinked := player.has_blinked
+	player.has_blinked = false
+	var is_iron := _is_iron_hand()
+	if is_iron:
+		_is_in_iron = _scenery.covers(player.position)
+	elif _is_in_iron: # 철 속에 있다가 별이 봉인되면, 갇히지 않게 걸어 나올 때까지 둔다.
+		_is_in_iron = _scenery.covers(player.position)
+		is_iron = _is_in_iron
+	if has_blinked:
+		return _scenery.push_out(player.position, is_iron)
+	if player.dash_velocity != Vector2.ZERO:
+		return _scenery.march(before, player.position, is_iron)
+	return _scenery.slide(before, player.position, is_iron)
+
+
+## from에서 way로 달릴 때 구조물에 막히지 않고 갈 수 있는 만큼
+func clear_way(from: Vector2, way: Vector2) -> Vector2:
+	return way.normalized() * minf(way.length(), (_scenery.march(from, from + way, _is_iron_hand()) - from).dot(way.normalized()))
+
+
+func _is_iron_hand() -> bool:
+	return player.passive("iron_control") > 0.0
+
+
+func _land_player(at: Vector2) -> Vector2:
+	at = _on_ground(at, 4.0)
+	return at if player.is_flying() else _scenery.push_out(at, _is_iron_hand() or _is_in_iron)
 
 
 func _spawn(delta: float) -> void:
@@ -584,6 +677,7 @@ func make_enemy(kind: String, at: Vector2) -> Enemy:
 		_: enemy = _seaborn(kind)
 	enemy.codex = ["%s_%s" % [enemy.look, kind] if enemy is NahiaMob else kind.trim_suffix("_hatched")]
 	enemy.kind_id = kind
+	enemy.is_huge = kind in Balance.HUGE_MOBS
 	enemy.haste = Balance.late_haste(wave)
 	if Trials.active() != "":
 		Trials.toughen(enemy, wave)
@@ -595,6 +689,8 @@ func make_enemy(kind: String, at: Vector2) -> Enemy:
 	enemy.noted.connect(func(text): effects.number(enemy.position + Vector2(0, -26), text, UiKit.CREAM, 0.9, 24))
 	if _theme == "office": # 검은 몸이 어두운 거리에 묻히지 않게 한다.
 		enemy.show_outline()
+		if enemy is Piece:
+			enemy.walks = true
 	return enemy
 
 
@@ -743,6 +839,8 @@ func _edge_position() -> Vector2:
 func _move_enemies(delta: float) -> void:
 	# 너무 멀어진 적은 화면 근처로 옮겨 웨이브가 늘어지지 않게 한다.
 	var limit := _view_radius() * 1.6
+	var stood := enemies.map(func(enemy): return enemy.position)
+	var walkers := enemies.duplicate()
 	for thing in enemies.filter(func(enemy): return enemy.gone):
 		danger.clear(thing)
 		enemies.erase(thing)
@@ -785,6 +883,44 @@ func _move_enemies(delta: float) -> void:
 	for dog: Enemy in dogs:
 		for fighter: Fighter in people:
 			dog.keep_off(fighter)
+	for i in walkers.size():
+		var one: Enemy = walkers[i]
+		if one.on_board or one.is_boss or one.gone or one is Rival: # 기물은 막힌 칸에 서지 않는다.
+			continue
+		if one.knockback != Vector2.ZERO:
+			one.position = _scenery.slide(stood[i], one.position)
+		else:
+			one.position = _scenery.go_round(one.get_instance_id(), stood[i], one.position, _near_player(one.position).position)
+
+
+## 방장: 참가자가 구조물을 때렸다.
+func wear_prop(age: int, name: Vector3i, amount: float, by_iron: bool) -> void:
+	if age == _prop_age:
+		_scenery.wear(name, amount, by_iron)
+
+
+## 참가자: 방장이 구조물이 다친 양을 알려 주었다.
+func settle_prop(age: int, name: Vector3i, total: float) -> void:
+	if age == _prop_age:
+		_scenery.settle(name, total)
+
+
+## 적의 공격이 떨어진 자리의 구조물도 다친다. 다인전에서는 방장이 정한다.
+func _smash_by_enemy(owner: Enemy, is_hit: Callable) -> void:
+	if not _is_guest():
+		_scenery.strike(is_hit, func(): return owner.damage, owner is BossRin or owner is RinDouble)
+
+
+## 보스가 휘두르는, 움직이는 자리에 닿은 구조물도 다친다.
+func _smash_by_moving() -> void:
+	for hand in danger.moving:
+		if boss and not hand.warned:
+			_smash_by_enemy(boss, func(at): return hand.shape.has(at) if hand.shape else hand.center.distance_to(at) <= hand.radius)
+
+
+## 구조물이 부서지고 다친 상태. 저장한다.
+func prop_state() -> Dictionary:
+	return {"broken": _scenery.broken.keys(), "worn": _scenery.worn_out.duplicate()}
 
 
 ## 겹친 몹들을 서로 밀어낸다. 몸보다 조금 큰 칸으로 나눠, 가까운 것끼리만 본다.
@@ -946,7 +1082,15 @@ func _next_wave() -> void:
 	if coop and coop.shares():
 		coop.ready_next()
 	else:
-		_enter_wave(wave + 1)
+		_enter_wave(_wave_after())
+
+
+## 다음 웨이브. 세계수가 부서졌으면 바로 보스전이다.
+func _wave_after() -> int:
+	if not _elvenheim.is_felled or Waves.is_boss(wave):
+		return wave + 1
+	var boss_wave := ceili(wave / float(Waves.BLOCK)) * Waves.BLOCK
+	return mini(boss_wave, int(Party.now.rules.get("waves", "10"))) if coop and coop.is_duel() else boss_wave # 경쟁전은 마지막 웨이브를 넘지 않는다.
 
 
 # --- 보스전 ---
@@ -970,9 +1114,9 @@ func _start_boss() -> void:
 	look.tween_property(_camera, "position:y", -12.0, 0.5).set_delay(1.3)
 
 
-## 선 곳 둘레의 8×8칸
+## 선 곳 둘레의 무대
 func _arena() -> Rect2i:
-	return Rect2i(Board.cell_of(_eye().position) - Vector2i(4, 1), Vector2i(8, 8))
+	return Rect2i(Board.cell_of(_eye().position) - Vector2i(4, 1), Board.ARENA)
 
 
 ## 다인전: 무대에서 멀리 있던 사람은 안으로 옮긴다. 모두가 한 자리에 겹치지 않게 옆으로 벌려 선다.
@@ -1014,6 +1158,8 @@ func _start_office_boss() -> void:
 	for i in people.size():
 		people[i].net_id = BossLink.FIRST_ID + i if coop else 0
 	for person in people:
+		if person is BossSienaid and _elvenheim.is_felled:
+			person.forbid_rise()
 		_put_enemy(person, person.position)
 		person.noted.connect(func(text): _note_at(person, text, -56.0))
 		person.fallen.connect(func(_player_hit: bool): _on_person_fallen(person), CONNECT_DEFERRED)
@@ -1422,7 +1568,9 @@ func swing(fighter: Fighter) -> void:
 		elif not is_bang and not (fighter == player and player.is_flaming): # 뿜는 불줄기는 FlameJet이 그린다.
 			effects.strike(form, origin, direction, reach, fighter != player, i)
 		is_skill_out = fighter == player and is_skill
+		_smashing = strike
 		var targets := targets_in(func(at: Vector2): return _in_reach(form, at - origin, direction, reach))
+		_smashing = ""
 		is_skill_out = true
 		if fighter != player and data.has("targets"):
 			targets = _first_hit(targets, origin, data.targets)
@@ -1557,7 +1705,9 @@ func _on_flamed(is_beat: bool) -> void:
 	var data: Dictionary = Techs.STRIKES[Player.FLAME]
 	var amp: float = (player.stats.total("mag") * player.strike_gear("mag_dice") + player.strike_gear("dice_plus")) * player.stats.strike_mult(Player.FLAME)
 	var blow := {"scorch": Balance.FLAME_SCORCH, "burns": true, "owner": data.owner, "magic": true, "from": Player.FLAME, "leech": player.inventory.effect("skill_leech", data.owner)}
+	_smashing = Player.FLAME
 	var targets := targets_in(func(at: Vector2): return at.distance_to(origin) <= Enemy.RADIUS or in_line(at - origin, player.facing, length, Balance.FLAME_HALF_WIDTH))
+	_smashing = ""
 	var power := player.space_power() * (1.0 + (player.passive("fork") if targets.size() >= 2 else 0.0)) * player.damyeon.needle(targets.size()) * Balance.FLAME_POWER
 	for enemy in targets:
 		_player_hit(enemy, (player.stats.roll_strike(Player.FLAME, 1.0 + player.strike_gear("space_stat")) + amp) * power, player.facing * Balance.FLAME_PUSH * player.passive("vile"), blow)
@@ -1603,9 +1753,8 @@ func _add_quake(targets: Array[Enemy]) -> void:
 		return
 	if player.skill_strikes % Balance.QUAKE_EVERY != 0:
 		return
-	var here := Board.cell_of(player.position)
-	effects.wave(Board.center(here), Board.CELL * 1.5, Color("e5443a"))
-	for enemy in targets_in(func(at: Vector2): return Board.distance(Board.cell_of(at), here) <= 1):
+	effects.wave(Board.center(Board.cell_of(player.position, Board.SKILL_CELL), Board.SKILL_CELL), Board.SKILL_CELL * 1.5, Color("e5443a"))
+	for enemy in targets_in(func(at: Vector2): return Board.in_block(player.position, at)):
 		if enemy not in targets:
 			targets.append(enemy)
 
@@ -1616,6 +1765,15 @@ func _on_last_stand() -> void:
 	effects.wave(player.position + Vector2(0, -9), player.sight(), UiKit.GOLD)
 	for enemy in enemies.filter(func(e): return e.position.distance_to(player.position) <= player.sight()):
 		_hit(enemy, enemy.reduce(player.stats.plain_damage("str") * Balance.LAST_STAND_MULT), player.position.direction_to(enemy.position) * 170.0)
+
+
+## 구조물을 때리는 피해. 적을 때린 것으로 세지 않으려고, 주사위를 따로 굴리지 않고 어림한다.
+func _smash_damage() -> float:
+	if _smashing != "":
+		var ends := player.stats.strike_range(_smashing)
+		return randf_range(ends[0], ends[1]) * player.space_power() * player.power() * (Balance.FLAME_POWER if _smashing == Player.FLAME else 1.0)
+	var best: float = PlayerStats.ORDER.map(player.stats.total).max()
+	return randf_range(0.5, 1.5) * best * player.stats.skill_mult() * player.power()
 
 
 ## 몸통의 위치가 조건에 맞는 적들
@@ -1629,9 +1787,66 @@ func targets_in(is_hit: Callable, is_attack := true) -> Array[Enemy]:
 				coop.condition.strike_iron(boss, is_hit)
 			else:
 				(boss as BossRin).strike_iron(is_hit)
+		_scenery.strike(is_hit, _smash_damage, _is_iron_hand())
 	var found := enemies.filter(func(enemy): return enemy.body().any(is_hit))
 	aimed = found.size()
+	if is_attack and _elvenheim.is_touched(is_hit) and _smash_damage() * Balance.TREE_REACH >= Balance.TREE_BLOW:
+		_tree_mark.position = _elvenheim.tree
+		found.append(_tree_mark)
 	return found
+
+
+static func _make_tree_mark() -> Enemy:
+	var mark := Dog.new(1)
+	mark.hp = 1.0 # 남은 체력에 비례하는 피해로는 부수지 못한다.
+	mark.max_hp = 1.0
+	mark.danger = Danger.new()
+	return mark
+
+
+## 세계수를 때렸다. 한 번에 TREE_BLOW만큼 다치지 않으면 끄떡없다.
+func _bruise_tree(damage: float) -> void:
+	if _elvenheim.is_felled or not _elvenheim.visible:
+		return
+	effects.number(_elvenheim.tree + Vector2(0, -40) + _scatter(), str(roundi(damage)), Color("fff3d6"))
+	if damage < Balance.TREE_BLOW:
+		return
+	if coop:
+		Party.now.tell("tree_hit", [_prop_age], 1)
+	else:
+		fell_tree(true)
+
+
+## 방장: from이 세계수를 부쉈다고 알려 왔다. 가장 먼저 온 한 사람만 받아들인다.
+func judge_tree(from: int, age: int) -> void:
+	if age != _prop_age or _elvenheim.is_felled or not _elvenheim.visible:
+		return
+	Party.now.tell("tree_down", [from])
+	fell_tree(from == Party.now.me())
+
+
+## 세계수가 부서졌다. 이 엘븐하임에서는 아무도 되살아나지 못하고, 남은 웨이브를 건너뛰어 보스전으로 간다.
+func fell_tree(is_by_me: bool) -> void:
+	_elvenheim.fell()
+	player.sienaid.has_risen = true
+	shake(12.0)
+	flash(Color("d8ffe8"), 0.5, 0.5)
+	if is_by_me:
+		SaveData.do_deed("fell_tree_elf" if player.inventory.is_elf else "fell_tree")
+	if not _wave_running: # 카드를 고르고 나면 보스전이다.
+		return
+	_wave_running = false
+	to_spawn.clear()
+	danger.zones.clear()
+	danger.moving.clear()
+	stains.clear()
+	if _is_guest():
+		return
+	for enemy in enemies:
+		enemy.gone = true
+	await get_tree().create_timer(Balance.TREE_FALL_TIME, false).timeout
+	if is_inside_tree() and not (coop and coop.is_over):
+		_enter_wave(_wave_after())
 
 
 func _scatter() -> Vector2:
@@ -1655,11 +1870,15 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	mimic.land(blow.get("from", ""))
 	var leech: float = blow.get("leech", 0.0)
 	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.yehyeon.power_against(enemy) + player.mable.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
+	damage *= (1.0 + Feats.power_against(enemy)) * player.mourn("mourn_power")
 	damage *= player.vector.bluff(enemy)
 	if blow.get("owner", "") == "trent":
 		damage *= 1.0 + enemy.ills.crescendo * Balance.CRESCENDO_POWER
 	if blow.get("burns", false):
 		damage *= 1.0 + Balance.SCORCH_POWER * floori(enemy.ills.scorch / float(Balance.SCORCH_STEP))
+	if enemy == _tree_mark:
+		_bruise_tree(damage * player.damyeon.story_power() + player.passive("flat") if blow.has("skill") else damage)
+		return false
 	if blow.has("skill"):
 		player.damyeon.on_skill_hit(blow.get("from", ""))
 		player.ruen.on_skill_hit(blow.get("from", ""))
@@ -1680,7 +1899,9 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	var is_prey: bool = enemy.ills.hunted > 0 and blow.get("owner", "") == Valentina.ID
 	var before := enemy.hp
 	var sips := player.rei.sips(enemy)
+	_last_skill = blow.get("from", "")
 	var is_down := _land_blow(enemy, damage, push, blow)
+	_last_skill = ""
 	var dealt := maxf(before - maxf(enemy.hp, 0.0), 0.0)
 	player.recover(dealt)
 	if sips:
@@ -1789,6 +2010,8 @@ func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, no
 
 ## 다른 효과를 일으키지 않는 추가 피해. 쓰러뜨렸으면 true.
 func extra_hit(enemy: Enemy, damage: float, color: Color) -> bool:
+	if enemy == _tree_mark:
+		_bruise_tree(damage)
 	if enemy not in enemies:
 		return false
 	if player.rei.is_cut("boost"):
@@ -1796,6 +2019,7 @@ func extra_hit(enemy: Enemy, damage: float, color: Color) -> bool:
 	effects.number(enemy.position + _scatter(), str(maxi(roundi(damage), 1)), color, Effects.NUMBER_TIME, 24)
 	if not (coop.strike(enemy, damage, Vector2.ZERO, false) if coop else enemy.lose(damage)):
 		return false
+	on_slain(enemy, _last_skill)
 	_defeat(enemy)
 	return true
 
@@ -1898,8 +2122,22 @@ func _hit(enemy: Enemy, damage: float, push: Vector2, note_at := Vector2.ZERO) -
 	effects.number(enemy.position + note_at, str(roundi(damage)), Color("fff3d6"))
 	if not (coop.strike(enemy, damage, push, true) if coop else enemy.hit(damage, push)):
 		return false
+	on_slain(enemy, _last_skill)
 	_defeat(enemy)
 	return true
+
+
+func last_skill() -> String:
+	return _last_skill
+
+
+## 내가 마지막 일격을 넣었다.
+func on_slain(enemy: Enemy, skill: String) -> void:
+	if enemy is Egg: # 가여매는 마지막 알이 깨질 때 쓰러진다.
+		if not enemies.any(func(other): return other is Egg and other != enemy):
+			Feats.slay(player.hero.costume, "gayeomae", "", skill)
+	elif enemy.is_boss and enemy is not Rival:
+		Feats.slay(player.hero.costume, enemy.kind_id, enemy.faction, skill)
 
 
 ## is_told: 쓰러진 것을 방장이 먼저 알려 주었다.
@@ -2333,6 +2571,11 @@ func add_over_dark(node: Node2D) -> void:
 
 ## at이 바다나 나무 속, 보스전의 무대 밖이면 안쪽으로 옮긴 자리. edge는 무대의 벽에서 떨어지는 거리
 func to_land(at: Vector2, edge := 8.0) -> Vector2:
+	return _scenery.push_out(_on_ground(at, edge))
+
+
+## 구조물은 빼고 본 갈 수 있는 자리
+func _on_ground(at: Vector2, edge: float) -> Vector2:
 	if board.bounds.has_area():
 		var stage := board.area().grow(-edge)
 		at = at.clamp(stage.position, stage.end)
@@ -2402,7 +2645,7 @@ func follow_finish() -> void:
 
 ## 모두 카드를 골랐다. 방장만 부른다.
 func open_next() -> void:
-	_enter_wave(wave + 1)
+	_enter_wave(_wave_after())
 
 
 ## 히든 시련을 함께 정했다. 방장만 부른다.
@@ -2430,6 +2673,7 @@ func _step_as_guest(delta: float) -> void:
 	_smoke.step(delta, player)
 	for fighter in _fighters():
 		fighter.position = _elvenheim.to_land(_shore.to_land(fighter.position))
+	_block_steps()
 	_shake_camera(delta)
 
 

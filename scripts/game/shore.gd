@@ -1,10 +1,9 @@
 class_name Shore
-extends Node2D
-## 테라기담 1 테마의 바닷가: 부서진 배, 녹슨 닻, 파란 산호, 옅은 안개. 모두 장식이라 길을 막지 않는다.
+extends Backdrop
+## 테라기담 1 테마의 바닷가: 부서진 배, 녹슨 닻, 파란 산호, 옅은 안개. 서 있는 것의 밑동은 길을 막는다.
 ## 테마가 시작될 때 네 방향 가운데 하나를 골라, 그쪽으로 계속 가면 바다가 나온다. 물가까지만 들어갈 수 있다.
 ## 보스전에서는 무대의 그쪽이 바다에 닿아 있다.
 
-const BLOCK := 384.0
 const PROPS := preload("res://assets/sprites/shore_props.png") ## 뱃머리, 배의 늑골, 닻, 큰 산호, 작은 산호, 바위
 const CELL := Vector2(96, 80)
 const SEA := preload("res://assets/sprites/sea.png")
@@ -36,13 +35,26 @@ var _line := 0.0 ## _side 쪽으로 잰, 물가의 위치
 func _init() -> void:
 	z_index = -9 # 명흔과 공격 예고보다 아래
 	visible = false
+	sheet = PROPS
+	cell = CELL
+	layout = LAYOUT
+	irons = [2]
+	toughness = {0: 140.0, 1: 100.0, 2: 240.0, 3: 60.0, 4: 30.0, 5: 260.0}
+	bases = {
+		0: [base(66, 16)],
+		1: [base(80, 12)],
+		2: [base(54, 9)],
+		3: [base(24, 8)],
+		4: [base(20, 6)],
+		5: [base(54, 12)],
+	}
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
 ## center는 플레이어가 선 곳. 테마가 새로 시작될 때 바다의 방향과 거리를 정한다.
 func show_shore(on: bool, area: Rect2, center: Vector2) -> void:
 	if on and not visible:
-		_side = SHORELINES.keys().pick_random()
+		_side = SHORELINES.keys()[posmod(hash(Vector2i(center.round())), SHORELINES.size())] # 다인전의 모두와 이어하기에서 같은 쪽이어야 한다.
 		_line = _snap_line(_side.dot(center) + NEAREST)
 	visible = on
 	_area = area
@@ -62,6 +74,33 @@ func to_land(at: Vector2) -> Vector2:
 	return at - _side * maxf(_side.dot(at) - _line - WADE, 0.0)
 
 
+func has_streets() -> bool:
+	return visible and not _area.has_area()
+
+
+## 무대의 바다 쪽 끝을 따라 놓인 것
+func on_stage() -> Array[Array]:
+	var list: Array[Array] = []
+	var along := _side.abs().orthogonal().abs()
+	var line := _side.dot(_area.end if _side.x + _side.y > 0.0 else _area.position)
+	for step in range(floori(along.dot(_area.position) / BLOCK) - 1, ceili(along.dot(_area.end) / BLOCK) + 1):
+		for prop: Array in EDGE:
+			list.append([prop[0], (_side * (line + prop[2]) + along * (step * BLOCK + prop[1])).round()])
+	return list
+
+
+## 바다에 잠길 것은 빼고, 물가를 따라 놓인 것을 더한다.
+func standing(block: Vector2i) -> Array[Array]:
+	var list := super(block).filter(func(prop): return _side.dot(prop[1]) < _line - SAND * 2.0)
+	var along := _side.abs().orthogonal().abs()
+	var corner := Vector2(block) * BLOCK
+	for prop: Array in EDGE:
+		var at: Vector2 = _side * (_line + prop[2]) + along * (along.dot(corner) + prop[1])
+		if Rect2(corner, Vector2.ONE * BLOCK).has_point(at):
+			list.append([prop[0], at])
+	return list
+
+
 func follow(center: Vector2, delta: float) -> void:
 	if not visible:
 		return
@@ -75,22 +114,9 @@ func _draw() -> void:
 		var edge := _area.end if _side.x + _side.y > 0.0 else _area.position
 		_draw_sea(_side.dot(edge))
 	else:
-		var first := (_center / BLOCK).floor()
-		for y in range(-1, 2):
-			for x in range(-1, 2):
-				for prop: Array in LAYOUT:
-					var at: Vector2 = (first + Vector2(x, y)) * BLOCK + prop[1]
-					if _side.dot(at) < _line - SAND * 2.0:
-						_draw_prop(prop[0], at)
 		if _side.dot(_center) > _line - VIEW:
 			_draw_sea(_line)
 	_draw_fog()
-
-
-func _draw_prop(kind: int, at: Vector2) -> void:
-	if absf(at.x - _center.x) > 300.0 or absf(at.y - _center.y) > 230.0:
-		return
-	draw_texture_rect_region(PROPS, Rect2(at - Vector2(CELL.x / 2.0, CELL.y - 4.0), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
 
 
 ## line부터 바깥쪽은 물결이 드나드는 바다. 보이는 만큼만 그린다.
@@ -108,9 +134,6 @@ func _draw_sea(line: float) -> void:
 		for step in range(0, int(LENGTH), 3):
 			var depth := roundf(line + reach + sin((from + step) * 0.05 + _time * 0.6 + i) * 2.5)
 			draw_rect(Rect2(_side * depth + along * (from + step), Vector2.ONE + along * 2.0), Color(FOAM, 0.4 - i * 0.18))
-	for block in range(0, int(LENGTH), int(BLOCK)):
-		for prop: Array in EDGE:
-			_draw_prop(prop[0], _side * (line + prop[2]) + along * (from + block + prop[1]))
 
 
 ## 천천히 흐르는 옅은 안개

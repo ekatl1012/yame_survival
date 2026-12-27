@@ -4,8 +4,10 @@ extends OfficeBoss
 
 enum Stage { JUDGE, SLAY, ADVENT }
 
-const MOVES := preload("res://assets/sprites/move_yehyeon.png")
-const SLAY_MOVES := preload("res://assets/sprites/move_yehyeon_s.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_yehyeon.png")
+static var SLAY_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_yehyeon_s.png")
 const SLAY_SHEET := preload("res://assets/sprites/boss_yehyeon_s.png")
 const SWORD_DRAWN := 51.0
 const STAB_DRAWN := 113.0

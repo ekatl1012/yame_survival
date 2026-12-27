@@ -46,7 +46,7 @@ var save_slots := RunSave.SLOTS ## 보통 플레이의 저장 칸 수. 죽어도
 var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이브. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
-var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이)
+var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이), dice_low와 dice_high(3연속 최솟값, 최댓값), fell_tree_elf와 fell_tree(세계수 부수기), slay_로 시작하는 것(스킨을 입고 보스 쓰러뜨리기)
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
 
 var _toast := FeatToast.new()
@@ -169,6 +169,8 @@ func claim_feat(feat: Dictionary) -> bool:
 		return false
 	feat_gifts.append(feat.id)
 	yame_dice += feat.get("dice", 0)
+	if feat.has("skin_gift"):
+		add_skin(feat.skin_gift)
 	return save_file()
 
 

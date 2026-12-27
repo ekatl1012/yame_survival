@@ -50,7 +50,7 @@ func _cast_lightstep() -> void:
 	var length := _range() * Balance.LIGHTSTEP_REACH
 	_player.office.untouchable = maxf(_player.office.untouchable, Balance.LIGHTSTEP_TIME + 0.1)
 	_play("lightstep", _middle(), _player.facing.angle(), length / 148.0)
-	_player.dash(_player.facing * length, Balance.LIGHTSTEP_TIME)
+	_player.dash(_player.facing * length, Balance.LIGHTSTEP_TIME, true)
 	for enemy in _in_front(length, 16.0):
 		_hit("lightstep", enemy, _stats.roll_damage("mag") * 2, Vector2.ZERO)
 

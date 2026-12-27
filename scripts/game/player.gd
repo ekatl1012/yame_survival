@@ -95,6 +95,7 @@ var shield := 0.0 ## 보호막이 더 막을 수 있는 피해
 var shield_left := 0.0
 var fastest_enemy := 0.0 ## 시야 안에서 가장 빠른 적의 속도. Game이 매 프레임 채운다.
 var dash_velocity := Vector2.ZERO ## 돌진이나 도약으로 움직이는 속도
+var is_mourning := false ## 다인전에서 같은 팀 사람이 쓰러져 있는지. Coop이 채운다.
 var friends: Array[Player] = [] ## 다인전에서 같은 팀인, 서 있는 다른 사람들. 내 회복이 닿는다. Coop이 채운다.
 var mates: Array[Fighter] = [] ## 다인전에서 함께 싸우는 다른 사람들과 그 아군. BossLink가 채운다.
 var allies: Array[Summon] = [] ## 필드에 있는 아군. Game과 같은 목록이다.
@@ -111,6 +112,8 @@ var _dash_left := 0.0
 var look := SaveData.look ## 이 판에서 입은 모습
 var is_moving := false ## 이번 프레임에 걸었는지
 var _leaping := false ## 도약 중에는 피해를 받지 않는다.
+var has_blinked := false ## 이번 프레임에 순간이동했는지. Game이 구조물에 막히는지 볼 때 지운다.
+var _is_flying := false ## 구조물을 넘어가는 돌진 중인지
 var _leap_ready := false ## 다음 SPACE 스킬이 강해진다.
 var _castling_used := false
 var _reflect_wait := 0.0
@@ -141,6 +144,7 @@ func _process(delta: float) -> void:
 	else:
 		dash_velocity = Vector2.ZERO
 		_leaping = false
+		_is_flying = false
 	act(delta, move_speed(), strike_interval())
 	_wave_time += delta
 	is_moving = is_dashing or has_walked
@@ -285,7 +289,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if dead or _invincible > 0.0 or jinyeong.vanish_left > 0.0:
 		return false
 	if attacker and attacker.relentless: # 무엇으로도 피하거나 막지 못한다.
-		super(siren.suffer(_capped(amount * attacker.force() * (1.0 + damyeon.rage()), attacker)), attacker)
+		super(siren.suffer(_capped(amount * attacker.force() * Feats.hurt_from(attacker) * mourn("mourn_guard", -1.0) * (1.0 + damyeon.rage()), attacker)), attacker)
 		office.on_hurt()
 		luna.on_hurt(attacker)
 		dabi.on_hurt()
@@ -324,11 +328,11 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		valentina.on_avoid()
 		return false
 	if attacker:
-		amount *= attacker.force()
+		amount *= attacker.force() * Feats.hurt_from(attacker)
 		if attacker.is_held("no_boost") and not attacker.is_boss: # 강화 절단
 			amount = minf(amount, 1.0)
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
-	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness())
+	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0)
 	if is_staggered():
 		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
 	if attacker and office.swan_blocks():
@@ -624,6 +628,13 @@ func gain_tech(star: Dictionary) -> void:
 		change_stats(func(): stats.bonus[effect] += star.bonus[effect])
 	change_stats(func(): stats.diagonal = techs.passive("diagonal"))
 	jinyeong.on_open(star)
+	take_spear()
+
+
+## 업적 보상: 시에나이드의 테크를 모두 열면 세이렌::유키노의 청정투척창이 열린다.
+func take_spear() -> void:
+	if "slay_siren" in SaveData.feat_gifts and not RolePlay.is_on() and not techs.has("srn_spear") and Skins.branch_of(Sienaid.ID).all(techs.has):
+		techs.open(Techs.stars_for("skill_e").filter(func(star): return star.id == "srn_spear")[0])
 
 
 ## 이 판에서만 그 스킨을 입는다. 저장된 모습은 그대로다.
@@ -1016,9 +1027,26 @@ func leap() -> void:
 	_leap_ready = true
 
 
-func dash(way: Vector2, time: float) -> void:
+## is_flight이면 그동안 맵의 구조물을 넘어간다.
+func dash(way: Vector2, time: float, is_flight := false) -> void:
+	_is_flying = is_flight
 	dash_velocity = way / time
 	_dash_left = time
+
+
+## 순간이동. 맵의 구조물을 넘어간다.
+func blink(way: Vector2) -> void:
+	position += way
+	has_blinked = true
+
+
+## 같은 팀 사람이 쓰러져 있는 동안에만 붙는 업적 보상의 배수
+func mourn(gift: String, sign := 1.0) -> float:
+	return 1.0 + sign * Feats.gift(gift) / 100.0 if is_mourning else 1.0
+
+
+func is_flying() -> bool:
+	return _is_flying
 
 
 ## 지금 그 스킬에 드는 MP(줄이는 패시브를 넣기 전)
@@ -1193,7 +1221,7 @@ func care(owner := "") -> float:
 ## 옥가락지: 내가 회복한 만큼의 절반을 아군도 회복한다.
 func heal(amount: float) -> void:
 	var before := hp
-	super(minf(amount * (1.0 + inventory.effect("heal_more") + passive("somania") + Trials.bonus("mending") / 100.0), heal_room))
+	super(minf(amount * (1.0 + inventory.effect("heal_more") + passive("somania") + (Trials.bonus("mending") + Feats.gift("mending")) / 100.0), heal_room))
 	heal_room -= hp - before
 	var share := (hp - before) * inventory.effect("shared_heal")
 	if share > 0.0:

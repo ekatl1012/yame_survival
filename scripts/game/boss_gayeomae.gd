@@ -4,7 +4,8 @@ extends OfficeBoss
 
 signal eggs_laid(spots: Array[Vector2])
 
-const MOVES := preload("res://assets/sprites/move_gayeomae.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_gayeomae.png")
 const SIN_MAX := 3
 const SIN_RATIO := 0.15
 const SIN_FADE := 8.0

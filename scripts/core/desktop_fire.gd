@@ -60,7 +60,7 @@ static func toggle() -> void:
 static func guests() -> Array[String]:
 	var list: Array[String] = []
 	for id: String in Skins.LIST:
-		var guest: String = SAME_GUEST.get(id, id)
+		var guest: String = SAME_GUEST.get(id, Skins.base(id))
 		if id in SaveData.skins and Skins.LIST[id].frames == Skins.PEOPLE and guest not in list:
 			list.append(guest)
 	return list

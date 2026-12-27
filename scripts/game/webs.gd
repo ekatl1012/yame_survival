@@ -1,11 +1,10 @@
 class_name Webs
-extends Node2D
-## 거미집 테마: 어둠 속에 늘어진 붉은 실, 실에 감긴 것들, 부서진 자동 인형. 모두 장식이라 길을 막지 않는다.
+extends Backdrop
+## 거미집 테마: 어둠 속에 늘어진 붉은 실, 실에 감긴 것들, 부서진 자동 인형. 서 있는 것의 밑동은 길을 막는다.
 ## 끝없는 바닥에서는 BLOCK 크기마다 같은 자리에 되풀이되고, 보스전에서는 무대 위쪽에 커다란 거미집이 걸린다.
 
 enum Prop { CURTAIN, COCOON, WEB, SPOOL, DOLL, NEEDLES, LIMBS, BALL }
 
-const BLOCK := 384.0
 const PROPS := preload("res://assets/sprites/web_props.png")
 const CELL := Vector2(96, 80)
 const WALL := preload("res://assets/sprites/web_wall.png")
@@ -28,6 +27,29 @@ var _center := Vector2.ZERO
 func _init() -> void:
 	z_index = -4
 	visible = false
+	sheet = PROPS
+	cell = CELL
+	layout = LAYOUT
+	irons = [Prop.NEEDLES]
+	toughness = {Prop.CURTAIN: 10.0, Prop.COCOON: 30.0, Prop.WEB: 20.0, Prop.SPOOL: 40.0, Prop.DOLL: 80.0, Prop.NEEDLES: 30.0, Prop.LIMBS: 10.0, Prop.BALL: 20.0}
+	bases = {
+		Prop.CURTAIN: [],
+		Prop.COCOON: [base(26, 8)],
+		Prop.WEB: [base(78, 6)],
+		Prop.SPOOL: [base(42, 12)],
+		Prop.DOLL: [base(58, 12)],
+		Prop.NEEDLES: [base(68, 6)],
+		Prop.LIMBS: [],
+		Prop.BALL: [base(34, 10)],
+	}
+
+
+func has_streets() -> bool:
+	return visible and not _area.has_area()
+
+
+func on_stage() -> Array[Array]:
+	return along_wall(EDGE, _area)
 
 
 func show_web(on: bool, area: Rect2) -> void:
@@ -51,16 +73,8 @@ func _draw() -> void:
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			var corner := (first + Vector2(x, y)) * BLOCK
-			for prop: Array in LAYOUT:
-				_draw_prop(prop[0], corner + prop[1])
 			for i in THREADS.size():
 				_draw_thread(corner, THREADS[i], i)
-
-
-## at은 발의 위치
-func _draw_prop(kind: Prop, at: Vector2) -> void:
-	if absf(at.x - _center.x) <= VIEW.x and absf(at.y - _center.y) <= VIEW.y:
-		draw_texture_rect_region(PROPS, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
 
 
 ## 처진 실이 천천히 흔들린다.
@@ -82,5 +96,3 @@ func _draw_wall() -> void:
 	var size := WALL.get_size()
 	var width := _area.size.x + 192.0
 	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
-	for prop: Array in EDGE:
-		_draw_prop(prop[0], _area.position + Vector2(_area.size.x * prop[1], 10))

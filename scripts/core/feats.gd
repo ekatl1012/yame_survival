@@ -4,7 +4,11 @@ class_name Feats
 ## id: 저장에 쓰는 이름(바꾸지 않는다), name: 업적명({nickname}은 플레이어의 닉네임, 정하지 않았으면 nameless), task: 과제 내용
 ## 이루는 조건은 하나만 적는다. wave: 도달할 웨이브, trials: 모든 시련을 깬 횟수, stats: 모든 스탯의 값, skin: 얻을 스킨(둘이면 +로 잇는다)
 ## skins: 모든 스킨, met: 다 채울 도감의 갈래, deed: SaveData.do_deed()로 적는 일
-## 보상은 업적 탭에서 받는다. fate: 새 판을 시작할 때마다 더 갖는 운명점, dice: 한 번 받는 YAME DICE
+## 보상은 업적 탭에서 받는다. fate: 새 판을 시작할 때마다 더 갖는 운명점, dice: 한 번 받는 YAME DICE, low와 high: 내 피해 주사위의 최솟값과 최댓값에 늘 더하는 값, elf_power와 elf_hurt: 엘프에게 가하고 받는 피해(%),
+## index_power, finger_power, gayeomae_power, unru_power: 검지, 다른 손가락, 가여매, 공운루에게 가하는 피해(%, arganess_power부터도 같다. GROUPS의 무리도 된다). office_hurt: 피스 사무소 보스에게 받는 피해(%)가 줄어드는 만큼,
+## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
+## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
+## secret이면 이루기 전에는 과제 내용을 가린다. slay: 그 스킨(skins)을 입고 마지막 일격(skill이 있으면 그 스킬로)으로 쓰러뜨릴 보스(foes, 이름이나 소속). 여러 가지면 하나만 이루면 된다
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
 	{"id": "wave_100", "name": "100번의 범람", "task": "WAVE 100 달성하기", "wave": 100, "fate": 1},
@@ -51,7 +55,34 @@ const LIST: Array[Dictionary] = [
 	{"id": "all_foes", "name": "훤히 다 보여", "task": "모든 보스와 몹 도감 채우기", "met": ["boss", "mob"], "fate": 1},
 	{"id": "all_items", "name": "없는 거 빼고 다 있는", "task": "모든 아이템 도감 채우기", "met": ["item"], "fate": 1},
 	{"id": "party", "name": "TRPG는 친구와 함께", "task": "처음으로 멀티 플레이 하기", "deed": "party", "dice": 1},
+	{"id": "dice_low", "name": "불운의 아이콘!", "task": "3연속 주사위 최솟값", "deed": "dice_low", "low": 1},
+	{"id": "dice_high", "name": "행운의 아이콘!", "task": "3연속 주사위 최댓값", "deed": "dice_high", "high": 1},
+	{"id": "fell_tree_elf", "name": "패륜아", "task": "엘프인 상태로 세계수 부수기", "deed": "fell_tree_elf", "secret": true, "elf_power": 15, "elf_hurt": 5},
+	{"id": "fell_tree", "name": "엘프들의 부모킬러", "task": "엘프가 아닌 상태로 세계수 부수기", "deed": "fell_tree", "secret": true, "elf_power": 10},
+	{"id": "slay_eka", "name": "잘했다, 딸램!", "task": "이음 스킨을 입고 에카 쓰러뜨리기", "deed": "slay_eka", "slay": [{"skins": ["ieum"], "foes": ["eka"]}], "who": "ieum", "secret": true, "mourn_power": 10},
+	{"id": "slay_ieum", "name": "천살[天殺]", "task": "에카 스킨을 입고 이음 쓰러뜨리기", "deed": "slay_ieum", "slay": [{"skins": ["eka"], "foes": ["ieum"]}], "who": "eka", "secret": true, "mourn_guard": 10},
+	{"id": "slay_cookie", "name": "하지만 상관 없다, 이제 이 D쫀쿠는 내 것이니까.", "task": "조감 스킨을 입고 에카 쓰러뜨리기", "deed": "slay_cookie", "slay": [{"skins": ["jogam"], "foes": ["eka"]}], "who": "jogam", "secret": true, "mending": 5},
+	{"id": "slay_pay", "name": "... 연봉 협상 때 보지", "task": "에카를 뺀 피스 사무소 스킨을 입고 이음 쓰러뜨리기", "deed": "slay_pay", "slay": [{"skins": ["yami", "argia", "jogam", "gayeomae", "ieum"], "foes": ["ieum"]}], "who": "ieum", "secret": true, "office_hurt": 5},
+	{"id": "slay_index", "name": "지금만은, 똑똑히 기억해.", "task": "야미 스킨을 입고 단지로 검지 쓰러뜨리기", "deed": "slay_index", "slay": [{"skins": ["yami"], "foes": ["index"], "skill": "danji"}], "who": "yami", "secret": true, "index_power": 10, "finger_power": 5},
+	{"id": "slay_gayeomae", "name": "사감은 없답니다", "task": "공운루 스킨을 입고 가여매 쓰러뜨리기", "deed": "slay_gayeomae", "slay": [{"skins": ["unru"], "foes": ["gayeomae"]}], "who": "unru", "secret": true, "gayeomae_power": 5},
+	{"id": "slay_unru", "name": "사저의 자리를 계승하는 중입니다", "task": "가여매 스킨을 입고 공운루 쓰러뜨리기", "deed": "slay_unru", "slay": [{"skins": ["gayeomae"], "foes": ["unru"]}], "who": "gayeomae", "secret": true, "unru_power": 5},
+	{"id": "slay_arganess", "name": "... 그러게 몸종 취급 하지 말았어야지.", "task": "뤼헨 스킨을 입고 아르가네스 쓰러뜨리기", "deed": "slay_arganess", "slay": [{"skins": ["ruhen"], "foes": ["arganess"]}], "who": "ruhen", "secret": true, "arganess_power": 5},
+	{"id": "slay_lady", "name": "{nickname} 여사, 노망났나?", "task": "아르가네스 스킨을 입고 유키노 쓰러뜨리기, 또는 그 반대", "deed": "slay_lady", "slay": [{"skins": ["arganess"], "foes": ["yukino"]}, {"skins": ["yukino"], "foes": ["arganess"]}], "who": "arganess", "secret": true, "lady_power": 5},
+	{"id": "slay_terra", "name": "Confrontation", "task": "오태순 스킨을 입고 테라기담 1 소속 인물 쓰러뜨리기", "deed": "slay_terra", "slay": [{"skins": ["taesun"], "foes": ["ruhen", "arganess", "tanu", "taesun", "yukino", "trent"]}], "who": "taesun", "secret": true, "skin_gift": "taesun_dual"},
+	{"id": "slay_siren", "name": "이것이, 저의 절망[晢望]입니다.", "task": "시에나이드 스킨을 입고 세이렌::유키노 쓰러뜨리기", "deed": "slay_siren", "slay": [{"skins": ["sienaid"], "foes": ["siren_yukino"]}], "who": "sienaid", "secret": true, "prize": "시에나이드 테크 전부 해금 시 세이렌::유키노의 청정투척창 해금"},
+	{"id": "slay_sienaid", "name": "... 결국 너도 절망할 뿐이야.", "task": "세이렌::유키노 스킨을 입고 시에나이드 쓰러뜨리기", "deed": "slay_sienaid", "slay": [{"skins": ["siren_yukino"], "foes": ["sienaid"]}], "who": "siren_yukino", "secret": true, "skin_gift": "siren_yukino_despair"},
+	{"id": "slay_same", "name": "결국 너도 똑같아.", "task": "표필현 스킨을 입고 이담연이나 이예현 쓰러뜨리기", "deed": "slay_same", "slay": [{"skins": ["pilhyeon"], "foes": ["damyeon", "yehyeon"]}], "who": "pilhyeon", "secret": true, "skin_gift": "pilhyeon_dosal"},
 ]
+## 보상이 함께 붙는 보스의 무리
+const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"]}
+const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low": "주사위 최솟값 +%d", "high": "주사위 최댓값 +%d", "elf_power": "엘프에게 가하는 피해 +%d%%", "elf_hurt": "엘프에게 받는 피해 +%d%%",
+	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
+	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
+	"mourn_power": "사망해 있는 팀원이 있을 경우, 가하는 피해 +%d%%", "mourn_guard": "사망해 있는 팀원이 있을 경우, 받는 피해 -%d%%", "mending": "받는 회복 +%d%%"}
+const STREAK := 3 ## 주사위가 이만큼 이어서 최솟값이나 최댓값이면 이룬다.
+
+static var _gifts := {} ## 보상의 이름 -> 받은 것의 합
+static var _counted := -1 ## _gifts를 셀 때 받은 보상의 수
 
 
 ## 저장된 기록으로 이뤘는지. 스탯은 판에서만 알 수 있어 has_stats()로 따로 본다.
@@ -61,7 +92,7 @@ static func is_met(feat: Dictionary) -> bool:
 	if feat.has("trials"):
 		return Trials.LIST.all(func(trial): return SaveData.trial_clears(trial.id) >= feat.trials)
 	if feat.has("skins"):
-		return SaveData.skins.size() >= Skins.LIST.size()
+		return Skins.earned().all(func(id): return id in SaveData.skins)
 	if feat.has("met"):
 		return feat.met.all(func(chapter): return _chapter(chapter).all(func(one): return SaveData.has_met(chapter, one.id)))
 	if feat.has("deed"):
@@ -71,6 +102,34 @@ static func is_met(feat: Dictionary) -> bool:
 
 static func _chapter(chapter: String) -> Array:
 	return {"boss": Codex.BOSSES, "mob": Codex.MOBS}.get(chapter, []) if chapter != "item" else Items.all()
+
+
+## 적에게 가하는 피해가 보상으로 늘어나는 비율
+static func power_against(enemy: Enemy) -> float:
+	var sum := gift("elf_power") if Elvenheim.is_elf(enemy) else 0
+	sum += gift(enemy.faction + "_power") if enemy.faction else 0
+	if enemy.is_boss:
+		sum += gift(enemy.kind_id + "_power") if REWARDS.has(enemy.kind_id + "_power") else 0
+		for group: String in GROUPS:
+			sum += gift(group + "_power") if enemy.kind_id in GROUPS[group] and REWARDS.has(group + "_power") else 0
+	return sum / 100.0
+
+
+## 적에게 받는 피해의 배수
+static func hurt_from(enemy: Enemy) -> float:
+	var sum := gift("elf_hurt") if Elvenheim.is_elf(enemy) else 0
+	if enemy.is_boss:
+		sum -= gift("office_hurt") if enemy.kind_id in GROUPS.office else 0
+	return 1.0 + sum / 100.0
+
+
+## 보스에게 마지막 일격을 넣었다. skill은 그 일격의 스킬
+static func slay(costume: String, kind: String, faction: String, skill: String) -> void:
+	var skin := Skins.base(costume)
+	for feat in LIST:
+		for way: Dictionary in feat.get("slay", []):
+			if skin in way.skins and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill:
+				SaveData.do_deed(feat.deed)
 
 
 static func has_stats(feat: Dictionary, stats: PlayerStats) -> bool:
@@ -84,11 +143,21 @@ static func people(feat: Dictionary) -> Array:
 
 
 static func title(feat: Dictionary) -> String:
-	return feat.name.replace("{nickname}", SaveData.nickname if SaveData.nickname else feat.get("nameless", ""))
+	return feat.name.replace("{nickname}", SaveData.nickname if SaveData.nickname else feat.get("nameless", "")).strip_edges()
 
 
 static func reward_text(feat: Dictionary) -> String:
-	return "시작 운명점 +%d" % feat.fate if feat.has("fate") else "YAME DICE +%d" % feat.dice
+	if feat.has("skin_gift"):
+		return "스킨 " + Skins.LIST[feat.skin_gift].name
+	if feat.has("prize"):
+		return feat.prize
+	return ", ".join(REWARDS.keys().filter(func(key): return feat.has(key)).map(func(key): return REWARDS[key] % feat[key]))
+
+
+## 그 스킨을 보상으로 주는 업적. 없으면 빈 사전
+static func of_skin(id: String) -> Dictionary:
+	var at := LIST.find_custom(func(feat): return feat.get("skin_gift", "") == id)
+	return LIST[at] if at >= 0 else {}
 
 
 ## 받을 수 있는 보상의 수
@@ -96,10 +165,22 @@ static func gifts() -> int:
 	return LIST.filter(SaveData.can_claim).size()
 
 
-## 보상으로 받은 시작 운명점. 시련에는 붙지 않는다.
+## 보상으로 받은 시작 운명점
 static func start_fate() -> int:
-	var sum := 0
-	for feat in LIST:
-		if feat.id in SaveData.feat_gifts:
-			sum += feat.get("fate", 0)
-	return sum
+	return gift("fate")
+
+
+## 보상으로 받은, 판마다 붙는 것(dice 말고 모두)의 합. 시련과 RP 모드에는 붙지 않는다.
+static func gift(key: String) -> int:
+	if Waves.trial != "" or RolePlay.is_on():
+		return 0
+	if _counted != SaveData.feat_gifts.size():
+		_counted = SaveData.feat_gifts.size()
+		_gifts = {}
+		for kind: String in REWARDS:
+			_gifts[kind] = 0
+		for feat in LIST:
+			for name: String in _gifts:
+				if feat.id in SaveData.feat_gifts:
+					_gifts[name] += feat.get(name, 0)
+	return _gifts[key]

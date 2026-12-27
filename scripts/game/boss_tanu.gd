@@ -2,7 +2,8 @@ class_name BossTanu
 extends TerraBoss
 ## 타누: 체력이 줄 때마다 봉인이 풀려 강해지고, 기술을 쓸 때마다 자기 체력을 잃는다.
 
-const MOVES := preload("res://assets/sprites/move_tanu.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_tanu.png")
 const LINES: Array[float] = [0.7, 0.4, 0.1]
 const STAGE_POWER := 0.1
 const COST := 0.01

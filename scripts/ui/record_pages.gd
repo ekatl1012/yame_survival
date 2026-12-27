@@ -149,6 +149,8 @@ func _feat(feat: Dictionary) -> PanelContainer:
 	claim.disabled = not SaveData.can_claim(feat)
 	if feat.id in SaveData.feat_gifts:
 		claim.text = "받음"
+	elif not done:
+		claim.text = "미해금"
 	claim.pressed.connect(func():
 		if SaveData.claim_feat(feat):
 			claim.text = "받음"

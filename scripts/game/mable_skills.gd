@@ -61,7 +61,7 @@ func _slip_behind(attacker: Enemy) -> void:
 	var way := from.direction_to(attacker.position)
 	if way == Vector2.ZERO:
 		way = _player.facing
-	_player.position = attacker.position + way * Balance.MAB_PARRY_BEHIND
+	_player.position = _game.to_land(attacker.position + way * Balance.MAB_PARRY_BEHIND)
 	_player.facing = Vector2.from_angle(snappedf((-way).angle(), PI / 4))
 
 

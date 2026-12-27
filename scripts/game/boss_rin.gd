@@ -10,8 +10,10 @@ signal called(thing: Enemy, at: Vector2) ## 가짜를 무대에 세운다.
 enum Kind { NET, SINGLE, HEAVY }
 
 const MASKED := preload("res://assets/sprites/boss_rin_mask.png")
-const MOVES := preload("res://assets/sprites/move_rin.png")
-const MASKED_MOVES := preload("res://assets/sprites/move_rin_mask.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_rin.png")
+static var MASKED_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_rin_mask.png")
 const IRON := Color("c4ccdc")
 const TANGLE := 0.3 ## 거미줄에 걸리면 느려지는 비율
 const TANGLE_TIME := 1.5

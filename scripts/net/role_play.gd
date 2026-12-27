@@ -15,7 +15,7 @@ static func is_on() -> bool:
 ## 그 테크에서 고를 수 있는 인물(스킨의 id)
 static func people_of(tech: Dictionary) -> Array[String]:
 	var list: Array[String] = []
-	for id: String in Skins.LIST:
+	for id: String in Skins.earned():
 		if tech.stars.any(func(star): return star.id == _root(id)):
 			list.append(id)
 	return list

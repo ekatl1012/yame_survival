@@ -5,7 +5,7 @@ extends RefCounted
 const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
 const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
 
-## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다.
+## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다.
 const LIST := {
 	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
 	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
@@ -24,12 +24,14 @@ const LIST := {
 	"ruhen": {"name": "뤼헨", "sheet": preload("res://assets/sprites/boss_ruhen.png"), "frames": PEOPLE},
 	"yukino": {"name": "유키노", "sheet": preload("res://assets/sprites/boss_yukino.png"), "frames": PEOPLE},
 	"taesun": {"name": "오태순", "sheet": preload("res://assets/sprites/boss_taesun.png"), "frames": PEOPLE},
+	"taesun_dual": {"name": "오태순 - [ 이중인격 ]", "sheet": preload("res://assets/sprites/boss_taesun_dual.png"), "frames": PEOPLE, "base": "taesun"},
 	"trent": {"name": "트렌트", "sheet": preload("res://assets/sprites/boss_trent.png"), "frames": PEOPLE},
 	"unru": {"name": "공운루", "sheet": preload("res://assets/sprites/boss_unru.png"), "frames": PEOPLE},
 	"damyeon": {"name": "이담연", "sheet": preload("res://assets/sprites/boss_damyeon.png"), "frames": PEOPLE},
 	"ruen": {"name": "뤼엔", "sheet": preload("res://assets/sprites/boss_ruen.png"), "frames": PEOPLE},
 	"valentina": {"name": "발렌치나", "sheet": preload("res://assets/sprites/boss_valentina.png"), "frames": PEOPLE},
 	"pilhyeon": {"name": "표필현", "sheet": preload("res://assets/sprites/boss_pilhyeon.png"), "frames": PEOPLE},
+	"pilhyeon_dosal": {"name": "표필현 - [ 도살 ]", "sheet": preload("res://assets/sprites/boss_pilhyeon_dosal.png"), "frames": PEOPLE, "base": "pilhyeon"},
 	"seolui": {"name": "유설의", "sheet": preload("res://assets/sprites/boss_seolui.png"), "frames": PEOPLE},
 	"seonghyeon": {"name": "이성현", "sheet": preload("res://assets/sprites/boss_seonghyeon.png"), "frames": PEOPLE},
 	"jinyeong": {"name": "이진영", "sheet": preload("res://assets/sprites/boss_jinyeong.png"), "frames": PEOPLE},
@@ -46,6 +48,7 @@ const LIST := {
 	"sienaid": {"name": "시에나이드", "sheet": preload("res://assets/sprites/boss_sienaid.png"), "frames": PEOPLE},
 	"do": {"name": "도", "sheet": preload("res://assets/sprites/boss_do.png"), "frames": PEOPLE, "star": "sienaid"},
 	"siren_yukino": {"name": "세이렌::유키노", "sheet": preload("res://assets/sprites/boss_siren_yukino.png"), "frames": PEOPLE},
+	"siren_yukino_despair": {"name": "세이렌::유키노 - [ 절망 ]", "sheet": preload("res://assets/sprites/boss_siren_yukino_despair.png"), "frames": PEOPLE, "base": "siren_yukino"},
 	"vector": {"name": "벡터", "sheet": preload("res://assets/sprites/boss_vector.png"), "frames": PEOPLE},
 	"dabi": {"name": "다비", "sheet": preload("res://assets/sprites/boss_dabi.png"), "frames": PEOPLE},
 }
@@ -55,10 +58,20 @@ const HEAD := 14 ## 머리의 폭(도트)
 static var _faces := {}
 
 
+## 업적으로 얻는 다른 모습이면 본래 스킨의 id, 아니면 그대로
+static func base(id: String) -> String:
+	return LIST.get(id, {}).get("base", id)
+
+
+## 테크로 얻는 스킨들
+static func earned() -> Array:
+	return LIST.keys().filter(func(id): return base(id) == id)
+
+
 ## 그 별을 새겨서 갈래가 끝까지 열린 스킨들
 static func finished_by(star: Dictionary, techs: TechTree) -> Array[String]:
 	var list: Array[String] = []
-	for id: String in LIST:
+	for id: String in earned():
 		var branch := branch_of(LIST[id].get("star", id))
 		if star.id in branch and branch.all(func(other): return techs.has(other)):
 			list.append(id)

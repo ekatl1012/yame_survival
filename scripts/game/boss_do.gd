@@ -6,7 +6,8 @@ extends WernaPair
 signal vanished ## 검이 되어 맞지 않는다.
 signal returned
 
-const MOVES := preload("res://assets/sprites/move_do.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_do.png")
 const DARK := Color("9c8cbc")
 const STACK := preload("res://assets/ui/count_stack.png")
 const SLASH_DRAWN := 68.0 ## 그림에 그려진 크기

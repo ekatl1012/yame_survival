@@ -2,7 +2,8 @@ class_name BossIeum
 extends OfficeBoss
 ## 이음: 악장이 넘어갈 때마다 무대 전체에 정해진 무늬로 공격이 떨어진다.
 
-const MOVES := preload("res://assets/sprites/move_ieum.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_ieum.png")
 const MOVEMENT_INTERVAL := 8.0
 const MOVEMENT_INTERVAL_SECOND := 6.0
 const AIM_TIME := 1.0

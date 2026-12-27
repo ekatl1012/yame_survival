@@ -172,7 +172,7 @@ func _cast_srn_teleport() -> void:
 	var near := _in_circle(_middle(), Balance.SRN_TELEPORT_RADIUS).filter(func(enemy): return not enemy.is_thing)
 	_play("srn_teleport", from, 0.0, Balance.SRN_TELEPORT_RADIUS / TELEPORT_DRAWN)
 	var ride := _player.facing * Balance.SRN_TELEPORT_LENGTH
-	_player.position += ride
+	_player.blink(ride)
 	_play("srn_teleport", _player.position, 0.0, Balance.SRN_TELEPORT_RADIUS / TELEPORT_DRAWN)
 	for enemy: Enemy in near:
 		if not enemy.is_boss:
@@ -190,7 +190,7 @@ func _carry(enemy: Enemy, ride: Vector2) -> void:
 	if _game._is_guest():
 		enemy.knockback = ride.normalized() * sqrt(2.0 * Enemy.FRICTION * ride.length())
 	else:
-		enemy.position += ride
+		enemy.position = _game.to_land(enemy.position + ride)
 
 
 ## 고통의 레퀴엠

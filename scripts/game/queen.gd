@@ -10,7 +10,8 @@ signal last_warning ## 판 전체가 터지기 직전의 예고
 
 enum Act { CHILDREN, STUNNED, DUEL, FLIP }
 
-const MOVES := preload("res://assets/sprites/move_queen.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_queen.png")
 const STUN_MOVE := "stun" ## 흐트러진 동안 되풀이하는 줄
 const STUN_STEP := 0.12
 const SIZE := 2

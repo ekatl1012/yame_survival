@@ -1,12 +1,11 @@
 class_name Garden
-extends Node2D
-## 계원 테마의 정원: 낮은 담장, 둥근 문, 소나무 분재, 작은 연못, 꽃 무더기. 모두 장식이라 길을 막지 않는다.
+extends Backdrop
+## 계원 테마의 정원: 낮은 담장, 둥근 문, 소나무 분재, 작은 연못, 꽃 무더기. 서 있는 것의 밑동은 길을 막는다.
 ## 바닥에 흩어진 카드는 밟으면 뒤집히기만 한다. 앞면은 빛 무늬, 뒷면은 어둠 무늬다.
 ## 끝없는 정원에서는 BLOCK 크기마다 같은 자리에 되풀이되고, 보스전에서는 무대 위쪽에 담장이 늘어선다.
 
 enum Prop { BONSAI, LANTERN, POND, WALL, GATE, FLOWERS, ROCK, BUSH }
 
-const BLOCK := 384.0
 const PROPS := preload("res://assets/sprites/garden_props.png")
 const CELL := Vector2(96, 96)
 const WALL := preload("res://assets/sprites/garden_wall.png")
@@ -37,6 +36,26 @@ var _under := Vector2i.MAX ## 지금 밟고 있는 카드
 func _init() -> void:
 	z_index = -7 # 카드는 공격 예고보다 아래에 놓인다.
 	visible = false
+	sheet = PROPS
+	cell = CELL
+	layout = LAYOUT
+	toughness = {Prop.BONSAI: 50.0, Prop.LANTERN: 150.0, Prop.WALL: 220.0, Prop.GATE: 250.0, Prop.ROCK: 280.0, Prop.BUSH: 20.0}
+	bases = {
+		Prop.BONSAI: [base(50, 14)],
+		Prop.LANTERN: [base(28, 10)],
+		Prop.WALL: [base(96, 14)],
+		Prop.GATE: [base(26, 14, -35), base(26, 14, 35)],
+		Prop.ROCK: [base(64, 14)],
+		Prop.BUSH: [base(68, 14)],
+	}
+
+
+func has_streets() -> bool:
+	return visible and not _area.has_area()
+
+
+func on_stage() -> Array[Array]:
+	return along_wall(EDGE, _area)
 
 
 func show_garden(on: bool, area: Rect2) -> void:
@@ -84,7 +103,7 @@ func _draw() -> void:
 	else:
 		for y in range(-1, 2):
 			for x in range(-1, 2):
-				for prop: Array in LAYOUT:
+				for prop: Array in LAYOUT.filter(func(item): return not bases.has(item[0])):
 					_draw_prop(prop[0], (first + Vector2(x, y)) * BLOCK + prop[1])
 	for i in PETALS:
 		var spot := Vector2(i * 97.3, i * 53.9) + Vector2(18.0 + i % 4 * 5.0, 12.0 + i % 3 * 4.0) * _time + Vector2(0, sin(_time * 1.3 + i) * 5.0)
@@ -116,5 +135,3 @@ func _draw_edge() -> void:
 	var size := WALL.get_size()
 	var width := _area.size.x + 192.0
 	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
-	for prop: Array in EDGE:
-		_draw_prop(prop[0], _area.position + Vector2(_area.size.x * prop[1], 10))

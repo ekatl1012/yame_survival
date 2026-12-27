@@ -10,9 +10,12 @@ enum Phase { LOCKED, FREE, EYE }
 
 const FREE_SPRITE := preload("res://assets/sprites/boss_luna_free.png")
 const EYE_SPRITE := preload("res://assets/sprites/boss_luna_eye.png")
-const MOVES := preload("res://assets/sprites/move_luna.png")
-const FREE_MOVES := preload("res://assets/sprites/move_luna_free.png")
-const EYE_MOVES := preload("res://assets/sprites/move_luna_eye.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_luna.png")
+static var FREE_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_luna_free.png")
+static var EYE_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_luna_eye.png")
 const SHARD := preload("res://assets/effects/luna_shard.png")
 const HOLY := Color("fff8e6")
 const GRAY := Color("b8bcc8")

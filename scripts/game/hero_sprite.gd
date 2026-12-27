@@ -217,12 +217,13 @@ const ROW_UP := 2
 const GRAY := preload("res://scripts/game/gray.gdshader")
 
 const SKIN := preload("res://scripts/game/skin.gdshader")
-const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": preload("res://assets/sprites/move_ruen_bare.png")} ## 가면을 벗은 뤼엔
-const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": preload("res://assets/sprites/move_luna_free.png")} ## 자물쇠를 푼 루나
-const FREE_SILA := {"sheet": preload("res://assets/sprites/boss_sila_free.png"), "moves": preload("res://assets/sprites/move_sila_free.png")} ## 날염에 들어 붉은 실의 검을 든 실라
-const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": preload("res://assets/sprites/move_sienaid_bare.png")} ## 도를 내보내 빈손인 시에나이드
-const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": preload("res://assets/sprites/move_jinyeong_s.png")} ## 소인화한 이진영
-const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": preload("res://assets/sprites/move_yehyeon_s.png")} ## 도살의 시간이나 강림 동안의 이예현
+const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": "res://assets/sprites/move_ruen_bare.png"} ## 가면을 벗은 뤼엔
+const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": "res://assets/sprites/move_luna_free.png"} ## 자물쇠를 푼 루나
+const FREE_SILA := {"sheet": preload("res://assets/sprites/boss_sila_free.png"), "moves": "res://assets/sprites/move_sila_free.png"} ## 날염에 들어 붉은 실의 검을 든 실라
+const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": "res://assets/sprites/move_sienaid_bare.png"} ## 도를 내보내 빈손인 시에나이드
+const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": "res://assets/sprites/move_jinyeong_s.png"} ## 소인화한 이진영
+const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": "res://assets/sprites/move_yehyeon_s.png"} ## 도살의 시간이나 강림 동안의 이예현
+const OTHER_FORMS := {"ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
 signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
 
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
@@ -245,6 +246,7 @@ var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
+var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들고 있는 두 모습의 동작 그림
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
 var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
@@ -348,6 +350,7 @@ static func _is_hat(sheet: Texture2D) -> bool:
 func _wear(id: String) -> void:
 	costume = id if Skins.LIST.has(id) else ""
 	_moves_left.clear()
+	_kept.clear()
 	if _motion:
 		_motion.queue_free()
 		_motion = null
@@ -439,9 +442,11 @@ func act(skill: String) -> bool:
 
 ## 동작 그림을 미리 불러 둔다. 싸우는 중에 처음 부르면 잠깐 멈칫할 수 있다.
 func ready_motion() -> void:
-	if _motion or not SkinMoves.LIST.has(costume):
+	if _motion or not SkinMoves.LIST.has(Skins.base(costume)):
 		return
 	_motion = BossMotion.new(SkinMoves.sheet(costume), SkinMoves.rows(costume))
+	if OTHER_FORMS.has(costume):
+		_kept = [_motion.texture, load(OTHER_FORMS[costume].moves)]
 	_motion.material = _skin_material(_motion, BossMotion.FOOT)
 	_motion.visible = false
 	add_child(_motion)
@@ -455,19 +460,19 @@ func set_revealed(on: bool) -> void:
 	if costume == "ruen":
 		_skin.texture = BARE_RUEN.sheet if on else Skins.LIST.ruen.sheet
 		if _motion:
-			_motion.texture = BARE_RUEN.moves if on else SkinMoves.sheet("ruen")
+			_motion.texture = load(BARE_RUEN.moves) if on else SkinMoves.sheet("ruen")
 	elif costume == Luna.ID:
 		_skin.texture = FREE_LUNA.sheet if on else Skins.LIST.luna.sheet
 		if _motion:
-			_motion.texture = FREE_LUNA.moves if on else SkinMoves.sheet(Luna.ID)
+			_motion.texture = load(FREE_LUNA.moves) if on else SkinMoves.sheet(Luna.ID)
 	elif costume == Sila.ID:
 		_skin.texture = FREE_SILA.sheet if on else Skins.LIST.sila.sheet
 		if _motion:
-			_motion.texture = FREE_SILA.moves if on else SkinMoves.sheet(Sila.ID)
+			_motion.texture = load(FREE_SILA.moves) if on else SkinMoves.sheet(Sila.ID)
 	elif costume == Sienaid.ID:
 		_skin.texture = BARE_SIENAID.sheet if on else Skins.LIST.sienaid.sheet
 		if _motion:
-			_motion.texture = BARE_SIENAID.moves if on else SkinMoves.sheet(Sienaid.ID)
+			_motion.texture = load(BARE_SIENAID.moves) if on else SkinMoves.sheet(Sienaid.ID)
 	elif costume == "unru":
 		for s: Sprite2D in [_skin, _motion]:
 			if s and s.material:
@@ -490,11 +495,11 @@ func _fit() -> void:
 	if is_drawn:
 		_skin.texture = SMALL_JINYEONG.sheet if _is_small else Skins.LIST.jinyeong.sheet
 		if _motion:
-			_motion.texture = SMALL_JINYEONG.moves if _is_small else SkinMoves.sheet(Jinyeong.ID)
+			_motion.texture = load(SMALL_JINYEONG.moves) if _is_small else SkinMoves.sheet(Jinyeong.ID)
 	elif costume == Yehyeon.ID:
 		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
 		if _motion:
-			_motion.texture = SLAY_YEHYEON.moves if _is_slaying else SkinMoves.sheet(Yehyeon.ID)
+			_motion.texture = load(SLAY_YEHYEON.moves) if _is_slaying else SkinMoves.sheet(Yehyeon.ID)
 
 
 ## 도살의 시간과 강림: 이예현의 눈빛과 칼날이 진홍색이 된다.

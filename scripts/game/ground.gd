@@ -38,4 +38,4 @@ func _draw() -> void:
 	draw_rect(bounds.grow(5), Color("1c1418"))
 	draw_rect(bounds.grow(4), EDGE)
 	draw_rect(bounds.grow(1), Color("1c1418"))
-	draw_texture_rect_region(texture, bounds, Rect2(Vector2.ZERO if _is_whole else bounds.position.posmodv(size), bounds.size))
+	draw_texture_rect_region(texture, bounds, Rect2(((size - bounds.size) / 2.0).floor() if _is_whole else bounds.position.posmodv(size), bounds.size))

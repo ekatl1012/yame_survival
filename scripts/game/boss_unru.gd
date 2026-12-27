@@ -5,7 +5,8 @@ extends OfficeBoss
 signal vanished ## 퀴네에: 완전히 사라진다. 다시 나타날 때까지 맞지 않는다.
 signal returned
 
-const MOVES := preload("res://assets/sprites/move_unru.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_unru.png")
 const HP := 0.75 ## 사라지고 흘려내는 시간이 길어 다른 보스보다 낮다.
 const DAMAGE := 0.6
 const JADE := Color("8fe6e0")
@@ -61,7 +62,6 @@ var _sign := Sprite2D.new() ## 머리 위에 뜨는, 베낀 스킬의 그림
 var _sign_left := 0.0
 var _next_copy := 0
 var _own_moves: Array[String] = []
-var _sheets := {} ## 불러온 베낀 동작의 그림. 번호 -> Texture2D
 
 
 func _init(kind: String, wave: int) -> void:
@@ -219,19 +219,15 @@ func _change_sheet(move: String) -> void:
 
 
 func _load_sheet(index: int) -> Texture2D:
-	if _sheets.get(index) == null:
-		var path := UnruCopies.path(index)
-		_sheets[index] = ResourceLoader.load_threaded_get(path) if _sheets.has(index) else load(path)
-	return _sheets[index]
+	return MoveSheets.take(UnruCopies.path(index))
 
 
 ## 싸우는 중에 멈칫하지 않게, 베끼는 순간부터 뒤에서 그림을 불러온다.
 func _prepare_sheets(id: String) -> void:
 	for move: String in UnruCopies.of(id):
 		var index := UnruCopies.sheet(move)
-		if index >= 0 and not _sheets.has(index):
-			ResourceLoader.load_threaded_request(UnruCopies.path(index))
-			_sheets[index] = null
+		if index >= 0:
+			MoveSheets.ask(UnruCopies.path(index))
 
 
 ## 빗나간 공격을 베낀다. 눈이 번쩍이고 머리 위에 그 스킬이 뜬다.

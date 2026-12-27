@@ -236,7 +236,7 @@ const FLAME_MP := 4.0 ## 1초에 쓰는 MP
 const FLAME_START := 4 ## 이만큼 태울 MP가 있어야 켜진다.
 const FLAME_BEAT := 10 ## 이만큼 태울 때마다 SPACE 스킬을 한 번 쓴 것으로 센다.
 const FLAME_POWER := 0.7 / 1.5 ## 한 번 태울 때의 피해(표에 적힌 피해의 배수)
-const FLAME_PUSH := 145.0 ## 추악하고 미천한 것: 한 번 태울 때 밀어내는 힘
+const FLAME_PUSH := 220.0 ## 추악하고 미천한 것: 한 번 태울 때 밀어내는 힘
 const FLAME_SCORCH := 2
 const FLAME_HALF_WIDTH := 28.0 ## 불줄기의 폭의 절반
 const SCORCH_MAX := 99 ## 소각 손상
@@ -342,7 +342,7 @@ const REVIVE_SAFE := 2.0
 const MAX_ALIVE := 70
 ## 경쟁전
 const DUEL_RISE := 5.0 ## 마지막 웨이브 전에 쓰러진 뒤 다시 일어날 때까지(초)
-const DUEL_ARENA := Vector2i(10, 8) ## 싸움터의 칸
+const DUEL_ARENA := Vector2i(11, 9) ## 싸움터의 칸
 const DUEL_GAP := 130.0 ## 싸움터의 가운데에서 처음 서는 자리까지
 const DUEL_COUNT := 3.0 ## 싸움을 시작하기 전에 세는 시간(초)
 const DUEL_POWER := 0.68 ## 상대의 체력은 그 웨이브의 보스를 이 값으로 나눈 만큼 버틴다. duel_power()가 쓴다.
@@ -437,6 +437,9 @@ const ELF := { ## 엘븐하임의 엘프와 하이엘프
 	"high_archer": {"hp": 3.2, "damage": 1.6, "speed": 1.2, "worth": 5},
 	"high_spirit": {"hp": 3.6, "damage": 1.8, "speed": 1.1, "worth": 6},
 }
+const TREE_BLOW := 100000.0 ## 세계수는 한 번에 이만큼 다쳐야 부서진다. 모자란 피해는 쌓이지 않는다.
+const TREE_REACH := 60.0 ## 스탯으로 어림한 피해의 이만큼으로도 TREE_BLOW에 못 미치면 세계수를 때리는 것으로 치지 않는다.
+const TREE_FALL_TIME := 2.0 ## 세계수가 무너지고 보스전으로 넘어가기까지(초)
 const ELF_LAND := Vector2(80, 145) ## 세계수에서 뛰어내리는 자리까지, 플레이어에게서 떨어진 거리
 const TEMPLARS_MAX := 3 ## 한 웨이브에 나오는 신전 기사
 const TEMPLAR_GUARD := 0.5 ## 신전 기사가 정면에서 막아 내는 피해의 비율
@@ -972,6 +975,8 @@ const NEEDLE_POISON := 0.3
 const REMAINS_TIME := 6.0 ## 퇴행 시테러의 유해
 const EAT_TIME := 1.5
 const EAT_HEAL := 0.3
+## 플레이어가 몸으로 밀 수 없는 덩치 큰 몹
+const HUGE_MOBS: Array[String] = ["lion", "chief", "wolf", "watcher", "arms", "brute", "giant", "templar"]
 const PIECE_DAMAGE := 2.0 ## 체스 몹의 공격력(들개 피해의 배수)
 const KNIGHT_SURE_RATIO := 0.1 ## 나이트의 피해에서 보호막과 피해 감소를 무시하는 비율
 
@@ -1148,6 +1153,10 @@ static func duel_power(wave: int) -> float:
 	return DUEL_POWER * (DUEL_HP.x + DUEL_HP.y * wave) / boss_stats(wave, LATE_BOSS_SOFT).hp
 
 
+const BOSS_EASE_WAVE := 30 ## 보통 보스전: 이 웨이브부터 보스의 체력에 BOSS_EASE를 곱한다.
+const BOSS_EASE := 0.87
+
+
 ## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다. 시련의 보스는 훨씬 강하다.
 static func boss_stats(wave: int, part := LATE_BOSS) -> Dictionary:
 	var stats := _growth(wave)
@@ -1162,6 +1171,8 @@ static func boss_stats(wave: int, part := LATE_BOSS) -> Dictionary:
 		var calm := pow(BOSS_CALM, late(wave))
 		stats.damage /= calm
 		stats.hp *= pow(calm, BOSS_TOUGH)
+		if wave >= BOSS_EASE_WAVE and part == LATE_BOSS: # 경쟁전의 기준(LATE_BOSS_SOFT)은 그대로 둔다.
+			stats.hp *= BOSS_EASE
 	return stats
 
 const STR_SKILL_POWER := 0.005 ## 근력 1마다 늘어나는 스킬 피해의 비율

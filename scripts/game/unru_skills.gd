@@ -97,11 +97,11 @@ func _cast_glance() -> void:
 			effects.wave(center, reach, JADE)
 			targets = _in_circle(center, reach)
 		"cells":
-			var cell := Board.cell_of(_player.position + way * Board.CELL)
+			var cell := Board.cell_of(_player.position + way * Board.SKILL_CELL, Board.SKILL_CELL)
 			for x in range(-1, 2):
 				for y in range(-1, 2):
-					effects.wave(Board.center(cell + Vector2i(x, y)), Board.CELL * 0.5, JADE)
-			targets = _game.targets_in(func(at: Vector2): return Board.distance(Board.cell_of(at), cell) <= 1)
+					effects.wave(Board.center(cell + Vector2i(x, y), Board.SKILL_CELL), Board.SKILL_CELL * 0.5, JADE)
+			targets = _game.targets_in(func(at: Vector2): return Board.distance(Board.cell_of(at, Board.SKILL_CELL), cell) <= 1)
 		_:
 			effects.wave(_middle(), reach * 1.3, JADE)
 			effects.wave(_middle(), reach * 0.7, JADE)

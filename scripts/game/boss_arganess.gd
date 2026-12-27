@@ -2,7 +2,8 @@ class_name BossArganess
 extends TerraBoss
 ## 아르가네스: 멀리서 푸른 불꽃을 쏜다. 뤼헨이 살아 있으면 받을 피해의 절반을 뤼헨이 대신 받는다.
 
-const MOVES := preload("res://assets/sprites/move_arganess.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_arganess.png")
 const SHARE := 0.5
 const FLAME_LENGTH := 180.0
 const FLAME_DRAWN := 94.0

@@ -63,7 +63,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 
 ## 그 스킨이 그 스킬을 쓸 때의 동작. 자기 스킬이 아니면 비어 있다.
 static func find(costume: String, skill: String) -> Dictionary:
-	var entry: Variant = LIST.get(costume, {}).get(skill, {})
+	var entry: Variant = LIST.get(Skins.base(costume), {}).get(skill, {})
 	return {"moves": [entry]} if entry is String else entry
 
 
@@ -73,4 +73,4 @@ static func sheet(costume: String) -> Texture2D:
 
 ## 그림의 줄 순서대로 적은 동작의 이름
 static func rows(costume: String) -> Array:
-	return BossMotion.ROWS["rin" if costume == "rin_mask" else costume]
+	return BossMotion.ROWS["rin" if costume == "rin_mask" else Skins.base(costume)]

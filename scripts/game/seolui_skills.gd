@@ -140,7 +140,7 @@ func _cast_plunge() -> void:
 		if not await _wait(Balance.PLUNGE_CHARGE / 3.0):
 			return
 	_player.office.untouchable = maxf(_player.office.untouchable, 0.4)
-	_player.dash(_player.facing * Balance.PLUNGE_LEAP, 0.2)
+	_player.dash(_player.facing * Balance.PLUNGE_LEAP, 0.2, true)
 	if not await _wait(0.2):
 		return
 	var radius := _range() * Balance.PLUNGE_RADIUS

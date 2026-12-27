@@ -5,7 +5,8 @@ extends OfficeBoss
 
 signal shaken(power: float)
 
-const MOVES := preload("res://assets/sprites/move_valentina.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_valentina.png")
 const WALK := 66.0
 const SECOND_INTERVAL := 0.8 ## 2막에서 기술 사이의 간격에 곱하는 값
 ## 기술마다 빨간 자리에서 걸어 나와야 하는 가장 먼 거리(도트)

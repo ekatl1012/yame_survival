@@ -88,7 +88,7 @@ func _cast_disposal() -> void:
 	var chest := _middle()
 	var way := _player.facing
 	var length := _range() * Balance.DISPOSAL_REACH
-	var ride := way * length * Balance.DISPOSAL_RIDE
+	var ride := _game.clear_way(from, way * length * Balance.DISPOSAL_RIDE)
 	var struck := {} # 적 -> 마지막으로 베인 자리
 	_game.flash(Color("2a0a08"), 0.45, 0.5)
 	for i in 5:
@@ -129,10 +129,9 @@ func _on_line(from: Vector2, way: Vector2, length: float, half_width: float) -> 
 
 ## 표식이 붙은 적을 발렌치나의 스킬로 쓰러뜨리면 그 자리의 5x5칸이 터진다.
 func burst(at: Vector2) -> void:
-	var cell := Board.cell_of(at)
-	_game.effects.play("hunt_blast", Board.center(cell))
+	_game.effects.play("hunt_blast", Board.center(Board.cell_of(at, Board.SKILL_CELL), Board.SKILL_CELL))
 	_game.shake(5.0)
-	for enemy in _game.targets_in(func(point: Vector2): return Board.distance(Board.cell_of(point), cell) <= Balance.HUNT_CELLS, false):
+	for enemy in _game.targets_in(func(point: Vector2): return Board.in_block(at, point, Balance.HUNT_CELLS), false):
 		_game.extra_hit(enemy, _stats.roll_damage("str+pro") * _player.power(), BLOOD)
 
 

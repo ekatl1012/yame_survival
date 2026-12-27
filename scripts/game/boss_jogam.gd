@@ -2,7 +2,8 @@ class_name BossJogam
 extends OfficeBoss
 ## 조감: 정확한 간격으로 내리치고, 2막에는 무대 가운데의 시곗바늘이 한 바퀴씩 돈다.
 
-const MOVES := preload("res://assets/sprites/move_jogam.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_jogam.png")
 const RINGS := 3
 const SWEEP_INTERVAL := 15.0
 const SWEEP_TIME := 6.0

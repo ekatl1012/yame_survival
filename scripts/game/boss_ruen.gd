@@ -7,8 +7,10 @@ extends OfficeBoss
 signal shaken(power: float)
 
 const BARE_SHEET := preload("res://assets/sprites/boss_ruen_bare.png")
-const MOVES := preload("res://assets/sprites/move_ruen.png")
-const BARE_MOVES := preload("res://assets/sprites/move_ruen_bare.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_ruen.png")
+static var BARE_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_ruen_bare.png")
 ## 무기가 쌓는 헤르메스 -> [예고(초), 피해의 배수]
 const TIERS := {1: [1.15, 1.4], 2: [0.95, 2.2], 3: [0.78, 3.2]}
 ## 무기마다 빨간 자리에서 걸어 나와야 하는 가장 먼 거리(도트)

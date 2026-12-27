@@ -2,7 +2,8 @@ class_name BossCeres
 extends WernaPair
 ## 세레스: 멀리서 총과 폭탄을 쏜다. 여섯 발을 쓰면 멈춰 서서 재장전하고, 그때 더 아프게 맞는다.
 
-const MOVES := preload("res://assets/sprites/move_ceres.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_ceres.png")
 const SILVER := Color("dfe8f6")
 const HOLY := Color("ffe28a")
 const COSTS := {"_bang": 1, "_pops": 2, "_fireworks": 2, "_rapid": 5} ## 기술마다 쓰는 탄

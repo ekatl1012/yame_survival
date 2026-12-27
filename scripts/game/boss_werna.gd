@@ -5,8 +5,10 @@ extends WernaPair
 signal called(spots: Array[Vector2]) ## 야전 치료의 아야오를 부른다. Game이 patients를 채운다.
 
 const UNIFORM := preload("res://assets/sprites/boss_barheit.png")
-const MOVES := preload("res://assets/sprites/move_werna.png")
-const UNIFORM_MOVES := preload("res://assets/sprites/move_barheit.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_werna.png")
+static var UNIFORM_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_barheit.png")
 const THREAD := Color("ffe9a0")
 const BELL_DRAWN := 66.0 ## 그림에 그려진 크기
 

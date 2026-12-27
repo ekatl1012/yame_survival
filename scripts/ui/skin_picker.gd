@@ -56,6 +56,9 @@ func _describe(id: String) -> String:
 		return "기본 모습"
 	if id in SaveData.skins:
 		return Skins.LIST[id].name
+	var feat := Feats.of_skin(id)
+	if not feat.is_empty():
+		return "%s: 업적 \"%s\"의 보상입니다" % [Skins.LIST[id].name, Feats.title(feat)]
 	return "%s: 테크를 끝까지 열면 얻습니다" % Skins.LIST[id].name
 
 

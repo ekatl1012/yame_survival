@@ -2,7 +2,8 @@ class_name BossDabi
 extends PaleerPair
 ## 다비: 멀리서 불을 놓는다. 불을 쓸 때마다 열기가 오르고, 가득 차면 주저앉아 식힌다. 쓰러져도 죽지 않고 물러난다.
 
-const MOVES := preload("res://assets/sprites/move_dabi.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_dabi.png")
 const HOT := Color("bfeaff")
 const FLAME := Color("2c78f2")
 const SMALL_CHEST := Vector2(0, -9)

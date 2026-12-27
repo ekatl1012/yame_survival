@@ -199,8 +199,12 @@ func beside_blow(amount: float) -> float:
 	return amount
 
 
-func dash(way: Vector2, time: float) -> void:
-	_pass("dash", [way, time])
+func blink(way: Vector2) -> void:
+	_pass("blink", [way])
+
+
+func dash(way: Vector2, time: float, is_flight := false) -> void:
+	_pass("dash", [way, time, is_flight])
 
 
 func add_nerve(amount: float) -> void:

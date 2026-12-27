@@ -6,7 +6,8 @@ signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)
 signal pooled(pool: Node2D) ## 바닥에 피 웅덩이를 놓는다.
 
-const MOVES := preload("res://assets/sprites/move_taehyeon.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_taehyeon.png")
 const BLOOD := Color("c83040")
 const BLEED := 0.8 ## 혈창에 맞으면 흘리는 피(공격력의 배수)
 const BLEED_TIME := 3.0

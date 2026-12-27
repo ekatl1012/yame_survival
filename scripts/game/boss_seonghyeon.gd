@@ -4,7 +4,8 @@ extends OfficeBoss
 
 signal shaken(power: float)
 
-const MOVES := preload("res://assets/sprites/move_seonghyeon.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_seonghyeon.png")
 const STEEL := Color("7fd8d0")
 const GUARD_INTERVAL := 10.0 ## 원호 방어
 const GUARD_INTERVAL_TRIAL := 6.0

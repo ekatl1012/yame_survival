@@ -50,7 +50,7 @@ func _cast_travel() -> void:
 	var length := _range() * Balance.TRAVEL_LENGTH
 	var color := COPY_TINT if _is_copy else Techs.STRIKES.lance.color as Color
 	_game.effects.line(_middle(), _player.facing, length, color)
-	_player.dash(_player.facing * length, Balance.TRAVEL_TIME)
+	_player.dash(_player.facing * length, Balance.TRAVEL_TIME, true)
 	var targets := _in_front(length, Balance.THRUST_HALF_WIDTH)
 	for enemy in targets:
 		_hit("travel", enemy, _stats.roll_damage("agi") * 2 + _stats.throw_damage(1, maxi(int(_player.speed_ratio() * 100.0), 1)), _player.facing * 170.0)

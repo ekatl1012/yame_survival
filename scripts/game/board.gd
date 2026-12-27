@@ -2,20 +2,23 @@ class_name Board
 extends RefCounted
 ## 체스판: 칸의 위치와, 어느 칸에 어느 기물이 서 있는지. 한 칸에는 기물이 하나만 선다.
 
-const CELL := 48.0
+const CELL := 42.0
+const SKILL_CELL := 48.0 ## 플레이어의 스킬과 아이템이 "둘레 3×3칸"을 셀 때 쓰는 칸. 체스판의 칸과 따로 둔다.
+const ARENA := Vector2i(9, 9) ## 보스전 무대의 칸
 const ORTHOGONAL: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const DIAGONAL: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
 
+var is_walled: Callable ## 그 자리를 구조물이 막고 있는지
 var bounds := Rect2i() ## 비어 있으면 끝없이 이어진 판
 var _cells := {} ## 칸 -> Piece
 
 
-static func cell_of(at: Vector2) -> Vector2i:
-	return Vector2i((at / CELL).floor())
+static func cell_of(at: Vector2, side := CELL) -> Vector2i:
+	return Vector2i((at / side).floor())
 
 
-static func center(cell: Vector2i) -> Vector2:
-	return (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
+static func center(cell: Vector2i, side := CELL) -> Vector2:
+	return (Vector2(cell) + Vector2(0.5, 0.5)) * side
 
 
 static func rect(cell: Vector2i) -> Rect2:
@@ -29,6 +32,11 @@ static func is_black(cell: Vector2i) -> bool:
 ## 가로, 세로, 대각선을 모두 1로 세는 거리
 static func distance(a: Vector2i, b: Vector2i) -> int:
 	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+## 플레이어의 스킬이 at이 든 칸에서 reach칸까지 닿을 때 spot도 맞는지
+static func in_block(at: Vector2, spot: Vector2, reach := 1) -> bool:
+	return distance(cell_of(at, SKILL_CELL), cell_of(spot, SKILL_CELL)) <= reach
 
 
 func contains(cell: Vector2i) -> bool:
@@ -53,7 +61,7 @@ func inside(list: Array[Vector2i]) -> Array[Vector2i]:
 
 
 func is_free(cell: Vector2i) -> bool:
-	return contains(cell) and not _cells.has(cell)
+	return contains(cell) and not _cells.has(cell) and not (is_walled.is_valid() and is_walled.call(center(cell) + Piece.FOOT))
 
 
 func pieces() -> Array:

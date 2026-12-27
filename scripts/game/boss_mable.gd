@@ -5,7 +5,8 @@ extends OfficeBoss
 
 signal shaken(power: float)
 
-const MOVES := preload("res://assets/sprites/move_mable.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_mable.png")
 const GRASS := preload("res://assets/effects/mab_grass.png")
 const GRASS_FRAMES := 6
 const GRASS_FOOT := Vector2(16, 22) ## 수풀 그림에서 땅에 닿는 곳

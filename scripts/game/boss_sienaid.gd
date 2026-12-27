@@ -3,8 +3,10 @@ extends WernaPair
 ## 시에나이드: 1단계에는 도를 검으로 쥐고, 2단계에는 사람이 된 도와 함께, 3단계에는 도가 검과 사람을 오가는 동안 싸운다.
 ## 심판의 저울로 플레이어의 카르마를 재고, 기도로 회복한다. 처음 쓰러지면 세계수의 힘으로 한 번 되살아난다. 도가 언제 나오고 돌아가는지도 여기서 정한다.
 
-const MOVES := preload("res://assets/sprites/move_sienaid.png")
-const BARE_MOVES := preload("res://assets/sprites/move_sienaid_bare.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_sienaid.png")
+static var BARE_MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_sienaid_bare.png")
 const BARE := preload("res://assets/sprites/boss_sienaid_bare.png")
 const LIGHT := Color("ffdc78")
 ## 그림에 그려진 크기
@@ -144,6 +146,11 @@ func lose(amount: float) -> bool:
 
 func is_rising() -> bool:
 	return _fall_left > 0.0 or _rise_left > 0.0
+
+
+## 세계수가 부서졌으면 되살아나지 못한다.
+func forbid_rise() -> void:
+	_has_risen = true
 
 
 ## 처음 쓰러지면 무릎을 꿇고, 세계수의 녹색 기운을 받아 다시 일어선다. 그동안은 다치지 않는다.

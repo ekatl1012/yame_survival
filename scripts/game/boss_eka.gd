@@ -2,7 +2,8 @@ class_name BossEka
 extends OfficeBoss
 ## 에카: 붙잡아 끌어당기고, 체력이 줄 때마다 백조들이 무대를 가로지른다.
 
-const MOVES := preload("res://assets/sprites/move_eka.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_eka.png")
 const BOND_INTERVAL := 12.0
 const THREAD_TIME := 1.0
 const SWAN_LINES: Array[float] = [0.75, 0.5, 0.25]

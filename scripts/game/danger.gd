@@ -4,6 +4,7 @@ extends RefCounted
 ## 적이 주는 모든 피해는 여기를 거친다.
 
 signal landed(owner: Enemy) ## 적의 공격이 떨어졌다. 아무도 맞지 않았어도 부른다.
+signal struck(owner: Enemy, is_hit: Callable) ## 적의 공격이 떨어진 자리. 구조물도 여기에 다친다.
 signal recoiled(owner: Enemy) ## <절망> PTSD에 걸린 적이 제 공격에 스스로 맞았다.
 signal evaded(owner: Enemy, shape: String) ## 플레이어가 붉은 자리에 있다가 떨어지기 전에 빠져나왔거나, 숨은 채로 맞지 않았다.
 
@@ -96,6 +97,8 @@ func step(delta: float, fighters: Array[Fighter]) -> void:
 			recoiled.emit(zone.owner)
 		if zone.owner and not zone.get("faint", false):
 			landed.emit(zone.owner)
+			if is_instance_valid(zone.owner):
+				struck.emit(zone.owner, func(at): return covers(zone, at))
 		if zone.touched and zone.owner and player not in hit and not player.dead:
 			evaded.emit(zone.owner, _kind_of(zone))
 
@@ -113,6 +116,7 @@ static func _catches(zone: Dictionary, fighter: Fighter) -> bool:
 	return not (fighter is Player and fighter.jinyeong.is_small()) or SMALL_EDGES.all(func(edge): return covers(zone, fighter.position + edge))
 
 
+## 그 자리가 붉은 영역 안인지
 static func covers(zone: Dictionary, at: Vector2) -> bool:
 	if zone.shape:
 		return zone.shape.has(at)

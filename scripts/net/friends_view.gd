@@ -64,7 +64,7 @@ func _draw_arrow(at: Vector2, angle: float, color: Color, other: RemotePlayer) -
 	draw_colored_polygon(ARROW_EDGE, UiKit.NIGHT)
 	draw_colored_polygon(ARROW, Color(color, 0.5 if other.dead else 1.0))
 	draw_set_transform(Vector2.ZERO)
-	var far := roundi(other.position.distance_to(_coop.eye().position) / Board.CELL)
+	var far := roundi(other.position.distance_to(_coop.eye().position) / Board.SKILL_CELL)
 	var text := "%s %d칸" % [Party.now.title(other.id), far]
 	var half := UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / Balance.BASE_ZOOM / 2.0
 	_draw_text(at - Vector2.from_angle(angle) * Vector2(half + 11.0, 15.0) + Vector2(0, 4), text, color) # 화살표에 닿지 않게 안쪽으로

@@ -5,7 +5,8 @@ extends OfficeBoss
 signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)
 
-const MOVES := preload("res://assets/sprites/move_seolui.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_seolui.png")
 const PLUM := Color("ffc4dc")
 const THUNDER := Color("8cc8ff")
 const PLUM_MAX := 3

@@ -1,11 +1,10 @@
 class_name Alley
-extends Node2D
-## 홍원 테마의 비 온 뒤 밤 골목: 등롱을 매단 기둥, 간판, 노점, 돌사자, 물웅덩이의 파문. 모두 장식이라 길을 막지 않는다.
+extends Backdrop
+## 홍원 테마의 비 온 뒤 밤 골목: 등롱을 매단 기둥, 간판, 노점, 돌사자, 물웅덩이의 파문. 서 있는 것의 밑동은 길을 막는다.
 ## 끝없는 골목에서는 BLOCK 크기마다 같은 자리에 되풀이되고, 보스전에서는 무대 위쪽에 가게들이 늘어선다.
 
 enum Prop { POST, GOLD_LAMP, JADE_LAMP, SIGN, STALL, JARS, LION }
 
-const BLOCK := 384.0
 const PROPS := preload("res://assets/sprites/china_props.png")
 const CELL := Vector2(64, 80)
 const WALL := preload("res://assets/sprites/china_wall.png")
@@ -13,6 +12,7 @@ const WALL := preload("res://assets/sprites/china_wall.png")
 const LAYOUT := [[Prop.STALL, Vector2(300, 84)], [Prop.SIGN, Vector2(250, 88)], [Prop.LION, Vector2(48, 250)], [Prop.JARS, Vector2(338, 262)], [Prop.JARS, Vector2(130, 60)], [Prop.SIGN, Vector2(200, 356)]]
 ## 등롱 줄을 맨 두 기둥의 발
 const STRINGS := [[Vector2(40, 140), Vector2(180, 140)], [Vector2(230, 212), Vector2(370, 212)], [Vector2(80, 340), Vector2(170, 340)]]
+const ROPES := 100 ## 등롱 줄의 번호
 const LAMP_GAP := 28.0
 const POST_TOP := 62.0
 const SAG := 9.0
@@ -31,6 +31,31 @@ var _center := Vector2.ZERO
 func _init() -> void:
 	z_index = -4
 	visible = false
+	sheet = PROPS
+	cell = CELL
+	layout = LAYOUT
+	toughness = {Prop.POST: 40.0, Prop.SIGN: 40.0, Prop.STALL: 80.0, Prop.JARS: 20.0, Prop.LION: 250.0}
+	bases = {
+		Prop.POST: [base(12, 6)],
+		Prop.SIGN: [base(24, 8)],
+		Prop.STALL: [base(58, 14)],
+		Prop.JARS: [base(42, 12)],
+		Prop.LION: [base(34, 12)],
+	}
+	layout = LAYOUT.duplicate()
+	for i in STRINGS.size():
+		layout.append([Prop.POST, STRINGS[i][0]])
+		layout.append([Prop.POST, STRINGS[i][1]])
+		layout.append([ROPES + i, STRINGS[i][0] + Vector2(0, 0.1)]) # 기둥 바로 앞에 걸린다.
+		bases[ROPES + i] = []
+
+
+func has_streets() -> bool:
+	return visible and not _area.has_area()
+
+
+func on_stage() -> Array[Array]:
+	return along_wall(EDGE_POSTS.map(func(x): return [Prop.LION if x < 0.1 or x > 0.9 else Prop.JARS, x]), _area, 8.0)
 
 
 func show_street(on: bool, area: Rect2) -> void:
@@ -56,42 +81,65 @@ func _draw() -> void:
 		for x in range(-1, 2):
 			var corner := (first + Vector2(x, y)) * BLOCK
 			for prop: Array in LAYOUT:
-				if prop[0] == Prop.STALL:
+				if prop[0] == Prop.STALL and not is_broken(Prop.STALL, corner + prop[1]):
 					_draw_pool(corner + prop[1] + Vector2(18, 2), GOLD)
-				_draw_prop(prop[0], corner + prop[1])
-			for ends: Array in STRINGS:
-				_draw_string(corner + ends[0], corner + ends[1])
+			for i in STRINGS.size():
+				if not is_broken(ROPES + i, corner + STRINGS[i][0] + Vector2(0, 0.1)):
+					_draw_string_light(corner + STRINGS[i][0], corner + STRINGS[i][1])
 
 
 func _is_far(at: Vector2) -> bool:
 	return absf(at.x - _center.x) > VIEW.x or absf(at.y - _center.y) > VIEW.y
 
 
-## at은 발의 위치
-func _draw_prop(kind: Prop, at: Vector2) -> void:
-	if not _is_far(at):
-		draw_texture_rect_region(PROPS, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
-
-
-## 두 기둥 사이에 늘어진 줄과, 거기 매달려 살랑이는 등롱
-func _draw_string(from: Vector2, to: Vector2) -> void:
+## 등롱 줄 아래의 빛
+func _draw_string_light(from: Vector2, to: Vector2) -> void:
 	if _is_far((from + to) / 2.0):
 		return
-	var length := to.x - from.x
-	var count := int(length / LAMP_GAP) - 1
+	var count := int((to.x - from.x) / LAMP_GAP) - 1
 	for i in count:
-		_draw_pool(from + Vector2(length * (i + 1) / (count + 1), 4), _lamp_color(i))
-	_draw_prop(Prop.POST, from)
-	_draw_prop(Prop.POST, to)
-	var top := from - Vector2(0, POST_TOP)
+		_draw_pool(from + Vector2((to.x - from.x) * (i + 1) / (count + 1), 4), _lamp_color(i))
+
+
+## 기둥이 쓰러지면 거기 맨 등롱 줄도 떨어진다.
+func hangs_on(kind: int, at: Vector2) -> Array[Vector3i]:
+	var list: Array[Vector3i] = []
+	var spot := at.posmod(BLOCK)
+	for i in STRINGS.size():
+		if kind == Prop.POST and spot in STRINGS[i]:
+			list.append(key(ROPES + i, at - spot + STRINGS[i][0] + Vector2(0, 0.1)))
+	return list
+
+
+func is_lively(kind: int) -> bool:
+	return kind >= ROPES
+
+
+func paint(on: CanvasItem, kind: int, at: Vector2) -> void:
+	if kind >= ROPES:
+		_draw_string(on, STRINGS[kind - ROPES][1].x - STRINGS[kind - ROPES][0].x, at)
+	else:
+		super(on, kind, at)
+
+
+func look_rect(kind: int) -> Rect2:
+	if kind >= ROPES:
+		return Rect2(0, -POST_TOP, STRINGS[kind - ROPES][1].x - STRINGS[kind - ROPES][0].x, 40)
+	return super(kind)
+
+
+## 두 기둥 사이에 늘어진 줄과, 거기 매달려 살랑이는 등롱. 원점은 왼쪽 기둥의 발이고 at은 그 자리
+func _draw_string(on: CanvasItem, length: float, at: Vector2) -> void:
+	var count := int(length / LAMP_GAP) - 1
+	var top := Vector2(0, -POST_TOP)
 	for x in range(0, int(length), 2):
-		draw_rect(Rect2((top + Vector2(x, _sag(x / length))).round(), Vector2(2, 1)), ROPE)
+		on.draw_rect(Rect2((top + Vector2(x, _sag(x / length))).round(), Vector2(2, 1)), ROPE)
 	for i in count:
 		var t := (i + 1.0) / (count + 1)
-		var sway := roundf(sin(_time * 1.3 + i * 1.1 + from.x) * 1.4)
+		var sway := roundf(sin(_time * 1.3 + i * 1.1 + at.x) * 1.4)
 		var hook := top + Vector2(length * t + sway, _sag(t))
 		var kind := Prop.GOLD_LAMP if _lamp_color(i) == GOLD else Prop.JADE_LAMP
-		draw_texture_rect_region(PROPS, Rect2((hook - Vector2(CELL.x / 2.0, 2)).round(), Vector2(CELL.x, 34)), Rect2(Vector2(kind * CELL.x, 0), Vector2(CELL.x, 34)))
+		on.draw_texture_rect_region(PROPS, Rect2((hook - Vector2(CELL.x / 2.0, 2)).round(), Vector2(CELL.x, 34)), Rect2(Vector2(kind * CELL.x, 0), Vector2(CELL.x, 34)))
 
 
 func _sag(t: float) -> float:
@@ -134,5 +182,3 @@ func _draw_shops() -> void:
 	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
 	for x in range(0, int(_area.size.x), 32):
 		_draw_pool(_area.position + Vector2(x + 16, 6), _lamp_color(int(x / 32.0)))
-	for x in EDGE_POSTS:
-		_draw_prop(Prop.LION if x < 0.1 or x > 0.9 else Prop.JARS, _area.position + Vector2(_area.size.x * x, 8))

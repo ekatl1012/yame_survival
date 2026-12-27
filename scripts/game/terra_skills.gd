@@ -199,8 +199,7 @@ func scorch(enemy: Enemy, dealt: float, amount: int) -> bool:
 
 ## 그 자리의 둘레 3×3칸에 있는 적들
 func _around(at: Vector2) -> Array[Enemy]:
-	var here := Board.cell_of(at)
-	return _game.targets_in(func(spot: Vector2): return Board.distance(Board.cell_of(spot), here) <= 1)
+	return _game.targets_in(func(spot: Vector2): return Board.in_block(at, spot))
 
 
 ## 고귀한 백색 스태프: 쓰러진 적이 푸른 불꽃으로 터진다. 이 폭발로 쓰러진 적은 다시 터지지 않는다.
@@ -220,7 +219,7 @@ func ring(enemy: Enemy, dealt: float, owner: String) -> void:
 		return
 	if is_instance_valid(enemy):
 		at = enemy.position
-	_game.effects.wave(at + Vector2(0, -9), Board.CELL * 1.5 if is_wide else 14.0, RING_COLOR)
+	_game.effects.wave(at + Vector2(0, -9), Board.SKILL_CELL * 1.5 if is_wide else 14.0, RING_COLOR)
 	for target: Variant in _around(at) if is_wide else [enemy]: # 울리기 전에 사라졌을 수 있다.
 		if _is_alive(target):
 			_game.extra_hit(target, damage, RING_COLOR)

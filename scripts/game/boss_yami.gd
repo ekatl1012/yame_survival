@@ -2,7 +2,8 @@ class_name BossYami
 extends OfficeBoss
 ## 야미: 칼을 넣고 참는 동안 때리면, 맞은 만큼 발도의 줄이 늘어난다.
 
-const MOVES := preload("res://assets/sprites/move_yami.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_yami.png")
 const PATIENCE_INTERVAL := 12.0
 const PATIENCE_TIME := 4.0
 const MAX_LINES := 5

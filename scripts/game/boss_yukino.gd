@@ -2,7 +2,8 @@ class_name BossYukino
 extends TerraBoss
 ## 유키노: 멀리서 영혼을 쏘고, 발을 묶고, 달빛을 떨어뜨린다.
 
-const MOVES := preload("res://assets/sprites/move_yukino.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_yukino.png")
 const SNARE_TIME := 2.0
 const DOMAIN_TIME := 6.0
 const DOMAIN_INTERVAL := 25.0

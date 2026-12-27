@@ -5,7 +5,8 @@ extends OfficeBoss
 signal shaken(power: float)
 signal flashed(color: Color, time: float, power: float)
 
-const MOVES := preload("res://assets/sprites/move_rei.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_rei.png")
 const TWIN_TIME := 0.6
 const TWIN_GAP := 0.3
 const TWIN_RADIUS := 76.0

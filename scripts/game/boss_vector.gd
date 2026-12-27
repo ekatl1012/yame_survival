@@ -4,7 +4,8 @@ extends PaleerPair
 
 signal called(spots: Array[Vector2]) ## 거짓 구원자의 몹을 부른다. Game이 followers를 채운다.
 
-const MOVES := preload("res://assets/sprites/move_vector.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_vector.png")
 const WATER := Color("9cd0ff")
 const SHOT := Color("e8eefc")
 const WET := Color(0.72, 0.88, 1.3) ## 젖은 몹의 빛깔

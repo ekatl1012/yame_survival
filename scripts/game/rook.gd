@@ -17,13 +17,21 @@ var _castled := false
 
 
 func _init(wave: int) -> void:
-	super("rook", wave, preload("res://assets/sprites/piece_rook.png"))
+	super("rook", wave, preload("res://assets/sprites/walk_piece_rook.png"), true)
 
 
 func chase(target: Fighter, delta: float) -> void:
 	if not _castled:
 		_try_castling()
 	super(target, delta)
+
+
+func _walk_ways() -> Array[Vector2i]:
+	return Board.ORTHOGONAL
+
+
+func _can_reach(goal: Vector2i) -> bool:
+	return _harden >= HARDEN_MAX or goal in _around(false) or goal in _best_road(Board.ORTHOGONAL, ROAD_LENGTH, goal)
 
 
 func _think(target: Fighter) -> void:

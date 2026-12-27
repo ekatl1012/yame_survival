@@ -2,7 +2,8 @@ class_name BossTaesun
 extends TerraBoss
 ## 오태순: 연기 속으로 사라졌다 나타나 베고, 빛을 모아 타누를 지킨다.
 
-const MOVES := preload("res://assets/sprites/move_taesun.png")
+static var MOVES: Texture2D:
+	get: return MoveSheets.take("res://assets/sprites/move_taesun.png")
 const LIGHT := Color("ffe08a")
 const HIDE_TIME := 1.5
 const AMBUSH := 1.5 ## 연막 다음 공격의 배수
