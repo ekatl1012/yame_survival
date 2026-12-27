@@ -35,7 +35,6 @@ var _kit_used := false
 var _names_used := false
 var _praised := "" ## 칭찬 스티커로 다음 웨이브 동안 오를 스탯
 var _harms_before: Array = []
-var _healed := {} ## 우리 편 -> 지난 1초 동안의 회복 [지난 시간, 최대 체력의 비율]
 
 
 func _init(player: Player) -> void:
@@ -47,7 +46,6 @@ func step(delta: float) -> void:
 	counter_left = maxf(counter_left - delta, 0.0)
 	_counter_wait = maxf(_counter_wait - delta, 0.0)
 	_song_left = maxf(_song_left - delta, 0.0)
-	_step_log(delta)
 	_step_bandage(delta)
 	_step_longing(delta)
 	_step_beat(delta)
@@ -100,29 +98,18 @@ func patients() -> Array[Fighter]:
 
 
 ## 저마다 최대 체력의 ratio만큼 회복한다.
-func mend_all(ratio: float, targets := patients(), is_free := false) -> void:
+func mend_all(ratio: float, targets := patients()) -> void:
 	for target in targets:
-		mend(target, target.stats.max_hp() * ratio, is_free)
+		mend(target, target.stats.max_hp() * ratio)
 
 
-## 베르나의 별로 회복한다. 모두 더해 1초에 최대 체력의 MEND_CAP까지이고, is_free면 그 한도에 들지 않는다.
-## is_plain이면 다른 효과로 늘어나지 않는다.
-func mend(target: Fighter, amount: float, is_free := false, is_plain := false) -> void:
+## 베르나의 별로 회복한다. is_plain이면 다른 효과로 늘어나지 않는다.
+func mend(target: Fighter, amount: float, is_plain := false) -> void:
 	if target.dead or amount <= 0.0:
 		return
 	if not is_plain:
 		amount *= 1.0 + _care(target)
 	var most := target.stats.max_hp()
-	if not is_free:
-		var used := 0.0
-		for entry: Array in _healed.get(target, []):
-			used += entry[1]
-		amount = minf(amount, maxf(Balance.MEND_CAP - used, 0.0) * most)
-		if amount <= 0.0:
-			return
-		if not _healed.has(target):
-			_healed[target] = []
-		_healed[target].append([0.0, amount / most])
 	if target == _p and _p.terra.dark_left > 0.0:
 		_p.terra.turned.emit(amount)
 		return
@@ -157,15 +144,6 @@ func cover(target: Fighter, amount: float, time: float) -> void:
 		target.raise_shield(amount, time)
 	else:
 		(target as Summon).raise_cover(amount, time)
-
-
-func _step_log(delta: float) -> void:
-	for target in _healed.keys():
-		for entry: Array in _healed[target]:
-			entry[0] += delta
-		_healed[target] = _healed[target].filter(func(entry): return entry[0] < 1.0)
-		if _healed[target].is_empty():
-			_healed.erase(target)
 
 
 func wrap_bandage(more := true) -> void:
@@ -255,7 +233,7 @@ func on_attacked() -> void:
 ## 반짝임 속 스테이지: Q/E/R에 쓴 MP의 일부만큼 회복한다. 다른 효과로 늘거나 줄지 않는다.
 func on_spent(mp: float) -> void:
 	if is_on_stage():
-		mend(_p, minf(_p.mp_cost(mp) * Balance.SHINE_RATIO, _p.stats.max_hp() * Balance.SHINE_CAP), false, true)
+		mend(_p, _p.mp_cost(mp) * Balance.SHINE_RATIO, true)
 
 
 # --- 누군가의 사랑 이야기 ---

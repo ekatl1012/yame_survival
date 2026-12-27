@@ -836,9 +836,7 @@ const DEV_ROOM := 200 ## 모든 아이템이 들어가게 늘린 인벤토리 �
 const RECOVERY_CAP := 0.03 ## 리커버리 프로텍트가 공격 한 번에 회복할 수 있는 최대 체력의 비율
 
 ## 테라기담 2: 베르나 메이어
-const MEND_CAP := 0.02 ## 베르나의 별로 1초 동안 회복할 수 있는 최대 체력의 비율. 피와 살을 꿰매낸만 빠진다.
 const FAITH_HEAL := 0.15 ## 믿는 선의
-const FAITH_CAP := 0.005
 const FACE_SHIELD := 0.4 ## 마주할 의지
 const BLOOM_COST_SIDES := 3 ## 이지러진 꽃밭
 const BLOOM_TIME := 5.0
@@ -866,7 +864,6 @@ const LONG_VEIL_WAIT := 5.0
 const LONG_VEIL_TIME := 5.0
 const LONG_VEIL_RATIO := 0.005
 const SHINE_RATIO := 0.1 ## 반짝임 속 스테이지
-const SHINE_CAP := 0.02
 const LOVE_CARE := 0.25 ## 초록빛 노래
 const RESIST_TIME := 20.0
 const BEAT_TIME := 5.0 ## 성광소야곡
@@ -1361,7 +1358,6 @@ const SIE_BLESS_POWER := 0.1
 const SIE_SHIELD := 0.8 ## 여신의 가호
 const SIE_SHIELD_TIME := 5.0
 const SIE_HEAL := 0.8 ## 집중 회복
-const SIE_HEAL_CAP := 0.1
 const SIE_WIDE_RADIUS := 100.0 ## 광역 회복이 마물을 태우는 범위
 const SIE_SEAL_REACH := 2.2 ## 신성 구현 - 봉인
 const SIE_SEAL_HALF := 26.0

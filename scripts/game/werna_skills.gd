@@ -28,7 +28,7 @@ func on_space(strike: String, targets: int) -> void:
 			if targets > 0:
 				var amount := _stats.roll("mag") * Balance.FAITH_HEAL
 				for ally in werna.patients():
-					werna.mend(ally, minf(amount, ally.stats.max_hp() * Balance.FAITH_CAP))
+					werna.mend(ally, amount)
 		"face_it":
 			_player.raise_shield((_stats.roll("mag") + _stats.roll("mag")) * Balance.FACE_SHIELD, Balance.SHIELD_TIME)
 
@@ -100,7 +100,7 @@ func _cast_stitch() -> void:
 		_hit("stitch", enemy, _stats.roll_damage("mag") * 3.0, Vector2.ZERO)
 	var werna := _player.werna
 	if not targets.is_empty():
-		werna.mend_all(Balance.STITCH_HEAL * _ratio(), werna.patients(), true)
+		werna.mend_all(Balance.STITCH_HEAL * _ratio())
 	werna.counter_left = _time(Balance.STITCH_COUNTER)
 	werna.counter_ratio = _ratio()
 

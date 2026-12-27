@@ -65,10 +65,10 @@ func _cast_sie_guard() -> void:
 ## 신성 구현 - 집중 회복. 같은 팀 사람도 함께 낫는다. 광역 회복을 열었으면 아군도 함께 낫고, 청정까지 열었으면 가까운 마물이 다친다.
 func _cast_sie_heal() -> void:
 	var value := _stats.roll("mag") * Balance.SIE_HEAL
-	_player.terra.give_heal([_player] as Array[Fighter], minf(value, _player.stats.max_hp() * Balance.SIE_HEAL_CAP))
+	_player.terra.give_heal([_player] as Array[Fighter], value)
 	_play("sie_heal", _middle())
 	for friend in _player.friends: # 다인전에서는 같은 팀 사람도 함께 낫는다.
-		friend.heal(minf(value * _player.care(), friend.stats.max_hp() * Balance.SIE_HEAL_CAP))
+		friend.heal(value * _player.care())
 		_play("sie_heal", friend.position + Vector2(0, -9))
 	if _is_copy:
 		return
@@ -77,10 +77,10 @@ func _cast_sie_heal() -> void:
 		return
 	_play("sie_field", _player.position, 0.0, Balance.SIE_WIDE_RADIUS / HEAL_DRAWN)
 	for ally: Summon in _game.summons:
-		ally.heal(minf(value * _player.care(), ally.stats.max_hp() * Balance.SIE_HEAL_CAP))
+		ally.heal(value * _player.care())
 		_play("sie_heal", ally.position + Vector2(0, -9))
 	if _player.sienaid.is_out():
-		_player.sienaid.heal_do(minf(value * _player.care(), _player.sienaid.do_max_hp() * Balance.SIE_HEAL_CAP))
+		_player.sienaid.heal_do(value * _player.care())
 		_play("sie_heal", _do.position + Vector2(0, -9))
 	if _player.passive("purity") > 0.0:
 		for enemy in _in_circle(_player.position, Balance.SIE_WIDE_RADIUS):
