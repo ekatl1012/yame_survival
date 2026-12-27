@@ -60,6 +60,7 @@ var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
 var dimmed_left := 0.0 ## 감춰진 달의 이면으로 시야가 줄어든 시간(초)
+var last_foe: Enemy ## 마지막으로 나를 다치게 한 적. 출혈처럼 때린 이가 없으면 null
 var crescendo := 0 ## 트렌트에게 맞을 때마다 쌓인다.
 var _flame_wait := 0.0
 var _flame_ticks := 0
@@ -289,6 +290,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if dead or _invincible > 0.0 or jinyeong.vanish_left > 0.0:
 		return false
 	if attacker and attacker.relentless: # 무엇으로도 피하거나 막지 못한다.
+		last_foe = attacker
 		super(siren.suffer(_capped(amount * attacker.force() * Feats.hurt_from(attacker) * mourn("mourn_guard", -1.0) * (1.0 + damyeon.rage()), attacker)), attacker)
 		office.on_hurt()
 		luna.on_hurt(attacker)
@@ -377,6 +379,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	if passive("harden") > 0.0:
 		harden = mini(harden + 1, Balance.HARDEN_MAX)
+	last_foe = attacker
 	super(siren.suffer(_capped(amount, attacker)), attacker)
 	office.on_hurt()
 	luna.on_hurt(attacker)
@@ -484,6 +487,7 @@ func _step_regen(delta: float) -> void:
 
 func take_sure_damage(amount: float) -> void:
 	if office.untouchable <= 0.0 and jinyeong.vanish_left <= 0.0:
+		last_foe = null
 		super(amount)
 
 

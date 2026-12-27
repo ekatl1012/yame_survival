@@ -5,6 +5,7 @@ extends VBoxContainer
 const PAGE := Vector2(1118, 456)
 const FEAT_WIDTH := 408.0
 const CLAIM_WIDTH := 80
+const LINES_WIDTH := 100
 
 static var _open := 0 ## 마지막으로 펼친 탭
 
@@ -140,6 +141,7 @@ func _feat(feat: Dictionary) -> PanelContainer:
 	var one := FeatToast.card(feat, done, wide)
 	var line := one.get_child(0)
 	line.get_child(1).add_child(UiKit.label(UiKit.wrap("보상: " + Feats.reward_text(feat), wide), 24, UiKit.EMBER if done else UiKit.MUTED))
+	_add_lines(line.get_child(1), Feats.lines(feat), wide)
 	var claim := UiKit.button("받기", Callable(), CLAIM_WIDTH, true)
 	claim.theme_type_variation = "SmallPrimaryButton"
 	claim.custom_minimum_size.y = 44
@@ -158,3 +160,22 @@ func _feat(feat: Dictionary) -> PanelContainer:
 			_count_gifts())
 	line.add_child(claim)
 	return one
+
+
+## 딸린 대사를 접었다 펴는 화살표 버튼. 조건을 가린 업적도 대사는 볼 수 있다. 대사가 없으면 아무것도 붙이지 않는다.
+func _add_lines(words: VBoxContainer, lines: Array, wide: float) -> void:
+	if lines.is_empty():
+		return
+	var said := UiKit.label("\n".join(lines.map(func(line): return UiKit.wrap(line, wide))), 24, UiKit.CREAM)
+	said.hide()
+	var fold := UiKit.button("대사 ▼", Callable(), LINES_WIDTH)
+	fold.theme_type_variation = "SmallButton"
+	fold.custom_minimum_size.y = 44
+	fold.add_theme_font_size_override("font_size", 24)
+	fold.add_theme_font_override("font", UiKit.REGULAR)
+	fold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	fold.pressed.connect(func():
+		said.visible = not said.visible
+		fold.text = "대사 ▲" if said.visible else "대사 ▼")
+	words.add_child(fold)
+	words.add_child(said)

@@ -2135,9 +2135,9 @@ func last_skill() -> String:
 func on_slain(enemy: Enemy, skill: String) -> void:
 	if enemy is Egg: # 가여매는 마지막 알이 깨질 때 쓰러진다.
 		if not enemies.any(func(other): return other is Egg and other != enemy):
-			Feats.slay(player.hero.costume, "gayeomae", "", skill)
+			Feats.slay(player.hero.costume, "gayeomae", "", skill, player.techs)
 	elif enemy.is_boss and enemy is not Rival:
-		Feats.slay(player.hero.costume, enemy.kind_id, enemy.faction, skill)
+		Feats.slay(player.hero.costume, enemy.kind_id, enemy.faction, skill, player.techs)
 
 
 ## is_told: 쓰러진 것을 방장이 먼저 알려 주었다.
@@ -2359,6 +2359,7 @@ func use_skill(star: Dictionary) -> void:
 	player.ready_leech()
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
 	_caster(owner).cast(star.skill)
+	Feats.cast(player.hero.costume, star.skill)
 	player.ruen.on_used(owner)
 	player.seonghyeon.on_used(owner)
 	mimic.finish()
@@ -2410,6 +2411,7 @@ func _use_bookmark(mp: float) -> void:
 	player.terra.throw_bomb(player.skill_gear("bomb", "bookmark"))
 	_watch(skill, Techs.SKILLS[skill], COPY_SKILL, false)
 	damyeon_skills.cast_page(skill)
+	Feats.cast(player.hero.costume, skill)
 	player.ruen.on_used("damyeon")
 	mimic.finish()
 	damyeon.turn_page()
@@ -2524,7 +2526,20 @@ func _on_shock(fighter: Fighter) -> void:
 		_shake = maxf(_shake, 5.0)
 
 
+## 쓰러뜨린 보스를 업적에 알린다. 출혈이나 바닥처럼 때린 이가 없는 피해면 지금 싸우는 보스가 쓰러뜨린 것으로 친다.
+func _mark_fall() -> void:
+	if RolePlay.is_on():
+		return
+	var killers := [player.last_foe] if is_instance_valid(player.last_foe) else enemies.filter(func(enemy): return enemy.is_boss)
+	var foes: Array[String] = []
+	for enemy: Enemy in killers:
+		if enemy.is_boss and enemy is not Rival:
+			foes.append_array([enemy.kind_id, enemy.faction])
+	Feats.fall(player.hero.costume, foes, _theme, player.techs)
+
+
 func _on_death() -> void:
+	_mark_fall()
 	if coop == null or not coop.shares():
 		_wave_running = false
 	_drop_save()

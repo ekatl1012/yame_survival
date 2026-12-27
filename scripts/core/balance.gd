@@ -1039,7 +1039,8 @@ static func mob_blow_cap(wave: int) -> float:
 
 ## 보스의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
 static func boss_blow_cap(wave: int) -> float:
-	return BOSS_BLOW_CAP.x + BOSS_BLOW_CAP.y * wave if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
+	var fierce := pow(BOSS_LATE_CAP, late(wave)) if _is_plain_boss() else 1.0
+	return (BOSS_BLOW_CAP.x + BOSS_BLOW_CAP.y * wave) * fierce if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
 
 
 static func enemy_count(wave: int) -> int:
@@ -1155,6 +1156,14 @@ static func duel_power(wave: int) -> float:
 
 const BOSS_EASE_WAVE := 30 ## 보통 보스전: 이 웨이브부터 보스의 체력에 BOSS_EASE를 곱한다.
 const BOSS_EASE := 0.87
+const BOSS_LATE_SOFTEN := 0.98 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 체력에 이만큼 더 곱한다.
+const BOSS_LATE_FIERCE := 1.01 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 공격력에 이만큼 더 곱한다.
+const BOSS_LATE_CAP := 1.005 ## 보통 보스전: 공격 한 번이 깎는 체력의 한도에 이만큼 더 곱한다. 한 방에 쓰러지는 일이 너무 늘지 않게 공격력보다 덜 올린다.
+
+
+## 경쟁전 안의 보스와 시련의 보스는 BOSS_LATE_SOFTEN, BOSS_LATE_FIERCE, BOSS_LATE_CAP을 쓰지 않는다.
+static func _is_plain_boss() -> bool:
+	return Trials.active() == "" and not (Party.is_on() and Party.now.rules.kind == "duel")
 
 
 ## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다. 시련의 보스는 훨씬 강하다.
@@ -1173,6 +1182,9 @@ static func boss_stats(wave: int, part := LATE_BOSS) -> Dictionary:
 		stats.hp *= pow(calm, BOSS_TOUGH)
 		if wave >= BOSS_EASE_WAVE and part == LATE_BOSS: # 경쟁전의 기준(LATE_BOSS_SOFT)은 그대로 둔다.
 			stats.hp *= BOSS_EASE
+		if part == LATE_BOSS and _is_plain_boss():
+			stats.hp *= pow(BOSS_LATE_SOFTEN, late(wave))
+			stats.damage *= pow(BOSS_LATE_FIERCE, late(wave))
 	return stats
 
 const STR_SKILL_POWER := 0.005 ## 근력 1마다 늘어나는 스킬 피해의 비율

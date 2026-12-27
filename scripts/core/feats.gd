@@ -9,6 +9,7 @@ class_name Feats
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
 ## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
 ## secret이면 이루기 전에는 과제 내용을 가린다. slay: 그 스킨(skins)을 입고 마지막 일격(skill이 있으면 그 스킬로)으로 쓰러뜨릴 보스(foes, 이름이나 소속). 여러 가지면 하나만 이루면 된다
+## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
 	{"id": "wave_100", "name": "100번의 범람", "task": "WAVE 100 달성하기", "wave": 100, "fate": 1},
@@ -72,6 +73,13 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_siren", "name": "이것이, 저의 절망[晢望]입니다.", "task": "시에나이드 스킨을 입고 세이렌::유키노 쓰러뜨리기", "deed": "slay_siren", "slay": [{"skins": ["sienaid"], "foes": ["siren_yukino"]}], "who": "sienaid", "secret": true, "prize": "시에나이드 테크 전부 해금 시 세이렌::유키노의 청정투척창 해금"},
 	{"id": "slay_sienaid", "name": "... 결국 너도 절망할 뿐이야.", "task": "세이렌::유키노 스킨을 입고 시에나이드 쓰러뜨리기", "deed": "slay_sienaid", "slay": [{"skins": ["siren_yukino"], "foes": ["sienaid"]}], "who": "siren_yukino", "secret": true, "skin_gift": "siren_yukino_despair"},
 	{"id": "slay_same", "name": "결국 너도 똑같아.", "task": "표필현 스킨을 입고 이담연이나 이예현 쓰러뜨리기", "deed": "slay_same", "slay": [{"skins": ["pilhyeon"], "foes": ["damyeon", "yehyeon"]}], "who": "pilhyeon", "secret": true, "skin_gift": "pilhyeon_dosal"},
+	{"id": "fall_vector", "name": "삶 자체로, 누군가의 구원이니까", "task": "벡터 스킨을 입고 빌런과 페일러를 해금하지 않은 채 사망", "deed": "fall_vector", "fall": {"skin": "vector", "closed": ["villains", "failer"]}, "who": "vector", "secret": true, "skin_gift": "vector_teacher"},
+	{"id": "cure_rei", "name": "생명의 칼날", "task": "키리사키 레이 스킨을 입고 힐 스킬 사용하기", "deed": "cure_rei", "who": "rei", "secret": true, "skin_gift": "rei_doctor"},
+	{"id": "fall_unru", "name": "종욕파례위불인(從欲破禮爲不仁)", "task": "공운루 스킨을 입고 보스 공운루에게 사망", "deed": "fall_unru", "fall": {"skin": "unru", "foe": "unru"}, "who": "unru", "secret": true, "skin_gift": "unru_truth"},
+	{"id": "fall_eka", "name": "벽을 넘어서지 못한 채로", "task": "에카 스킨을 입고 체스조각 테마에서 사망", "deed": "fall_eka", "fall": {"skin": "eka", "theme": "chess"}, "who": "eka", "secret": true, "skin_gift": "eka_rook"},
+	{"id": "slay_taesun", "name": "야만의 극", "task": "타누 스킨을 입고 마검 스킬을 열지 않은 채 오태순 쓰러뜨리기", "deed": "slay_taesun", "slay": [{"skins": ["tanu"], "foes": ["taesun"], "closed": ["bloody", "unpack1", "unpack2", "unpack3"]}], "who": "tanu", "secret": true, "skin_gift": "tanu_savage"},
+	{"id": "fall_yami", "name": "지령의 뜻대로", "task": "야미 스킨을 입고 검지에게 사망", "deed": "fall_yami", "fall": {"skin": "yami", "foe": "index"}, "who": "yami", "secret": true, "skin_gift": "yami_index"},
+	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"]}
@@ -79,6 +87,7 @@ const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low"
 	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
 	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
 	"mourn_power": "사망해 있는 팀원이 있을 경우, 가하는 피해 +%d%%", "mourn_guard": "사망해 있는 팀원이 있을 경우, 받는 피해 -%d%%", "mending": "받는 회복 +%d%%"}
+const CURES: Array[String] = ["sie_heal", "sila_135", "bloom_field", "firm_bandage", "stitch"] ## 회복이 목적인 스킬. "생명의 칼날"에 쓴다.
 const STREAK := 3 ## 주사위가 이만큼 이어서 최솟값이나 최댓값이면 이룬다.
 
 static var _gifts := {} ## 보상의 이름 -> 받은 것의 합
@@ -95,6 +104,8 @@ static func is_met(feat: Dictionary) -> bool:
 		return Skins.earned().all(func(id): return id in SaveData.skins)
 	if feat.has("met"):
 		return feat.met.all(func(chapter): return _chapter(chapter).all(func(one): return SaveData.has_met(chapter, one.id)))
+	if feat.has("deeds"):
+		return feat.deeds.all(func(deed): return deed in SaveData.deeds)
 	if feat.has("deed"):
 		return feat.deed in SaveData.deeds
 	return feat.has("skin") and Array(feat.skin.split("+")).all(func(id): return id in SaveData.skins)
@@ -124,12 +135,30 @@ static func hurt_from(enemy: Enemy) -> float:
 
 
 ## 보스에게 마지막 일격을 넣었다. skill은 그 일격의 스킬
-static func slay(costume: String, kind: String, faction: String, skill: String) -> void:
+static func slay(costume: String, kind: String, faction: String, skill: String, techs: TechTree) -> void:
 	var skin := Skins.base(costume)
 	for feat in LIST:
 		for way: Dictionary in feat.get("slay", []):
-			if skin in way.skins and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill:
+			if skin in way.skins and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill and not way.get("closed", []).any(techs.has):
 				SaveData.do_deed(feat.deed)
+	if skin == "gayeomae" and kind in GROUPS.office and kind != skin:
+		SaveData.do_deed("parted_" + kind)
+
+
+## 쓰러졌다. foes는 쓰러뜨린 보스의 이름과 소속
+static func fall(costume: String, foes: Array[String], theme: String, techs: TechTree) -> void:
+	for feat in LIST:
+		var way: Dictionary = feat.get("fall", {})
+		if way.is_empty() or way.skin != Skins.base(costume) or way.get("theme", theme) != theme:
+			continue
+		if (not way.has("foe") or way.foe in foes) and not way.get("closed", []).any(techs.has):
+			SaveData.do_deed(feat.deed)
+
+
+## 스킬을 썼다.
+static func cast(costume: String, skill: String) -> void:
+	if Skins.base(costume) == "rei" and skill in CURES:
+		SaveData.do_deed("cure_rei")
 
 
 static func has_stats(feat: Dictionary, stats: PlayerStats) -> bool:
@@ -152,6 +181,11 @@ static func reward_text(feat: Dictionary) -> String:
 	if feat.has("prize"):
 		return feat.prize
 	return ", ".join(REWARDS.keys().filter(func(key): return feat.has(key)).map(func(key): return REWARDS[key] % feat[key]))
+
+
+## 업적에 딸린 대사: 보상으로 주는 스킨의 것. 없으면 빈 목록
+static func lines(feat: Dictionary) -> Array:
+	return Skins.LIST[feat.skin_gift].get("lines", []) if feat.has("skin_gift") else []
 
 
 ## 그 스킨을 보상으로 주는 업적. 없으면 빈 사전
