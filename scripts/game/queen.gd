@@ -59,8 +59,8 @@ var _stun_left := 0.0
 var _move_wait := 0.0
 var _road_wait := ROAD_INTERVAL
 var _storm_wait := 3.0 ## 시련에서만 쓰는 어전 대국
-var _tempo := Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO
-var _rest := Trials.boss("tempo") if Trials.active() != "" else 1.0 / Balance.BOSS_QUICK ## 다음 공격까지 쉬는 시간의 배수
+var _tempo := Trials.boss("tempo") if Trials.active() != "" else 1.0
+var _rest := Trials.boss("tempo") if Trials.active() != "" else 1.0 ## 다음 공격까지 쉬는 시간의 배수
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _move := 0.0
@@ -76,6 +76,9 @@ func _init(wave: int, board: Board, player: Player, call_children: Callable) -> 
 	max_hp *= HP
 	hp = max_hp
 	damage *= DAMAGE
+	if Trials.active() == "":
+		_rest = 1.0 / Balance.boss_quick(wave)
+		_tempo = Balance.boss_tempo(wave)
 	_board = board
 	_player = player
 	_call = call_children

@@ -831,7 +831,7 @@ const POWDER_TIME := 2.0 ## 쇳가루(아이템)
 
 ## 개발자 모드
 const DEV_POINTS := 999 ## 처음부터 가진 운명점과 스탯 포인트
-const DEV_ROOM := 150 ## 모든 아이템이 들어가게 늘린 인벤토리 칸
+const DEV_ROOM := 200 ## 모든 아이템이 들어가게 늘린 인벤토리 칸
 
 const RECOVERY_CAP := 0.03 ## 리커버리 프로텍트가 공격 한 번에 회복할 수 있는 최대 체력의 비율
 
@@ -989,7 +989,14 @@ static func xp_to_next(level: int) -> int:
 const LATE_WAVE := 10
 const LATE_HP := 1.07
 const LATE_DAMAGE := 1.06
-const LATE_BOSS := 0.5 ## 보스는 이미 많이 강해서, 더 곱하는 웨이브의 수를 이만큼만 센다.
+const LATE_MOB_HP := 1.04 ## 시련이 아닌 곳의 몹은 체력에 LATE_HP 대신 이것을 곱한다. 보스보다 천천히 단단해진다.
+const LATE_BOSS := 1.0 ## 보스가 더 곱하는 웨이브의 수를 세는 비율. 1보다 작으면 뒤로 갈수록 몹보다 약해진다.
+const LATE_BOSS_SOFT := 0.5 ## 한도가 없는 히든 시련 보스의 공격력과, 경쟁전의 피해를 정할 때 쓰는 LATE_BOSS
+const BOSS_LATE_QUICK := 0.01 ## 보통 보스전: 11웨이브부터 웨이브마다 다음 기술까지 기다리는 시간이 이만큼 더 빨리 준다.
+const BOSS_LATE_QUICK_MAX := 0.5
+const BOSS_LATE_TEMPO := 0.005 ## 보통 보스전: 11웨이브부터 웨이브마다 예고 시간의 배수가 이만큼 준다.
+const BOSS_LATE_TEMPO_MIN := 0.7 ## 아무리 줄여도 피할 틈은 남긴다.
+const CAP_FREE_WAVE := 100 ## 이 웨이브부터는 공격 한 번이 깎는 체력에 한도가 없다.
 const BOSS_CALM := 1.04 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 공격력을 이만큼 나눈다.
 const BOSS_TOUGH := 0.6 ## 보통 보스전: 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
 ## 보통 보스전: 공격 한 번에 한도가 있는 대신 조금 더 빠르다.
@@ -1013,6 +1020,21 @@ static func late_haste(wave: int) -> float:
 	return minf(1.0 + LATE_HASTE * late(wave), LATE_HASTE_MAX)
 
 
+## 보통 보스전에서 다음 기술까지 기다리는 시간이 주는 빠르기
+static func boss_quick(wave: int) -> float:
+	return BOSS_QUICK + minf(BOSS_LATE_QUICK * late(wave), BOSS_LATE_QUICK_MAX)
+
+
+## 보통 보스전에서 예고 시간의 배수
+static func boss_tempo(wave: int) -> float:
+	return maxf(BOSS_TEMPO - BOSS_LATE_TEMPO * late(wave), BOSS_LATE_TEMPO_MIN)
+
+
+## 공격 한 번이 깎는 체력의 한도. cap은 BOSS_BLOW_CAP이나 MOB_BLOW_CAP. 한도가 없으면 0
+static func blow_cap(cap: Vector2, wave: int) -> float:
+	return cap.x + cap.y * wave if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
+
+
 static func enemy_count(wave: int) -> int:
 	return mini(10 + 3 * (wave - 1), 150)
 
@@ -1022,7 +1044,7 @@ static func dog_stats(wave: int) -> Dictionary:
 	if Trials.active() == "": # 뒤로 갈수록 세게 때리기보다 오래 버틴다.
 		var calm := pow(MOB_CALM, late(wave))
 		stats.damage /= calm
-		stats.hp *= pow(calm, MOB_TOUGH)
+		stats.hp *= pow(calm, MOB_TOUGH) * pow(LATE_MOB_HP / LATE_HP, late(wave))
 	return stats
 
 
@@ -1121,16 +1143,16 @@ static func boss_xp(wave: int) -> int:
 
 ## 경쟁전: 보스에게 줄 피해를 사람에게 줄 피해로 바꾸는 배수. 웨이브가 뒤일수록 피해가 커지므로 작아진다.
 static func duel_power(wave: int) -> float:
-	return DUEL_POWER * (DUEL_HP.x + DUEL_HP.y * wave) / boss_stats(wave).hp
+	return DUEL_POWER * (DUEL_HP.x + DUEL_HP.y * wave) / boss_stats(wave, LATE_BOSS_SOFT).hp
 
 
 ## 보스는 어느 웨이브에 나오든 같은 공식으로 강해진다. 시련의 보스는 훨씬 강하다.
-static func boss_stats(wave: int) -> Dictionary:
+static func boss_stats(wave: int, part := LATE_BOSS) -> Dictionary:
 	var stats := _growth(wave)
 	var step := clampf(wave / 10.0 - 1.0, 0.0, 9.0)
-	var eased := late(wave) * (1.0 - LATE_BOSS)
-	stats.hp *= (40.0 + 10.0 * step) / pow(LATE_HP, eased)
-	stats.damage *= 4.5 * (1.0 + 0.1 * step) / pow(LATE_DAMAGE, eased)
+	var hard := part if Trials.active() == "" else LATE_BOSS_SOFT
+	stats.hp *= (40.0 + 10.0 * step) / pow(LATE_HP, late(wave) * (1.0 - part))
+	stats.damage *= 4.5 * (1.0 + 0.1 * step) / pow(LATE_DAMAGE, late(wave) * (1.0 - hard))
 	if Trials.active() != "":
 		stats.hp *= Trials.boss("hp")
 		stats.damage *= Trials.boss("damage")

@@ -531,7 +531,8 @@ func _show_picked() -> void:
 
 func _fill_bag() -> void:
 	var open := _inventory.capacity()
-	var count := maxi(ROWS * COLUMNS, ceili(open / float(COLUMNS)) * COLUMNS)
+	# 칸이 줄어 가진 아이템이 칸보다 많아져도 모두 보여준다.
+	var count := maxi(ROWS * COLUMNS, ceili(maxi(open, _inventory.items.size()) / float(COLUMNS)) * COLUMNS)
 	for old in _grid.get_children():
 		_grid.remove_child(old)
 		old.queue_free()

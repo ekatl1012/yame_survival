@@ -52,7 +52,8 @@ var in_gimmick := false ## 때가 되어 쓰는 큰 기술을 쓰는 중. 짝은
 var stains: Stains ## 바닥에 남는 것들. Game이 채운다.
 
 var trial := Trials.active() != "" ## 시련의 보스. 새 기술이 늘고, 예고가 짧고, 기술을 이어서 쓴다.
-var tempo := Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO ## 예고에서 공격까지 걸리는 시간의 배수
+var _quick := 1.0 ## 보통 보스전에서 다음 기술까지 기다리는 시간이 주는 빠르기
+var tempo := Trials.boss("tempo") if Trials.active() != "" else 1.0 ## 예고에서 공격까지 걸리는 시간의 배수
 
 var _assist_wait := 0.0
 var _chain := 0 ## 쉬지 않고 이어서 쓸 기술의 수
@@ -115,6 +116,9 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 
 func _init(kind: String, wave: int) -> void:
 	super(wave, SHEETS[kind], Pose.size(), SHADOW)
+	_quick = Balance.boss_quick(wave)
+	if Trials.active() == "":
+		tempo = Balance.boss_tempo(wave)
 	title = TITLES[kind]
 	kind_id = kind
 	_sprite.offset = Vector2(0, 3 - _sprite.texture.get_height() / 2.0)
@@ -177,7 +181,7 @@ func step(delta: float, _alone: bool) -> void:
 	in_gimmick = in_gimmick and casting
 	var walking := false
 	if not casting and not _player.is_hidden():
-		_wait -= delta * pace() * (1.0 if trial else Balance.BOSS_QUICK)
+		_wait -= delta * pace() * (1.0 if trial else _quick)
 		if _wait <= 0.0 and (duo and duo.holds(self) or is_held("locked")):
 			_wait = 0.1
 		if _wait <= 0.0:

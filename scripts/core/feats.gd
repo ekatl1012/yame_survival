@@ -96,7 +96,7 @@ static func gifts() -> int:
 	return LIST.filter(SaveData.can_claim).size()
 
 
-## 보상으로 받은 시작 운명점
+## 보상으로 받은 시작 운명점. 시련에는 붙지 않는다.
 static func start_fate() -> int:
 	var sum := 0
 	for feat in LIST:

@@ -38,7 +38,7 @@ func _refresh() -> void:
 	for old in _grid.get_children():
 		_grid.remove_child(old)
 		old.queue_free()
-	for i in _inventory.capacity():
+	for i in maxi(_inventory.capacity(), _inventory.items.size()): # 칸이 줄어 가진 아이템이 더 많을 수 있다.
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(CELL, CELL)

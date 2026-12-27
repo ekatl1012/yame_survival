@@ -167,7 +167,7 @@ func _ready() -> void:
 	_add_sight()
 	_hud.setup(self)
 	_hud.add_sibling(_watch_bar)
-	if not RunSave.is_resuming and not RolePlay.is_on():
+	if not RunSave.is_resuming and not RolePlay.is_on() and Waves.trial == "": # 시련에는 붙지 않는다.
 		player.inventory.fate_points = Feats.start_fate()
 	if Party.is_on():
 		SaveData.do_deed("party")
@@ -482,7 +482,7 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	_wave_running = true
 	_summoned.clear()
 	split_used = false
-	player.floor_cap = Balance.MOB_BLOW_CAP.x + Balance.MOB_BLOW_CAP.y * wave if Trials.active() == "" else 0.0
+	player.floor_cap = Balance.blow_cap(Balance.MOB_BLOW_CAP, wave)
 	player.start_wave(wave)
 	if player.inventory.effect("ambush") > 0.0: # 퀴네에를 쓰고 있으면 숨은 채로 시작한다.
 		unru_skills.hide_player(player.inventory.effect("ambush"))
@@ -1128,7 +1128,7 @@ func _start_queen() -> void:
 	queen.flipping.connect(func():
 		enemies.erase(boss)
 		_note_at(boss, "받아들일 수 없는"))
-	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.BOSS_TEMPO)))
+	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.boss_tempo(wave))))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.fallen.connect(_on_explosion)
 	if coop:
