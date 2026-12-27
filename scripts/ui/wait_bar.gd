@@ -9,7 +9,7 @@ var _coop: Coop
 var _held := 0.0 ## 기다린 시간
 var _panel := PanelContainer.new()
 var _title := UiKit.title("", 24)
-var _names := UiKit.row(16)
+var _names := GridContainer.new()
 var _shown: Array = [] ## 지금 적혀 있는 사람들의 번호
 
 
@@ -34,6 +34,10 @@ func _ready() -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(v)
 	v.add_child(_title)
+	_names.columns = 4 # 이름이 길어도 화면을 넘지 않는다.
+	_names.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_names.add_theme_constant_override("h_separation", 16)
 	v.add_child(_names)
 
 

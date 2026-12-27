@@ -736,7 +736,7 @@ const POWERS := [
 	{"id": "bullet", "name": "흑염", "icon": preload("res://assets/ui/count_flame.png"), "on": "나",
 		"text": "마탄을 쏠 때마다 1 얻습니다(최대 10). 1마다 마탄 피해가 5% 늘고, 웨이브마다 사라집니다."},
 	{"id": "revenge", "name": "앙갚음", "icon": preload("res://assets/ui/count_revenge.png"), "on": "나",
-		"text": "나나 소환된 아군이 피해를 받으면 1 얻습니다(최대 10). 1마다 가하는 피해가 2% 늘고, 웨이브마다 사라집니다."},
+		"text": "나나 소환된 아군이 피해를 받으면 1 얻습니다(최대 10). 같은 팀 사람이 맞으면 절반만, 한 사람마다 1초에 한 번까지 쌓입니다. 1마다 가하는 피해가 2% 늘고, 웨이브마다 사라집니다."},
 	{"id": "grudge", "name": "원한", "icon": preload("res://assets/ui/count_grudge.png"), "on": "나",
 		"text": "피해를 받을 때마다 1 얻고(최대 5) 5초 동안 남습니다. 1마다 스킬 피해가 2%, 이음의 스킬이면 4% 늘어납니다."},
 	{"id": "mat_grudge", "name": "원한 장부", "icon": preload("res://assets/ui/item_mat_ledger.png"), "on": "나",
@@ -808,7 +808,11 @@ const POWERS := [
 	{"id": "do_stack", "name": "축적", "icon": preload("res://assets/ui/count_stack.png"), "on": "나",
 		"text": "최대 체력의 1%를 잃을 때마다 2 얻습니다(최대 99). 신성력을 쓰지 않는 도의 공격이 (축적 / 2)%만큼 세지고, 맞히면 절반으로 줄어듭니다. 마검 전진패도 - 도[刀]를 들면 모든 SPACE 스킬이 씁니다. 별과 마검이 함께 있으면 두 배로 쌓입니다."},
 	{"id": "sie_bless", "name": "여신의 축복", "icon": preload("res://assets/ui/count_bless.png"), "on": "나",
-		"text": "별 여신의 축복을 열면, 여신의 가호를 쓴 뒤 5초 동안 나와 아군이 주는 피해가 10% 늘어납니다."},
+		"text": "별 여신의 축복을 열면, 여신의 가호를 쓴 뒤 5초 동안 나와 아군, 같은 팀 사람이 주는 피해가 10% 늘어납니다."},
+	{"id": "bond_power", "name": "같은 팀의 도움ㅡ피해 증가", "icon": preload("res://assets/ui/count_judge.png"), "on": "나",
+		"text": "다인전에서 같은 팀 사람이 쓴 성검의 빛ㅡ아군(20%), 감춰진 달의 이면(20%), 여신의 축복(10%)으로 가하는 피해가 늘어납니다. 서로 다른 것끼리는 더해집니다."},
+	{"id": "bond_guard", "name": "같은 팀의 도움ㅡ피해 감소", "icon": preload("res://assets/ui/count_favor_guard.png"), "on": "나",
+		"text": "다인전에서 같은 팀 사람이 쓴 따스한 양털로 받는 피해가 10% 줄어듭니다. 내 따스한 양털과는 겹치지 않습니다."},
 	{"id": "favor", "name": "신앙의 시련ㅡ축복", "icon": preload("res://assets/ui/count_judge.png"), "on": "나",
 		"text": "신앙의 시련을 깬 뒤로, 한 판에서 한 사람의 테크를 모두 열 때마다(세 명까지) 셋 중 하나를 고릅니다. 시련을 깬 횟수만큼(20번까지) 세지고, 같은 축복을 다시 고르면 겹칩니다. 그 판이 끝나면 사라집니다.\n단죄: 주는 피해 +1%씩. 가호: 받는 피해 -0.5%씩. 인도: 스킬 쿨타임 -0.5%씩."},
 	{"id": "chase", "name": "구원의 시련ㅡ연쇄", "icon": preload("res://assets/ui/count_salvation.png"), "on": "나",
@@ -828,6 +832,10 @@ static func has_ill(id: String, player: Player, enemies: Array[Enemy]) -> bool:
 		return not player.favor.finished.is_empty()
 	if id == "chase":
 		return player.chase > 0
+	if id == "bond_power":
+		return player.bond.power() > 0.0
+	if id == "bond_guard":
+		return player.bond.guard() > 0.0
 	for power: Dictionary in POWERS:
 		if power.id == id:
 			return player.techs.passive(id) > 0.0 or player.inventory.effect(id) > 0.0

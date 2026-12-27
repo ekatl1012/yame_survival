@@ -9,9 +9,11 @@ const CHUNK := 80 ## 한 번에 보내는 몹의 수
 const CELL := 14 ## 몹 하나의 바이트 수
 const STEP := 4.0 ## 자리를 1/4도트까지 보낸다.
 const FOLLOW := 16.0
+const GRIP_TURNS := 3 ## 몹에게 건 것을 이만큼의 프레임에 나눠 살핀다.
+const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지 않는다.
 const JUMP := 120.0
 const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "ward", "sila_ward", "sila_shelter"]
-const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter"] ## 방장이 아니어도 같은 팀에게 줄 수 있는 것
+const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
@@ -28,6 +30,7 @@ var is_choosing_gift := false ## 시련에 들고 갈 스킬을 고르는 중
 
 var condition: Condition ## 사람마다 걸린 상태를 맞춘다.
 var ally_link: AllyLink ## 소환수를 맞춘다.
+var news: TeamNews ## 맞은 것을 같은 팀에게 알린다.
 var tossed: TossedItems ## 던진 아이템
 var pot: TrialPot ## 함께 정하는 히든 시련
 var theme_pot: ThemePot ## 함께 고르는 다음 테마
@@ -58,6 +61,7 @@ var _seq := 0
 var _heard := {} ## 번호 -> 방장이 셈한 마지막 순서
 var _gone := {} ## 이미 치운 몹의 번호
 var _watch := 0 ## 관전하는 사람
+var _grip_turn := 0
 
 
 func _init(game: Game) -> void:
@@ -74,6 +78,7 @@ func _ready() -> void:
 			_game.add_actor(other)
 	condition = Condition.new(self, _game)
 	ally_link = AllyLink.new(self, _game)
+	news = TeamNews.new(self, _game)
 	add_child(WaitBar.new(self))
 	if is_duel():
 		duel = Duel.new(self, _game)
@@ -112,6 +117,9 @@ func _join_props() -> void:
 		var foe: Enemy = enemy_of(args[0])
 		if from == 1 and is_instance_valid(foe):
 			_game.on_slain(foe, args[1]))
+	listen("team_slain", func(from: int, args: Array):
+		if from == 1 and not is_host():
+			_game.credit_slain(args[0], args[1], args[2]))
 	listen("prop_worn", func(from: int, args: Array):
 		if from == 1 and not is_host():
 			_game.settle_prop(args[0], args[1], args[2]))
@@ -185,9 +193,9 @@ func tell_down(boss: Boss, is_last: bool, crushed: Array[Fighter] = []) -> void:
 
 
 ## 사람 수만큼 더 튼튼하게 한다.
-func toughen(enemy: Enemy, share: float) -> void:
-	enemy.max_hp *= scale_for(share)
-	enemy.hp *= scale_for(share)
+func toughen(enemy: Enemy, ratio: float) -> void:
+	enemy.max_hp *= ratio
+	enemy.hp *= ratio
 
 
 func _exit_tree() -> void:
@@ -273,6 +281,17 @@ func unheard(id: int) -> float:
 	return sum
 
 
+## 받는 쪽: unheard를 모든 몹에 한 번에 셈한 것. 번호 -> 피해
+func _unheard_all() -> Dictionary:
+	var sums := {}
+	for one in _sent:
+		for id: int in one.sums:
+			sums[id] = sums.get(id, 0.0) + one.sums[id]
+	for blow: Array in _blows:
+		sums[blow[0]] = sums.get(blow[0], 0.0) + blow[1]
+	return sums
+
+
 ## 새 소식의 받을 곳을 정한다. to_do는 (보낸 사람, 내용)을 받는다.
 func listen(kind: String, to_do: Callable) -> void:
 	_desks[kind] = to_do
@@ -281,6 +300,26 @@ func listen(kind: String, to_do: Callable) -> void:
 ## 한 명 늘 때마다 share만큼 커지는 배수
 func scale_for(share: float) -> float:
 	return 1.0 + share * (Party.now.size() - 1) if not is_duel() else 1.0
+
+
+## 몹의 수에 곱하는 값. PARTY_STEADY를 넘으면 더 늘지 않는다.
+func count_scale() -> float:
+	return 1.0 + Balance.PARTY_MOB_COUNT * Party.now.extra() if not is_duel() else 1.0
+
+
+## 몹의 체력에 곱하는 값. 수가 늘지 않는 만큼 더 커진다.
+func mob_hp_scale() -> float:
+	return 1.0 + Balance.PARTY_MOB_HP * Party.now.extra() + Balance.PARTY_LATE_MOB_HP * Party.now.late() if not is_duel() else 1.0
+
+
+## 몹과 보스의 피해에 곱하는 값
+func harm_scale(share: float) -> float:
+	return 1.0 + share * Party.now.extra_harm() if not is_duel() else 1.0
+
+
+## 아이템이 나올 확률에 곱하는 값. 몹의 수가 늘지 않아 한 사람이 잡는 몹이 줄어든 만큼이다.
+func loot_scale() -> float:
+	return maxf(float(Party.now.size()) / Balance.PARTY_STEADY, 1.0) if not is_duel() else 1.0
 
 
 # --- 들어오고 나가기 ---
@@ -499,6 +538,7 @@ func step(delta: float) -> void:
 		return
 	condition.step(delta)
 	ally_link.step(delta)
+	news.step(delta)
 	if is_host():
 		_list_enemies()
 		_list_zones()
@@ -531,8 +571,7 @@ func _list_enemies() -> void:
 		if enemy is Rival: # 저마다 제 화면에만 둔다.
 			continue
 		if enemy.net_id == 0:
-			enemy.net_id = _next_id
-			_next_id += 1
+			enemy.net_id = _new_id()
 			_by_id[enemy.net_id] = enemy
 			Party.now.tell("spawn", [enemy.net_id, _spec(enemy), enemy.position, enemy.hp, enemy.max_hp])
 		here[enemy.net_id] = true
@@ -540,6 +579,14 @@ func _list_enemies() -> void:
 		if not here.has(id) and id < BossLink.FIRST_ID:
 			_by_id.erase(id)
 			Party.now.tell("gone", [id])
+
+
+## 오래 하면 번호가 보스의 번호에 닿으므로, 다 쓰면 처음부터 비어 있는 것을 다시 쓴다.
+func _new_id() -> int:
+	while _by_id.has(_next_id) or _next_id >= BossLink.FIRST_ID:
+		_next_id = _next_id + 1 if _next_id < BossLink.FIRST_ID else 1
+	_next_id += 1
+	return _next_id - 1
 
 
 ## 받는 쪽에서 같은 몹을 만들 수 있게 적는다.
@@ -604,12 +651,15 @@ func _list_zones() -> void:
 			if _warned[id].left > 0.0: # 떨어지기 전에 거둬졌다.
 				Party.now.tell("unwarn", [id])
 			_warned.erase(id)
-	if not _game.danger.moving.is_empty() or _had_moving:
+	_moving_wait -= get_process_delta_time()
+	if _moving_wait <= 0.0 and (not _game.danger.moving.is_empty() or _had_moving):
+		_moving_wait = maxf(_moving_wait + STATE_TICK, 0.0)
 		_had_moving = not _game.danger.moving.is_empty()
 		Party.now.stream("moving", [_game.danger.moving.map(func(hand): return [hand.shape.pack() if hand.shape else [], hand.get("center", Vector2.ZERO), hand.get("radius", 0.0), hand.warned])])
 
 
 var _had_moving := false
+var _moving_wait := 0.0
 
 
 ## 받는 쪽이 준 피해를 셈한다.
@@ -629,7 +679,10 @@ func _on_blows(from: int, seq: int, blows: Array) -> void:
 func _count_blow(enemy: Enemy, blow: Array, from: int) -> void:
 	if enemy.hit(blow[1], blow[2]) if blow[3] else enemy.lose(blow[1]):
 		if enemy.is_boss:
-			Party.now.tell("slain", [enemy.net_id, blow[4]], from)
+			if is_duel():
+				Party.now.tell("slain", [enemy.net_id, blow[4]], from)
+			else:
+				_game.on_slain(enemy, blow[4])
 		_fall(enemy, from)
 
 
@@ -696,6 +749,7 @@ func _on_mobs(middle: Vector2, data: PackedByteArray, count: int, acks: Dictiona
 	if _game.to_spawn.size() != count:
 		_game.to_spawn.resize(count)
 	_hear(acks)
+	var mine := _unheard_all()
 	for i in data.size() / CELL:
 		var at := i * CELL
 		var id := data.decode_u16(at)
@@ -704,7 +758,7 @@ func _on_mobs(middle: Vector2, data: PackedByteArray, count: int, acks: Dictiona
 			continue
 		_goals[id] = middle + Vector2(data.decode_s16(at + 2), data.decode_s16(at + 4)) / STEP
 		var hp := data.decode_float(at + 6)
-		hp -= unheard(id)
+		hp -= mine.get(id, 0.0)
 		enemy.hp = hp if not enemy.is_boss else maxf(hp, 1.0)
 		var sprite := enemy.puppet_figure()
 		var flags := data.decode_u8(at + 11)
@@ -724,6 +778,7 @@ func _hear(acks: Dictionary) -> void:
 
 func _step_puppets(delta: float) -> void:
 	var held: Array = []
+	_grip_turn = (_grip_turn + 1) % GRIP_TURNS
 	for id: int in _by_id.keys():
 		var enemy: Variant = _by_id[id]
 		if not is_instance_valid(enemy):
@@ -744,16 +799,8 @@ func _step_puppets(delta: float) -> void:
 			held.append(["stun", id, enemy.stun_left()])
 		enemy.tick_puppet(delta)
 		_stuns[id] = enemy.stun_left()
-		var pace: float = snappedf(enemy.pace(), 0.05)
-		var force: float = snappedf(enemy.force(), 0.05)
-		var bits := 0
-		for i in GRIPS.size():
-			if enemy.ills.get(GRIPS[i]) > 0.0:
-				bits |= 1 << i
-		var now := [pace, force, bits]
-		if now != _held.get(id, [1.0, 1.0, 0]):
-			_held[id] = now
-			held.append(["grip", id, pace, force, bits])
+		if id % GRIP_TURNS == _grip_turn or enemy.is_boss: # 몹이 많으므로 나눠서 살핀다.
+			_mark_grip(id, enemy, held)
 		var goal: Vector2 = _goals[id]
 		enemy.position = goal if enemy.position.distance_to(goal) > JUMP else _game.trail(enemy, enemy.position.lerp(goal, 1.0 - exp(-delta * FOLLOW)), goal)
 		_set_at[id] = enemy.position
@@ -761,6 +808,20 @@ func _step_puppets(delta: float) -> void:
 		_flush()
 	if not held.is_empty():
 		Party.now.tell("held", held, 1)
+
+
+## 내가 그 몹에게 건 것이 바뀌었으면 held에 적는다.
+func _mark_grip(id: int, enemy: Enemy, held: Array) -> void:
+	var pace: float = snappedf(enemy.pace(), 0.05)
+	var force: float = snappedf(enemy.own_force(), 0.05)
+	var bits := 0
+	for i in GRIPS.size():
+		if enemy.ills.get(GRIPS[i]) > 0.0:
+			bits |= 1 << i
+	var now := [pace, force, bits]
+	if now != _held.get(id, [1.0, 1.0, 0]):
+		_held[id] = now
+		held.append(["grip", id, pace, force, bits])
 
 
 func _on_held(from: int, held: Array) -> void:
@@ -938,9 +999,19 @@ func _pose(hero: HeroSprite, skill: String) -> void:
 		_: hero.act(skill)
 
 
+## 연출이 나오는 자리. 적혀 있지 않으면 늘 그리도록 화면의 가운데
+func _place_of(args: Array) -> Vector2:
+	for value: Variant in args:
+		if value is Vector2:
+			return value
+	return _game.screen_center()
+
+
 func _draw_others(drawings: Array) -> void:
 	_game.effects.is_echo = true
+	var center := _game.screen_center()
+	var most := _game._view_radius() + DRAW_MARGIN
 	for one: Array in drawings:
-		if one[0] in DRAWN:
+		if one[0] in DRAWN and _place_of(one[1]).distance_to(center) <= most:
 			_game.effects.callv(one[0], Parcel.unpack(one[1], self) if one[0] == "echo" else one[1])
 	_game.effects.is_echo = false

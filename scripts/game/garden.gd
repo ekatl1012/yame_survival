@@ -6,9 +6,9 @@ extends Backdrop
 
 enum Prop { BONSAI, LANTERN, POND, WALL, GATE, FLOWERS, ROCK, BUSH }
 
-const PROPS := preload("res://assets/sprites/garden_props.png")
+const PROPS := "res://assets/sprites/garden_props.png"
 const CELL := Vector2(96, 96)
-const WALL := preload("res://assets/sprites/garden_wall.png")
+const WALL := "res://assets/sprites/garden_wall.png"
 const CARDS := preload("res://assets/sprites/garden_cards.png")
 const CARD := Vector2(18, 18)
 const CARD_LOOKS := 4 ## 한 면에 그려진 기울기의 수
@@ -25,6 +25,7 @@ const PETALS := 16 ## 바람에 날리는 꽃잎
 const PETAL_AREA := Vector2(480, 320)
 const PETAL := Color("fbf4e8", 0.75)
 
+var _wall: Texture2D ## 이 테마일 때만 들고 있는 무대의 벽
 var _area := Rect2()
 var _time := 0.0
 var _center := Vector2.ZERO
@@ -36,7 +37,6 @@ var _under := Vector2i.MAX ## 지금 밟고 있는 카드
 func _init() -> void:
 	z_index = -7 # 카드는 공격 예고보다 아래에 놓인다.
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	toughness = {Prop.BONSAI: 50.0, Prop.LANTERN: 150.0, Prop.WALL: 220.0, Prop.GATE: 250.0, Prop.ROCK: 280.0, Prop.BUSH: 20.0}
@@ -60,6 +60,8 @@ func on_stage() -> Array[Array]:
 
 func show_garden(on: bool, area: Rect2) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
+	_wall = load(WALL) if on else null
 	_area = area
 	_turned.clear()
 	_turning.clear()
@@ -128,10 +130,10 @@ func _draw_card(at: Vector2, key: Vector2i) -> void:
 ## at은 발의 위치
 func _draw_prop(kind: Prop, at: Vector2) -> void:
 	if absf(at.x - _center.x) <= VIEW.x and absf(at.y - _center.y) <= VIEW.y:
-		draw_texture_rect_region(PROPS, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
+		draw_texture_rect_region(sheet, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
 
 
 func _draw_edge() -> void:
-	var size := WALL.get_size()
+	var size := _wall.get_size()
 	var width := _area.size.x + 192.0
-	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
+	draw_texture_rect_region(_wall, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))

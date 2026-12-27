@@ -1,10 +1,11 @@
 class_name UnruCopies
 extends RefCounted
+## 그림은 동작마다 한 장(그 동작 한 줄과 걷기, 서기 한 줄)이고, 베낀 공격에 필요한 장만 불러온다.
 ## 공운루가 베낀 공격을 되돌려 쓸 때의 동작. 몸짓은 그 공격의 주인을 그대로 따라 한다.
 ## 그림은 주인끼리 묶어 열두 장으로 나누고, 베낀 공격에 필요한 장만 불러온다.
 
-const PATH := "res://assets/sprites/move_unru_copy%d.png"
-## 그림마다 위에서부터 들어 있는 동작의 이름
+const PATH := "res://assets/sprites/unru_copy/%s.png"
+## 베낀 동작의 이름. 한 묶음은 처음에 함께 그린 것들이다.
 const SHEETS: Array[Array] = [
 	["chess_sword", "chess_spear", "chess_lance", "chess_hammer", "chess_bishop", "chess_split", "chess_rook", "chess_stone",
 		"yami_step", "yami_breath", "yami_danji", "argia_whack", "argia_mud", "eka_whip", "eka_grasp", "eka_bond",
@@ -92,13 +93,10 @@ static func of(id: String) -> Array:
 	return MOVES.get(id, ["copy"])
 
 
-## 동작이 들어 있는 그림의 번호. 공운루의 본래 그림에 있으면 -1
-static func sheet(move: String) -> int:
-	for i in SHEETS.size():
-		if move in SHEETS[i]:
-			return i
-	return -1
+## 베낀 동작인지. 공운루의 본래 그림에 있는 동작이면 false
+static func has(move: String) -> bool:
+	return SHEETS.any(func(moves: Array): return move in moves)
 
 
-static func path(index: int) -> String:
-	return PATH % (index + 1)
+static func path(move: String) -> String:
+	return PATH % move

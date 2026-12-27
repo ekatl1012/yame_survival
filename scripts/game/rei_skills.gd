@@ -21,7 +21,7 @@ func _cast_body_cut() -> void:
 	_game.shake(3.0)
 	var is_moving := not _is_copy and _player.passive("incision") > 0.0
 	for enemy in _in_arc(radius, Balance.BODY_CUT_ANGLE):
-		var was_exposed := enemy.ills.exposed > 0.0
+		var was_exposed := enemy.ill("exposed") > 0.0
 		var power := 1.0 + Balance.BODY_CUT_MORE if was_exposed else 1.0
 		if _hit("body_cut", enemy, _stats.roll_damage("str") * 2.2 * power, _player.facing * 160.0) and is_moving:
 			_pass_on(enemy.position)

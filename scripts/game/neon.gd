@@ -5,9 +5,9 @@ extends Backdrop
 
 enum Prop { POLE, VENDING, SIGN_PINK, SIGN_BLUE, BIKE, FENCE, LANTERN, TRASH }
 
-const PROPS := preload("res://assets/sprites/tokyo_props.png")
+const PROPS := "res://assets/sprites/tokyo_props.png"
 const CELL := Vector2(96, 96)
-const WALL := preload("res://assets/sprites/tokyo_wall.png")
+const WALL := "res://assets/sprites/tokyo_wall.png"
 ## 한 구역에 놓인 것들. [그림 번호, 발의 위치]. 줄마다 위에서 아래로 적는다.
 const LAYOUT := [[Prop.POLE, Vector2(44, 76)], [Prop.VENDING, Vector2(92, 84)], [Prop.SIGN_BLUE, Vector2(318, 96)], [Prop.BIKE, Vector2(256, 132)],
 	[Prop.LANTERN, Vector2(182, 206)], [Prop.POLE, Vector2(236, 268)], [Prop.SIGN_PINK, Vector2(66, 292)], [Prop.TRASH, Vector2(112, 300)], [Prop.FENCE, Vector2(330, 330)]]
@@ -21,6 +21,7 @@ const RAIN_AREA := Vector2(480, 320)
 const RAIN := Color("8fb4dc", 0.4)
 const EDGE: Array[Array] = [[Prop.VENDING, 0.06], [Prop.SIGN_PINK, 0.26], [Prop.BIKE, 0.72], [Prop.SIGN_BLUE, 0.92]]
 
+var _wall: Texture2D ## 이 테마일 때만 들고 있는 무대의 벽
 var _area := Rect2()
 var _time := 0.0
 var _center := Vector2.ZERO
@@ -29,7 +30,6 @@ var _center := Vector2.ZERO
 func _init() -> void:
 	z_index = -4
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	irons = [Prop.VENDING, Prop.SIGN_PINK, Prop.SIGN_BLUE, Prop.BIKE, Prop.FENCE]
@@ -59,6 +59,8 @@ func on_stage() -> Array[Array]:
 
 func show_street(on: bool, area: Rect2) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
+	_wall = load(WALL) if on else null
 	_area = area
 
 
@@ -79,7 +81,7 @@ func _draw() -> void:
 ## at에 그린다. spot은 깜박이는 때를 정하는, 실제로 선 자리
 func _paint_prop(on: CanvasItem, kind: int, at: Vector2, spot: Vector2) -> void:
 	var is_dim := kind in [Prop.SIGN_PINK, Prop.SIGN_BLUE] and fmod(_time + spot.x * 0.37, 5.0) < 0.5 and fmod(_time, 0.14) < 0.07
-	on.draw_texture_rect_region(PROPS, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL), Color(0.55, 0.55, 0.65) if is_dim else Color.WHITE)
+	on.draw_texture_rect_region(sheet, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL), Color(0.55, 0.55, 0.65) if is_dim else Color.WHITE)
 
 
 ## 전봇대가 쓰러지면 그 전봇대에 걸린 전선도 끊어진다.
@@ -128,6 +130,6 @@ func _draw_rain() -> void:
 
 
 func _draw_shops() -> void:
-	var size := WALL.get_size()
+	var size := _wall.get_size()
 	var width := _area.size.x + 192.0
-	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
+	draw_texture_rect_region(_wall, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))

@@ -104,7 +104,7 @@ func _step_seas(delta: float) -> void:
 		_play("dabi_inferno", sea.at, 0.0, sea.radius / INFERNO_DRAWN)
 		_game.shake(1.5 + sea.count * 0.5)
 		for enemy in _in_circle(sea.at, sea.radius):
-			var more := 1.0 + _player.passive("endless_inferno") if is_deep and enemy.ills.burn > 0.0 else 1.0
+			var more := 1.0 + _player.passive("endless_inferno") if is_deep and enemy.ill("burn") > 0.0 else 1.0
 			_hit("dabi_inferno", enemy, _stats.roll_damage("mag") * dice * more, Vector2.ZERO)
 
 

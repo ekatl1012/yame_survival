@@ -2,7 +2,7 @@ class_name SilaSkills
 extends SkillCaster
 ## 실라의 실: 혈화, 혈전, 혈염검, 기염혈상과 135번째 스테이지. 날염 동안 등 뒤에 붉은 기운이 오른다.
 
-const AURA := preload("res://assets/effects/sila_aura.png")
+const AURA := "res://assets/effects/sila_aura.png"
 const AURA_FRAMES := 16
 ## 그림에 그려진 크기
 const HWA_DRAWN := 50.0
@@ -21,7 +21,6 @@ func _init(game: Game, is_copy := false) -> void:
 	_player.sila.noted.connect(func(text): game.note(text, Sila.BLOOD))
 	_player.sila.dyed.connect(func(): game.note("날염", Sila.BLOOD))
 	_aura = Sprite2D.new()
-	_aura.texture = AURA
 	_aura.hframes = AURA_FRAMES
 	_aura.z_index = Effects.BEHIND
 	_aura.visible = false
@@ -35,6 +34,8 @@ func _process(delta: float) -> void:
 	_player.sila.is_fighting = _game.foes_left() > 0
 	_aura.visible = _player.sila.is_dyed() and not _is_worn() and not _player.dead and not _player.is_hidden()
 	if _aura.visible:
+		if not _aura.texture:
+			_aura.texture = load(AURA)
 		_aura.frame = int(Time.get_ticks_msec() / 90.0) % AURA_FRAMES
 		_aura.position = (_player.position + BODY * _body_size()).round()
 		_aura.scale = Vector2.ONE * _body_size()

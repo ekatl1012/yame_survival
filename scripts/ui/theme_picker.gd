@@ -8,6 +8,8 @@ const COLUMNS := 5
 const CARD := Vector2(220, 178)
 const VIEW := Vector2(100, 60) ## 카드에 보여줄 바닥 그림의 크기
 
+var _card_size := CARD
+var _view := VIEW
 var _picked := ""
 var _cards := {} ## 테마 -> 카드 버튼
 var _go := UiKit.dice_button("이 테마로 가기", func(): _answer(_picked))
@@ -33,7 +35,7 @@ func _ready() -> void:
 
 func _card(theme: String) -> Button:
 	var b := UiKit.button("", _pick.bind(theme))
-	b.custom_minimum_size = CARD
+	b.custom_minimum_size = _card_size
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_stylebox_override("hover", UiKit.box(UiKit.ASH, UiKit.GOLD))
 	b.add_theme_stylebox_override("pressed", UiKit.box(UiKit.NIGHT, UiKit.EMBER, false))
@@ -44,8 +46,8 @@ func _card(theme: String) -> Button:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
 	var view := AtlasTexture.new()
-	view.atlas = Waves.THEMES[theme].ground
-	view.region = Rect2((view.atlas.get_size() - VIEW) / 2.0, VIEW)
+	view.atlas = load(Waves.THEMES[theme].ground)
+	view.region = Rect2((view.atlas.get_size() - _view) / 2.0, _view)
 	v.add_child(UiKit.icon(view, 2))
 	v.add_child(UiKit.title(Waves.THEMES[theme].name, 24))
 	return b

@@ -31,7 +31,7 @@ func cast_block(skill: String) -> String:
 
 
 func _is_wet(enemy: Enemy) -> bool:
-	return enemy.ills.wet > 0.0
+	return enemy.ill("wet") > 0.0
 
 
 ## 물송곳: 물줄기가 앞을 길게 꿰뚫는다.

@@ -137,6 +137,8 @@ const TRUE_RESTRAINT_MAX := 10 ## 아이템 지괴성도ㅡ페이셰니아가 �
 const TRUE_RESTRAINT_RATE := 2.0
 const TRUE_RESTRAINT_SPEED := 0.02
 const TRUE_RESTRAINT_REACH := 3.0
+const BOND_LINE := 0.3 ## 다인전: 체력이 이 비율 이하이거나 흐트러진 같은 팀 사람만 대신 맞아 준다.
+const BOND_HEAL := 0.5 ## 피스 사무소의 회복이 같은 팀 사람에게 닿는 비율
 const GALAXY_EVERY := 5.0 ## 은하수의 아이
 const GALAXY_MP := 3.0
 const ANGER_MAX := 10 ## 분함
@@ -229,6 +231,9 @@ const DAINSLEIF_COST := 0.2
 const REROLLS := 3 ## 아집
 const WORN_MAX := 30 ## 아집으로 줄어드는 최대 체력(%)
 const COUNTER_WAIT := 5.0 ## 피로 물들은 마검
+const TEAM_NEWS_TICK := 0.2 ## 다인전: 맞은 것을 같은 팀에게 알리는 가장 짧은 간격(초)
+const TEAM_REVENGE := 0.5 ## 다인전: 같은 팀 사람이 맞을 때 쌓이는 앙갚음. 두 번에 1
+const TEAM_REVENGE_WAIT := 1.0 ## 다인전: 한 사람 몫이 다시 쌓일 때까지(초)
 const BULLSEYE_REACH := 3.4
 ## 아르가네스 - 플레임: 누르고 있는 동안 FLAME_TICK초마다 태운다.
 const FLAME_TICK := 0.2
@@ -316,11 +321,14 @@ const STAGGER_SIGHT_MULT := 0.5
 # --- 웨이브 ---
 const SPAWN_DURATION := 12.0 ## 한 웨이브의 적이 모두 등장하는 데 걸리는 시간(초)
 ## 다인전: 한 명 늘 때마다 커지는 비율
+const PARTY_STEADY := 4 ## 이 수를 넘으면 몹의 수와 예고, 기술의 간격은 그대로 두고, 아래 PARTY_LATE_ 값으로 바뀐다.
 const PARTY_MOB_COUNT := 0.5
 const PARTY_MOB_HP := 0.2
 const PARTY_MOB_DAMAGE := 0.05
 const PARTY_BOSS_HP := 0.8
 const PARTY_BOSS_DAMAGE := 0.1
+const PARTY_LATE_MOB_HP := 0.4 ## PARTY_STEADY를 넘은 사람마다 커지는 몹의 체력. 수를 늘리지 않는 대신이다.
+const PARTY_LATE_HARM := 0.5 ## PARTY_STEADY를 넘은 사람은 적의 피해를 이만큼만 더 키운다. 맞는 사람의 체력은 늘지 않기 때문이다.
 ## 다인전의 시련은 한 명 늘 때마다 여기에 더 어려워진다: 피해와 기믹이 돌아오는 빠르기는 더하고, 예고와 기술 사이의 간격은 줄인다.
 const PARTY_TRIAL_MORE := {"damage": 0.25, "hurry": 0.15}
 const PARTY_TRIAL_LESS := {"tempo": 0.1, "interval": 0.12}
@@ -366,6 +374,7 @@ const DUEL_TIE := 0.4 ## 마지막 두 팀이 이 시간 안에 함께 쓰러지
 const RUSH_TIME := 1.0 ## 신발.N으로 더 빨라지는 시간(초)
 const QUAKE_EVERY := 5 ## 망치.R: 이 횟수째 SPACE 스킬마다 둘레를 친다.
 const LAST_STAND_MULT := 10 ## 왕관.Q: 버틸 때 주는 피해, 1d근력의 배수
+const BOSS_READY_WAVES := 2 ## 보스전의 이만큼 앞 웨이브부터 보스의 동작 그림을 불러 둔다.
 const BOSS_XP := 1.5
 const BOSS_ORBS := 14 ## 보스의 경험치가 나뉘어 떨어지는 구슬의 수
 const TURN_BACK := 0.5 ## 시련의 공운루가 공격을 피하고 되돌려 주는 피해의 비율

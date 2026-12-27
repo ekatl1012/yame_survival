@@ -40,6 +40,7 @@ var _wall := Vector2.DOWN ## 베르나가 막고 있는 방향
 var _balls: Array[Dictionary] = [] ## 놓인 양털 {from, at, ready}
 var _rolls: Array[Dictionary] = [] ## 굴러가는 양털 {from, to, age}
 var _stones: Array[Vector2] = []
+var _props: Texture2D = load(Garden.PROPS)
 var _stone_age := 0.0
 var _gold := Vector2.INF ## 마주하기의 금빛 자리
 var _round := 0
@@ -352,7 +353,7 @@ func _draw() -> void:
 		_draw_ball(ball.from.lerp(ball.to, ball.age / ROLL_TIME), false)
 	var rise := 1.0 - clampf(_stone_age / 0.15, 0.0, 1.0)
 	for at in _stones:
-		draw_texture_rect_region(Garden.PROPS, Rect2((at + Vector2(-48, -86 + 10.0 * rise)).round(), STONE_CELL.size), STONE_CELL)
+		draw_texture_rect_region(_props, Rect2((at + Vector2(-48, -86 + 10.0 * rise)).round(), STONE_CELL.size), STONE_CELL)
 
 
 func _draw_ball(at: Vector2, is_bright: bool) -> void:

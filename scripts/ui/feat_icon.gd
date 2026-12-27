@@ -8,6 +8,7 @@ const SIZE := Vector2(72, 72)
 
 var _people: Array ## Crests.LIST에서의 순서. 인물과 상관없으면 비어 있다.
 var _item: Dictionary
+var _crests: Texture2D
 var _time := 0.0
 
 
@@ -20,6 +21,8 @@ func _init(feat: Dictionary, done: bool) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modulate = Color.WHITE if done else Color(0.35, 0.35, 0.35)
+	if not _people.is_empty() and _item.is_empty():
+		_crests = load(Crests.SHEET)
 	set_process(done and not _people.is_empty() and _item.is_empty())
 
 
@@ -38,4 +41,4 @@ func _draw() -> void:
 		draw_texture_rect(GAME, Rect2(Vector2.ZERO, SIZE), false)
 		return
 	var wide := Vector2.ONE * Crests.SIZE * 2
-	draw_texture_rect_region(Crests.SHEET, Rect2((SIZE - wide) / 2.0, wide), Crests.region(_people[0], _time))
+	draw_texture_rect_region(_crests, Rect2((SIZE - wide) / 2.0, wide), Crests.region(_people[0], _time))

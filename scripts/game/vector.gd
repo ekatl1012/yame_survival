@@ -90,7 +90,7 @@ func is_full_enough() -> bool:
 func on_kill(enemy: Enemy) -> void:
 	if enemy.is_thing:
 		return
-	if enemy.ills.wet > 0.0:
+	if enemy.ill("wet") > 0.0:
 		gain(1)
 	if _p.passive("false_savior") > 0.0:
 		_save()
@@ -140,7 +140,7 @@ func bluff(enemy: Enemy) -> float:
 ## 받는 피해가 줄어드는 비율. 물이 넉넉하면 몸에 두른 물이 막고, 불에는 더 강하다.
 func guard(attacker: Enemy) -> float:
 	var total := _p.inventory.effect("start_guard") if _p.wave_time() < Balance.MASK_TIME else 0.0
-	if attacker and attacker.ills.wet > 0.0:
+	if attacker and attacker.ill("wet") > 0.0:
 		total += _p.inventory.effect("wet_guard")
 	if _p.passive("water_film") > 0.0 and is_full_enough():
 		total += Balance.FILM_FIRE if in_fire or attacker and attacker.kind_id in FIERY else _p.passive("water_film")
@@ -149,7 +149,7 @@ func guard(attacker: Enemy) -> float:
 
 ## 곧, 구원해 드리겠습니다: 그 적에게만 붙는 추가 피해의 비율
 func power_against(enemy: Enemy) -> float:
-	return _p.passive("soon_saved") if enemy.ills.wet > 0.0 and enemy.hp <= enemy.max_hp * Balance.SAVED_LINE else 0.0
+	return _p.passive("soon_saved") if enemy.ill("wet") > 0.0 and enemy.hp <= enemy.max_hp * Balance.SAVED_LINE else 0.0
 
 
 ## 버클 워커

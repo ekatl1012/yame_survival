@@ -5,7 +5,7 @@ extends Backdrop
 
 enum Prop { TEMPLE, DOME, HOUSE, COTTAGE, PILLAR, BRAZIER, FOUNTAIN, PLANTER }
 
-const PROPS := preload("res://assets/sprites/holy_land_props.png")
+const PROPS := "res://assets/sprites/holy_land_props.png"
 const CELL := Vector2(128, 136)
 const FLAME := preload("res://assets/sprites/holy_flame.png")
 const FLAME_CELL := Vector2(24, 30)
@@ -25,7 +25,6 @@ var _center := Vector2.ZERO
 func _init() -> void:
 	z_index = -7
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	toughness = {Prop.TEMPLE: 300.0, Prop.DOME: 300.0, Prop.HOUSE: 200.0, Prop.COTTAGE: 180.0, Prop.PILLAR: 200.0, Prop.BRAZIER: 90.0, Prop.FOUNTAIN: 220.0, Prop.PLANTER: 40.0}
@@ -43,6 +42,7 @@ func _init() -> void:
 
 func show_land(on: bool) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
 
 
 func follow(center: Vector2, _delta: float) -> void:

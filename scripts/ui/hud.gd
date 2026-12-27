@@ -99,6 +99,8 @@ const COUNTERS := {
 	"judge": ["여신의 축복: 단죄", preload("res://assets/ui/count_judge.png")],
 	"guard": ["여신의 축복: 가호", preload("res://assets/ui/count_favor_guard.png")],
 	"guide": ["여신의 축복: 인도", preload("res://assets/ui/count_guide_star.png")],
+	"bond_power": ["같은 팀의 도움ㅡ피해 증가", preload("res://assets/ui/count_judge.png")],
+	"bond_guard": ["같은 팀의 도움ㅡ피해 감소", preload("res://assets/ui/count_favor_guard.png")],
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
@@ -451,6 +453,10 @@ func _is_counted(id: String) -> bool:
 		return p.favor.picks[id] > 0
 	if id == "chase":
 		return p.chase > 0
+	if id == "bond_power":
+		return p.bond.power() > 0.0
+	if id == "bond_guard":
+		return p.bond.guard() > 0.0
 	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out()
 
 
@@ -507,6 +513,8 @@ func _count(id: String) -> String:
 		"do_call": return "%d" % ceili(_game.player.sienaid.do_hp())
 		"judge", "guard", "guide": return _game.player.favor.text(id)
 		"chase": return "+%d%%  %d초" % [_game.player.chase, ceili(_game.player.chase_left)]
+		"bond_power": return "+%d%%  %d초" % [roundi(_game.player.bond.power() * 100.0), ceili(_game.player.bond.power_left())]
+		"bond_guard": return "-%d%%  %d초" % [roundi(_game.player.bond.guard() * 100.0), ceili(_game.player.bond.wool_left)]
 		"thrill": return str(_game.player.pilhyeon.thrill)
 		"glimpse": return str(_game.player.pilhyeon.glimpses)
 		"song": return Pilhyeon.SONGS[_game.player.pilhyeon.song][1] if _game.player.pilhyeon.song >= 0 else "-"

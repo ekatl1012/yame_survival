@@ -37,7 +37,7 @@ func cast_block(skill: String) -> String:
 
 
 func _is_evil(enemy: Enemy) -> bool:
-	return enemy.ills.evil > 0
+	return enemy.ill("evil") > 0
 
 
 # --- 시에나이드 ---
@@ -55,11 +55,15 @@ func _cast_sie_seal() -> void:
 ## 여신의 가호: 나와 아군을 보호막으로 감싼다.
 func _cast_sie_guard() -> void:
 	var value := _stats.roll("mag") * Balance.SIE_SHIELD
-	for ally in _player.werna.team():
+	for ally in _player.werna.patients():
 		_player.werna.cover(ally, value, _time(Balance.SIE_SHIELD_TIME))
 		_play("sie_guard", ally.position + Vector2(0, -12))
-	if not _is_copy:
-		_player.sienaid.on_guard(value)
+	if _is_copy:
+		return
+	_player.sienaid.on_guard(value)
+	for friend in _player.friends:
+		if _player.sienaid.bless_left > 0.0:
+			friend.bond.take_bless(Balance.SIE_BLESS_TIME)
 
 
 ## 신성 구현 - 집중 회복. 같은 팀 사람도 함께 낫는다. 광역 회복을 열었으면 아군도 함께 낫고, 청정까지 열었으면 가까운 마물이 다친다.
@@ -121,7 +125,7 @@ func _cast_sie_inferno() -> void:
 	_game.shake(5.0)
 	_game.flash(Sienaid.GOLD, 0.4, 0.25)
 	for enemy: Enemy in targets:
-		var is_full := enemy.ills.evil >= Balance.KARMA_MAX
+		var is_full := enemy.ill("evil") >= Balance.KARMA_MAX
 		_play("sie_inferno", enemy.position + Vector2(0, -16))
 		if not _hit("sie_inferno", enemy, _stats.roll_damage("mag") * 3.0 * (2.0 if is_full else 1.0) * _power, Vector2.ZERO) and is_full:
 			_pop_burn(enemy, 2)

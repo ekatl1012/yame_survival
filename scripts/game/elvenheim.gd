@@ -5,9 +5,9 @@ extends Backdrop
 
 enum Prop { OAK, PINE, LAMP, FLOWERS, MUSHROOMS, GATE, BUSH, ROOT }
 
-const TRUNK := preload("res://assets/sprites/world_tree_trunk.png")
-const CROWN := preload("res://assets/sprites/world_tree_crown.png")
-const PROPS := preload("res://assets/sprites/elven_props.png")
+const TRUNK := "res://assets/sprites/world_tree_trunk.png"
+const CROWN := "res://assets/sprites/world_tree_crown.png"
+const PROPS := "res://assets/sprites/elven_props.png"
 const CELL := Vector2(128, 136)
 const GLADE := 500.0 ## 빈터의 반지름. 이 밖은 숲이라 나갈 수 없다.
 const START := Vector2(0, -130) ## 테마가 시작될 때 플레이어에게서 세계수의 발치까지
@@ -42,7 +42,6 @@ var _forest: Array[Array] = [] ## [그림 번호, 발의 위치]. 위에서 아�
 func _init() -> void:
 	z_index = -7
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	toughness = {Prop.OAK: 120.0, Prop.PINE: 120.0, Prop.LAMP: 70.0, Prop.MUSHROOMS: 15.0, Prop.GATE: 220.0, Prop.BUSH: 20.0, Prop.ROOT: 160.0}
@@ -55,9 +54,6 @@ func _init() -> void:
 		Prop.BUSH: [base(66, 13)],
 		Prop.ROOT: [base(84, 9)],
 	}
-	trunk.texture = TRUNK
-	trunk.offset = Vector2(0, FOOT - TRUNK.get_height() / 2.0)
-	crown.texture = CROWN
 	crown.offset = CROWN_AT
 	crown.z_index = 1
 	trunk.visible = false
@@ -66,12 +62,16 @@ func _init() -> void:
 
 func show_land(on: bool, start: Vector2) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
+	trunk.texture = load(TRUNK) if on else null
+	crown.texture = load(CROWN) if on else null
 	trunk.visible = on and not is_felled
 	crown.visible = on and not is_felled
 	for part in _debris:
 		part.visible = on
 	if not on:
 		return
+	trunk.offset = Vector2(0, FOOT - trunk.texture.get_height() / 2.0)
 	if not tree.is_finite():
 		tree = (start + START).round()
 	trunk.position = tree
@@ -206,7 +206,7 @@ func _draw_prop(kind: Prop, at: Vector2) -> void:
 	if kind == Prop.LAMP:
 		_draw_pool(at)
 		return
-	draw_texture_rect_region(PROPS, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
+	draw_texture_rect_region(sheet, Rect2((at - Vector2(CELL.x / 2.0, CELL.y - 4.0)).round(), CELL), Rect2(Vector2(kind * CELL.x, 0), CELL))
 
 
 ## 수정 등불 아래의 빛

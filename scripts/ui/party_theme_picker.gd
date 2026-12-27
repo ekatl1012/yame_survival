@@ -17,6 +17,8 @@ var _random: Button
 
 func _init(pot: ThemePot) -> void:
 	_pot = pot
+	_card_size.y = 134.0 # 테마가 세 줄이고 사람이 여덟이어도 아래의 버튼까지 들어간다.
+	_view.y = 40.0
 
 
 func _ready() -> void:

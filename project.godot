@@ -24,6 +24,7 @@ window/stretch/aspect="keep"
 
 [gui]
 
+theme/custom_font="res://assets/fonts/YameHeadlineDot12.ttf"
 timers/tooltip_delay_sec=0.1
 
 [rendering]

@@ -128,7 +128,7 @@ func on_hit(enemy: Enemy, blow: Dictionary) -> void:
 
 ## 벌어진 흉터: 그 적에게만 붙는 추가 피해의 비율
 func power_against(enemy: Enemy) -> float:
-	return _p.passive("mab_wound") if enemy.ills.scar > 0.0 else 0.0
+	return _p.passive("mab_wound") if enemy.ill("scar") > 0.0 else 0.0
 
 
 # --- 매복자 ---

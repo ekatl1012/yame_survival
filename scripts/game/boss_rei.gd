@@ -276,7 +276,7 @@ func _use_gimmick() -> bool:
 		_has_perfect = true
 		_perfect()
 		return true
-	if _quirk_wait <= 0.0 and ills.no_core <= 0.0:
+	if _quirk_wait <= 0.0 and not is_held("no_core"):
 		_quirk_wait = QUIRK_LAST if trial and hp < max_hp * LAST_LINE else QUIRK_EVERY
 		_quirk()
 		return true

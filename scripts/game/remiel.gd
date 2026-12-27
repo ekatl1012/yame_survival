@@ -131,7 +131,7 @@ func hook(enemy: Enemy) -> void:
 func on_kill(enemy: Enemy) -> void:
 	if enemy == hooked:
 		hooked = null
-	if _p.passive("blood_kin") > 0.0 and enemy.ills.bleed > 0.0 and _kill_wait <= 0.0:
+	if _p.passive("blood_kin") > 0.0 and enemy.ill("bleed") > 0.0 and _kill_wait <= 0.0:
 		_kill_wait = 1.0
 		_p.heal(_p.stats.max_hp() * _p.passive("blood_kin"))
 

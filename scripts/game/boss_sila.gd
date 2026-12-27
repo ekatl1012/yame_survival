@@ -12,8 +12,8 @@ static var MOVES: Texture2D:
 static var FREE_MOVES: Texture2D:
 	get: return MoveSheets.take("res://assets/sprites/move_sila_free.png")
 const FREE_SHEET := preload("res://assets/sprites/boss_sila_free.png")
-const AURA := preload("res://assets/effects/sila_aura.png")
-const STAGE := preload("res://assets/effects/sila_stage.png")
+const AURA := "res://assets/effects/sila_aura.png"
+const STAGE := "res://assets/effects/sila_stage.png"
 const POOL := preload("res://assets/effects/blood_splat5.png")
 const DARK := Color(0.85, 0.4, 0.45) ## 내 실과 헷갈리지 않게 어둡게 물들인다.
 const POOL_DRAWN := 46.0
@@ -47,7 +47,7 @@ func _init(kind: String, wave: int) -> void:
 	_blood_wait = Balance.VBOSS_BLOOD_TIME
 	_skills = [_hwa, _hyeol, _fan]
 	for part: Array in [[_aura, AURA, 16, -1], [_weave, STAGE, 14, 1]]:
-		part[0].texture = part[1]
+		part[0].texture = load(part[1])
 		part[0].hframes = part[2]
 		part[0].z_index = part[3]
 		part[0].position = SilaSkills.BODY

@@ -12,7 +12,7 @@ var _dice := 0
 var _clock := 0.0
 var _slots: Array[TextureRect] = []
 var _chance := UiKit.title("", 72, UiKit.GOLD)
-var _people := VBoxContainer.new()
+var _people := GridContainer.new()
 var _less := _step_button("-", -1)
 var _more := _step_button("+", 1)
 var _go := UiKit.button("", _answer, 420, true)
@@ -33,7 +33,9 @@ func _ready() -> void:
 		slots.add_child(_slots[i])
 	v.add_child(UiKit.row(24, [_less, slots, _more]))
 	v.add_child(UiKit.title("1개마다 +%d%%, 모두 합쳐 최대 %d개  (가진 YAME DICE %d개)" % [roundi(Trials.DICE_CHANCE * 100.0), Trials.DICE_MOST, SaveData.yame_dice], 24, UiKit.MUTED))
-	_people.add_theme_constant_override("separation", 6)
+	_people.columns = 1 if Party.now.size() <= 4 else 2
+	_people.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_people.add_theme_constant_override("v_separation", 6)
 	v.add_child(_people)
 	_go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_go.focus_mode = Control.FOCUS_NONE

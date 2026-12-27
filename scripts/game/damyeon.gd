@@ -118,7 +118,7 @@ func rage() -> float:
 
 ## 그 적에게만 붙는 추가 피해의 비율
 func power_against(enemy: Enemy) -> float:
-	var total := Balance.FORETOLD_POWER if enemy.ills.foretold > 0.0 else 0.0
+	var total := Balance.FORETOLD_POWER if enemy.ill("foretold") > 0.0 else 0.0
 	if _p.passive("king") > 0.0 and _knows(enemy):
 		total += Balance.KING_POWER
 	return total

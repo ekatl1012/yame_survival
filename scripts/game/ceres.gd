@@ -163,9 +163,10 @@ func guard(attacker: Enemy) -> float:
 
 ## 검푸른 씨앗: 시야 안의 적이 느려지는 비율. 보스는 느려지지 않는다.
 func seed_slow(enemy: Enemy) -> float:
-	if enemy.is_boss or enemy.is_thing or enemy.position.distance_to(_p.position) > _p.sight():
+	if enemy.is_boss or enemy.is_thing:
 		return 0.0
-	return _p.inventory.effect("seed_seaborn" if enemy is Seaborn else "seed_slow")
+	var slow := _p.inventory.effect("seed_seaborn" if enemy is Seaborn else "seed_slow")
+	return slow if slow > 0.0 and enemy.position.distance_to(_p.position) <= _p.sight() else 0.0
 
 
 # --- 시간이 지나며 일어나는 일 ---

@@ -8,7 +8,7 @@ static var SMALL_MOVES: Texture2D:
 	get: return MoveSheets.take("res://assets/sprites/move_jinyeong_s.png")
 const SMALL := preload("res://assets/sprites/boss_jinyeong_s.png")
 const FIRE := preload("res://assets/effects/jin_fire.png")
-const FLOW := preload("res://assets/effects/jin_flow.png")
+const FLOW := "res://assets/effects/jin_flow.png"
 const FIRE_FRAMES := 8
 const FLOW_FRAMES := 12
 const SMALL_HEIGHT := 26.0
@@ -47,7 +47,7 @@ func _init(kind: String, wave: int) -> void:
 	_floor.z_index = Effects.BEHIND
 	_floor.draw.connect(_draw_floor)
 	add_child(_floor)
-	_water.texture = FLOW
+	_water.texture = load(FLOW)
 	_water.hframes = FLOW_FRAMES
 	_water.position = Vector2(0, -12)
 	_water.visible = false

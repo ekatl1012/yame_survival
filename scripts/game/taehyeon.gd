@@ -87,7 +87,7 @@ func speed() -> float:
 ## 굳은 피와, 나히아의 두 갈래(히어로, 빌런)가 상대 진영의 몹에게 더하는 피해
 func power_against(enemy: Enemy) -> float:
 	var hunt := _p.passive("hunt_" + enemy.look) if enemy is NahiaMob else 0.0
-	return hunt + (_p.passive("hard_blood") if enemy.ills.bleed > 0.0 else 0.0)
+	return hunt + (_p.passive("hard_blood") if enemy.ill("bleed") > 0.0 else 0.0)
 
 
 func _is_borrowing(kind: String) -> bool:

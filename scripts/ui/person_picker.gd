@@ -16,7 +16,9 @@ var _scroll := 0.0 ## 화면 가운데에 있는 카드의 번호. _index를 부
 var _choosing := Control.new()
 var _skills := HFlowContainer.new()
 var _use: Button
-var _friends := UiKit.row(24)
+const FEW := 4 ## 함께하는 사람이 이보다 많으면 작은 칸으로 보여 준다.
+
+var _friends := GridContainer.new()
 var _count := UiKit.label("", 24, UiKit.MUTED)
 var _seen: Array = [] ## 지금 그려 놓은, 사람들이 고른 인물
 var _is_ready := false
@@ -151,6 +153,11 @@ func _wait_together() -> void:
 	_count.visible = false
 	var v := UiKit.centered(self, 30)
 	v.add_child(UiKit.title("모두 고르면 시작합니다", 48, UiKit.GOLD))
+	var is_many := Party.now.size() > FEW
+	_friends.columns = FEW
+	_friends.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for way in ["h_separation", "v_separation"]:
+		_friends.add_theme_constant_override(way, 14 if is_many else 24)
 	v.add_child(_friends)
 	_seen = []
 
@@ -167,9 +174,33 @@ func _show_friends() -> void:
 		_friends.remove_child(old)
 		old.queue_free()
 	for pick: Array in picks:
+		if picks.size() > FEW:
+			_friends.add_child(_low_card(pick))
+			continue
 		var card := PersonCard.new(pick[1], Party.now.title(pick[0]), Skins.LIST[pick[1]].name if pick[1] else "고르는 중", Party.now.color(pick[0]))
 		card.disabled = true
 		_friends.add_child(card)
+
+
+## 사람이 많을 때: 고른 인물과 이름만 담은 낮은 칸
+func _low_card(pick: Array) -> Control:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(290, 124)
+	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.NIGHT, Party.now.color(pick[0]), false, Vector2(10, 8)))
+	var figure: Control = UiKit.icon(RolePlay.stand(pick[1]), 2) if pick[1] else UiKit.title("...", 48, Party.now.color(pick[0]))
+	figure.custom_minimum_size = Vector2(100, 104)
+	if figure is TextureRect: # 긴 무기는 칸에서 잘린다.
+		figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		figure.clip_contents = true
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for line: Array in [[Party.now.title(pick[0]), Party.now.color(pick[0])], [Skins.LIST[pick[1]].name if pick[1] else "고르는 중", UiKit.CREAM]]:
+		var l := UiKit.label(line[0], 24, line[1])
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		words.add_child(l)
+	panel.add_child(UiKit.row(10, [figure, words]))
+	return panel
 
 
 func _process(delta: float) -> void:

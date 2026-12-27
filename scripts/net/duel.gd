@@ -191,6 +191,10 @@ func _add_rival(id: int) -> void:
 	_game.add_actor(rival)
 
 
+func rival_of(id: int) -> Rival:
+	return _rivals.get(id)
+
+
 func _drop_rival(id: int) -> void:
 	var rival: Rival = _rivals.get(id)
 	_rivals.erase(id)

@@ -123,7 +123,7 @@ func _gain_faith() -> void:
 
 ## 스킬로 적을 맞혔다.
 func on_skill_hit(enemy: Enemy) -> void:
-	if enemy.ills.evil > 0 and _hit_wait <= 0.0 and _p.passive("sie_faith") > 0.0:
+	if enemy.ill("evil") > 0 and _hit_wait <= 0.0 and _p.passive("sie_faith") > 0.0:
 		_hit_wait = Balance.SIE_FAITH_HIT
 		_gain_faith()
 
@@ -252,7 +252,7 @@ func power() -> float:
 ## 그 적에게만 붙는 추가 피해의 비율. owner는 스킬의 주인
 func power_against(enemy: Enemy, owner: String) -> float:
 	var total := _p.passive("purity") if is_monster(enemy) else 0.0
-	return total + (enemy.ills.evil * Balance.EVIL_HURT if owner == ID and _p.passive("karma") > 0.0 else 0.0)
+	return total + (enemy.ill("evil") * Balance.EVIL_HURT if owner == ID and _p.passive("karma") > 0.0 else 0.0)
 
 
 static func is_monster(enemy: Enemy) -> bool:

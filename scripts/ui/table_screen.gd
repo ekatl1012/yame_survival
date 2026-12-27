@@ -3,7 +3,7 @@ extends Control
 ## TABLE: 스킬 테크 화면. 은하수 한가운데 떠 있는 영혼에 별(테크)들이 빛으로 이어진다.
 ## 테크를 누르면 갈래가 별자리로 펼쳐지고, 그 별을 누르면 설명 창(StarWindow)이 떠서 운명점으로 영혼에 새길 수 있다.
 
-const SKY := preload("res://assets/ui/sky.png")
+const SKY := "res://assets/ui/sky.png"
 const GLOW := preload("res://assets/ui/glow.png")
 const STAR_BIG := preload("res://assets/ui/star_big.png")
 const STAR_SMALL := preload("res://assets/ui/star_small.png")
@@ -44,6 +44,7 @@ const MAP_SIZE := Vector2(150, 78) ## 첫 화면에서 테크 옆에 그리는 �
 const MAP_GAP := Vector2(118, 82) ## 테크의 별에서 작은 별자리 가운데까지
 const BURST_TIME := 0.7 ## 별을 새길 때 빛이 퍼지는 시간
 
+var _sky: Texture2D = load(SKY)
 var _player: Player
 var _soul := Node2D.new()
 var _stars: Array[Dictionary] = [] ## {pos, links, big, phase, star, button, label}
@@ -519,7 +520,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(Vector2.ZERO, SKY.get_size() * PX), false)
+	draw_texture_rect(_sky, Rect2(Vector2.ZERO, _sky.get_size() * PX), false)
 	for t in _twinkles:
 		var shine := sin(_time * 1.7 + t.z)
 		if shine > 0.35:

@@ -11,9 +11,11 @@ const GAP := 16
 const FIELD := 48.0 ## 글 칸과 그 옆 버튼의 높이
 const ME := Vector2(340, 146) ## 내 칸은 더 넓고, 캐릭터도 더 크다.
 const PERSON := Vector2(257, 146)
+const FEW := 4 ## 이보다 많이 모이면 칸을 줄여 두 줄로 늘어놓는다.
+const LOW := 92.0 ## 두 줄일 때 칸의 높이
 const SLOW_TIME := 45.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
-const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀"]
-const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff")]
+const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀", "5팀", "6팀", "7팀", "8팀"]
+const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff"), Color("ffd84f"), Color("5fe0c0"), Color("ff8fc7"), Color("d8c8b0")]
 const RULES := {
 	"plain": "한곳에 모여 함께 싸웁니다. 쓰러지면 지켜보다가,\n보스를 잡으면 모두 다시 일어납니다",
 	"duel": "%d웨이브까지 한곳에서 몹을 나눠 잡고, %d웨이브에는 서로 싸웁니다",
@@ -65,6 +67,7 @@ func _process(delta: float) -> void:
 
 
 func _clear(title: String, size := 48) -> void:
+	_box.add_theme_constant_override("separation", 12)
 	for child in _box.get_children():
 		_box.remove_child(child)
 		child.queue_free()
@@ -289,12 +292,8 @@ func _show_room() -> void:
 	var old_waves := _box.find_child("Waves", true, false) as LineEdit
 	var typed_waves := old_waves.text if old_waves and old_waves.has_focus() else "-"
 	_clear("방  %d/%d" % [party.size(), Party.MOST], 32)
-	var people := UiKit.row(GAP)
-	for id: int in party.members:
-		people.add_child(_person(id))
-	for i in Party.MOST - party.size():
-		people.add_child(_empty_seat())
-	_box.add_child(people)
+	_box.add_theme_constant_override("separation", 12 if party.size() <= FEW else 5) # 두 줄로 앉아도 화면을 넘지 않게 한다.
+	_seat_people()
 	_box.add_child(_rules())
 	var waves := _box.find_child("Waves", true, false) as LineEdit
 	if waves and typed_waves != "-": # 적던 것을 이어서 적는다.
@@ -315,6 +314,60 @@ func _show_room() -> void:
 		buttons.append(start)
 	_row(buttons)
 	_say_state()
+
+
+## 넷까지는 한 줄로 크게, 그보다 많으면 네 칸씩 두 줄로 앉힌다.
+func _seat_people() -> void:
+	var party := Party.now
+	var ids := party.members.keys()
+	if ids.size() <= FEW:
+		var people := UiKit.row(GAP)
+		for id: int in ids:
+			people.add_child(_person(id))
+		for i in FEW - ids.size():
+			people.add_child(_empty_seat(PERSON))
+		_box.add_child(people)
+		return
+	for from in range(0, Party.MOST, FEW):
+		var here := ids.slice(from, from + FEW)
+		var is_mine := party.me() in here
+		var wide := PERSON.x if is_mine else (WIDE - GAP * (FEW - 1)) / FEW
+		var people := UiKit.row(GAP)
+		for id: int in here:
+			people.add_child(_low_person(id, ME.x if id == party.me() else wide))
+		for i in FEW - here.size():
+			people.add_child(_empty_seat(Vector2(wide, LOW)))
+		_box.add_child(people)
+
+
+## 두 줄로 앉을 때의 낮은 칸
+func _low_person(id: int, wide: float) -> Control:
+	var party := Party.now
+	var member: Dictionary = party.members[id]
+	var is_me := id == party.me()
+	var panel := _panel(Party.COLORS[member.color], Vector2(8, 2))
+	panel.custom_minimum_size = Vector2(wide, LOW)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	var title := UiKit.label(member.name, 24, Party.COLORS[member.color])
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(title)
+	var line := UiKit.row(6)
+	line.alignment = BoxContainer.ALIGNMENT_BEGIN
+	if member.get("away", false):
+		line.add_child(UiKit.label("결과 보는 중", 24, UiKit.MUTED))
+	elif party.rules.kind == "duel":
+		line.add_child(_team_button(id, member.team))
+	if is_me:
+		line.add_child(_small_button("꾸미기", dressing.emit, 92))
+	if id == 1 and not member.get("away", false):
+		line.add_child(UiKit.label("방장", 24, UiKit.MUTED))
+	line.visible = line.get_child_count() > 0
+	v.add_child(line)
+	panel.add_child(UiKit.row(8, [HeroView.new(member.look, 2), v]))
+	return panel
 
 
 ## 지금 무엇을 기다리는지
@@ -401,10 +454,10 @@ func _small_button(text: String, action: Callable, width: float) -> Button:
 	return b
 
 
-func _empty_seat() -> Control:
+func _empty_seat(size: Vector2) -> Control:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.NIGHT, UiKit.ASH, false, Vector2(10, 8)))
-	panel.custom_minimum_size = PERSON
+	panel.custom_minimum_size = size
 	var text := _line("빈 자리", Color(UiKit.MUTED, 0.5))
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	panel.add_child(text)

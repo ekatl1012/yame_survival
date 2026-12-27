@@ -102,7 +102,7 @@ func power() -> float:
 
 
 func power_against(enemy: Enemy) -> float:
-	var ratio := _p.passive("silver_villain") if enemy.ills.rust > 0.0 else 0.0
+	var ratio := _p.passive("silver_villain") if enemy.ill("rust") > 0.0 else 0.0
 	if enemy.is_boss:
 		ratio += _p.inventory.effect("boss_power")
 	if enemy.is_boss or enemy.max_hp > _dog_hp * Balance.ABSORB_SMALL:

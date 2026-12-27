@@ -57,7 +57,7 @@ func is_haughty() -> bool:
 
 func guard(attacker: Enemy) -> float:
 	var ratio := 0.0
-	if attacker and attacker.ills.watched > 0.0 and _p.passive("watching") > 0.0:
+	if attacker and attacker.ill("watched") > 0.0 and _p.passive("watching") > 0.0:
 		ratio += _p.passive("watching") + _p.inventory.effect("watch_guard")
 	if is_haughty():
 		ratio += _p.passive("cold_hand") + _p.inventory.effect("scorn_guard")
@@ -75,7 +75,7 @@ func on_hurt(attacker: Enemy) -> void:
 
 
 func power_against(enemy: Enemy) -> float:
-	var ratio := _p.passive("weak_spot") if enemy.ills.exposed > 0.0 else 0.0
+	var ratio := _p.passive("weak_spot") if enemy.ill("exposed") > 0.0 else 0.0
 	return ratio + (Balance.SCORN_WEAK if _is_beneath(enemy) and _p.passive("scorn") > 0.0 else 0.0)
 
 
@@ -130,7 +130,7 @@ func mark(enemy: Enemy, is_strike: bool) -> void:
 
 ## 급소: 쌍검술의 두 번째 베기에 곱하는 값
 func second_cut(enemy: Enemy) -> float:
-	return Balance.VITAL_SPOT if _p.passive("vital_spot") > 0.0 and enemy.ills.exposed > 0.0 else 1.0
+	return Balance.VITAL_SPOT if _p.passive("vital_spot") > 0.0 and enemy.ill("exposed") > 0.0 else 1.0
 
 
 ## 개성 절단의 지속 시간. 마력으로 늘어난다.

@@ -10,6 +10,8 @@ var is_loose := false ## RP 모드: 쓰는 스킬을 횟수 없이 바꾼다.
 
 var _opened := {} ## 별 id -> 별
 var _chosen := {} ## 키 -> 그 키로 쓰는 별
+var _sums := {} ## 패시브 -> 연 별들의 합. 한 프레임에 수백 번 읽으므로 적어 둔다.
+var _summed := 0 ## _sums를 적을 때 연 별의 수. 별은 늘기만 하므로 수가 같으면 그대로다.
 
 
 func is_open(star: Dictionary) -> bool:
@@ -78,12 +80,23 @@ func is_chosen(star: Dictionary) -> bool:
 	return strike == star.space if star.has("space") else skill_on(star.get("key", "")).get("id") == star.get("follows", star.id)
 
 
+## 적어 둔 패시브의 합을 지운다. 연 별을 통째로 바꿀 때 부른다.
+func forget_sums() -> void:
+	_summed = 0
+	_sums.clear()
+
+
 ## 연 별들의 패시브 값을 모두 더한다. 없으면 0.
 func passive(effect: String) -> float:
-	var total := 0.0
-	for star: Dictionary in _opened.values():
-		total += star.get("passive", {}).get(effect, 0.0)
-	return total
+	if _summed != _opened.size():
+		_summed = _opened.size()
+		_sums.clear()
+	if not _sums.has(effect):
+		var total := 0.0
+		for star: Dictionary in _opened.values():
+			total += star.get("passive", {}).get(effect, 0.0)
+		_sums[effect] = total
+	return _sums[effect]
 
 
 ## 그 키로 쓰는 스킬의 별. 아직 열지 않았으면 빈 사전.

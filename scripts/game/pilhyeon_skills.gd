@@ -53,7 +53,7 @@ func on_space_hit(enemy: Enemy) -> void:
 
 ## 흑화: 겁먹은 적을 식칼로 맞히면 검은 불꽃이 붙는다.
 func on_knife(enemy: Enemy, dealt: float, from: String) -> void:
-	if from in Pilhyeon.FORMS and enemy.ills.fear >= Balance.DARK_FEAR and _player.pilhyeon.passive("dark") > 0.0:
+	if from in Pilhyeon.FORMS and enemy.ill("fear") >= Balance.DARK_FEAR and _player.pilhyeon.passive("dark") > 0.0:
 		enemy.ills.add_burn(dealt * Balance.DARK_BURN)
 		enemy.ills.is_dark = true
 

@@ -13,7 +13,7 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## index_power, finger_power, gayeomae_power, unru_power: 검지, 다른 손가락, 가여매, 공운루에게 가하는 피해(%, arganess_power부터도 같다. GROUPS의 무리도 된다). office_hurt: 피스 사무소 보스에게 받는 피해(%)가 줄어드는 만큼,
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
 ## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
-## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 마지막 일격(skill이 있으면 그 스킬로)으로 쓰러뜨릴 보스(foes, 이름이나 소속). 여러 가지면 하나만 이루면 된다
+## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
 ## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
@@ -143,7 +143,7 @@ static func hurt_from(enemy: Enemy) -> float:
 	return 1.0 + sum / 100.0
 
 
-## 보스에게 마지막 일격을 넣었다. skill은 그 일격의 스킬
+## 보스를 쓰러뜨렸다. skill은 마지막 일격의 스킬
 static func slay(costume: String, kind: String, faction: String, skill: String, techs: TechTree) -> void:
 	var skin := Skins.base(costume)
 	for feat in LIST:

@@ -7,9 +7,9 @@ signal shaken(power: float)
 
 static var MOVES: Texture2D:
 	get: return MoveSheets.take("res://assets/sprites/move_remiel.png")
-const DIE := preload("res://assets/effects/remi_die.png")
+const DIE := "res://assets/effects/remi_die.png"
 const DIE_FRAMES := 9
-const RING := preload("res://assets/effects/remi_exist.png")
+const RING := "res://assets/effects/remi_exist.png"
 const POOL := preload("res://assets/effects/blood_splat5.png")
 const POOL_SIZE := Vector2(56, 34) ## 자리에 남은 피 하나를 그리는 크기
 const DARK := Color(0.85, 0.4, 0.45) ## 내 검과 헷갈리지 않게 어둡게 물들인다.
@@ -47,14 +47,14 @@ func _init(kind: String, wave: int) -> void:
 	hp = max_hp
 	_skills = [_cut_twice, _flash_lines, _blood_form, _family_form, _harpoon, _border]
 	_set_motion(MOVES, BossMotion.ROWS.remiel)
-	_die.texture = DIE
+	_die.texture = load(DIE)
 	_die.hframes = DIE_FRAMES
 	_die.position = Vector2(0, -66)
 	_die.scale = Vector2(1.5, 1.5)
 	_die.z_index = 2
 	_die.visible = false
 	add_child(_die)
-	_ring.texture = RING
+	_ring.texture = load(RING)
 	_ring.hframes = 10
 	_ring.position = Vector2(0, -17)
 	_ring.modulate = DARK

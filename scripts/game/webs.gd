@@ -5,9 +5,9 @@ extends Backdrop
 
 enum Prop { CURTAIN, COCOON, WEB, SPOOL, DOLL, NEEDLES, LIMBS, BALL }
 
-const PROPS := preload("res://assets/sprites/web_props.png")
+const PROPS := "res://assets/sprites/web_props.png"
 const CELL := Vector2(96, 80)
-const WALL := preload("res://assets/sprites/web_wall.png")
+const WALL := "res://assets/sprites/web_wall.png"
 ## 한 구역에 놓인 것들. [그림 번호, 발의 위치]
 const LAYOUT := [[Prop.COCOON, Vector2(60, 96)], [Prop.WEB, Vector2(226, 84)], [Prop.LIMBS, Vector2(338, 130)], [Prop.SPOOL, Vector2(132, 176)],
 	[Prop.CURTAIN, Vector2(42, 232)], [Prop.DOLL, Vector2(270, 230)], [Prop.NEEDLES, Vector2(152, 306)], [Prop.BALL, Vector2(350, 292)], [Prop.COCOON, Vector2(244, 368)], [Prop.LIMBS, Vector2(66, 362)]]
@@ -19,6 +19,7 @@ const THREAD_STEPS := 18
 const THREAD_COLOR := Color("a81c2a")
 const THREAD_LIGHT := Color("e0484a")
 
+var _wall: Texture2D ## 이 테마일 때만 들고 있는 무대의 벽
 var _area := Rect2()
 var _time := 0.0
 var _center := Vector2.ZERO
@@ -27,7 +28,6 @@ var _center := Vector2.ZERO
 func _init() -> void:
 	z_index = -4
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	irons = [Prop.NEEDLES]
@@ -54,6 +54,8 @@ func on_stage() -> Array[Array]:
 
 func show_web(on: bool, area: Rect2) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
+	_wall = load(WALL) if on else null
 	_area = area
 
 
@@ -93,6 +95,6 @@ func _draw_thread(corner: Vector2, thread: Array, index: int) -> void:
 
 
 func _draw_wall() -> void:
-	var size := WALL.get_size()
+	var size := _wall.get_size()
 	var width := _area.size.x + 192.0
-	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
+	draw_texture_rect_region(_wall, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))

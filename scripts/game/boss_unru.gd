@@ -204,30 +204,24 @@ func _strike_as(move: String) -> void:
 
 ## 그 동작이 들어 있는 그림으로 바꾼다. 그림마다 마지막 줄에 걷기와 숨쉬기가 있어 언제 바꾸어도 된다.
 func _change_sheet(move: String) -> void:
-	var index := UnruCopies.sheet(move)
-	var texture := MOVES if index < 0 else _load_sheet(index)
+	var is_copied := UnruCopies.has(move)
+	var texture := MoveSheets.take(UnruCopies.path(move)) if is_copied else MOVES
 	if _motion.texture == texture:
 		return
 	var names := _own_moves
-	if index >= 0:
-		names = []
-		names.assign(UnruCopies.SHEETS[index])
+	if is_copied:
+		names = [move]
 	_motion.moves = names
 	_motion.frame = 0
+	_motion.vframes = names.size() + 1 # 발의 자리를 줄의 수로 재므로 그림보다 먼저 바꾼다.
 	_motion.texture = texture
-	_motion.vframes = names.size() + 1
-
-
-func _load_sheet(index: int) -> Texture2D:
-	return MoveSheets.take(UnruCopies.path(index))
 
 
 ## 싸우는 중에 멈칫하지 않게, 베끼는 순간부터 뒤에서 그림을 불러온다.
 func _prepare_sheets(id: String) -> void:
 	for move: String in UnruCopies.of(id):
-		var index := UnruCopies.sheet(move)
-		if index >= 0:
-			MoveSheets.ask(UnruCopies.path(index))
+		if UnruCopies.has(move):
+			MoveSheets.ask(UnruCopies.path(move))
 
 
 ## 빗나간 공격을 베낀다. 눈이 번쩍이고 머리 위에 그 스킬이 뜬다.

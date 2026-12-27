@@ -24,6 +24,8 @@ const INNER := {
 	"rei_suffer": ["rei", "suffer"], "rei_expose": ["rei", "expose"], "rei_block": ["rei", "block"], "rei_clear": ["rei", "clear"],
 	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"],
 	"siren_despair": ["siren", "add_despair"], "siren_weaken": ["siren", "weaken"], "siren_lull": ["siren", "lull"], "siren_sink": ["siren", "sink_down"], "ward": ["werna", "wards"], "sila_ward": ["sila", "wards"], "sila_shelter": ["sila", "shelter"],
+	"bond_wool": ["bond", "take_wool"], "bond_aid": ["bond", "take_aid"], "bond_bless": ["bond", "take_bless"], "bond_domain": ["bond", "take_domain"],
+	"bond_over": ["bond", "take_over"], "bond_share": ["bond", "take_share"],
 }
 
 ## 다른 사람이 방장의 보스에게 시킬 수 있는 것
@@ -41,12 +43,14 @@ var _sheet := {} ## 마지막으로 보낸 표
 var _landed := true ## 받는 쪽: 방장이 알린 마지막 공격에 맞았는지
 var _heard := 0 ## 받는 쪽: 방장이 건 것을 어디까지 받았는지
 var _base := {} ## 받는 쪽: 방장이 알고 있는 내 값
+var _ill_share: IllShare
 var _books := {} ## 방장: 번호 -> {base, seq, last}
 
 
 func _init(coop: Coop, game: Game) -> void:
 	_coop = coop
 	_game = game
+	_ill_share = IllShare.new(coop, game)
 	coop.listen("inflict", _on_inflict)
 	coop.listen("condition", _on_condition)
 	coop.listen("shift", _on_shift)
@@ -62,6 +66,7 @@ func step(delta: float) -> void:
 	if is_due:
 		_wait = maxf(_wait + TICK, 0.0)
 	_step_sheet(delta)
+	_ill_share.step(delta)
 	if _coop.is_host():
 		for id: int in _coop.others:
 			_step_other(_coop.others[id], delta, is_due)

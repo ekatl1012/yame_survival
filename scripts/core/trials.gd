@@ -89,9 +89,11 @@ static func boss(key: String) -> float:
 
 ## 다인전에서는 함께하는 사람이 늘수록 시련이 더 어려워진다.
 static func _for_party(key: String, value: float) -> float:
-	var more := Party.now.size() - 1 if Party.is_on() else 0
+	var more := Party.now.extra() if Party.is_on() else 0
 	if more <= 0:
 		return value
+	if key == "damage":
+		return value * (1.0 + Balance.PARTY_TRIAL_MORE.damage * Party.now.extra_harm())
 	if key == "chain":
 		return value + more / Balance.PARTY_TRIAL_CHAIN
 	if Balance.PARTY_TRIAL_LESS.has(key):
@@ -108,9 +110,8 @@ static func toughen(enemy: Enemy, wave: int) -> void:
 	enemy.hp = enemy.max_hp
 	enemy.damage *= lerpf(1.0, mobs.damage, part)
 	if Party.is_on():
-		var more := Party.now.size() - 1
-		enemy.damage *= 1.0 + Balance.PARTY_TRIAL_MOBS.damage * more * part
-		haste *= 1.0 + Balance.PARTY_TRIAL_MOBS.haste * more * part
+		enemy.damage *= 1.0 + Balance.PARTY_TRIAL_MOBS.damage * Party.now.extra_harm() * part
+		haste *= 1.0 + Balance.PARTY_TRIAL_MOBS.haste * Party.now.extra() * part
 	enemy.speed *= haste
 	enemy.haste = haste
 

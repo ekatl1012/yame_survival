@@ -113,7 +113,7 @@ func _cast_harpoon() -> void:
 	_play("harpoon", target.position + Vector2(0, -12))
 	_game.shake(4.0)
 	var dice := _stats.total("str") + _stats.roll_damage("str") * 2
-	_hit("harpoon", target, dice * (1.0 + Balance.HARPOON_SINK if target.ills.sink > 0.0 else 1.0), gap.normalized() * 120.0)
+	_hit("harpoon", target, dice * (1.0 + Balance.HARPOON_SINK if target.ill("sink") > 0.0 else 1.0), gap.normalized() * 120.0)
 
 
 # --- 가여매 ---

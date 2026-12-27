@@ -20,6 +20,7 @@ func _init(game: Game, is_copy := false) -> void:
 	terra.turned.connect(_on_turned, CONNECT_DEFERRED)
 	terra.bled.connect(_on_bled)
 	terra.devoted.connect(_on_devoted)
+	_player.bond.noted.connect(func(text): _game.note(text))
 
 
 func _roll(skill: String) -> float:
@@ -248,6 +249,7 @@ func _cast_solid() -> void:
 	terra.bless()
 	_play("solid", _middle() + Vector2(0, -6))
 	_game.shake(4.0)
+	_share_solid()
 	if terra.blessed == null:
 		terra.plate_alone(s.roll("vit") * 2)
 		return
@@ -257,6 +259,18 @@ func _cast_solid() -> void:
 	ally.plate = minf(ally.plate + s.other_die(sides), ally.stats.max_hp() * Balance.PLATE_MAX)
 	_play("solid", ally.position + Vector2(0, -15), 0.0, 0.7)
 	_game.effects.line(_middle(), _middle().direction_to(ally.position), _player.position.distance_to(ally.position), Color("f0dcae"))
+
+
+## 다인전에서는 체력 비율이 가장 낮은 같은 팀 사람에게도 보호막을 준다.
+func _share_solid() -> void:
+	var weakest: Player = null
+	for friend in _player.friends:
+		if weakest == null or friend.hp / friend.stats.max_hp() < weakest.hp / weakest.stats.max_hp():
+			weakest = friend
+	if weakest == null:
+		return
+	weakest.raise_shield(_stats.other_die(maxi(int(_stats.total("vit") + weakest.stats.total("vit")), 1)), Balance.SHIELD_TIME)
+	_play("solid", weakest.position + Vector2(0, -15), 0.0, 0.7)
 
 
 ## 아군의 방패를 깬 적에게 방패 조각이 날아가 꽂힌다.
@@ -283,7 +297,7 @@ func _throw_shard(target: Enemy, damage: float) -> void:
 ## 그림자의 권능: 적의 그림자에서 손이 올라와 붙잡는다.
 func _cast_grip() -> void:
 	for enemy in closest(Balance.GRIP_TARGETS):
-		var is_bound := enemy.ills.bind > 0
+		var is_bound := enemy.ill("bind") > 0
 		enemy.ills.add_bind(roundi(_time(Balance.BIND)))
 		_play("grip", enemy.position + Vector2(0, -8))
 		for i in 2 if is_bound else 1:
@@ -313,6 +327,8 @@ func _cast_total_eclipse() -> void:
 func _cast_domain() -> void:
 	var terra := _player.terra
 	terra.domain_left = Balance.DOMAIN_TIME
+	for friend in _player.friends:
+		friend.bond.take_domain(Balance.DOMAIN_TIME)
 	var moon := MoonFloor.new(_player)
 	_game.add_child(moon)
 	var first := _nearest(_seen())
@@ -402,6 +418,11 @@ func _cast_aid() -> void:
 		target.shield = maxf(target.shield, amount)
 		target.aid_left = _time(Balance.AID_TIME)
 		terra.aid_left = _time(Balance.AID_TIME)
+	elif target != _player:
+		var friend: Player = target
+		friend.raise_shield(amount, _time(Balance.AID_TIME))
+		friend.bond.take_aid(_time(Balance.AID_TIME))
+		terra.aid_left = _time(Balance.AID_TIME)
 	else:
 		_player.raise_shield(amount, _time(Balance.AID_TIME))
 	if not _is_copy:
@@ -435,9 +456,7 @@ func _cast_release() -> void:
 		var before := enemy.hp
 		_hit("release", enemy, _stats.total("mag") * terra.light / 10.0 + _stats.roll_damage("mag", 1, 2.0), Vector2.ZERO)
 		most = maxf(most, before - maxf(enemy.hp, 0.0))
-	var allies: Array[Fighter] = []
-	allies.assign(_player.allies)
-	terra.give_heal(allies, most * 0.5)
+	terra.give_heal(terra.company(), most * 0.5)
 
 
 ## 내가 돕겠다냥: 성검의 빛을 받은 아군이 때린 적을 내 잔상이 한 번 더 벤다.

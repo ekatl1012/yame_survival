@@ -5,8 +5,8 @@ extends Backdrop
 
 enum Prop { TALL, GABLED, SHOP, LAMP, CRATES, CRATE, RAILING }
 
-const PROPS := preload("res://assets/sprites/tsa_props.png")
-const FOG := preload("res://assets/sprites/tsa_fog.png")
+const PROPS := "res://assets/sprites/tsa_props.png"
+const FOG := "res://assets/sprites/tsa_fog.png"
 const CELL := Vector2(128, 136)
 const LIGHT := Color("f0f0f0")
 const DRIFT := Vector2(9, 3) ## 안개가 1초에 흐르는 거리
@@ -16,6 +16,7 @@ const LAYOUT := [[Prop.TALL, Vector2(50, 146)], [Prop.GABLED, Vector2(158, 146)]
 	[Prop.LAMP, Vector2(196, 330)], [Prop.RAILING, Vector2(286, 352)], [Prop.TALL, Vector2(94, 376)]]
 const VIEW := Vector2(310, 270)
 
+var _fog: Texture2D ## 이 테마일 때만 들고 있는 안개
 var _center := Vector2.ZERO
 var _time := 0.0
 
@@ -24,7 +25,6 @@ func _init() -> void:
 	z_index = -7
 	visible = false
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	irons = [Prop.LAMP, Prop.RAILING]
@@ -42,6 +42,8 @@ func _init() -> void:
 
 func show_street(on: bool) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
+	_fog = load(FOG) if on else null
 
 
 func follow(center: Vector2, delta: float) -> void:
@@ -61,7 +63,7 @@ func _draw() -> void:
 				if prop[0] == Prop.LAMP and not is_broken(Prop.LAMP, at):
 					_draw_pool(at)
 	var corner := (_center - VIEW).floor()
-	draw_texture_rect_region(FOG, Rect2(corner, VIEW * 2.0), Rect2((corner - (DRIFT * _time).floor()).posmodv(FOG.get_size()), VIEW * 2.0))
+	draw_texture_rect_region(_fog, Rect2(corner, VIEW * 2.0), Rect2((corner - (DRIFT * _time).floor()).posmodv(_fog.get_size()), VIEW * 2.0))
 
 
 ## 가스등 아래의 흰 불빛

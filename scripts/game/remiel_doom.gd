@@ -3,14 +3,17 @@ extends CanvasLayer
 ## 사의 경계에서 4가 나왔을 때 쓴 사람의 화면에만 보이는 연출: 검붉은 화면을 가르는 실루엣, 벨 때마다 튀는 붉은 획, 붓글씨 死.
 ## 판정에는 손대지 않는다. 빨간 영역과 캐릭터는 이 위에 한 번 더 그려서 가려지지 않는다.
 
-const SHAPE := preload("res://assets/effects/remi_doom_shape.png") ## 네 장면: 벨 때마다 한 장면
-const WORD := preload("res://assets/effects/remi_doom_word.png") ## 여덟 장면: 획 순서대로
-const RAY := preload("res://assets/effects/remi_doom_ray.png") ## 가로 다섯 장면, 세로 네 가지
+const SHAPE := "res://assets/effects/remi_doom_shape.png" ## 네 장면: 벨 때마다 한 장면
+const WORD := "res://assets/effects/remi_doom_word.png" ## 여덟 장면: 획 순서대로
+const RAY := "res://assets/effects/remi_doom_ray.png" ## 가로 다섯 장면, 세로 네 가지
 const DOT := 3.0 ## 도트 하나의 화면 크기. 캐릭터의 도트와 같다.
 const WORD_DOT := 4.0 ## 글자는 화면을 덮도록 조금 더 크게
 const ZONE_DEPTH := 0.62 ## 연출 위에 비치는 빨간 영역과 적의 진하기. 글자도 함께 읽히게 한다.
 const FOE_DEPTH := 0.75
 
+var _shape: Texture2D = load(SHAPE)
+var _word: Texture2D = load(WORD)
+var _ray: Texture2D = load(RAY)
 var _player: Player
 var _enemies: Array[Enemy]
 var _veil := ColorRect.new()
@@ -84,15 +87,15 @@ func _draw_art() -> void:
 	var gone := Balance.REMI_DOOM_WORD + 0.1
 	if _passed < gone:
 		var slide := 1.0 - pow(1.0 - clampf(_passed / gone, 0.0, 1.0), 2.0)
-		_draw_cell(SHAPE, Vector2i(4, 1), Vector2i(clampi(_cuts.size() - 1, 0, 3), 0), Vector2(lerpf(-60.0, view.x * 0.3, slide), view.y * 0.5), 0.92 * _left(gone, 0.12))
+		_draw_cell(_shape, Vector2i(4, 1), Vector2i(clampi(_cuts.size() - 1, 0, 3), 0), Vector2(lerpf(-60.0, view.x * 0.3, slide), view.y * 0.5), 0.92 * _left(gone, 0.12))
 	for i in _cuts.size():
 		var age := (_passed - _cuts[i]) / Balance.REMI_DOOM_RAY
 		if age < 1.0:
-			_draw_cell(RAY, Vector2i(5, 4), Vector2i(int(age * 5.0), i % 4), view * Vector2(0.46 + 0.05 * i, 0.46), 0.95)
+			_draw_cell(_ray, Vector2i(5, 4), Vector2i(int(age * 5.0), i % 4), view * Vector2(0.46 + 0.05 * i, 0.46), 0.95)
 	var since := _passed - Balance.REMI_DOOM_WORD
 	var end := Balance.REMI_DOOM_WORD + Balance.REMI_DOOM_WORD_TIME
 	if since >= 0.0 and _passed < end:
-		_draw_cell(WORD, Vector2i(8, 1), Vector2i(mini(int(since / Balance.REMI_DOOM_WRITE * 8.0), 7), 0), view / 2.0, 0.92 * _left(end, 0.12), WORD_DOT / DOT)
+		_draw_cell(_word, Vector2i(8, 1), Vector2i(mini(int(since / Balance.REMI_DOOM_WRITE * 8.0), 7), 0), view / 2.0, 0.92 * _left(end, 0.12), WORD_DOT / DOT)
 
 
 func _draw_cell(sheet: Texture2D, cells: Vector2i, cell: Vector2i, center: Vector2, alpha: float, size := 1.0) -> void:

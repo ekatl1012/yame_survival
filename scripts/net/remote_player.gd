@@ -33,6 +33,7 @@ func _init(new_id: int, coop: Coop) -> void:
 	sila = RemoteSila.new(self)
 	siren = RemoteSiren.new(self)
 	werna = RemoteWerna.new(self)
+	bond = RemoteBond.new(self)
 
 
 func _ready() -> void:
@@ -162,9 +163,9 @@ func is_just_hit(frames := 0) -> bool:
 	return _hit_at >= 0 and Engine.get_process_frames() - _hit_at <= frames
 
 
-## 그 사람이 스스로 셈할 것(그 사람이 약하게 만든 만큼)을 뺀 피해
+## 그 사람과 같은 팀이 약하게 만든 만큼은 그 사람이 스스로 셈한다. 다른 팀이 건 것만 곱해 보낸다.
 func _weakened(amount: float, attacker: Enemy) -> float:
-	return amount * attacker.force() / maxf(attacker.outer_force(), 0.01) * attacker.outer_force(id) if attacker else amount
+	return amount * attacker.outer_force(id) if attacker else amount
 
 
 func _pass_blow(method: String, amount: float, attacker: Enemy) -> void:

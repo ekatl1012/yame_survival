@@ -23,6 +23,7 @@ const CORNER := [Rect2(9, 9, 24, 3), Rect2(9, 9, 3, 24), Rect2(15, 15, 9, 3), Re
 
 var colors: Array ## 상징 색
 var panel := Rect2() ## 창이 놓인 자리
+var _crests: Texture2D = load(Crests.SHEET)
 var _person := -1
 var _has_card := false
 var _split := 0.0 ## 이름과 설명을 나누는 줄의 높이
@@ -190,4 +191,4 @@ func _draw_split() -> void:
 
 
 func _crest(rect: Rect2, alpha: float) -> void:
-	draw_texture_rect_region(Crests.SHEET, rect, Crests.region(_person, _time), Color(1, 1, 1, alpha))
+	draw_texture_rect_region(_crests, rect, Crests.region(_person, _time), Color(1, 1, 1, alpha))

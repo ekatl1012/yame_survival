@@ -68,7 +68,7 @@ func passive(effect: String) -> float:
 
 
 func step(delta: float, seen: Array) -> void:
-	_fear = seen.reduce(func(sum, enemy): return sum + enemy.ills.fear, 0)
+	_fear = seen.reduce(func(sum, enemy): return sum + maxi(enemy.ills.fear, enemy.shared.fear), 0)
 	_crowd = seen.size()
 	_calm += delta
 	_sure_left -= delta
@@ -145,7 +145,7 @@ func frighten(enemy: Enemy, amount: int) -> void:
 
 ## 그 적에게만 붙는 추가 피해의 비율
 func power_against(enemy: Enemy, owner: String) -> float:
-	var total := enemy.ills.fear * Balance.FEAR_POWER if owner == ID else 0.0
+	var total := enemy.ill("fear") * Balance.FEAR_POWER if owner == ID else 0.0
 	if enemy.hp >= enemy.max_hp:
 		total += passive("swift") * Balance.SWIFT_FULL
 	if enemy.hp >= enemy.max_hp * 0.5:
@@ -180,7 +180,7 @@ func guard(attacker: Enemy) -> float:
 	var total := 0.0
 	if song == 1 and passive("song") > 0.0:
 		total += minf(floorf(_crowd / 5.0) * Balance.SONG_GUARD, Balance.SONG_GUARD_MAX)
-	if attacker and (attacker.ills.fear > 0 or attacker.ills.panic > 0.0):
+	if attacker and (attacker.ill("fear") > 0 or attacker.ill("panic") > 0.0):
 		total += _p.inventory.effect("dread_guard")
 	return total
 

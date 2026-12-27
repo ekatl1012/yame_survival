@@ -327,16 +327,17 @@ func _draw_ills(enemy: Enemy) -> void:
 	if enemy.modulate.a < 0.5 or enemy.is_unseen():
 		return
 	var ills := enemy.ills
+	var team := enemy.shared # 같은 팀이 건 것도 내 공격에 뜻이 있으므로 함께 보여준다.
 	var dots: Array[Color] = []
-	if ills.bleed > 0.0:
+	if ills.bleed + team.bleed > 0.0:
 		dots.append(Color("e5443a"))
 	if ills.spore > 0.0:
 		dots.append(Color("b8d070"))
 	if ills.rupture > 0.0:
 		dots.append(Color("a874e0"))
-	if ills.sink > 0.0:
+	if ills.sink + team.sink > 0.0:
 		dots.append(Color("4f8ff0"))
-	if ills.slime > 0.0:
+	if ills.slime + team.slime > 0.0:
 		dots.append(Color("ff9ac8"))
 	for i in ills.charm:
 		dots.append(Color("f2cf3c"))
@@ -344,38 +345,38 @@ func _draw_ills(enemy: Enemy) -> void:
 		dots.append(Color("ffffff"))
 	if ills.poison > 0.0:
 		dots.append(SeoluiSkills.POISON_COLOR)
-	if ills.collapse > 0.0:
+	if ills.collapse + team.collapse > 0.0:
 		dots.append(SeonghyeonSkills.STEEL)
-	if ills.rust > 0.0:
+	if ills.rust + team.rust > 0.0:
 		dots.append(Color("aab2c4"))
-	if ills.hushed > 0.0:
+	if ills.hushed + team.hushed > 0.0:
 		dots.append(Color("ffe08a"))
 	if ills.heavy > 0.0:
 		dots.append(Color("b89a5a"))
-	if ills.foretold > 0.0:
+	if ills.foretold + team.foretold > 0.0:
 		dots.append(Color("d0b0ff"))
-	if ills.bind > 0:
+	if ills.bind + team.bind > 0:
 		dots.append(Color("8a6cf0"))
-	for i in ills.crescendo:
+	for i in maxi(ills.crescendo, team.crescendo):
 		dots.append(Color("7cd0ff"))
-	for i in ills.decrescendo:
+	for i in maxi(ills.decrescendo, team.decrescendo):
 		dots.append(Color("2c5ca8"))
-	if ills.fear > 0: # 공포는 쌓인 만큼 숫자로
-		_draw_text(enemy.position + Vector2(9, -enemy.height() + 1.0), str(ills.fear), 24, PilhyeonSkills.DREAD_COLOR)
+	if ills.fear + team.fear > 0: # 공포는 쌓인 만큼 숫자로
+		_draw_text(enemy.position + Vector2(9, -enemy.height() + 1.0), str(maxi(ills.fear, team.fear)), 24, PilhyeonSkills.DREAD_COLOR)
 	if ills.tremor > 0:
 		_draw_text(enemy.position + Vector2(-9, -enemy.height() + 1.0), str(ills.tremor), 24, SeonghyeonSkills.STEEL)
-	if ills.scorch > 0:
-		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(ills.scorch), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
+	if ills.scorch + team.scorch > 0:
+		_draw_text(enemy.position + Vector2(0, -enemy.height() - 9.0), str(maxi(ills.scorch, team.scorch)), 24, TerraSkills.FIRE_COLOR if ills.burst <= 0.0 else Color("ffffff"))
 	if ills.radiance > 0:
 		var side := enemy.position + Vector2(-12, -enemy.height() - 9.0)
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(RADIANT, (side + Vector2(-9, -7)).round())
 		_draw_text(side + Vector2(3, 0), str(ills.radiance), 24, Ceres.RADIANCE)
-	if ills.evil > 0:
+	if ills.evil + team.evil > 0:
 		var side := enemy.position + Vector2(11, -enemy.height() - 9.0)
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(EVIL, (side + Vector2(-16, -10)).round())
-		_draw_text(side + Vector2(5, 0), str(ills.evil), 24, Color("e88878"))
+		_draw_text(side + Vector2(5, 0), str(maxi(ills.evil, team.evil)), 24, Color("e88878"))
 	if ills.yeh_sin > 0:
 		var side := enemy.position + Vector2(-12, -enemy.height() - 21.0)
 		draw_set_transform(Vector2.ZERO)
@@ -386,7 +387,7 @@ func _draw_ills(enemy: Enemy) -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_texture(Siren.DESPAIR_ICON, (side + Vector2(-9, -7)).round())
 		_draw_text(side + Vector2(6, 0), str(ills.despair), 24, Siren.DESPAIR)
-	if ills.scar > 0.0: # 메이블의 흉터: 몸에 그어진 짧은 금빛 칼자국
+	if ills.scar + team.scar > 0.0: # 메이블의 흉터: 몸에 그어진 짧은 금빛 칼자국
 		draw_set_transform(Vector2.ZERO)
 		var middle := (enemy.position + Vector2(0, -enemy.height() * 0.45)).round()
 		draw_texture_rect_region(SCAR, Rect2(middle - Vector2(12, 12), Vector2(24, 24)), Rect2(96, 0, 24, 24))
@@ -397,25 +398,25 @@ func _draw_ills(enemy: Enemy) -> void:
 	var icons: Array[Texture2D] = [] # 레이가 남긴 것은 작은 그림으로
 	if ills.hunted > 0:
 		icons.append(HUNTED)
-	if ills.wet > 0.0:
+	if ills.wet + team.wet > 0.0:
 		icons.append(WET)
-	if ills.crumble > 0:
+	if ills.crumble + team.crumble > 0:
 		icons.append(Remiel.CRUMBLE_ICON)
 	if enemy == player.remiel.hooked:
 		icons.append(Remiel.HOOK_ICON)
 	if ills.afterimage > 0.0:
 		icons.append(AFTERIMAGE)
-	if ills.swan:
+	if ills.swan or team.swan:
 		icons.append(Siren.SWAN_ICON)
 	if ills.song > 0.0:
 		icons.append(Siren.SONG_ICON)
 	if ills.ptsd > 0.0:
 		icons.append(Siren.PTSD_ICON)
-	if ills.watched > 0.0:
+	if ills.watched + team.watched > 0.0:
 		icons.append(WATCHED)
-	if ills.exposed > 0.0:
+	if ills.exposed + team.exposed > 0.0:
 		icons.append(EXPOSED)
-	if ills.blocked > 0.0:
+	if ills.blocked + team.blocked > 0.0:
 		icons.append(BLOCKED)
 	for kind in ills.cuts():
 		icons.append(Rei.CUT_ICONS[kind])

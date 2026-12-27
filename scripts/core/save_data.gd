@@ -339,15 +339,11 @@ func _forget() -> void:
 
 
 func save_file() -> bool:
-	var file := FileAccess.open(_path(), FileAccess.WRITE)
-	if file == null:
-		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
-		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp}, "\t"))
+	return SafeFile.write(_path(), JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp}, "\t").to_utf8_buffer())
 
 
 func load_file() -> void:
-	if not FileAccess.file_exists(_path()):
+	if not FileAccess.file_exists(SafeFile.find(_path())):
 		return
 	var data = JSON.parse_string(FileAccess.get_file_as_string(_path()))
 	if not data is Dictionary:

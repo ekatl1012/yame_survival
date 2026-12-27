@@ -159,7 +159,7 @@ func _border_damage(enemy: Enemy) -> float:
 func _border_hit(enemy: Enemy, damage: float) -> void:
 	if enemy not in _game.enemies:
 		return
-	var was_bleeding := enemy.ills.bleed > 0.0
+	var was_bleeding := enemy.ill("bleed") > 0.0
 	var before := enemy.hp
 	if not _game.extra_hit(enemy, damage, Color.WHITE):
 		_player.remiel.on_hit(enemy, before - enemy.hp, Remiel.ID, "remi_border", was_bleeding)

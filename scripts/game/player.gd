@@ -2,6 +2,8 @@ class_name Player
 extends Fighter
 
 signal flamed(is_beat: bool) ## 플레임이 한 번 태운다. is_beat면 SPACE 스킬을 한 번 쓴 것으로 센다.
+signal touched(attacker: Enemy) ## 적에게 맞았다. 보호막이 모두 막았어도 부른다.
+signal wounded ## 맞아서 체력을 잃었다.
 signal masked ## 파도치는 가면으로 흐트러짐에서 바로 벗어났다.
 signal staggered
 signal hurt(ratio: float) ## 피해로 체력을 잃었다. 최대 체력에서 차지하는 비율
@@ -45,6 +47,7 @@ var siren := Siren.new(self) ## 용살기담의 세이렌::유키노
 var vector := Vector.new(self) ## 나히아의 벡터
 var dabi := Dabi.new(self) ## 나히아의 다비
 var mat_gear := MatGear.new(self) ## 마티아스의 아이템
+var bond := TeamBond.new(self) ## 같은 팀 사람과 나누는 효과
 var favor := Favor.new() ## 여신의 축복
 var is_facing_one := false ## 시야 안의 적이 하나뿐인지. Game이 채운다.
 var werna := Werna.new(self) ## 테라기담 2의 베르나 메이어
@@ -166,6 +169,7 @@ func _process(delta: float) -> void:
 	sila.step(delta)
 	remiel.step(delta)
 	matthias.step(delta)
+	bond.step(delta)
 	taehyeon.step(delta)
 	rin.step(delta, is_moving)
 	rei.step(delta)
@@ -300,6 +304,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		super(siren.suffer(_capped(amount * attacker.force() * Feats.hurt_from(attacker) * mourn("mourn_guard", -1.0) * (1.0 + damyeon.rage()), attacker)), attacker)
 		mat_gear.on_hurt()
 		office.on_hurt()
+		wounded.emit()
 		luna.on_hurt(attacker)
 		rei.on_hurt(attacker)
 		dabi.on_hurt()
@@ -357,7 +362,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + matthias.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + matthias.guard() + bond.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -367,6 +372,8 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	office.on_touched(attacker)
 	terra.on_attacked(attacker)
+	if attacker:
+		touched.emit(attacker)
 	matthias.on_attacked(attacker)
 	werna.on_attacked()
 	sienaid.on_attacked(attacker)
@@ -390,10 +397,15 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if passive("harden") > 0.0:
 		harden = mini(harden + 1, Balance.HARDEN_MAX)
 	last_foe = attacker
-	super(siren.suffer(_capped(amount, attacker)), attacker)
+	var due := bond.hand_over(_capped(amount, attacker))
+	if due <= 0.0: # 같은 팀 사람이 모두 대신 맞았다.
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		return true
+	super(siren.suffer(due), attacker)
 	if not _is_seeping or attacker is Rival: # 경쟁전에서는 상대의 공격도 스며드는 피해로 들어온다.
 		mat_gear.on_hurt()
 	office.on_hurt()
+	wounded.emit()
 	luna.on_hurt(attacker)
 	rei.on_hurt(attacker)
 	dabi.on_hurt()
@@ -581,6 +593,8 @@ func rise() -> void:
 	hp = stats.max_hp() * Balance.REVIVE_HP
 	mp = stats.max_mp()
 	stagger_left = 0.0
+	_bleed = 0.0
+	radiance = 0
 	_invincible = Balance.REVIVE_SAFE
 	hero.rotation = 0.0
 	hero.set_tint(Color.WHITE)
@@ -814,6 +828,7 @@ func start_wave(wave: int) -> void:
 	sila.start_wave()
 	remiel.start_wave()
 	matthias.start_wave()
+	bond.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
 	rei.clear()
@@ -1035,7 +1050,7 @@ func wave_time() -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -1294,6 +1309,14 @@ func heal_all(ratio: float) -> void:
 	heal(stats.max_hp() * ratio)
 	for ally in allies:
 		ally.heal(ally.stats.max_hp() * ratio)
+
+
+## 피스 사무소의 회복은 다인전의 같은 팀 사람에게도 절반만큼 닿는다.
+func share_heal(ratio: float) -> void:
+	if terra.dark_left > 0.0:
+		return
+	for friend in friends:
+		friend.heal(friend.stats.max_hp() * ratio * Balance.BOND_HEAL)
 
 
 ## 최대 체력이 늘 수 있는 변경을 실행하고, 늘어난 만큼 체력을 회복한다.

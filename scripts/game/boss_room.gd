@@ -16,9 +16,9 @@ const RIPPLE_BEAT := 160 ## 물결이 한 칸 흐르는 데 걸리는 시간(ms)
 const RIPPLE := Color("7d9acb")
 ## 성국의 신전. fires는 푸른 불이 타는 가구의 번호
 const TEMPLE := {
-	floor = preload("res://assets/sprites/temple.png"),
-	wall = preload("res://assets/sprites/temple_wall.png"),
-	furniture = preload("res://assets/sprites/temple_props.png"),
+	floor = "res://assets/sprites/temple.png",
+	wall = "res://assets/sprites/temple_wall.png",
+	furniture = "res://assets/sprites/temple_props.png",
 	props = [[0, 0.04], [1, 0.19], [2, 0.34], [2, 0.66], [1, 0.81], [0, 0.96]],
 	fires = [0],
 	strong = [90.0, 60.0, 50.0, 200.0],
@@ -27,60 +27,60 @@ const TEMPLE := {
 ## side는 벽이 양옆으로 더 이어지는 길이, around는 무대를 둘러싸는 그림(가운데가 비어 있음)이다. strong은 가구마다 부서지는 피해, irons는 철제 가구의 번호. rimmed면 붉은 바닥에 묻히지 않게 예고에 밝은 테두리를 두른다.
 const ROOMS := {
 	"valentina": {
-		floor = preload("res://assets/sprites/red_room.png"),
-		wall = preload("res://assets/sprites/red_room_wall.png"),
-		furniture = preload("res://assets/sprites/red_room_props.png"),
+		floor = "res://assets/sprites/red_room.png",
+		wall = "res://assets/sprites/red_room_wall.png",
+		furniture = "res://assets/sprites/red_room_props.png",
 		props = [[0, 0.05], [2, 0.2], [3, 0.8], [1, 0.95]],
 		strong = [60.0, 60.0, 30.0, 80.0],
 	},
 	"ruen": {
-		floor = preload("res://assets/sprites/hall.png"),
-		wall = preload("res://assets/sprites/hall_wall.png"),
-		furniture = preload("res://assets/sprites/hall_props.png"),
+		floor = "res://assets/sprites/hall.png",
+		wall = "res://assets/sprites/hall_wall.png",
+		furniture = "res://assets/sprites/hall_props.png",
 		props = [[0, 0.05], [1, 0.24], [2, 0.76], [3, 0.95]],
 		strong = [40.0, 100.0, 60.0, 40.0],
 		irons = [1],
 	},
 	"matthias": {
-		floor = preload("res://assets/sprites/archive.png"),
-		wall = preload("res://assets/sprites/archive_wall.png"),
-		furniture = preload("res://assets/sprites/archive_props.png"),
+		floor = "res://assets/sprites/archive.png",
+		wall = "res://assets/sprites/archive_wall.png",
+		furniture = "res://assets/sprites/archive_props.png",
 		props = [[0, 0.05], [2, 0.19], [1, 0.34], [3, 0.67], [2, 0.82], [0, 0.95]],
 		strong = [120.0, 70.0, 20.0, 60.0],
 		irons = [0, 3],
 	},
 	"luna": TEMPLE,
 	"vector+dabi": {
-		floor = preload("res://assets/sprites/warehouse.png"),
-		wall = preload("res://assets/sprites/warehouse_wall.png"),
-		furniture = preload("res://assets/sprites/warehouse_props.png"),
+		floor = "res://assets/sprites/warehouse.png",
+		wall = "res://assets/sprites/warehouse_wall.png",
+		furniture = "res://assets/sprites/warehouse_props.png",
 		props = [[0, 0.06], [1, 0.27], [2, 0.74], [3, 0.94]],
 		strong = [60.0, 80.0, 100.0, 30.0],
 		irons = [1, 2],
-		corner = preload("res://assets/sprites/warehouse_burn.png"),
+		corner = "res://assets/sprites/warehouse_burn.png",
 	},
 	"sienaid+do": {
-		floor = preload("res://assets/sprites/elven_floor.png"),
-		wall = preload("res://assets/sprites/elven_wall.png"),
-		felled = preload("res://assets/sprites/elven_wall_felled.png"), ## 세계수가 부서졌을 때의 벽
-		furniture = preload("res://assets/sprites/elven_room_props.png"),
+		floor = "res://assets/sprites/elven_floor.png",
+		wall = "res://assets/sprites/elven_wall.png",
+		felled = "res://assets/sprites/elven_wall_felled.png", ## 세계수가 부서졌을 때의 벽
+		furniture = "res://assets/sprites/elven_room_props.png",
 		props = [[2, 0.05], [0, 0.2], [1, 0.33], [1, 0.67], [0, 0.8], [3, 0.94]],
 		strong = [70.0, 10.0, 15.0, 160.0],
 	},
 	"siren_yukino": {
-		floor = preload("res://assets/sprites/strait.png"),
-		wall = preload("res://assets/sprites/strait_wall.png"),
-		furniture = preload("res://assets/sprites/strait_props.png"),
+		floor = "res://assets/sprites/strait.png",
+		wall = "res://assets/sprites/strait_wall.png",
+		furniture = "res://assets/sprites/strait_props.png",
 		props = [[1, 0.05], [0, 0.19], [1, 0.34], [3, 0.5], [1, 0.67], [2, 0.82], [3, 0.95]],
 		strong = [260.0, 220.0, 60.0, 120.0],
 		ripples = 26,
 		side = 320.0,
-		around = preload("res://assets/sprites/strait_edge.png"),
+		around = "res://assets/sprites/strait_edge.png",
 	},
 	"remiel": {
-		floor = preload("res://assets/sprites/tsa_floor.png"),
-		wall = preload("res://assets/sprites/tsa_wall.png"),
-		furniture = preload("res://assets/sprites/tsa_room_props.png"),
+		floor = "res://assets/sprites/tsa_floor.png",
+		wall = "res://assets/sprites/tsa_wall.png",
+		furniture = "res://assets/sprites/tsa_room_props.png",
 		props = [[0, 0.05], [1, 0.2], [0, 0.35], [0, 0.65], [2, 0.8], [3, 0.95]],
 		strong = [60.0, 160.0, 80.0, 60.0],
 		irons = [0, 2],
@@ -90,7 +90,9 @@ const ROOMS := {
 
 var _area := Rect2()
 var _room := {}
-var _is_felled := false
+var _wall: Texture2D ## 지금 방의 그림. 방을 나가면 놓아준다.
+var _corner: Texture2D
+var _around: Texture2D
 var _beat := 0 ## 불꽃과 물결의 장면
 
 
@@ -104,12 +106,14 @@ func show_room(kind: String, area: Rect2, is_felled := false) -> void:
 	_room = ROOMS.get(kind, {})
 	visible = not _room.is_empty()
 	_area = area
-	_is_felled = is_felled
+	sheet = _picture("furniture")
+	_wall = _picture("felled" if is_felled and _room.has("felled") else "wall")
+	_corner = _picture("corner")
+	_around = _picture("around")
 	queue_redraw()
 	if not visible:
 		return
 	cell = CELL
-	sheet = _room.furniture
 	irons.assign(_room.get("irons", []))
 	toughness.clear()
 	bases.clear()
@@ -117,6 +121,11 @@ func show_room(kind: String, area: Rect2, is_felled := false) -> void:
 		var look := look_rect(kind_of)
 		toughness[kind_of] = _room.strong[kind_of]
 		bases[kind_of] = [base(look.size.x * 0.8, DEEP, look.get_center().x)]
+
+
+## 지금 방의 그림. 그 방에 없는 것이면 null
+func _picture(part: String) -> Texture2D:
+	return load(_room[part]) if _room.has(part) else null
 
 
 func has_streets() -> bool:
@@ -153,15 +162,14 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _room.is_empty() or not _area.has_area():
 		return
-	var wall: Texture2D = _room.felled if _is_felled and _room.has("felled") else _room.wall
-	var size := wall.get_size()
+	var size := _wall.get_size()
 	var side: float = _room.get("side", SIDE)
 	var width := _area.size.x + side * 2.0
-	draw_texture_rect_region(wall, Rect2(_area.position - Vector2(side, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
-	if _room.has("corner"):
-		draw_texture(_room.corner, Vector2(_area.end.x - _room.corner.get_width(), _area.position.y))
-	if _room.has("around"):
-		draw_texture(_room.around, _area.position - Vector2(side, 0))
+	draw_texture_rect_region(_wall, Rect2(_area.position - Vector2(side, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
+	if _corner:
+		draw_texture(_corner, Vector2(_area.end.x - _corner.get_width(), _area.position.y))
+	if _around:
+		draw_texture(_around, _area.position - Vector2(side, 0))
 	_draw_ripples(_room.get("ripples", 0))
 
 

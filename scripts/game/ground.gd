@@ -6,7 +6,7 @@ extends Node2D
 const VOID := Color("0b080c")
 const EDGE := Color("5b4a3c")
 
-var texture: Texture2D = preload("res://assets/sprites/ground.png")
+var texture: Texture2D = load("res://assets/sprites/ground.png")
 var bounds := Rect2()
 
 var _is_whole := false ## 방의 바닥처럼 그림 한 장을 무대의 모서리에 맞춰 깐다.

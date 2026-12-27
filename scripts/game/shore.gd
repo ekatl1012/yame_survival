@@ -4,13 +4,13 @@ extends Backdrop
 ## 테마가 시작될 때 네 방향 가운데 하나를 골라, 그쪽으로 계속 가면 바다가 나온다. 물가까지만 들어갈 수 있다.
 ## 보스전에서는 무대의 그쪽이 바다에 닿아 있다.
 
-const PROPS := preload("res://assets/sprites/shore_props.png") ## 뱃머리, 배의 늑골, 닻, 큰 산호, 작은 산호, 바위
+const PROPS := "res://assets/sprites/shore_props.png" ## 뱃머리, 배의 늑골, 닻, 큰 산호, 작은 산호, 바위
 const CELL := Vector2(96, 80)
-const SEA := preload("res://assets/sprites/sea.png")
+const SEA := "res://assets/sprites/sea.png"
 ## 바다 쪽 -> 해안선 그림. 앞쪽 SAND만큼은 젖은 모래이고, 바깥으로 갈수록 SEA와 이어진다.
 const SHORELINES := {
-	Vector2.UP: preload("res://assets/sprites/shoreline_n.png"), Vector2.RIGHT: preload("res://assets/sprites/shoreline_e.png"),
-	Vector2.DOWN: preload("res://assets/sprites/shoreline_s.png"), Vector2.LEFT: preload("res://assets/sprites/shoreline_w.png"),
+	Vector2.UP: "res://assets/sprites/shoreline_n.png", Vector2.RIGHT: "res://assets/sprites/shoreline_e.png",
+	Vector2.DOWN: "res://assets/sprites/shoreline_s.png", Vector2.LEFT: "res://assets/sprites/shoreline_w.png",
 }
 const SAND := 40.0
 const VIEW := 300.0 ## 화면 가운데에서 화면 밖까지
@@ -28,6 +28,8 @@ const FOAM := Color("a9b8bd")
 var _area := Rect2()
 var _time := 0.0
 var _center := Vector2.ZERO
+var _sea: Texture2D ## 이 테마일 때만 들고 있는 바다
+var _shoreline: Texture2D ## 고른 쪽의 해안선
 var _side := Vector2.UP ## 바다가 있는 쪽
 var _line := 0.0 ## _side 쪽으로 잰, 물가의 위치
 
@@ -35,7 +37,6 @@ var _line := 0.0 ## _side 쪽으로 잰, 물가의 위치
 func _init() -> void:
 	z_index = -9 # 명흔과 공격 예고보다 아래
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	irons = [2]
@@ -58,6 +59,9 @@ func show_shore(on: bool, area: Rect2, center: Vector2) -> void:
 		_line = _snap_line(_side.dot(center) + NEAREST)
 	visible = on
 	_area = area
+	sheet = load(PROPS) if on else null
+	_sea = load(SEA) if on else null
+	_shoreline = load(SHORELINES[_side]) if on else null
 
 
 ## 해안선 그림과 바다가 이음매 없이 이어지는 자리로 민다.
@@ -127,8 +131,8 @@ func _draw_sea(line: float) -> void:
 	var strip := Rect2(inner, Vector2.ZERO).expand(inner + _side * STRIP + along * LENGTH)
 	var deep := Rect2(inner + _side * STRIP, Vector2.ZERO).expand(inner + _side * (STRIP + VIEW * 2.0) + along * LENGTH)
 	# 바다의 물결이 해안선 그림의 물결과 맞물리게 한다.
-	draw_texture_rect_region(SEA, deep, Rect2(deep.position - strip.position, deep.size))
-	draw_texture_rect_region(SHORELINES[_side], strip, Rect2(Vector2.ZERO, strip.size))
+	draw_texture_rect_region(_sea, deep, Rect2(deep.position - strip.position, deep.size))
+	draw_texture_rect_region(_shoreline, strip, Rect2(Vector2.ZERO, strip.size))
 	for i in 2: # 밀려왔다 물러가는 거품
 		var reach := 12.0 + i * 11.0 + sin(_time * 0.9 + i * 1.6) * 4.0
 		for step in range(0, int(LENGTH), 3):

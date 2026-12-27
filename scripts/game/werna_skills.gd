@@ -64,7 +64,9 @@ func _step_fields(delta: float) -> void:
 func _cast_warm_wool() -> void:
 	var werna := _player.werna
 	werna.wool_left = _time(Balance.WOOL_TIME + (0.0 if _is_copy else _player.inventory.effect("wool_time")))
-	for ally in werna.team():
+	for friend in _player.friends:
+		friend.bond.take_wool(werna.wool_left)
+	for ally in werna.patients():
 		werna.cover(ally, _stats.roll("mag") * _ratio(), werna.wool_left)
 		_play("warm_wool", ally.position + Vector2(0, -12))
 

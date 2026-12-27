@@ -16,6 +16,8 @@ const STUN_COLOR := Color(0.6, 0.65, 0.9)
 const FINGER_POWER := {"finger": 0.1, "index": 0.3}
 const FRICTION := 700.0 ## 밀려날 때 느려지는 정도
 
+static var CALM := Ills.new() ## 아무것도 걸리지 않은 것. 모두가 함께 쓰므로 값을 바꾸지 않는다.
+
 var hp := 1.0
 var max_hp := 1.0
 var damage := 1.0
@@ -42,6 +44,7 @@ var gone := false ## 스스로 사라졌다. 다음 프레임에 치워진다.
 var is_thing := false ## 몹이 아닌 것. 남은 적으로 세지 않는다.
 var faction := "" ## 소속. 손가락이면 finger, 그 가운데 검지면 index
 var ills := Ills.new()
+var shared := CALM ## 같은 팀 사람들이 건 것 가운데 가장 센 것. 읽기만 하고, 다인전에서 IllShare만 새것으로 바꾼다.
 var net_id := 0 ## 다인전에서 방장이 붙인 번호
 var grips := {} ## 다인전에서 다른 사람이 건 것들. 번호 -> {pace, force, bits}
 
@@ -222,11 +225,21 @@ func pace() -> float:
 
 ## 이 적이 주는 피해에 곱하는 값
 func force() -> float:
-	return (1.0 - Balance.DANJI_WEAK if ills.weak > 0.0 else 1.0) * (1.0 - ills.decrescendo * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed > 0.0 else 1.0) \
-			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost > 0.0 and is_boss else 1.0) \
-			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos > 0.0 else 1.0) \
-			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar > 0.0 else 1.0) \
-			* (1.0 - (Balance.SRN_SWAN_WEAK_BOSS if is_boss else Balance.SRN_SWAN_WEAK) if ills.swan else 1.0) * outer_force()
+	return _weakened_by(shared) * (outer_force(Party.now.me()) if not grips.is_empty() and Party.is_on() else 1.0)
+
+
+## 내가 약하게 만든 만큼만 곱한 값. 방장에게는 이것만 알린다.
+func own_force() -> float:
+	return _weakened_by(CALM)
+
+
+## 나와 team이 건 약화. 같은 이름은 한 번만, 쌓이는 것은 많은 쪽으로 센다.
+func _weakened_by(team: Ills) -> float:
+	return (1.0 - Balance.DANJI_WEAK if ills.weak + team.weak > 0.0 else 1.0) * (1.0 - maxi(ills.decrescendo, team.decrescendo) * Balance.DECRESCENDO_WEAK) * (1.0 - Balance.VOICE_WEAK if ills.hushed + team.hushed > 0.0 else 1.0) \
+			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked + team.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost + team.no_boost > 0.0 and is_boss else 1.0) \
+			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos + team.chaos > 0.0 else 1.0) \
+			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar + team.scar > 0.0 else 1.0) \
+			* (1.0 - (Balance.SRN_SWAN_WEAK_BOSS if is_boss else Balance.SRN_SWAN_WEAK) if ills.swan or team.swan else 1.0)
 
 
 ## 공격에 맞는다. 쓰러지면 true.
@@ -324,16 +337,23 @@ func fall() -> void:
 # --- 다인전 ---
 
 func outer_pace() -> float:
+	if grips.is_empty():
+		return 1.0
 	return grips.values().reduce(func(least, grip): return minf(least, grip.pace), 1.0)
 
 
-## 다른 사람들이 약하게 만든 만큼 주는 피해에 곱하는 값. but은 스스로 셈할 사람이라 뺀다.
-func outer_force(but := 0) -> float:
-	var ratio := 1.0
+## 방장: to가 맞을 때, to의 다른 팀이 약하게 만든 만큼 곱하는 값. 같은 팀이 건 것은 to 쪽에서 shared로 셈한다.
+func outer_force(to: int) -> float:
+	var ratio := own_force() if to != Party.now.me() and Party.now.are_foes(Party.now.me(), to) else 1.0
 	for id: int in grips:
-		if id != but:
+		if Party.now.are_foes(id, to):
 			ratio *= grips[id].force
 	return ratio
+
+
+## 나나 같은 팀 사람이 건 그 상태의 센 쪽. "그 상태인가"와 쌓인 수를 물을 때 쓴다. 지속 피해의 양과 터뜨릴 것은 ills에서 읽는다.
+func ill(id: String) -> float:
+	return maxf(float(ills.get(id)), float(shared.get(id)))
 
 
 func is_gripped(id: int, ill: String) -> bool:
@@ -342,7 +362,9 @@ func is_gripped(id: int, ill: String) -> bool:
 
 ## 나나 다른 사람이 그 상태에 빠뜨렸는지
 func is_held(ill: String) -> bool:
-	return ills.get(ill) > 0.0 or grips.keys().any(func(id): return is_gripped(id, ill))
+	if ill == "no_boost" and shared.no_boost > 0.0: # 나머지는 방장이 grips로 안다.
+		return true
+	return ills.get(ill) > 0.0 or not grips.is_empty() and grips.keys().any(func(id): return is_gripped(id, ill))
 
 
 func stun_left() -> float:

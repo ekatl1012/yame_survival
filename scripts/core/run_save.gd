@@ -28,7 +28,7 @@ static func exists(is_trial: bool) -> bool:
 
 ## 저장한 판. 없거나 읽을 수 없으면 빈 사전. at은 보통 플레이의 칸
 static func peek(is_trial: bool, at := slot) -> Dictionary:
-	var file := FileAccess.open(_path(is_trial, at), FileAccess.READ)
+	var file := FileAccess.open(SafeFile.find(_path(is_trial, at)), FileAccess.READ)
 	if file == null or file.get_length() < 4:
 		return {}
 	var data: Variant = file.get_var()
@@ -63,16 +63,14 @@ static func write(data: Dictionary) -> bool:
 
 
 static func _store(data: Dictionary, path: String) -> bool:
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
-		return false
-	return file.store_var(data)
+	var bytes := var_to_bytes(data)
+	var head := PackedByteArray([0, 0, 0, 0]) # peek()의 get_var()가 읽는 길이
+	head.encode_u32(0, bytes.size())
+	return SafeFile.write(path, head + bytes)
 
 
 static func erase(is_trial := Waves.trial != "", at := slot) -> void:
-	if FileAccess.file_exists(_path(is_trial, at)):
-		DirAccess.remove_absolute(_path(is_trial, at))
+	SafeFile.erase(_path(is_trial, at))
 
 
 # --- 담기 ---
@@ -184,6 +182,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 
 
 static func _restore_techs(techs: TechTree, data: Dictionary) -> void:
+	techs.forget_sums()
 	for tech in Techs.LIST:
 		for star: Dictionary in tech.stars:
 			if star.id in data.stars:

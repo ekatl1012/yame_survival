@@ -1,7 +1,7 @@
 class_name Crests
 ## 인물마다 정해 둔 상징 색과 오너먼트. TABLE의 별빛과 별 설명 창이 쓴다.
 
-const SHEET := preload("res://assets/ui/crests.png")
+const SHEET := "res://assets/ui/crests.png"
 const SIZE := 34 ## 오너먼트 한 칸의 도트 수
 const FRAMES := 16
 const FPS := 6.0

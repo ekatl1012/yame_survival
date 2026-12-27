@@ -2,6 +2,7 @@ class_name BossMotion
 extends Sprite2D
 ## 보스의 이어지는 동작. 예고하는 동안 천천히 힘을 모으고, 공격이 떨어지는 순간 한 번에 휘두른 뒤 자세를 거둔다.
 ## 그림(assets/sprites/move_<보스>.png)은 한 줄이 동작 하나이고, 마지막 줄은 걷기 6장면과 서서 숨쉬기 8장면이다.
+## 빈 양옆과 위쪽은 잘라 두어 칸의 크기가 그림마다 다르다. 가로의 가운데와 바닥이 기준이다.
 
 const COLUMNS := 16
 const WIND := 7 ## 준비하는 장면의 수
@@ -84,7 +85,14 @@ func _init(sheet: Texture2D, names: Array) -> void:
 	hframes = COLUMNS
 	vframes = names.size() + 1
 	texture = sheet
-	offset = Vector2(0, FOOT - sheet.get_height() / float(vframes) / 2.0)
+	_stand()
+	texture_changed.connect(_stand)
+
+
+## 그림마다 빈 위쪽을 잘라 낸 만큼이 달라서, 그림이 바뀔 때마다 발을 원점에 맞춘다.
+func _stand() -> void:
+	if texture:
+		offset = Vector2(0, FOOT - texture.get_height() / float(vframes) / 2.0)
 
 
 ## 동작을 준비한다. time초 뒤에 land()가 불린다.

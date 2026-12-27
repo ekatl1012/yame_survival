@@ -140,19 +140,19 @@ const SHARES := {
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
 const THEMES := {
-	"chess": {"name": "체스 조각", "ground": preload("res://assets/sprites/chessboard.png"), "mix": CHESS_MIX, "bosses": ["queen"]},
-	"office": {"name": "피스 사무소", "ground": preload("res://assets/sprites/city.png"), "mix": CHESS_MIX,
+	"chess": {"name": "체스 조각", "ground": "res://assets/sprites/chessboard.png", "mix": CHESS_MIX, "bosses": ["queen"]},
+	"office": {"name": "피스 사무소", "ground": "res://assets/sprites/city.png", "mix": CHESS_MIX,
 		"bosses": ["eka+ieum", "jogam+yami", "argia+gayeomae"]},
-	"terra": {"name": "테라기담 1", "ground": preload("res://assets/sprites/shore.png"), "mix": SEABORN_MIX,
+	"terra": {"name": "테라기담 1", "ground": "res://assets/sprites/shore.png", "mix": SEABORN_MIX,
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
-	"china": {"name": "홍원", "ground": preload("res://assets/sprites/china.png"), "mix": ALLEY_MIX, "bosses": ["unru"]},
-	"taedok": {"name": "태독시", "ground": preload("res://assets/sprites/seoul.png"), "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon"]},
-	"web": {"name": "거미집", "ground": preload("res://assets/sprites/web.png"), "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias"]},
-	"nahia": {"name": "나히아", "ground": preload("res://assets/sprites/tokyo.png"), "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
-	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila"]},
-	"holy_land": {"name": "성국", "ground": preload("res://assets/sprites/holy_land.png"), "mix": HOLY_MIX, "bosses": ["luna"]},
-	"elvenheim": {"name": "엘븐하임", "ground": preload("res://assets/sprites/elven.png"), "mix": ELF_MIX, "bosses": ["sienaid+do", "siren_yukino"]},
-	"tsa": {"name": "T사", "ground": preload("res://assets/sprites/tsa.png"), "mix": SHI_MIX, "bosses": ["remiel"]},
+	"china": {"name": "홍원", "ground": "res://assets/sprites/china.png", "mix": ALLEY_MIX, "bosses": ["unru"]},
+	"taedok": {"name": "태독시", "ground": "res://assets/sprites/seoul.png", "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon"]},
+	"web": {"name": "거미집", "ground": "res://assets/sprites/web.png", "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias"]},
+	"nahia": {"name": "나히아", "ground": "res://assets/sprites/tokyo.png", "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
+	"garden": {"name": "계원", "ground": "res://assets/sprites/garden.png", "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila"]},
+	"holy_land": {"name": "성국", "ground": "res://assets/sprites/holy_land.png", "mix": HOLY_MIX, "bosses": ["luna"]},
+	"elvenheim": {"name": "엘븐하임", "ground": "res://assets/sprites/elven.png", "mix": ELF_MIX, "bosses": ["sienaid+do", "siren_yukino"]},
+	"tsa": {"name": "T사", "ground": "res://assets/sprites/tsa.png", "mix": SHI_MIX, "bosses": ["remiel"]},
 }
 
 

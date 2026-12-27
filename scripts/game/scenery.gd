@@ -58,6 +58,7 @@ func show(backdrop: Backdrop, stage := Rect2()) -> void:
 
 func _clear(place: Dictionary) -> void:
 	for node: Node2D in place.props + place.rubble:
+		node.visible = false # 사라지기 전에 한 번 더 그려지지 않게 한다. 배경은 그림을 이미 놓았다.
 		node.queue_free()
 
 

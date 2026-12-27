@@ -50,6 +50,7 @@ func _init(kind: String, wave: int) -> void:
 		seal = Balance.MAT_BOSS_SEAL_TRIAL
 	_skills = [_come, _spin, _fun, _stamp]
 	_set_motion(MOVES, BossMotion.ROWS.matthias)
+	_motion.texture_changed.connect(_ready_sword)
 	_fair_speed += BossValentina.FAIR_SPEED_STEP * maxi(wave - 10, 0)
 	_sword.texture = SWORD
 	_sword.hframes = SWORD_FRAMES
@@ -186,6 +187,13 @@ func _carry(stage: int) -> void:
 	var form: Dictionary = HeroSprite.MATTHIAS_SWORDS[stage]
 	_sprite.texture = form.sheet
 	_motion.texture = MoveSheets.take(form.moves)
+
+
+## 지금 멘 검과 다음에 멜 검의 그림만 들고 있는다. 다 풀린 검(3)과 던져서 등에 없는 모습(4)은 번갈아 쓴다.
+func _ready_sword() -> void:
+	var paths := HeroSprite.MATTHIAS_SWORDS.map(func(form): return form.moves)
+	var stage := mini(paths.find(_motion.texture.resource_path), paths.size() - 2)
+	MoveSheets.swap(paths, paths.slice(stage, stage + 2))
 
 
 # --- 예고 ---

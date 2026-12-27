@@ -306,6 +306,12 @@ func on_attacked(attacker: Enemy) -> void:
 		countered.emit(attacker)
 
 
+## 다인전: 같은 팀 사람이 맞으면 부른다. 헛치느라 쿨타임을 쓰지 않게, 때린 적이 내 공격이 닿는 거리에 있을 때만 반격한다.
+func on_friend_attacked(attacker: Enemy) -> void:
+	if attacker.position.distance_to(_p.position) <= _p.stats.attack_range() + Enemy.RADIUS:
+		on_attacked(attacker)
+
+
 ## 단단해지기로 줄어드는 피해. 줄어든 만큼 때린 적에게 돌려준다.
 func deflect(amount: float, attacker: Enemy) -> float:
 	if _p.strike() == "ram":
@@ -384,6 +390,9 @@ func _add_legacy(sign: float) -> void:
 
 
 func on_stagger() -> void:
+	if domain_left > 0.0:
+		for friend in _p.friends:
+			friend.bond.take_domain(0.0)
 	domain_left = 0.0
 
 
@@ -471,16 +480,24 @@ func _finish_devotion() -> void:
 		give_heal(hurt, _devoted_cost * _p.stats.other_die(14) / hurt.size())
 
 
+## 나를 뺀 우리 편: 소환된 아군과, 다인전의 같은 팀 사람
+func company() -> Array[Fighter]:
+	var list: Array[Fighter] = []
+	list.assign(_p.allies)
+	list.append_array(_p.friends)
+	return list
+
+
 func _hurt_allies() -> Array[Fighter]:
 	var hurt: Array[Fighter] = []
-	hurt.assign(_p.allies.filter(func(ally): return ally.hp < ally.stats.max_hp()))
+	hurt.assign(company().filter(func(ally): return ally.hp < ally.stats.max_hp()))
 	return hurt
 
 
 ## 회복이나 보호막을 받을 우리 편: 체력 비율이 가장 낮은 아군. 아군이 없으면 나
 func weakest() -> Fighter:
 	var lowest: Fighter = null
-	for ally in _p.allies:
+	for ally in company():
 		if lowest == null or ally.hp / ally.stats.max_hp() < lowest.hp / lowest.stats.max_hp():
 			lowest = ally
 	return lowest if lowest else _p

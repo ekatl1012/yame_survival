@@ -21,6 +21,7 @@ var eggs := 0 ## 깨져가는 알
 var movement := 0 ## 악장
 var flame := 0 ## 흑염
 var revenge := 0 ## 앙갚음
+var _team_revenge := 0.0 ## 다인전: 같은 팀 사람 몫으로 쌓이다 만 앙갚음
 var grudge := 0 ## 원한
 var despair_shield := 0.0
 var despaired := false ## 절망의 기사의 보호막이 깨졌다.
@@ -72,6 +73,7 @@ func step(delta: float, in_danger: bool) -> void:
 		if _galaxy_wait <= 0.0:
 			_galaxy_wait += Balance.GALAXY_EVERY
 			_p.heal_all(_p.passive("galaxy"))
+			_p.share_heal(_p.passive("galaxy"))
 			_p.gain_mp(Balance.GALAXY_MP)
 	if _p.passive("refraction") > 0.0:
 		_refraction_wait -= delta
@@ -133,6 +135,7 @@ func _restraint_max() -> int:
 func start_wave(wave: int) -> void:
 	flame = 0
 	revenge = 0
+	_team_revenge = 0.0
 	advent = false
 	faith = Balance.FAITH if _p.techs.passive("white_night") > 0.0 else 0.0
 	despaired = false
@@ -192,7 +195,7 @@ func power() -> float:
 		total += _corpse_steps() * Balance.CORPSE_POWER
 	if advent:
 		total += Balance.ADVENT_POWER
-	if _p.is_low() or _p.allies.any(func(ally): return ally.is_low()):
+	if _p.is_low() or _p.allies.any(func(ally): return ally.is_low()) or _p.friends.any(func(friend): return friend.is_low()):
 		total += _p.passive("comrade")
 	if _is_sacrificing():
 		total += Balance.SACRIFICE_POWER
@@ -201,8 +204,8 @@ func power() -> float:
 
 ## 그 적에게만 붙는 추가 피해의 비율
 func power_against(enemy: Enemy) -> float:
-	var total := _p.passive("slime") if enemy.ills.slime > 0.0 else 0.0
-	if enemy.ills.sink > 0.0:
+	var total := _p.passive("slime") if enemy.ill("slime") > 0.0 else 0.0
+	if enemy.ill("sink") > 0.0:
 		total += _p.passive("yin")
 	if not enemy.is_boss:
 		total += _p.passive("elder")
@@ -275,6 +278,7 @@ func on_space_hit() -> void:
 		blue_star = mini(blue_star + 1, Balance.BLUE_STAR_MAX)
 	if _p.passive("good_deeds") > 0.0:
 		_p.heal_all(_p.passive("good_deeds"))
+		_p.share_heal(_p.passive("good_deeds"))
 	_p.gain_mp(_p.passive("scarecrow"))
 	if _p.passive("wolf") > 0.0 and _p.is_low():
 		_p.heal(_p.stats.max_hp() * Balance.WOLF_HEAL)
@@ -318,6 +322,14 @@ func on_hurt() -> void:
 func add_revenge() -> void:
 	if _p.passive("revenge") > 0.0:
 		revenge = mini(revenge + 1, Balance.REVENGE_MAX)
+
+
+## 다인전: 같은 팀 사람이 맞았다. 내가 맞을 때보다 적게 쌓인다.
+func add_team_revenge() -> void:
+	_team_revenge += Balance.TEAM_REVENGE
+	if _team_revenge >= 1.0:
+		_team_revenge -= 1.0
+		add_revenge()
 
 
 ## 절망의 기사: 보호막이 막아 준 피해

@@ -7,8 +7,12 @@ signal failed(reason: String)
 signal started
 signal missed ## 답장 코드를 넣었는데 시간 안에 아무도 들어오지 않았다.
 
-const MOST := 4
+const MOST := 8
 const COLORS: Array[Color] = [Color("ffb347"), Color("6fd0ff"), Color("9be36b"), Color("ff8fc7"), Color("c9a2ff"), Color("ffe66b"), Color("5fe0c0"), Color("ff7a6b")]
+const PACKING := ENetConnection.COMPRESS_RANGE_CODER ## 주고받는 것을 줄이는 방법. 방장과 참가자가 같아야 한다.
+const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose"] ## 묶어서 보내는 소식
+const BUNDLE := 1100 ## 한 묶음의 바이트 수. 넘으면 조각나서 더 잘 잃어버린다.
+const PASS_GAP := 1.0 / 30.0 ## 방장이 모은 소식을 나눠 주는 간격(초)
 const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(초)
 const PUNCH_GAP := 0.3
 const KEEP_GAP := 8.0 ## 공유기가 길을 닫지 않게 보내는 간격
@@ -39,6 +43,10 @@ var _keep_wait := KEEP_GAP
 var _strangers := {} ## 아직 인사하지 않은 번호 -> 남은 시간
 var _is_joined := false
 var _early: Array[Array] = [] ## 게임 화면이 열리기 전에 온 소식 [보낸 사람, 종류, 내용]
+var _small: Array = [] ## 이번 프레임에 묶어 보낼 소식
+var _passing: Array = [] ## 방장: 나눠 줄 묶음 [보낸 사람, 내용]
+var _pass_wait := 0.0
+var _beats := {} ## [보낸 사람, 종류] -> 마지막으로 받은 소식의 순서
 var _is_closed := false
 
 
@@ -82,6 +90,21 @@ func size() -> int:
 	return members.size()
 
 
+## 수와 간격을 셈할 때의 늘어난 사람. PARTY_STEADY를 넘은 사람은 세지 않는다.
+func extra() -> int:
+	return mini(size(), Balance.PARTY_STEADY) - 1
+
+
+## 적의 피해를 셈할 때의 늘어난 사람
+func extra_harm() -> float:
+	return extra() + late() * Balance.PARTY_LATE_HARM
+
+
+## PARTY_STEADY를 넘은 사람의 수
+func late() -> int:
+	return maxi(size() - Balance.PARTY_STEADY, 0)
+
+
 func others() -> Array:
 	return members.keys().filter(func(id): return id != me())
 
@@ -101,6 +124,7 @@ func host() -> bool:
 	if peer.create_server(_port, MOST * 4) != OK: # 자리를 더 두어, 길을 찾는 중인 사람과 가득 찼을 때 온 사람도 받는다.
 		_fail("방을 만들지 못했습니다. 잠시 뒤에 다시 해 주세요")
 		return false
+	peer.host.compress(PACKING)
 	multiplayer.multiplayer_peer = peer
 	code = _make_code(InviteCode.Kind.ROOM, randi())
 	_add_member(1, my_card())
@@ -211,6 +235,7 @@ func _enter(way: Array) -> void:
 	if peer.create_client(way[0], way[1], 0, 0, 0, way[2]) != OK:
 		_seek()
 		return
+	peer.host.compress(PACKING)
 	multiplayer.multiplayer_peer = peer
 	_join_left = JOIN_TIME
 
@@ -289,6 +314,8 @@ func _process(delta: float) -> void:
 			if _strangers[id] <= 0.0:
 				_strangers.erase(id)
 				peer.disconnect_peer(id)
+	if is_host and peer and is_playing:
+		_pass_on(delta)
 	for side in _side_doors: # 방이 열려 있는 동안 계속 이어 준다.
 		side.poll(delta)
 	if _knock:
@@ -428,6 +455,7 @@ func start() -> void:
 ## 판이 끝난 뒤 같은 연결로 방에 돌아온다. 메뉴로 가면 방이 그대로 열린다.
 func come_back() -> void:
 	is_playing = false
+	_passing.clear()
 	coop = null
 	if is_host:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = false
@@ -464,6 +492,8 @@ func _begin() -> void:
 			punch.side.close()
 	_punches.clear()
 	_early.clear()
+	_passing.clear()
+	_beats.clear()
 	if is_host:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = true
 	started.emit()
@@ -530,10 +560,104 @@ func tell(kind: String, args: Array = [], to := 0) -> void:
 func stream(kind: String, args: Array, to := 0) -> void:
 	if _is_closed:
 		return
-	if to == 0:
-		_flow.rpc(kind, args)
+	if to == 0 and kind in SMALL:
+		if _small.is_empty():
+			_send_small.call_deferred()
+		_small.append([kind, args])
+	elif to == 0:
+		_flow.rpc(kind, args, _beat())
 	else:
-		_flow.rpc_id(to, kind, args)
+		_flow.rpc_id(to, kind, args, _beat())
+
+
+## 한 프레임에 모인 작은 소식을 한 묶음으로 보낸다. 참가자는 방장에게 한 번만 보내고, 방장이 나머지에게 나눠 준다.
+## 저마다 모두에게 보내면 사람이 늘 때마다 올리는 양이 몇 배로 는다.
+func _send_small() -> void:
+	var list := _small
+	_small = []
+	if _is_closed or not multiplayer.has_multiplayer_peer():
+		return
+	var bundle := []
+	var weight := 0
+	for one: Array in list:
+		var more := var_to_bytes(one).size()
+		if weight + more > BUNDLE and not bundle.is_empty():
+			_send_bundle(bundle)
+			bundle = []
+			weight = 0
+		bundle.append(one)
+		weight += more
+	if not bundle.is_empty():
+		_send_bundle(bundle)
+
+
+func _send_bundle(bundle: Array) -> void:
+	var data := var_to_bytes([_beat(), bundle])
+	if is_host:
+		_passing.append([1, data])
+	else:
+		_flows_up.rpc_id(1, data)
+
+
+## 놓쳐도 되는 소식의 순서. 같은 프레임에 보낸 것은 같다.
+static func _beat() -> int:
+	return Engine.get_process_frames()
+
+
+## 방장: 내 소식과 다른 사람의 소식을 모아 모두에게 한꺼번에 보낸다. 제 것은 받는 쪽이 건너뛴다.
+func _pass_on(delta: float) -> void:
+	_pass_wait -= delta
+	if _pass_wait > 0.0 or _passing.is_empty():
+		return
+	_pass_wait = maxf(_pass_wait + PASS_GAP, 0.0)
+	var list := []
+	var weight := 0
+	for one: Array in _passing:
+		if weight + one[1].size() > BUNDLE and not list.is_empty():
+			_flows.rpc(list)
+			list = []
+			weight = 0
+		list.append(one)
+		weight += one[1].size() + 24
+	_flows.rpc(list)
+	_passing.clear()
+
+
+@rpc("any_peer", "unreliable", "call_remote", 1)
+func _flows_up(data: PackedByteArray) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if not is_host or not members.has(from):
+		return
+	_open_bundle(from, data)
+	if is_playing and size() > 2: # 둘뿐이면 나눠 줄 사람이 없다.
+		_passing.append([from, data])
+
+
+@rpc("authority", "unreliable", "call_remote", 1)
+func _flows(list: Array) -> void:
+	for one: Array in list:
+		if one[0] != me():
+			_open_bundle(one[0], one[1])
+
+
+func _open_bundle(from: int, data: PackedByteArray) -> void:
+	var bundle: Variant = bytes_to_var(data)
+	if not bundle is Array or bundle.size() != 2 or not bundle[0] is int or not bundle[1] is Array:
+		return
+	for one: Variant in bundle[1]:
+		if one is Array and one.size() == 2 and one[0] is String and one[1] is Array and _is_fresh(from, one[0], bundle[0]):
+			_take(from, one[0], one[1], false)
+
+
+## 길에서 앞지른 소식이 있으면, 뒤늦게 온 옛 자리는 버린다. 연출은 늦어도 보여 준다.
+func _is_fresh(from: int, kind: String, beat: int) -> bool:
+	if kind in ["draw", "pose", "ally_pose"]:
+		return true
+	var key := [from, kind]
+	if beat < _beats.get(key, 0):
+		return false
+	_beats[key] = beat
+	return true
 
 
 @rpc("any_peer", "reliable")
@@ -541,9 +665,11 @@ func _event(kind: String, args: Array) -> void:
 	_take(multiplayer.get_remote_sender_id(), kind, args)
 
 
-@rpc("any_peer", "unreliable_ordered", "call_remote", 1)
-func _flow(kind: String, args: Array) -> void:
-	_take(multiplayer.get_remote_sender_id(), kind, args, false)
+@rpc("any_peer", "unreliable", "call_remote", 1)
+func _flow(kind: String, args: Array, beat: int) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if _is_fresh(from, kind, beat):
+		_take(from, kind, args, false)
 
 
 func _take(from: int, kind: String, args: Array, is_kept := true) -> void:

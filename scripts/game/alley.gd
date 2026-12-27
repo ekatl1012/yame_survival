@@ -5,9 +5,9 @@ extends Backdrop
 
 enum Prop { POST, GOLD_LAMP, JADE_LAMP, SIGN, STALL, JARS, LION }
 
-const PROPS := preload("res://assets/sprites/china_props.png")
+const PROPS := "res://assets/sprites/china_props.png"
 const CELL := Vector2(64, 80)
-const WALL := preload("res://assets/sprites/china_wall.png")
+const WALL := "res://assets/sprites/china_wall.png"
 ## 한 구역에 놓인 것들. [그림 번호, 발의 위치]
 const LAYOUT := [[Prop.STALL, Vector2(300, 84)], [Prop.SIGN, Vector2(250, 88)], [Prop.LION, Vector2(48, 250)], [Prop.JARS, Vector2(338, 262)], [Prop.JARS, Vector2(130, 60)], [Prop.SIGN, Vector2(200, 356)]]
 ## 등롱 줄을 맨 두 기둥의 발
@@ -23,6 +23,7 @@ const VIEW := Vector2(300, 230)
 const DROPS := 12 ## 처마에서 떨어진 물방울이 그리는 파문의 수
 const EDGE_POSTS: Array[float] = [0.06, 0.3, 0.7, 0.94]
 
+var _wall: Texture2D ## 이 테마일 때만 들고 있는 무대의 벽
 var _area := Rect2()
 var _time := 0.0
 var _center := Vector2.ZERO
@@ -31,7 +32,6 @@ var _center := Vector2.ZERO
 func _init() -> void:
 	z_index = -4
 	visible = false
-	sheet = PROPS
 	cell = CELL
 	layout = LAYOUT
 	toughness = {Prop.POST: 40.0, Prop.SIGN: 40.0, Prop.STALL: 80.0, Prop.JARS: 20.0, Prop.LION: 250.0}
@@ -60,6 +60,8 @@ func on_stage() -> Array[Array]:
 
 func show_street(on: bool, area: Rect2) -> void:
 	visible = on
+	sheet = load(PROPS) if on else null
+	_wall = load(WALL) if on else null
 	_area = area
 
 
@@ -139,7 +141,7 @@ func _draw_string(on: CanvasItem, length: float, at: Vector2) -> void:
 		var sway := roundf(sin(_time * 1.3 + i * 1.1 + at.x) * 1.4)
 		var hook := top + Vector2(length * t + sway, _sag(t))
 		var kind := Prop.GOLD_LAMP if _lamp_color(i) == GOLD else Prop.JADE_LAMP
-		on.draw_texture_rect_region(PROPS, Rect2((hook - Vector2(CELL.x / 2.0, 2)).round(), Vector2(CELL.x, 34)), Rect2(Vector2(kind * CELL.x, 0), Vector2(CELL.x, 34)))
+		on.draw_texture_rect_region(sheet, Rect2((hook - Vector2(CELL.x / 2.0, 2)).round(), Vector2(CELL.x, 34)), Rect2(Vector2(kind * CELL.x, 0), Vector2(CELL.x, 34)))
 
 
 func _sag(t: float) -> float:
@@ -177,8 +179,8 @@ func _draw_ripples() -> void:
 
 ## 보스전: 위쪽에 가게가 늘어서고, 무대 끝을 따라 등롱 줄이 걸린다.
 func _draw_shops() -> void:
-	var size := WALL.get_size()
+	var size := _wall.get_size()
 	var width := _area.size.x + 192.0
-	draw_texture_rect_region(WALL, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
+	draw_texture_rect_region(_wall, Rect2(_area.position - Vector2(96, size.y), Vector2(width, size.y)), Rect2(Vector2.ZERO, Vector2(width, size.y)))
 	for x in range(0, int(_area.size.x), 32):
 		_draw_pool(_area.position + Vector2(x + 16, 6), _lamp_color(int(x / 32.0)))
