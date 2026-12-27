@@ -3,7 +3,7 @@ extends Control
 ## RP 모드를 시작할 때 인물을 고르는 화면. 고른 뒤에는 모두 고를 때까지 기다리고, 첫 웨이브가 열리면 닫힌다.
 
 const LOCK_TIME := 0.4 ## 방에서 누르던 손이 바로 카드를 고르지 않게 잠깐 기다린다.
-const KEYS := {"attack": "Space", "skill_q": "Q", "skill_e": "E", "skill_r": "R"}
+const KEYS: Array[String] = ["attack", "skill_q", "skill_e", "skill_r"]
 
 var _game: Game
 var _player: Player
@@ -115,9 +115,9 @@ func _describe() -> void:
 		for star in stars:
 			if ("attack" if star.has("space") else star.key) == key:
 				var info := Techs.skill_info(star)
-				var one := UiKit.row(8, [UiKit.keycap(KEYS[key]), UiKit.icon(Techs.icon(info.picture), 2), UiKit.label(info.name)])
+				var one := UiKit.row(8, [UiKit.action_cap(key), UiKit.icon(Techs.icon(info.picture), 2), UiKit.label(info.name)])
 				one.mouse_filter = Control.MOUSE_FILTER_PASS
-				one.tooltip_text = UiKit.wrap(Techs.describe(star), 620.0)
+				one.tooltip_text = UiKit.wrap(SaveData.key_text(Techs.describe(star)), 620.0)
 				_skills.add_child(one)
 
 

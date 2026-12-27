@@ -191,7 +191,7 @@ func cast_block(skill: String) -> String:
 	match skill:
 		"sharpen":
 			if sharpen_wait > 0:
-				return "SPACE 스킬을 %d번 더 맞혀야 합니다" % sharpen_wait
+				return SaveData.key_text("SPACE 스킬을 %d번 더 맞혀야 합니다" % sharpen_wait)
 		"accel":
 			if not sees_crescendo:
 				return "크레센도가 %d인 적이 없습니다" % Balance.CRESCENDO_MAX

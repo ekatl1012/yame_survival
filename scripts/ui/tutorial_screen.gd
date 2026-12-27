@@ -2,16 +2,16 @@ class_name TutorialScreen
 extends BookScreen
 ## 튜토리얼: 왼쪽 쪽은 조작 키, 오른쪽 쪽은 게임 방법.
 
-const KEYS := [
-	[["W", "A", "S", "D"], "이동 (방향키도 됩니다)"],
-	[["Space"], "공격. 누르고 있으면 반복"],
-	[["Q", "E", "R"], "스킬. TABLE에서 열면 생김"],
-	[["F"], "깃털 (이카로스의 날개 장착)"],
-	[["C"], "프로필, 가방, 도감"],
-	[["T"], "TABLE (스킬 테크)"],
-	[["Esc"], "일시정지, 창 닫기"],
-	[["1", "~", "0"], "이모지 (` 키는 목록)"],
-	[["Tab"], "화면 캡처"],
+const KEYS := [ ## [조작이나 키의 글자들, 설명]
+	[["move_up", "move_left", "move_down", "move_right"], "이동 (방향키도 됩니다)"],
+	[["attack"], "공격. 누르고 있으면 반복"],
+	[["skill_q", "skill_e", "skill_r"], "스킬. TABLE에서 열면 생김"],
+	[["item_skill"], "깃털 (이카로스의 날개 장착)"],
+	[["profile"], "프로필, 가방, 도감"],
+	[["table"], "TABLE (스킬 테크)"],
+	[["pause"], "일시정지, 창 닫기"],
+	[["1", "~", "0"], "이모지 (%s 키는 목록)"],
+	[["capture"], "화면 캡처"],
 ]
 const RULES := [
 	["빨간 영역을 피하세요", "적의 공격은 모두 떨어질 자리가 먼저 붉어집니다."],
@@ -32,20 +32,28 @@ func _fill() -> void:
 static func write(book: BookScreen) -> void:
 	var left := book.left
 	book._heading(left, "조작")
-	left.add_theme_constant_override("separation", 10)
+	var change := UiKit.paper_button("키 바꾸기", _change_keys.bind(book), Vector2(120, 32))
+	change.position = Vector2(PAGE.x - 120, 0)
+	left.get_child(0).add_child(change)
+	left.add_theme_constant_override("separation", 8)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 7)
 	for line: Array in KEYS:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
-		var caps := UiKit.row(6, line[0].map(UiKit.keycap))
+		var names: Array = line[0].map(func(key): return SaveData.key_name(key) if SaveData.KEYS.has(key) else key)
+		var text: String = line[1].replace("%s", SaveData.key_name("emotes"))
+		var caps := UiKit.row(6, names.map(UiKit.keycap))
 		caps.alignment = BoxContainer.ALIGNMENT_BEGIN
 		v.add_child(caps)
-		var words := book._text(line[1])
-		var wide: float = line[0].reduce(func(sum, key): return sum + _wide(key) + 20.0, _wide(line[1])) # 20은 키 이름표의 테두리와 간격
+		var words := book._text(text)
+		var wide: float = names.reduce(func(sum, key): return sum + _wide(key) + 20.0, _wide(text)) # 20은 키 이름표의 테두리와 간격
 		if wide <= PAGE.x - 16.0: # 한 줄에 들어가면 키 옆에 적는다.
 			caps.add_child(words)
 		else:
 			v.add_child(words)
-		left.add_child(v)
+		lines.add_child(v)
+	book._scroll(left, lines) # 키 이름이 길어 줄이 늘어도 쪽을 넘지 않는다.
 	book._heading(book.right, "게임 방법")
 	var rules := VBoxContainer.new()
 	rules.add_theme_constant_override("separation", 6)
@@ -53,6 +61,18 @@ static func write(book: BookScreen) -> void:
 		rules.add_child(book._text(rule[0], UiKit.INK, UiKit.BOLD))
 		rules.add_child(book._text(rule[1]))
 	book._scroll(book.right, rules)
+
+
+## 키를 바꾸는 창을 띄우고, 닫으면 두 쪽을 새로 적는다.
+static func _change_keys(book: BookScreen) -> void:
+	var screen := KeyScreen.new()
+	screen.closed.connect(func():
+		for page: Control in [book.left, book.right]:
+			for old in page.get_children():
+				page.remove_child(old)
+				old.queue_free()
+		write(book))
+	book.add_child(screen)
 
 
 static func _wide(text: String) -> float:

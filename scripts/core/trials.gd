@@ -13,6 +13,7 @@ const BOSS_FAIR := {"hp": 3.0, "damage": 2.0, "tempo": 1.15, "interval": 0.8, "h
 const HIDDEN_CHANCE := 0.05 ## 보통 플레이의 보스전마다 시련에 도전할지 묻는 확률
 const DICE_CHANCE := 0.1 ## YAME DICE 하나마다 그 확률에 더하는 값
 const DICE_MOST := 9 ## 보스전 하나에 쓸 수 있는 YAME DICE
+const SMALL_DIE := 20 ## 우정의 시련: 눈이 이보다 적은 주사위는 최솟값이 덜 오른다.
 const CHAIN_WAIT := 0.15 ## 기술을 이어서 쓸 때의 틈(초)
 
 ## 시련의 몹이 얼마나 강한지. haste는 움직이고 공격하는 빠르기. LIST에 mobs가 있으면 그것을 쓴다.
@@ -29,7 +30,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "bond", "name": "인연의 시련", "theme": "office", "bosses": "argia+gayeomae", "boss": BOSS_FAIR, "gain": "grade_3", "amount": 1.0, "text": "신화 등급 아이템\n등장 확률 +%s%%"},
 	{"id": "freedom", "name": "자유의 시련", "theme": "chess", "bosses": "queen", "boss": BOSS_FAIR, "mobs": {"hp": 3.75, "damage": 2.4, "haste": 1.55}, "gain": "agi", "amount": 5.0, "text": "민첩 최대치 +%s"},
 	{"id": "worth", "name": "자격의 시련", "theme": "terra", "bosses": "ruhen+arganess", "boss": BOSS_FAIR, "gain": "damage_low", "amount": 5.0, "text": "내 피해 주사위의\n최솟값 +%s"},
-	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "boss": BOSS_FAIR, "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s"},
+	{"id": "friend", "name": "우정의 시련", "theme": "terra", "bosses": "tanu+taesun", "boss": BOSS_FAIR, "gain": "other_low", "amount": 5.0, "text": "피해 외의 내 주사위\n최솟값 +%s (20면)"},
 	{"id": "study", "name": "탐구의 시련", "theme": "terra", "bosses": "yukino+trent", "boss": BOSS_FAIR, "gain": "mag", "amount": 5.0, "text": "마력 최대치 +%s"},
 	{"id": "learn", "name": "배움의 시련", "theme": "china", "bosses": "unru", "boss": {"hp": 2.0, "damage": 1.5, "tempo": 0.7, "interval": 0.7, "hurry": 1.3, "chain": 2}, "mobs": {"hp": 2.0, "damage": 1.5, "haste": 1.25}, "gain": "pro", "amount": 5.0, "text": "숙련 최대치 +%s"},
 	{"id": "story", "name": "이야기의 시련", "theme": "taedok", "bosses": "damyeon", "boss": {"hp": 2.6, "damage": 1.5, "tempo": 0.75, "interval": 0.7, "hurry": 1.3, "chain": 2}, "gain": "fate", "amount": 1.0, "text": "운명점 1개 추가\n획득 확률 +%s%%"},
@@ -200,6 +201,6 @@ static func extra_fate(times := 1) -> int:
 	return extra
 
 
-## 피해 외의 내 주사위
+## 피해 외의 내 주사위. 눈이 SMALL_DIE보다 적으면 그 비율만큼만 오른다. 한 번 깬 것으로 가장 큰 눈만 나오지 않게 한다.
 static func other_low(sides: int) -> int:
-	return low_face(int(bonus("other_low")), sides)
+	return low_face(int(bonus("other_low") * minf(sides / float(SMALL_DIE), 1.0)), sides)

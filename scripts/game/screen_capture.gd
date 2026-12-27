@@ -21,7 +21,7 @@ func _init() -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.is_action("capture") or event.alt_pressed or event.ctrl_pressed or event.meta_pressed:
 		return
-	if get_viewport().gui_get_focus_owner() is LineEdit:
+	if get_viewport().gui_get_focus_owner() is LineEdit or KeyScreen.is_waiting:
 		return
 	get_viewport().set_input_as_handled()
 	if event.is_pressed() and not event.is_echo() and not _is_busy:

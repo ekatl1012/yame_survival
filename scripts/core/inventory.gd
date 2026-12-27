@@ -7,7 +7,10 @@ signal max_hp_scaled(ratio: float) ## 장비가 바뀌어 최대 체력이 ratio
 
 const TWINS := {"judge_sword": "slayer_sword", "slayer_sword": "judge_sword"}
 
+const SORTS: Array[String] = ["등급순", "부위순", "인물순"]
+
 var items: Array[Dictionary] = []
+var sorted_by := "" ## 마지막으로 정렬한 순서(SORTS). 정렬한 적이 없으면 빈 문자열
 var equipment := {} ## 칸 -> 장착한 아이템
 var hidden: Array[String] = [] ## 외형 보기를 끈 칸
 var fate_points := 0:
@@ -79,6 +82,7 @@ func is_full() -> bool:
 
 
 func add(item: Dictionary) -> void:
+	item.erase("locked") # 남이 던진 물건의 잠금은 따라오지 않는다.
 	items.append(item)
 	changed.emit()
 
@@ -110,14 +114,37 @@ func unequip(slot: String) -> bool:
 	return true
 
 
-## 가방에서 빼서 남에게 준다. 가방에 없으면(장착 중이면) false.
+## 가방에서 빼서 남에게 준다. 가방에 없거나(장착 중이거나) 잠갔으면 false.
 func give_away(item: Dictionary) -> bool:
 	var index := _find(item)
-	if index < 0:
+	if index < 0 or Items.is_locked(item):
 		return false
 	items.remove_at(index)
 	changed.emit()
 	return true
+
+
+## 잠그거나 푼다. 푼 아이템에는 표시를 남기지 않는다.
+func toggle_lock(item: Dictionary) -> void:
+	if Items.is_locked(item):
+		item.erase("locked")
+	else:
+		item.locked = true
+
+
+## 부를 때마다 다음 순서로 가방을 정렬한다. 같은 것끼리는 등급이 높은 것부터 놓는다.
+func sort_items() -> void:
+	sorted_by = SORTS[(SORTS.find(sorted_by) + 1) % SORTS.size()]
+	var ranks: Array = []
+	for i in items.size():
+		var item := items[i]
+		var grade: int = -item.grade
+		var slot := Items.SLOTS.find(item.slot)
+		var owner := Crests.rank(item.get("owner", ""))
+		var first: Array = {"등급순": [grade, slot, owner], "부위순": [slot, grade, owner], "인물순": [owner, grade, slot]}[sorted_by]
+		ranks.append([first + [item.name, -Items.enhance_count(item), i], item])
+	ranks.sort_custom(func(a, b): return a[0] < b[0])
+	items.assign(ranks.map(func(rank): return rank[1]))
 
 
 func set_shown(slot: String, shown: bool) -> void:
@@ -133,7 +160,7 @@ func extract(picked: Array[Dictionary]) -> Array[Dictionary]:
 	var rolls: Array[Dictionary] = []
 	for item in picked:
 		var index := _find(item)
-		if index >= 0:
+		if index >= 0 and not Items.is_locked(item):
 			items.remove_at(index)
 			rolls.append({"item": item, "points": Items.roll_points(item)})
 	changed.emit()
@@ -145,7 +172,7 @@ func make_dice(picked: Array[Dictionary]) -> Array[Dictionary]:
 	var made: Array[Dictionary] = []
 	for item in picked:
 		var index := _find(item)
-		if index >= 0:
+		if index >= 0 and not Items.is_locked(item):
 			items.remove_at(index)
 			dice[item.grade] += 1
 			made.append({"item": item})
@@ -173,7 +200,7 @@ func fuse(item: Dictionary, offers: Array[Dictionary]) -> Dictionary:
 	var grade: int = offers[0].grade
 	if grade >= item.grade or offers.size() != Items.fuse_cost(item, grade):
 		return {}
-	if offers.any(func(offer): return offer.grade != grade or _find(offer) < 0):
+	if offers.any(func(offer): return offer.grade != grade or Items.is_locked(offer) or _find(offer) < 0):
 		return {}
 	for offer in offers:
 		items.remove_at(_find(offer))

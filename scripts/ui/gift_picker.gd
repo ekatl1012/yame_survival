@@ -20,7 +20,7 @@ func _add_header() -> void:
 	var row := UiKit.row(12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for key in KEYS:
-		var tab := UiKit.button(NAMES[key], _show_key.bind(key), 150)
+		var tab := UiKit.button(SaveData.key_name(key).to_upper(), _show_key.bind(key), 150)
 		tab.focus_mode = Control.FOCUS_NONE
 		tab.custom_minimum_size.y = 48
 		_tabs[key] = tab
@@ -53,7 +53,7 @@ func _card(star: Dictionary) -> SkillCard:
 
 func _move(step: int) -> void:
 	_index = clampi(_index + step, 0, _cards.size() - 1)
-	_text.text = UiKit.wrap(Techs.describe(_cards[_index].star), TEXT_WIDTH)
+	_text.text = UiKit.wrap(SaveData.key_text(Techs.describe(_cards[_index].star)), TEXT_WIDTH)
 
 
 func _choose() -> void:

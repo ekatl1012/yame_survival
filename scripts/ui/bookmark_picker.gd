@@ -170,7 +170,7 @@ func _describe(skill: String) -> void:
 	elif _player.damyeon.pages[_page] != "" and _player.techs.switches <= 0:
 		state = ", 다음 웨이브에 바꿀 수 있음"
 	_text.text = "%s: MP %d, 쿨타임 %s초%s%s\n%s" % [info.name, roundi(Damyeon.copy_mp(skill)), String.num(info.cooldown / 2.0, 1).trim_suffix(".0"),
-		", 최대 체력의 10%를 잃음" if _player.damyeon.has_backlash(skill) else "", state, UiKit.wrap(info.text.replace("\n", " "), TEXT_WIDTH)]
+		", 최대 체력의 10%를 잃음" if _player.damyeon.has_backlash(skill) else "", state, UiKit.wrap(SaveData.key_text(info.text.replace("\n", " ")), TEXT_WIDTH)]
 
 
 func _input(event: InputEvent) -> void:

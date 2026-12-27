@@ -9,6 +9,7 @@ const GAP := 6
 var _inventory: Inventory
 var _picked: Dictionary = {}
 var _count := UiKit.label("", 24, UiKit.FADED)
+var _sort: Button
 var _grid := GridContainer.new()
 var _detail := VBoxContainer.new()
 
@@ -20,7 +21,12 @@ func _init(inventory: Inventory) -> void:
 
 func _fill() -> void:
 	_heading(left, "가방")
-	left.add_child(_count)
+	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sort = UiKit.paper_button("", func():
+		_inventory.sort_items()
+		_refresh(), Vector2(84, 32))
+	_sort.tooltip_text = "누를 때마다 등급순, 부위순, 인물순으로 정렬"
+	left.add_child(UiKit.row(8, [_count, _sort]))
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", GAP)
 	_grid.add_theme_constant_override("v_separation", GAP)
@@ -35,27 +41,34 @@ func _fill() -> void:
 
 func _refresh() -> void:
 	_count.text = "%d / %d칸" % [_inventory.items.size(), _inventory.capacity()]
+	_sort.text = _inventory.sorted_by if _inventory.sorted_by else "정렬"
 	for old in _grid.get_children():
 		_grid.remove_child(old)
 		old.queue_free()
 	for i in maxi(_inventory.capacity(), _inventory.items.size()): # 칸이 줄어 가진 아이템이 더 많을 수 있다.
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(CELL, CELL)
+		var b: Button
 		if i < _inventory.items.size():
 			var item := _inventory.items[i]
+			b = ItemCell.new(item, _inventory.equipment.get(item.slot, {}), CELL)
 			UiKit.style_cell(b, Items.fill(item), UiKit.GOLD if is_same(item, _picked) else UiKit.INK)
-			UiKit.cell_icon(b, Items.icon(item), Items.tint(item))
-			UiKit.enhance_mark(b, item)
+			b.lock_pressed.connect(_toggle_lock.bind(item))
 			b.pressed.connect(func():
 				_picked = item
 				_refresh())
 		else:
+			b = Button.new()
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(CELL, CELL)
 			b.disabled = true
 			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			UiKit.style_cell(b, UiKit.PAPER_SLOT)
 		_grid.add_child(b)
 	_show_picked()
+
+
+func _toggle_lock(item: Dictionary) -> void:
+	_inventory.toggle_lock(item)
+	_refresh()
 
 
 func _show_picked() -> void:
@@ -86,16 +99,20 @@ func _show_picked() -> void:
 	var equip := UiKit.paper_button("장착", func():
 		_inventory.equip(_picked)
 		_picked = {}
-		_refresh(), Vector2(120, 44))
+		_refresh(), Vector2(84, 44))
 	var enhance := UiKit.paper_button("강화", func():
 		var screen := EnhanceScreen.new(_inventory, _picked)
 		screen.tree_exited.connect(_refresh)
-		add_child(screen), Vector2(120, 44))
-	var buttons := UiKit.row(8, [equip, enhance])
+		add_child(screen), Vector2(84, 44))
+	var lock := UiKit.paper_button("풀기" if Items.is_locked(_picked) else "잠금", _toggle_lock.bind(_picked), Vector2(84, 44))
+	lock.tooltip_text = "잠그면 추출하거나 바치거나 던질 수 없습니다"
+	var buttons := UiKit.row(8, [equip, enhance, lock])
 	if Party.is_on():
-		buttons.add_child(UiKit.paper_button("던지기", func():
+		var toss := UiKit.paper_button("던지기", func():
 			if Party.now.coop.tossed.toss(_picked):
 				_picked = {}
-				_refresh(), Vector2(104, 44)))
+				_refresh(), Vector2(92, 44))
+		toss.disabled = Items.is_locked(_picked)
+		buttons.add_child(toss)
 	buttons.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_detail.add_child(buttons)

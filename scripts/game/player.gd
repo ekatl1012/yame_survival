@@ -1,6 +1,7 @@
 class_name Player
 extends Fighter
 
+signal struck(amount: float, foe: Enemy) ## 체력을 잃었다. foe는 때린 적이고, 없으면 null
 signal flamed(is_beat: bool) ## 플레임이 한 번 태운다. is_beat면 SPACE 스킬을 한 번 쓴 것으로 센다.
 signal touched(attacker: Enemy) ## 적에게 맞았다. 보호막이 모두 막았어도 부른다.
 signal wounded ## 맞아서 체력을 잃었다.
@@ -66,6 +67,8 @@ var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
 var dimmed_left := 0.0 ## 감춰진 달의 이면으로 시야가 줄어든 시간(초)
+var healed := 0.0 ## 이번 판에서 회복한 체력. 같은 팀에게 준 것은 넣고, 같은 팀이 준 것은 뺀다.
+var is_aided := false ## 지금 들어오는 회복이 같은 팀이 준 것인지
 var last_foe: Enemy ## 마지막으로 나를 다치게 한 적. 출혈처럼 때린 이가 없으면 null
 var crescendo := 0 ## 트렌트에게 맞을 때마다 쌓인다.
 var _flame_wait := 0.0
@@ -515,7 +518,9 @@ func _step_regen(delta: float) -> void:
 	_regen_wait += 1.0
 	var ratio := Trials.bonus("regen") / 100.0
 	if ratio > 0.0:
+		var before := hp
 		super.heal(stats.max_hp() * ratio)
+		healed += maxf(hp - before, 0.0)
 
 
 func take_sure_damage(amount: float) -> void:
@@ -562,6 +567,7 @@ func _lose(amount: float) -> void:
 	else:
 		super(amount)
 	if hp < before:
+		struck.emit(before - hp, last_foe if is_instance_valid(last_foe) else null)
 		hurt.emit((before - hp) / stats.max_hp())
 		unru.on_hurt()
 		seolui.on_hurt((before - hp) / stats.max_hp())
@@ -948,6 +954,7 @@ func finish_wave(wave: int) -> Array[String]:
 	siren.finish_wave()
 	vector.finish_wave()
 	radiance = 0
+	_bleed = 0.0
 	change_stats(func():
 		if pilhyeon.sheds():
 			stats.raise("vit", 1)
@@ -1295,6 +1302,8 @@ func heal(amount: float) -> void:
 	var before := hp
 	super(minf(amount * (1.0 + inventory.effect("heal_more") + passive("somania") + (Trials.bonus("mending") + Feats.gift("mending")) / 100.0), heal_room))
 	heal_room -= hp - before
+	if not is_aided:
+		healed += maxf(hp - before, 0.0)
 	var share := (hp - before) * inventory.effect("shared_heal")
 	if share > 0.0:
 		for ally in allies:

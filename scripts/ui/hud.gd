@@ -215,7 +215,7 @@ func setup(game: Game) -> void:
 		_charges.append(pawn)
 
 	# 오른쪽 위: 작은 아이콘 버튼. 이름과 단축키는 마우스를 올리면 나온다.
-	_profile_button = _hud_button(BAG, "프로필, 가방  C", _game.open_profile)
+	_profile_button = _hud_button(BAG, "", _game.open_profile)
 	var buttons := UiKit.row(8, [
 		_profile_button,
 		_hud_button(PAUSE, "일시정지  Esc", _game.open_pause),
@@ -226,7 +226,7 @@ func setup(game: Game) -> void:
 
 	# 가운데 아래: 스킬 칸
 	for i in 4:
-		_slot(SKILL_KEYS[i], ["Q", "E", "R", "Space"][i], Vector2(503 + i * 72, 632))
+		_slot(SKILL_KEYS[i], Vector2(503 + i * 72, 632))
 
 	_build_feather_slot()
 	_magazine.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -292,6 +292,7 @@ func _process(_delta: float) -> void:
 	_gauges.queue_redraw()
 	_update_boss()
 	var ready := s.can_invest()
+	_profile_button.tooltip_text = "프로필, 가방  " + SaveData.key_name("profile")
 	_profile_button.text = "+%d" % s.points if ready else ""
 	_profile_button.icon = null if ready else UiKit.scaled(BAG, 2)
 	_profile_button.theme_type_variation = "SmallPrimaryButton" if ready else "SmallButton"
@@ -364,7 +365,7 @@ func _build_feather_slot() -> void:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.position = Vector2(-10, 48)
 	holder.size = Vector2(80, 28)
-	holder.add_child(UiKit.keycap("F"))
+	holder.add_child(UiKit.action_cap("item_skill"))
 	_feather_slot.add_child(holder)
 
 
@@ -544,7 +545,7 @@ func _hud_button(icon: Texture2D, hint: String, action: Callable) -> Button:
 	return b
 
 
-func _slot(action: String, key: String, at: Vector2) -> void:
+func _slot(action: String, at: Vector2) -> void:
 	var slot := Panel.new()
 	slot.tooltip_text = "눌러서 스킬 고르기"
 	slot.gui_input.connect(func(event: InputEvent):
@@ -566,7 +567,7 @@ func _slot(action: String, key: String, at: Vector2) -> void:
 	_skills.append(page)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(UiKit.keycap(key))
+	holder.add_child(UiKit.action_cap(action))
 	_place(holder, Rect2(at + Vector2(-10, 48), Vector2(80, 28)))
 	_skills.append(holder)
 	_cells[action] = {"panel": slot, "icon": icon, "shade": shade, "page": page, "state": []}

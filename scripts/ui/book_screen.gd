@@ -68,7 +68,7 @@ func _heading(page: VBoxContainer, text: String) -> void:
 
 ## 쪽 너비에 맞춰 줄이 바뀌는 글
 func _text(text: String, color := UiKit.INK, font: Font = UiKit.REGULAR) -> Label:
-	var l := UiKit.label(text, 24, color, font)
+	var l := UiKit.label(SaveData.key_text(text), 24, color, font)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l

@@ -18,7 +18,7 @@ const DEFAULT_LOOK := {
 	"hair_style": Styles.BASIC, "eye_style": Styles.BASIC, "outfit": Styles.BASIC, "body": Styles.BASIC,
 } ## 색(eyes2는 오드아이의 다른 쪽, dye는 옷 색이고 비면 옷마다 본래의 색)과 종류(Styles.LIST)
 const NICKNAME_LENGTH := 8
-const KEYS := {
+const KEYS := { ## 조작마다 처음에 정해진 키. 첫 번째만 바꿀 수 있고, 나머지는 늘 함께 듣는다.
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT],
@@ -34,6 +34,21 @@ const KEYS := {
 	"emotes": [KEY_QUOTELEFT],
 	"capture": [KEY_TAB],
 }
+const FIXED_KEYS: Array[String] = ["pause"] ## 바꿀 수 없는 조작
+const KEY_LENGTH := 5 ## 키 이름표에 들어가는 글자 수. 이보다 긴 키(음량 조절 등)는 고를 수 없다.
+## 다른 데 쓰여서 고를 수 없는 키: 이모지와 카드 고르기(숫자), 확인(Enter), 이동(방향키), 단축키에 섞이는 것
+const BARRED_KEYS: Array[int] = [
+	KEY_NONE, KEY_UNKNOWN, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+	KEY_CTRL, KEY_ALT, KEY_META, KEY_MENU, KEY_HYPER, KEY_PRINT,
+]
+const KEY_MARKS := { ## 이름이 길거나 기호인 키를 화면에 적는 글자
+	KEY_QUOTELEFT: "`", KEY_MINUS: "-", KEY_EQUAL: "=", KEY_BRACKETLEFT: "[", KEY_BRACKETRIGHT: "]", KEY_BACKSLASH: "\\",
+	KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'", KEY_COMMA: ",", KEY_PERIOD: ".", KEY_SLASH: "/", KEY_ESCAPE: "Esc",
+	KEY_BACKSPACE: "Back", KEY_CAPSLOCK: "Caps", KEY_INSERT: "Ins", KEY_DELETE: "Del", KEY_PAGEUP: "PgUp", KEY_PAGEDOWN: "PgDn", KEY_SCROLLLOCK: "ScrLk",
+	KEY_KP_ADD: "Num+", KEY_KP_SUBTRACT: "Num-", KEY_KP_MULTIPLY: "Num*", KEY_KP_DIVIDE: "Num/", KEY_KP_PERIOD: "Num.",
+}
+const KEYCAPS := "keycaps" ## 키 이름을 적은 글자들의 무리
+const KEY_WORDS := {"Q": "skill_q", "E": "skill_e", "R": "skill_r", "SPACE": "attack"} ## 별과 아이템의 설명에 적힌 키 -> 조작
 
 var is_dev := false ## 개발자 모드. 게임을 끄면 풀린다.
 var look: Dictionary = DEFAULT_LOOK.duplicate()
@@ -50,6 +65,7 @@ var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이�
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
 var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이), dice_low와 dice_high(3연속 최솟값, 최댓값), fell_tree_elf와 fell_tree(세계수 부수기), slay_로 시작하는 것(스킨을 입고 보스 쓰러뜨리기)
+var keys := {} ## 조작 -> 고른 물리 키 번호. 0이면 비어 있다. 개발자 모드와 함께 쓴다.
 var hides_hp := false ## 지혜의 왕: 적의 체력 숫자를 껐는지
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
 var feat_hints: Array[String] = [] ## 이루기 전에 YAME DICE로 과제 내용을 연 숨은 업적. 죽어도 남는다.
@@ -60,13 +76,13 @@ var _toast := FeatToast.new()
 func _ready() -> void:
 	for action in KEYS:
 		InputMap.add_action(action)
-		for key in KEYS[action]:
-			InputMap.action_add_event(action, _key(key))
 	# 공격 키(space)를 연타하다가 메뉴 버튼이 눌리지 않도록 확인 키는 Enter만 쓴다.
 	InputMap.action_erase_events("ui_accept")
 	InputMap.action_add_event("ui_accept", _key(KEY_ENTER))
 	InputMap.action_add_event("ui_accept", _key(KEY_KP_ENTER))
+	keys = _default_keys()
 	load_file()
+	_bind_keys()
 	add_child(_toast)
 
 
@@ -75,6 +91,89 @@ func _key(code: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.physical_keycode = code
 	return event
+
+
+# --- 조작 키 ---
+
+func _default_keys() -> Dictionary:
+	var defaults := {}
+	for action: String in KEYS:
+		if action not in FIXED_KEYS:
+			defaults[action] = KEYS[action][0]
+	return defaults
+
+
+## 고른 키를 등록한다. 함께 듣는 키(I)는 다른 조작에 쓰면 뺀다.
+func _bind_keys() -> void:
+	for action: String in KEYS:
+		Input.action_release(action) # 누르고 있던 키의 조작이 바뀌면 눌린 채로 남는다.
+		InputMap.action_erase_events(action)
+		var codes: Array = [keys.get(action, KEYS[action][0])]
+		codes.append_array(KEYS[action].slice(1).filter(func(code): return code not in keys.values()))
+		for code: int in codes:
+			if code != KEY_NONE:
+				InputMap.action_add_event(action, _key(code))
+	for cap in get_tree().get_nodes_in_group(KEYCAPS): # 지금 보이는 키 이름표
+		cap.text = key_name(cap.get_meta("action"))
+
+
+static func can_use_key(code: int) -> bool:
+	return code not in BARRED_KEYS and not (code >= KEY_0 and code <= KEY_9) and not (code >= KEY_KP_0 and code <= KEY_KP_9) and key_mark(code).length() in range(1, KEY_LENGTH + 1)
+
+
+## 조작의 키를 바꾼다. 다른 조작이 쓰던 키면 서로 맞바꾸고 그 조작을 돌려준다.
+func set_key(action: String, code: int) -> String:
+	var other := ""
+	for each: String in keys:
+		if each != action and keys[each] == code:
+			other = each
+			keys[each] = keys[action]
+	keys[action] = code
+	_bind_keys()
+	save_file()
+	return other
+
+
+func reset_keys() -> void:
+	keys = _default_keys()
+	_bind_keys()
+	save_file()
+
+
+## 화면에 적을, 그 조작의 지금 키 이름. "Q", "Space"
+func key_name(action: String) -> String:
+	var code: int = keys.get(action, KEYS[action][0])
+	return "없음" if code == KEY_NONE else key_mark(code)
+
+
+static func key_mark(code: int) -> String:
+	return KEY_MARKS.get(code, OS.get_keycode_string(code))
+
+
+## 설명 글에 적힌 Q, E, R, SPACE를 지금 키로 바꿔 적는다. "망치.R"이나 "E.G.O."는 그대로 둔다.
+func key_text(text: String) -> String:
+	if KEY_WORDS.values().all(func(action): return keys[action] == KEYS[action][0]):
+		return text
+	var pattern := RegEx.create_from_string("(?<![A-Za-z.])(SPACE|Q|E|R)(?![A-Za-z.])")
+	var out := ""
+	var from := 0
+	for found in pattern.search_all(text):
+		out += text.substr(from, found.get_start() - from) + key_name(KEY_WORDS[found.get_string()]).to_upper()
+		from = found.get_end()
+	return out + text.substr(from)
+
+
+## 저장한 키를 읽는다. 쓸 수 없거나 겹치는 키는 처음 키로 두고, 그것도 다른 데 쓰면 비워 둔다.
+func _read_keys(saved: Dictionary) -> void:
+	var read := {}
+	for action: String in _default_keys():
+		var code := int(saved[action]) if saved.get(action) is float else -1
+		if code == KEY_NONE or can_use_key(code) and code not in read.values():
+			read[action] = code
+	for action: String in _default_keys():
+		if not read.has(action):
+			read[action] = KEYS[action][0] if KEYS[action][0] not in read.values() else KEY_NONE
+	keys = read
 
 
 func set_look(part: String, color: String) -> void:
@@ -289,11 +388,13 @@ func open_dev(password: String) -> bool:
 	if hash_key(password) != DEV_KEY:
 		return false
 	var kept := {"look": look.duplicate(), "nickname": nickname}
+	var my_keys := keys
 	is_dev = true
 	_forget()
 	look = kept.look
 	nickname = kept.nickname
 	load_file()
+	keys = my_keys # 키는 어느 쪽에서 바꿔도 같이 쓴다.
 	skins.assign(Skins.LIST.keys())
 	for boss: Dictionary in Codex.BOSSES:
 		defeated[boss.id] = maxi(wins(boss.id), 1)
@@ -306,9 +407,13 @@ func open_dev(password: String) -> bool:
 
 
 func close_dev() -> void:
+	var my_keys := keys
 	is_dev = false
 	_forget()
 	load_file()
+	if keys != my_keys:
+		keys = my_keys
+		save_file()
 
 
 static func hash_key(password: String) -> String:
@@ -339,7 +444,7 @@ func _forget() -> void:
 
 
 func save_file() -> bool:
-	return SafeFile.write(_path(), JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp}, "\t").to_utf8_buffer())
+	return SafeFile.write(_path(), JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp, "keys": keys}, "\t").to_utf8_buffer())
 
 
 func load_file() -> void:
@@ -351,6 +456,8 @@ func load_file() -> void:
 		DirAccess.rename_absolute(_path(), _path() + ".broken")
 		push_error("저장 파일을 읽을 수 없어 %s.broken으로 옮겼습니다." % _path())
 		return
+	if data.get("keys") is Dictionary:
+		_read_keys(data.keys)
 	if data.get("styles") is Array:
 		styles.assign(data.styles.filter(func(id): return id is String))
 	if data.get("emotes") is Dictionary:

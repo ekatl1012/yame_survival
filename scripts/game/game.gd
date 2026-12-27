@@ -18,6 +18,7 @@ var effects := Effects.new()
 var enemies: Array[Enemy] = []
 var summons: Array[Summon] = [] ## 필드에 살아 있는 아군
 var wave := 0
+var tally := Tally.new() ## 스킬마다 준 피해와 마지막에 맞은 공격
 var kills := 0
 var elapsed := 0.0
 const ILLS_AT_ONCE := 8 ## 한 프레임에 도감과 견주는 상태 이상의 수
@@ -106,7 +107,9 @@ var _stood := {} ## 나와 아군이 지난 프레임에 선 자리
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _is_cleared := false ## 시련을 끝까지 깼는지
 var _is_felling := false ## 세계수가 무너지고 있는지
-var _checkpoint := {} ## 보스전을 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
+var _checkpoint := {} ## 웨이브를 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
+var _is_theme_set := false ## 저장한 판을 웨이브의 처음부터 잇는다. 테마를 새로 정하지 않는다.
+var _is_card_taken := false ## 이번 웨이브의 카드를 골랐다. 다시 고르지 않게 저장한다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
 const NO_OFFER := "-"
 
@@ -185,6 +188,7 @@ func _ready() -> void:
 	player.attacked.connect(_on_attack)
 	player.flamed.connect(_on_flamed)
 	player.died.connect(_on_death)
+	player.struck.connect(func(amount: float, foe: Enemy): tally.be_hurt(amount, foe, elapsed))
 	# 몹들이 움직이는 도중에 목록이 바뀌지 않도록 한 박자 늦게 돌려준다.
 	player.reflected.connect(_on_reflect, CONNECT_DEFERRED)
 	player.hurt.connect(_veil.show_hurt)
@@ -270,12 +274,12 @@ func _offer_gift() -> void:
 
 ## 시련을 깨서 끝난 판이 아니면 저장할 수 있다.
 func can_save() -> bool:
-	return coop == null and not player.dead and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
+	return coop == null and wave > 0 and not player.dead and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
 
 
 ## 보스전은 그 웨이브의 처음부터 다시 한다.
 func save_run() -> bool:
-	var data := _checkpoint if boss else RunSave.capture(self, "fight" if _wave_running else "cards")
+	var data := _checkpoint if boss else RunSave.capture(self, "fight" if _wave_running else "next" if _is_card_taken else "cards")
 	if _is_felling: # 세계수가 무너지는 동안에는 카드 없이 보스전으로 이어진다.
 		data.phase = "start"
 		data.wave = _wave_after()
@@ -283,9 +287,10 @@ func save_run() -> bool:
 	return _is_saved
 
 
-## 저장하면 사라질, 다른 판의 저장된 웨이브. 없으면 0
-func other_save() -> int:
-	return 0 if _is_saved else int(RunSave.peek(Waves.trial != "").get("wave", 0))
+## 웨이브가 시작되고 끝날 때마다 저절로 남긴다. 나가거나 꺼져도 많아야 한 웨이브를 되돌아간다.
+func _autosave() -> void:
+	if can_save():
+		save_run()
 
 
 func _resume(data: Dictionary) -> void:
@@ -296,12 +301,14 @@ func _resume(data: Dictionary) -> void:
 	_scenery.mend(data.get("broken", []), data.get("worn", {}))
 	_show_ground()
 	if data.phase == "start":
+		_is_theme_set = true
 		_start_wave(wave)
 		return
 	_summoned.assign(data.summoned)
 	split_used = data.split_used
-	if data.phase == "cards":
-		_offer_cards.call_deferred()
+	if data.phase in ["cards", "next"]:
+		_is_card_taken = data.phase == "next"
+		(_after_card if _is_card_taken else _offer_cards).call_deferred()
 		return
 	to_spawn.assign(data.to_spawn)
 	_spawn_timer = data.spawn_timer
@@ -401,8 +408,10 @@ func _exit_tree() -> void:
 	MoveSheets.prepare("")
 
 
-## 게임 창을 벗어나면(다른 창으로 옮기거나 최소화하면) 멈춘다.
+## 게임 창을 벗어나면(다른 창으로 옮기거나 최소화하면) 멈추고, 창을 닫으면 저장한다.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		_autosave()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and coop == null and is_node_ready() and not player.dead and _screens.get_child_count() == 0:
 		open_pause()
 
@@ -512,7 +521,9 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	wave = number
 	if Waves.trial == "":
 		SaveData.reach_wave(wave)
-	var is_new_theme := _theme.is_empty() or Waves.starts_block(wave)
+	_is_card_taken = false
+	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave))
+	_is_theme_set = false
 	if is_new_theme:
 		var trial := Trials.find(Waves.trial)
 		_theme = (picked if picked else Waves.pick_theme()) if trial.is_empty() else str(trial.theme)
@@ -537,7 +548,9 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 			_offer = Trials.hidden_for(_theme, _boss_kind) if randf() < Trials.hidden_chance(dice) else NO_OFFER
 	else:
 		_offer = ""
-	_checkpoint = RunSave.capture(self, "start") if Waves.is_boss(wave) and coop == null else {}
+	if coop == null:
+		_checkpoint = RunSave.capture(self, "start")
+		_is_saved = RunSave.write(_checkpoint)
 	to_spawn = _roster()
 	if coop and coop.shares() and coop.is_host():
 		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena()})
@@ -1163,8 +1176,9 @@ func _finish_wave() -> void:
 	_hud.banner("WAVE %d 클리어" % wave, ("" if player.inventory.is_fateless else "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "")) + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
 	_dice_won = 0
 	_cards = Cards.draw(3).map(func(card): return card.id)
+	_autosave()
 	await get_tree().create_timer(1.4, false).timeout
-	if player.dead and coop == null: # 남아 있던 출혈로 그사이에 쓰러졌다.
+	if player.dead and coop == null:
 		return
 	_offer_cards()
 
@@ -1183,7 +1197,9 @@ func _offer_cards() -> void:
 		_cards = Cards.draw(3).map(func(card): return card.id)
 	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used)
 	cards.adventured.connect(func(): player.office.adventure_used = true)
-	cards.dealt.connect(func(ids): _cards = ids)
+	cards.dealt.connect(func(ids):
+		_cards = ids
+		_autosave())
 	cards.chosen.connect(_on_card)
 	_open(cards)
 
@@ -1200,11 +1216,19 @@ func _clear_trial() -> void:
 	await get_tree().create_timer(2.0, false).timeout
 	_close_screens()
 	_hud.visible = false
-	_open(DeathScreen.new(make_record(), trial))
+	if coop:
+		coop.tell_tally()
+	_open(DeathScreen.new(make_record(), trial, "", coop))
 
 
 func _on_card(card: Dictionary) -> void:
 	player.change_stats(player.stats.add_card.bind(card))
+	_is_card_taken = true
+	_autosave()
+	_after_card()
+
+
+func _after_card() -> void:
 	if player.stats.can_invest():
 		open_profile().tree_exited.connect(_next_wave)
 	else:
@@ -1297,6 +1321,7 @@ func _start_office_boss() -> void:
 			person.forbid_rise()
 		_put_enemy(person, person.position)
 		person.noted.connect(func(text): _note_at(person, text, -56.0))
+		person.noted.connect(func(text): tally.hear(person, text, elapsed))
 		person.fallen.connect(func(_player_hit: bool): _on_person_fallen(person), CONNECT_DEFERRED)
 		if person is BossGayeomae:
 			person.eggs_laid.connect(func(spots: Array[Vector2]):
@@ -1416,6 +1441,7 @@ func _start_queen() -> void:
 		_note_at(boss, "받아들일 수 없는"))
 	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.boss_tempo(wave))))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
+	queen.noted.connect(func(text): tally.hear(queen, text, elapsed))
 	queen.fallen.connect(_on_explosion)
 	if coop:
 		coop.meet([queen] as Array[Boss])
@@ -1621,6 +1647,13 @@ func _on_attack(fighter: Fighter) -> void:
 
 ## 지금 고른 SPACE 공격을 한 번 한다.
 func swing(fighter: Fighter) -> void:
+	var outer := [tally.casting] # 여러 번 베는 사이에는 바깥에서 쓰던 스킬의 이름으로 돌려 둔다.
+	tally.casting = Tally.title_of(player.strike()) if fighter == player else ""
+	await _swing(fighter, outer)
+	tally.casting = outer[0]
+
+
+func _swing(fighter: Fighter, outer: Array) -> void:
 	var strike := player.strike()
 	if strike == "srn_flow":
 		if fighter == player:
@@ -1697,7 +1730,11 @@ func swing(fighter: Fighter) -> void:
 	for i in hits:
 		if i > 0:
 			mimic.finish()
+			var name := tally.casting
+			tally.casting = outer[0]
+			outer[0] = ""
 			await get_tree().create_timer(Balance.HIT_GAP, false).timeout
+			tally.casting = name
 			mimic.resume(move)
 			if not is_inside_tree() or not is_instance_valid(fighter) or fighter.dead:
 				return
@@ -2046,6 +2083,8 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	if enemy == _tree_mark:
 		_bruise_tree(damage * player.damyeon.story_power() + player.passive("flat") if blow.has("skill") else damage)
 		return false
+	var source := tally.source # 이 공격에 딸려 나가는 피해도 이 공격의 것으로 적는다.
+	tally.source = Tally.title_of(blow.get("from", ""))
 	if blow.has("skill"):
 		player.damyeon.on_skill_hit(blow.get("from", ""))
 		player.ruen.on_skill_hit(blow.get("from", ""))
@@ -2108,6 +2147,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.gain_mp(player.inventory.effect("mana_kill"))
 		if player.inventory.effect("blue_blast") > 0.0:
 			terra_skills.blue_blast(enemy.position)
+	tally.source = source
 	return is_down
 
 
@@ -2191,7 +2231,7 @@ func extra_hit(enemy: Enemy, damage: float, color: Color) -> bool:
 		damage = minf(damage, 1.0)
 	effects.number(enemy.position + _scatter(), str(maxi(roundi(damage), 1)), color, Effects.NUMBER_TIME, 24)
 	_repay(enemy, damage)
-	if not (coop.strike(enemy, damage, Vector2.ZERO, false) if coop else enemy.lose(damage)):
+	if not _strike(enemy, damage, Vector2.ZERO, false):
 		return false
 	on_slain(enemy, _last_skill)
 	_defeat(enemy)
@@ -2232,7 +2272,9 @@ func _step_ills(delta: float) -> void:
 		enemy.seed_slow = player.ceres.seed_slow(enemy)
 		var damage := enemy.ills.step(delta)
 		if damage > 0.0:
+			tally.source = Tally.ILL
 			extra_hit(enemy, damage, _ill_color(enemy.ills))
+			tally.source = ""
 		if enemy.ills.afterimage > 0.0:
 			enemy.ills.afterimage -= delta
 			if enemy.ills.afterimage <= 0.0:
@@ -2243,7 +2285,9 @@ func _step_ills(delta: float) -> void:
 			vector_skills.steam(enemy)
 		var glow := enemy.ills.shine(delta)
 		if glow > 0.0:
+			tally.source = Tally.ILL
 			extra_hit(enemy, glow * player.power(), Ceres.RADIANCE)
+			tally.source = ""
 
 
 func _ill_color(ills: Ills) -> Color:
@@ -2319,11 +2363,22 @@ func _hit(enemy: Enemy, damage: float, push: Vector2, note_at := Vector2.ZERO) -
 		damage = minf(damage, 1.0)
 	effects.number(enemy.position + note_at, str(roundi(damage)), Color("fff3d6"))
 	_repay(enemy, damage)
-	if not (coop.strike(enemy, damage, push, true) if coop else enemy.hit(damage, push)):
+	if not _strike(enemy, damage, push, true):
 		return false
 	on_slain(enemy, _last_skill)
 	_defeat(enemy)
 	return true
+
+
+## 피해를 주고, 실제로 깎은 만큼을 적는다. 쓰러뜨렸으면 true
+func _strike(enemy: Enemy, damage: float, push: Vector2, is_hit: bool) -> bool:
+	var before := enemy.hp
+	var is_down: bool = coop.strike(enemy, damage, push, is_hit) if coop else enemy.hit(damage, push) if is_hit else enemy.lose(damage)
+	var lost := before - maxf(enemy.hp, 0.0)
+	if _is_guest() and enemy.is_thing: # 알처럼 방장이 셈하는 것은 이쪽에서 체력이 줄지 않는다.
+		lost = minf(damage, before)
+	tally.add(lost * ((enemy as Rival).power if enemy is Rival else 1.0), _striker if is_instance_valid(_striker) else null)
+	return is_down
 
 
 func last_skill() -> String:
@@ -3015,7 +3070,8 @@ func end_party(reason: String) -> void:
 	await get_tree().create_timer(1.0).timeout
 	if is_inside_tree():
 		_close_screens() # 이긴 사람은 그사이에 창을 열 수 있다.
-		_open(DeathScreen.new(make_record(), {}, reason if reason else "모두 쓰러졌습니다"))
+		coop.tell_tally()
+		_open(DeathScreen.new(make_record(), {}, reason if reason else "모두 쓰러졌습니다", coop))
 
 
 # --- 화면 ---
@@ -3091,6 +3147,9 @@ func make_record() -> Dictionary:
 		"trial": Waves.trial,
 		"level": s.level,
 		"kills": kills,
+		"dealt": tally.dealt.duplicate(),
+		"healed": player.healed,
+		"last_hit": {} if _is_cleared else tally.last.duplicate(),
 		"time": int(elapsed),
 		"stats": PlayerStats.ORDER.reduce(func(list, stat): list[stat] = s.base(stat); return list, {}),
 		"invested": s.values.duplicate(),

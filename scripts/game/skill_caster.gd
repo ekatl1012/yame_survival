@@ -40,7 +40,10 @@ func cast(skill: String) -> void:
 	if _is_copy:
 		(_stats as CopyStats).ratio = _player.damyeon.copy_ratio()
 	_player.hero.act(skill)
+	var before := _game.tally.casting
+	_game.tally.casting = Tally.title_of(skill)
 	call("_cast_" + skill)
+	_game.tally.casting = before
 
 
 ## 스킬로 때린다. dice는 굴린 주사위의 합. 쓰러뜨렸으면 true.

@@ -511,7 +511,11 @@ func _heal_field() -> void:
 		if fighter.dead or not _field.covers(fighter.position):
 			continue
 		var before := fighter.hp
-		fighter.heal(fighter.stats.max_hp() * Balance.PRIEST_FIELD_HEAL)
+		var amount := fighter.stats.max_hp() * Balance.PRIEST_FIELD_HEAL
+		if fighter is RemotePlayer:
+			(fighter as RemotePlayer).pass_heal(amount)
+		else:
+			fighter.heal(amount)
 		if fighter.hp > before:
 			_effects.number(fighter.position + Vector2(0, -34), "+%d" % ceili(fighter.hp - before), HEALED)
 

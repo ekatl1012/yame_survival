@@ -51,6 +51,8 @@ static func along_wall(edge: Array, area: Rect2, down := 10.0) -> Array[Array]:
 
 ## 발의 위치가 원점인 [param on]에 구조물을 그린다. at은 그 구조물이 선 자리
 func paint(on: CanvasItem, kind: int, _at: Vector2) -> void:
+	if sheet == null: # 테마가 바뀌어 그림을 놓았는데, 치워지는 중인 구조물이 한 번 더 그려질 때
+		return
 	on.draw_texture_rect_region(sheet, Rect2((-Vector2(cell.x / 2.0, cell.y - 4.0)).round(), cell), Rect2(Vector2(kind * cell.x, 0), cell))
 
 

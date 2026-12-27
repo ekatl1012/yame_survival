@@ -37,7 +37,7 @@ func on_space(strike: String, targets: int) -> void:
 
 ## 이지러진 꽃밭: 체력을 조금 잃고 발밑에 꽃밭을 피운다.
 func _cast_bloom_field() -> void:
-	_player.lose_hp(_player.stats.max_hp() * _stats.other_die(Balance.BLOOM_COST_SIDES) / 100.0)
+	_player.lose_hp(_player.stats.max_hp() * randi_range(1, Balance.BLOOM_COST_SIDES) / 100.0)
 	var field := FlowerField.new(Balance.BLOOM_RADIUS, _time(Balance.BLOOM_TIME))
 	field.position = _player.position
 	_fields.append(field)

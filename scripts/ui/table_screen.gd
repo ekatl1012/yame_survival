@@ -42,6 +42,11 @@ const TWINKLES := 70
 const WISPS := 26
 const MAP_SIZE := Vector2(150, 78) ## 첫 화면에서 테크 옆에 그리는 작은 별자리의 크기
 const MAP_GAP := Vector2(118, 82) ## 테크의 별에서 작은 별자리 가운데까지
+const FOUND_WIDTH := 560.0 ## 찾은 별 목록의 폭과 한 줄의 높이, 한 번에 보이는 줄
+const FOUND_ROW := 40.0
+const FOUND_ROWS := 9
+const FOUND_MOST := 30 ## 한 번에 늘어놓는 줄. 더 많으면 몇 개 남았는지만 적는다.
+const TYPING_KEYS: Array[String] = ["move_up", "move_down", "move_left", "move_right", "attack", "skill_q", "skill_e", "skill_r"]
 const BURST_TIME := 0.7 ## 별을 새길 때 빛이 퍼지는 시간
 
 var _sky: Texture2D = load(SKY)
@@ -75,6 +80,9 @@ var _window: StarWindow ## 별 설명 창. 닫혀 있으면 null
 var _picked := {} ## 창에 띄운 별(_stars의 하나)
 var _slider: Tween ## 별자리를 옮기는 중인 움직임
 var _pan_before := Vector2.ZERO ## 창을 띄우기 전에 보던 자리
+var _search := LineEdit.new()
+var _found := PanelContainer.new() ## 찾은 별 목록. 글을 적는 동안에만 보인다.
+var _results: Array[Dictionary] = [] ## {tech, star}. 위에서부터 적은 차례
 var _twinkles: Array[Vector3] = [] ## 위치와 깜박이는 때
 var _wisps: Array[Vector3] = []
 
@@ -128,6 +136,7 @@ func _ready() -> void:
 	_place(points, Rect2(36, 26, 90, 40))
 	_back = _sky_button("뒤로", _go_back, Vector2(100, 44))
 	_place(_back, Rect2(1144, 26, 100, 44))
+	_build_search()
 	_show_all()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.35)
@@ -157,6 +166,7 @@ func _sky_button(text: String, action: Callable, min_size: Vector2) -> Button:
 
 func _clear() -> void:
 	_stop_slide()
+	_end_search()
 	if _window != null:
 		_window.queue_free()
 		_window = null
@@ -234,7 +244,7 @@ func _show_tech(index: int) -> void:
 	for star: Dictionary in stars:
 		places[star.id] = star.pos
 	for star: Dictionary in stars + tech.get("blends", []):
-		var text: String = star.name + (" (%d)" % star.cost if star.has("cost") else "")
+		var text: String = SaveData.key_text(star.name) + (" (%d)" % star.cost if star.has("cost") else "")
 		_add_star(star.pos, star.get("needs", star.get("near", [])).filter(func(id): return places.has(id)).map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
 		var half := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x / 2.0 if star.get("big", false) \
 				else UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / 2.0
@@ -305,6 +315,8 @@ func _fit_star(star: Dictionary) -> void:
 
 ## 빈 하늘을 끌거나 휠을 굴려 별자리를 옮긴다. Shift를 누르고 굴리면 옆으로 가고, Ctrl을 누르고 굴리면 커지거나 작아진다.
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index not in WHEEL:
+		_end_search()
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_move_to(_pan + event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in WHEEL:
@@ -351,6 +363,135 @@ func _add_star(at: Vector2, links: Array, text: String, big: bool, action := Cal
 	_fit_star(_stars[index])
 
 
+# --- 찾기 ---
+
+func _build_search() -> void:
+	_search.placeholder_text = "별 찾기"
+	_search.context_menu_enabled = false
+	_search.add_theme_stylebox_override("normal", UiKit.box(Color("1c1c4c"), DIM, false, Vector2(10, 4), 2))
+	_search.add_theme_stylebox_override("focus", UiKit.box(Color.TRANSPARENT, LIGHT, false, Vector2(10, 4), 2))
+	_search.add_theme_color_override("font_color", LIGHT)
+	_search.add_theme_color_override("font_placeholder_color", DIM)
+	_search.add_theme_color_override("caret_color", LIGHT)
+	_search.focus_mode = FOCUS_CLICK
+	_search.text_changed.connect(func(_text): _find())
+	_search.focus_entered.connect(_find)
+	_search.focus_exited.connect(_found.hide)
+	_search.text_submitted.connect(func(_text): _open_found(0))
+	_place(_search, Rect2(904, 26, 228, 44))
+	_found.visible = false
+	_found.focus_mode = FOCUS_NONE
+	_found.add_theme_stylebox_override("panel", UiKit.box(Color("10143a"), DIM, false, Vector2(8, 8), 2))
+	_place(_found, Rect2(1244 - FOUND_WIDTH, 78, FOUND_WIDTH, 0))
+
+
+## 찾기를 그만둔다. 적은 글은 남겨 두어 다시 누르면 이어서 볼 수 있다.
+func _end_search() -> void:
+	if _search.has_focus():
+		_search.release_focus()
+
+
+## 조합하는 중인 한글까지 넣어 찾는다. 조합하는 동안에는 text_changed가 오지 않는다.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_OS_IME_UPDATE and is_node_ready() and _search.has_focus():
+		_find()
+
+
+## 적은 글을 띄어쓰기로 나눠, 모두 이름이나 효과에 들어 있는 별을 찾는다. 이름에 있는 것을 앞에 놓는다.
+## 한 글자도 맞지 않으면 낱자로 풀어 이름에서 다시 찾는다. "거"만 적어도 "검"이 나온다.
+func _find() -> void:
+	var typed := _search.text.insert(_search.caret_column, DisplayServer.ime_get_text())
+	var words := Array(typed.to_lower().split(" ", false))
+	var in_name: Array[Dictionary] = []
+	var in_text: Array[Dictionary] = []
+	var in_parts: Array[Dictionary] = []
+	for i in Techs.LIST.size() if not words.is_empty() else 0:
+		for star: Dictionary in RolePlay.shown_stars(Techs.LIST[i]) + Techs.LIST[i].get("blends", []):
+			var found := {"tech": i, "star": star}
+			var name_text := SaveData.key_text(star.name).to_lower()
+			var whole := name_text + "\n" + SaveData.key_text(Techs.describe(star)).to_lower()
+			if words.all(func(word): return name_text.contains(word)):
+				in_name.append(found)
+			elif words.all(func(word): return whole.contains(word)):
+				in_text.append(found)
+			elif in_name.is_empty() and in_text.is_empty():
+				var parts := Hangul.split(name_text)
+				if words.all(func(word): return parts.contains(Hangul.split(word))):
+					in_parts.append(found)
+	_results = in_name + in_text
+	if _results.is_empty():
+		_results = in_parts
+	_show_found(typed.strip_edges() != "")
+
+
+func _show_found(is_typed: bool) -> void:
+	for old in _found.get_children():
+		_found.remove_child(old)
+		old.queue_free()
+	_found.visible = is_typed
+	if not is_typed:
+		return
+	if _results.is_empty():
+		_found.add_child(UiKit.label("찾은 별이 없습니다", 24, DIM))
+	else:
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size.y = mini(_results.size(), FOUND_ROWS) * FOUND_ROW
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 0)
+		for i in mini(_results.size(), FOUND_MOST):
+			list.add_child(_found_row(i))
+		if _results.size() > FOUND_MOST:
+			list.add_child(UiKit.label("%d개 더 있습니다. 더 적으면 줄어듭니다" % (_results.size() - FOUND_MOST), 24, DIM))
+		scroll.add_child(list)
+		_found.add_child(scroll)
+	_found.size = Vector2(FOUND_WIDTH, 0) # 줄 수에 맞춰 줄어든다.
+
+
+## 한 줄: 새긴 별이면 금빛 별, 이름, 테크
+func _found_row(index: int) -> Button:
+	var star: Dictionary = _results[index].star
+	var is_engraved: bool = star.of.all(_player.techs.has) if star.has("of") else _player.techs.is_open(star)
+	var b := _sky_button("", _open_found.bind(index), Vector2(0, FOUND_ROW))
+	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	b.mouse_filter = MOUSE_FILTER_PASS # 휠이 스크롤까지 닿게 한다.
+	var mark := UiKit.icon(STAR_SMALL, 2, UiKit.GOLD if is_engraved else Color(DIM, 0.5))
+	mark.custom_minimum_size.x = 26
+	var name_label := UiKit.label(SaveData.key_text(star.name), 24, UiKit.GOLD if is_engraved else LIGHT)
+	name_label.size_flags_horizontal = SIZE_EXPAND_FILL
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if star.id == "mat_bro":
+		name_label.add_child(StruckName.new())
+	var row := UiKit.row(8, [mark, name_label])
+	if is_engraved:
+		row.add_child(UiKit.label("각인됨", 24, UiKit.GOLD))
+	row.add_child(UiKit.label(Techs.LIST[_results[index].tech].name, 24, DIM))
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 8)
+	b.add_child(row)
+	return b
+
+
+## 찾은 별의 테크를 펼치고 설명 창까지 띄운다.
+func _open_found(index: int) -> void:
+	if index >= _results.size():
+		return
+	var found := _results[index]
+	_show_tech(found.tech)
+	_press_star(found.star)
+
+
+## 글을 적는 동안 다인전의 내 캐릭터가 따라 움직이거나 공격하지 않게, 눌린 조작을 바로 뗀다.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and _search.has_focus():
+		for action in TYPING_KEYS:
+			Input.action_release(action)
+		if event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			_end_search()
+
+
 # --- 테크 열기 ---
 
 ## 별을 옆으로 밀어 놓고 그 곁에 설명 창을 띄운다.
@@ -358,6 +499,7 @@ func _press_star(star: Dictionary) -> void:
 	var picked := _stars.filter(func(each): return each.star == star)
 	if picked.is_empty() or _window != null:
 		return
+	_end_search()
 	_picked = picked[0]
 	_pan_before = _pan
 	var on_right: bool = _picked.pos.x * _zoom + _pan.x < SCREEN.get_center().x
@@ -478,7 +620,7 @@ func _describe() -> void:
 		_note.text = "하늘을 끌거나 이동 키를 누르면 별자리가 움직입니다\nCtrl을 누르고 휠이나 +, -를 쓰면 커지고 작아집니다"
 		return
 	var star: Dictionary = _stars[_hovered].star
-	_head.text = "%s: %s" % [star.name, _status(star)]
+	_head.text = "%s: %s" % [SaveData.key_text(star.name), _status(star)]
 	_note.text = "눌러서 설명 보기"
 
 
@@ -498,7 +640,7 @@ func _status(star: Dictionary) -> String:
 	if _player.inventory.is_fateless:
 		return "RP 모드에서는 새로 새기지 않습니다"
 	if not _player.techs.is_reachable(star):
-		return "먼저 새길 별: " + ", ".join(star.needs.filter(func(id): return not _player.techs.has(id)).map(func(id): return Techs.LIST[_open_tech].stars.filter(func(each): return each.id == id)[0].name))
+		return "먼저 새길 별: " + ", ".join(star.needs.filter(func(id): return not _player.techs.has(id)).map(func(id): return Techs.LIST[_open_tech].stars.filter(func(each): return each.id == id)[0].name).map(SaveData.key_text))
 	if _player.inventory.fate_points < star.cost:
 		return "운명점이 모자랍니다"
 	return "새길 수 있음"
@@ -512,7 +654,7 @@ func _process(delta: float) -> void:
 	_burst = minf(_burst + delta / BURST_TIME, 1.0)
 	var engraved := _hovered >= 0 and _thread >= 1.0
 	_mark.modulate.a = move_toward(_mark.modulate.a, 1.0 if engraved else 0.0, delta * 3.0)
-	if _window == null and _nodes.position == _pan: # 창이 떠 있거나 별자리가 미끄러지는 동안에는 옮기지 않는다.
+	if _window == null and _nodes.position == _pan and not _search.has_focus(): # 창이 떠 있거나 별자리가 미끄러지는 동안에는 옮기지 않는다.
 		_move_to(_pan - Input.get_vector("move_left", "move_right", "move_up", "move_down") * PAN_SPEED * delta)
 	_soul.scale = Vector2.ONE * snappedf(_zoom, 0.25) # 영혼의 도트도 고른 크기로만 커진다.
 	_soul.position = _pan + (CENTER + Vector2(0, snappedf(sin(_time * 1.3) * 7.0, PX))) * _zoom

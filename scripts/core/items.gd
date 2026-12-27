@@ -227,6 +227,7 @@ const ICONS := {
 ## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
 ## effects는 {효과: [값, 주인(owner)의 스킬일 때 대신 쓰는 값]}이고 Inventory.effect()로 읽는다.
 ## elf는 엘프로 취급될 때(시에나이드의 별을 열었을 때) 더해지는 {효과: 값}이다.
+const RESTING: Array[String] = ["hairal_proof"] ## 주인이 아직 없어 효과가 없는 물건. 그 인물이 나올 때까지 떨어지지 않는다.
 const THEMES := {
 	"chess": [
 		{"id": "shard_sword", "name": "파편::검.P", "slot": "accessory", "owner": "chess", "grade": 0, "effects": {"space_power": [0.05, 0.1]},
@@ -619,8 +620,13 @@ const THEMES := {
 const MATCHBOX := {"id": "matchbox", "name": "이어져가는 성냥갑", "slot": "accessory", "effects": {}, "text": "성냥개비가 타 버리고 남은 성냥갑\n더는 효과가 없음"}
 
 
-## 모든 테마의 아이템
+## 얻을 수 있는, 모든 테마의 아이템
 static func all() -> Array:
+	return every().filter(func(item): return item.id not in RESTING)
+
+
+## 지금은 나오지 않는 것까지. 전에 얻은 물건을 찾을 때 쓴다.
+static func every() -> Array:
 	return THEMES.values().reduce(func(list, items): return list + items, [])
 
 
@@ -647,7 +653,7 @@ static func roll_boss(theme: String, wave: int, is_hidden := false) -> Array[Dic
 
 
 static func _make(theme: String, grade: int) -> Dictionary:
-	return THEMES[theme].filter(func(item): return item.grade == _kept_grade(theme, grade)).pick_random().duplicate()
+	return THEMES[theme].filter(func(item): return item.grade == _kept_grade(theme, grade) and item.id not in RESTING).pick_random().duplicate()
 
 
 ## 그 등급의 아이템이 없는 테마에서는 가장 가까운 아래 등급이, 아래에도 없으면 가장 낮은 등급이 대신 나온다.
@@ -801,6 +807,11 @@ static func fuse_count(item: Dictionary) -> int:
 ## 강화나 합성을 한 아이템인지. 바치거나 추출하면 함께 사라진다.
 static func is_worked(item: Dictionary) -> bool:
 	return item.has("sockets") or item.has("fused")
+
+
+## 추출하거나 바치거나 던지지 못하게 잠근 아이템인지
+static func is_locked(item: Dictionary) -> bool:
+	return item.get("locked", false)
 
 
 ## 합성으로 붙은 효과를 한 줄씩

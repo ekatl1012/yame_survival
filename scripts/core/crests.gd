@@ -53,6 +53,13 @@ const LIST: Array[Dictionary] = [
 static var _owners := {} ## 별의 id: LIST에서의 순서. 함께 쓰는 별은 -1
 
 
+## 가방을 인물순으로 놓을 때의 차례. 두 사람의 것("a+b")은 앞사람을 따르고, 여기에 없는 사람과 주인 없는 것은 뒤로 간다.
+static func rank(owner: String) -> int:
+	var ids := ["chess"] + LIST.map(func(person): return person.id) + ["elf"]
+	var at := ids.find(owner.get_slice("+", 0))
+	return at if at >= 0 else ids.size() + (1 if owner == "" else 0)
+
+
 ## 별의 주인이 LIST의 몇 번째인지. 함께 쓰는 별은 -1. 이어진 별을 거슬러 올라가 처음 만나는 인물이 주인이다.
 static func of(star: Dictionary) -> int:
 	if _owners.is_empty():

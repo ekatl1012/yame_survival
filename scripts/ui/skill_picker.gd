@@ -6,7 +6,6 @@ extends Control
 const STEP := 282.0 ## 카드 사이의 간격
 const TEXT_WIDTH := 1160.0
 const CARD_TOP := 176.0
-const NAMES := {"skill_q": "Q", "skill_e": "E", "skill_r": "R", "attack": "SPACE"}
 
 var _player: Player
 var _key: String
@@ -44,7 +43,7 @@ func _ready() -> void:
 
 
 func _add_header() -> void:
-	_place(UiKit.title("%s 스킬" % NAMES[_key], 48, UiKit.GOLD), Rect2(0, 72, 1280, 60))
+	_place(UiKit.title("%s 스킬" % SaveData.key_name(_key).to_upper(), 48, UiKit.GOLD), Rect2(0, 72, 1280, 60))
 	var left := UiKit.label("스킬 변경은 웨이브마다 한 번: %s" % ("지금 바꿀 수 있음" if _player.techs.switches > 0 else "다음 웨이브에 바꿀 수 있음"), 24, UiKit.MUTED)
 	if _player.techs.is_loose:
 		left.text = "스킬을 마음대로 바꿀 수 있음"
@@ -113,7 +112,7 @@ func _arrange() -> void:
 func _move(step: int) -> void:
 	_index = clampi(_index + step, 0, _cards.size() - 1)
 	var star := _cards[_index].star
-	_text.text = "바라보는 방향을 벱니다. 흐트러지면 항상 이 공격이 나갑니다." if star.id == Techs.BASIC else UiKit.wrap(Techs.describe(star), TEXT_WIDTH)
+	_text.text = "바라보는 방향을 벱니다. 흐트러지면 항상 이 공격이 나갑니다." if star.id == Techs.BASIC else UiKit.wrap(SaveData.key_text(Techs.describe(star)), TEXT_WIDTH)
 	_use.disabled = not _player.techs.is_open(star) or not _player.techs.can_switch(star)
 	_pages.visible = star.get("skill", "") == "bookmark" and _player.techs.is_open(star)
 	if not _player.techs.is_open(star):

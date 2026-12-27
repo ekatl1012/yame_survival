@@ -12,12 +12,18 @@ const FOLLOW := 16.0
 const GRIP_TURNS := 3 ## 몹에게 건 것을 이만큼의 프레임에 나눠 살핀다.
 const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지 않는다.
 const JUMP := 120.0
+const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
 const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
+signal results_changed
+
 var others := {} ## 번호 -> RemotePlayer
+var results := {} ## 번호 -> {name, color, dealt, healed, kills, is_gone}. 나간 사람의 것도 남긴다.
+var extra_columns: Array = [] ## 놀이마다 결과표의 앞에 더하는 칸의 이름
+var extra_scores := {} ## 번호 -> 그 칸에 적을 글들
 var theme := ""
 var boss_kind := ""
 var arena := Rect2i() ## 보스전의 무대
@@ -41,6 +47,7 @@ var _game: Game
 var _desks := {} ## 소식의 종류 -> 받을 곳(Callable)
 var _friends: FriendsView
 var _wait := 0.0
+var _tally_wait := TALLY_TICK
 var _state_wait := 0.0
 var _next_id := 1
 var _by_id := {} ## 번호 -> 몹
@@ -71,6 +78,8 @@ func _init(game: Game) -> void:
 func _ready() -> void:
 	Party.now.coop = self
 	Party.now.catch_up.call_deferred()
+	for id: int in Party.now.members:
+		results[id] = {"name": Party.now.title(id), "color": Party.now.color(id), "dealt": 0.0, "healed": 0.0, "kills": 0, "is_gone": false}
 	for id: int in Party.now.others():
 		var other := RemotePlayer.new(id, self)
 		others[id] = other
@@ -343,6 +352,9 @@ func _check_arrived() -> void:
 
 func on_left(id: int, who: String) -> void:
 	_game.notice("%s 님이 나갔습니다" % who)
+	if results.has(id):
+		results[id].is_gone = true
+		results_changed.emit()
 	if not others.has(id):
 		return
 	var other: RemotePlayer = others[id]
@@ -524,6 +536,10 @@ func _on_risen(from: int) -> void:
 func step(delta: float) -> void:
 	_game.player.is_mourning = others.values().any(func(other): return other.dead and not Party.now.are_foes(Party.now.me(), other.id))
 	_game.player.friends.assign(standing().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)))
+	_tally_wait -= delta
+	if _tally_wait <= 0.0:
+		_tally_wait += TALLY_TICK
+		tell_tally()
 	_state_wait -= delta
 	if _state_wait <= 0.0:
 		_state_wait = maxf(_state_wait + STATE_TICK, 0.0)
@@ -915,9 +931,33 @@ func _on_moving(hands: Array) -> void:
 	_game.danger.moving.assign(hands.map(func(hand): return {"shape": DangerShape.unpack(hand[0]) if hand[0] else null, "center": hand[1], "radius": hand[2], "warned": hand[3]}))
 
 
+# --- 결과표 ---
+
+## 지금까지의 피해, 회복, 처치를 모두에게 알린다.
+func tell_tally() -> void:
+	var mine := [_game.tally.total(), _game.player.healed, _game.kills]
+	_on_tally(Party.now.me(), mine)
+	if Party.is_on():
+		Party.now.tell("tally", mine)
+
+
+func credit_heal(amount: float) -> void:
+	_game.player.healed += amount
+
+
+func _on_tally(from: int, args: Array) -> void:
+	if not results.has(from) or args.size() != 3 or not args.all(func(value): return (value is float or value is int) and is_finite(value) and value >= 0.0):
+		return
+	results[from].merge({"dealt": float(args[0]), "healed": float(args[1]), "kills": int(args[2])}, true)
+	results_changed.emit()
+
+
 # --- 받기 ---
 
 func take(from: int, kind: String, args: Array) -> void:
+	if kind == "tally": # 판이 끝난 뒤의 마지막 소식도 받는다.
+		_on_tally(from, args)
+		return
 	if is_over:
 		return
 	if _desks.has(kind):

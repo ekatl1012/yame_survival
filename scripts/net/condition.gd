@@ -240,7 +240,9 @@ func suffer(method: String, args: Array, marks: Dictionary) -> void:
 	if attacker and marks.has("blow"): # 공격마다 달라지는 것은 그때의 값으로 맞는다.
 		was = trait_of(attacker)
 		_set_trait(attacker, marks.blow)
+	player.is_aided = method == "heal"
 	var result: Variant = player.callv(method, args)
+	player.is_aided = false
 	if is_instance_valid(attacker) and not was.is_empty():
 		_set_trait(attacker, was)
 	if method in BLOWS:

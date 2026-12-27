@@ -3,6 +3,7 @@ class_name UiKit
 ## 화면 부품은 모두 도트로 그린다. 도트 한 칸은 PX 크기로, 게임 속 도트와 같다.
 
 ## 굵은 고딕(Gothic A1)을 도트로 바꾼 글꼴
+const LOCK := preload("res://assets/ui/lock.png")
 const YAME_DICE := preload("res://assets/ui/yame_dice.png")
 const REGULAR := preload("res://assets/fonts/YameHeadlineDot12.ttf") ## 본문. 12의 배수 크기에서 선명
 const BOLD := preload("res://assets/fonts/YameHeadlineDot16.ttf") ## 제목, 버튼. 16의 배수 크기에서 선명
@@ -266,6 +267,24 @@ static func enhance_mark(b: Button, item: Dictionary) -> void:
 	mark.text = "+%d" % count
 
 
+## 잠근 아이템의 칸 왼쪽 아래에 작은 자물쇠를 놓는다. 풀었으면 지운다.
+static func lock_mark(b: Button, item: Dictionary) -> void:
+	var mark: Control = b.get_node_or_null("Lock")
+	if mark == null:
+		if not Items.is_locked(item):
+			return
+		mark = Control.new()
+		mark.name = "Lock"
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		for part: Array in [[Vector2(2, 0), NIGHT], [Vector2(-2, 0), NIGHT], [Vector2(0, 2), NIGHT], [Vector2(0, -2), NIGHT], [Vector2.ZERO, GOLD]]:
+			var lock := icon(LOCK, 2, part[1])
+			lock.position = Vector2(5, -27) + part[0]
+			mark.add_child(lock)
+		b.add_child(mark)
+	mark.visible = Items.is_locked(item)
+
+
 ## 칸 한가운데에 그림을 놓는다.
 static func cell_icon(b: Button, texture: Texture2D, color := Color.WHITE, times := PX) -> TextureRect:
 	var t := icon(texture, times, color)
@@ -284,6 +303,15 @@ static func keycap(text: String) -> PanelContainer:
 	l.custom_minimum_size.x = 12
 	p.add_child(l)
 	return p
+
+
+## 조작의 지금 키를 적은 이름표. 키를 바꾸면 따라 바뀐다.
+static func action_cap(action: String) -> PanelContainer:
+	var cap := keycap(SaveData.key_name(action))
+	var words := cap.get_child(0)
+	words.set_meta("action", action)
+	words.add_to_group(SaveData.KEYCAPS)
+	return cap
 
 
 ## 낡은 종이 한 장. 그림 크기(3배) 그대로 쓴다.

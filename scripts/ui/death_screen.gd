@@ -5,13 +5,15 @@ extends Control
 var _record: Dictionary
 var _party_end := "" ## 다인전이 끝난 까닭. 다인전이 아니면 빈 문자열
 var _is_party := is_instance_valid(Party.now)
+var _coop: Coop ## 다인전이 아니면 null
 var _cleared: Dictionary ## 깬 시련. 쓰러졌으면 비어 있다.
 
 
-func _init(record: Dictionary, cleared := {}, party_end := "") -> void:
+func _init(record: Dictionary, cleared := {}, party_end := "", coop: Coop = null) -> void:
 	_record = record
 	_party_end = party_end
 	_cleared = cleared
+	_coop = coop
 
 
 func _ready() -> void:
@@ -24,7 +26,8 @@ func _ready() -> void:
 		v.add_child(UiKit.title(_cleared.name + " 클리어", 48, UiKit.GOLD))
 		v.add_child(UiKit.row(12, [UiKit.title(_reward(1), 32), UiKit.icon(UiKit.YAME_DICE, 1), UiKit.title("YAME DICE +1", 32, UiKit.GOLD)]))
 		v.add_child(UiKit.title("지금까지 %d번 깨서 %s (적용 횟수 %s)" % [SaveData.trial_clears(_cleared.id), _reward(SaveData.trial_clears(_cleared.id)), Trials.most_text(_cleared)], 24, UiKit.MUTED))
-	v.add_child(ProfilePanel.new(_record))
+	var profile := ProfilePanel.new(_record)
+	v.add_child(profile)
 	var save := UiKit.button("프로필 저장", Callable(), 240)
 	var retry := UiKit.button("다시 하기" if _cleared.is_empty() else "다시 도전", func(): get_tree().reload_current_scene(), 240, true)
 	var menu := UiKit.button("메뉴", func(): get_tree().change_scene_to_file("res://scenes/menu.tscn"), 240)
@@ -36,15 +39,23 @@ func _ready() -> void:
 		v.add_child(UiKit.row(24, [save, retry, menu]))
 		retry.grab_focus()
 		return
+	var table := ResultTable.new(_coop)
+	profile.add_sibling(table)
+	profile.visible = false
+	var turn := UiKit.button("내 프로필", Callable(), 200)
+	turn.pressed.connect(func():
+		profile.visible = not profile.visible
+		table.visible = not profile.visible
+		turn.text = "결과표" if profile.visible else "내 프로필")
 	retry.queue_free()
 	retry = menu # 저장한 뒤에 초점이 갈 버튼
 	if not Party.is_on(): # 연결이 끊어졌다.
-		v.add_child(UiKit.row(24, [save, menu]))
+		v.add_child(UiKit.row(24, [turn, save, menu]))
 		menu.grab_focus()
 		return
 	var room := UiKit.button("방으로", _back_to_room, 240, true)
 	retry = room
-	v.add_child(UiKit.row(24, [save, room, menu]))
+	v.add_child(UiKit.row(24, [turn, save, room, menu]))
 	var note := UiKit.title("메뉴로 가면 방이 닫히고 모두 나가게 됩니다" if Party.now.is_host else "방으로 돌아가면 같은 사람들과 바로 다시 할 수 있습니다", 24, UiKit.MUTED)
 	v.add_child(note)
 	Party.now.failed.connect(_on_broken.bind(room, menu, note))

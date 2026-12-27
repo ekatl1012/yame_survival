@@ -41,7 +41,7 @@ func _init(player: Player, star: Dictionary, on_right: bool, status: String, act
 	_has_card = star.has("space") or star.has("skill") or star.has("summon")
 	var left := CARD_PAD if _has_card else PAD
 	var width := 760.0 if _has_card else 600.0
-	var text := Techs.describe(star)
+	var text := SaveData.key_text(Techs.describe(star))
 	if _rows(text, width - left - PAD) > LONG:
 		width += 260.0
 	text = UiKit.wrap(text, width - left - PAD)
@@ -66,7 +66,7 @@ func _init(player: Player, star: Dictionary, on_right: bool, status: String, act
 		get_child(-1).add_child(StruckName.new())
 	var kind := "늘 켜져 있는 효과"
 	if _has_card:
-		kind = "SPACE 스킬" if star.has("space") else star.get("key", Techs.key_of(star.get("skill", ""))).trim_prefix("skill_").to_upper() + " 스킬"
+		kind = SaveData.key_name("attack" if star.has("space") else star.get("key", Techs.key_of(star.get("skill", "")))).to_upper() + " 스킬"
 	_write(kind + (", 각인됨" if is_engraved else ""), Vector2(beside, 58 + (title.count("\n") + 1) * 38), 24, SOFT)
 	_split = 28.0 + head + 4.0
 	_write(text, Vector2(left, _split + 16.0), 24, UiKit.CREAM)

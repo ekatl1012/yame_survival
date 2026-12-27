@@ -39,6 +39,7 @@ func _ready() -> void:
 			RunSave.is_resuming = true
 			_start(saved.trial), 0, true)
 		v.add_child(UiKit.row(16, [back, resume]))
+		v.add_child(UiKit.title("새로 도전하면 하던 시련은 사라집니다", 24, UiKit.MUTED))
 	back.grab_focus()
 
 

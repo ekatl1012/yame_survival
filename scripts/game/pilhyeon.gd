@@ -304,7 +304,7 @@ func cast_block(skill: String) -> String:
 	if skill == "whisper" and _crowd <= 0:
 		return "부를 적이 보이지 않습니다"
 	if skill == "arayasaki" and sealable().is_empty():
-		return "봉인할 Q, E 스킬이 없습니다"
+		return SaveData.key_text("봉인할 Q, E 스킬이 없습니다")
 	return ""
 
 

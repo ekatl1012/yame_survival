@@ -27,6 +27,8 @@ func _init(record: Dictionary) -> void:
 	notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notes.add_theme_constant_override("separation", 6)
 	scroll.add_child(notes)
+	_add_last_hit(notes, record)
+	_add_dealt(notes, record)
 	_add_effects(notes, record)
 	_add_gear(notes, record)
 	_add_stars(notes, record)
@@ -83,6 +85,34 @@ func _stats(record: Dictionary) -> HBoxContainer:
 	return list
 
 
+## 마지막에 맞은 공격. 적어 두지 않던 때의 전적이면 넣지 않는다.
+func _add_last_hit(notes: VBoxContainer, record: Dictionary) -> void:
+	var last: Variant = record.get("last_hit")
+	if not last is Dictionary or last.is_empty():
+		return
+	notes.add_child(_heading("마지막에 맞은 공격"))
+	notes.add_child(_note("%s, 피해 %s" % [str(last.get("foe", "")), Tally.short(float(last.get("amount", 0.0)))], UiKit.INK))
+	if str(last.get("skill", "")) != "":
+		notes.add_child(_note("쓰던 기술: %s" % str(last.skill)))
+
+
+## 스킬마다 준 피해를 많은 것부터
+func _add_dealt(notes: VBoxContainer, record: Dictionary) -> void:
+	var dealt: Variant = record.get("dealt")
+	if not dealt is Dictionary or dealt.is_empty():
+		return
+	notes.add_child(_heading("스킬별 준 피해"))
+	for one: Array in Tally.ranked(dealt).slice(0, Tally.SHOWN):
+		var name := UiKit.label(UiKit.wrap(one[0], NOTE_WIDTH - 190.0), 24, UiKit.INK)
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var share := UiKit.label("%d%%" % roundi(one[2] * 100.0), 24, UiKit.FADED)
+		share.custom_minimum_size.x = 60
+		share.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var line := UiKit.row(8, [name, UiKit.label(Tally.short(one[1]), 24, UiKit.INK), share])
+		line.custom_minimum_size.x = NOTE_WIDTH
+		notes.add_child(line)
+
+
 func _add_gear(notes: VBoxContainer, record: Dictionary) -> void:
 	notes.add_child(_heading("장착한 아이템"))
 	var worn := _equipment(record)
@@ -103,7 +133,7 @@ func _add_gear(notes: VBoxContainer, record: Dictionary) -> void:
 		var line := UiKit.row(10, [cell, title])
 		line.alignment = BoxContainer.ALIGNMENT_BEGIN
 		notes.add_child(line)
-		notes.add_child(_note(str(texts.get(slot, item.get("text", "")))))
+		notes.add_child(_note(SaveData.key_text(str(texts.get(slot, item.get("text", ""))))))
 
 
 func _add_effects(notes: VBoxContainer, record: Dictionary) -> void:
@@ -127,8 +157,8 @@ func _add_stars(notes: VBoxContainer, record: Dictionary) -> void:
 	for tech: Dictionary in Techs.LIST:
 		for star: Dictionary in tech.stars:
 			if star.id in stars:
-				notes.add_child(UiKit.label(UiKit.wrap(star.name, NOTE_WIDTH), 24, UiKit.INK))
-				notes.add_child(_note(Techs.describe(star)))
+				notes.add_child(UiKit.label(UiKit.wrap(SaveData.key_text(star.name), NOTE_WIDTH), 24, UiKit.INK))
+				notes.add_child(_note(SaveData.key_text(Techs.describe(star))))
 
 
 func _heading(text: String) -> Label:
@@ -140,7 +170,7 @@ func _note(text: String, color := UiKit.FADED) -> Label:
 
 
 func _known(id: String) -> Dictionary:
-	for item: Dictionary in Items.all() + [Items.MATCHBOX]:
+	for item: Dictionary in Items.every() + [Items.MATCHBOX]:
 		if item.id == id:
 			return item.duplicate(true)
 	return {}

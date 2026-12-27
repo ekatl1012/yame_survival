@@ -39,9 +39,9 @@ func _ready() -> void:
 	_refresh()
 
 
-## 가방에 있는, 바칠 수 있는 아이템
+## 가방에 있는, 바칠 수 있는 아이템. 잠근 것은 뺀다.
 func _offers(grade: int) -> Array[Dictionary]:
-	return _inventory.items.filter(func(other): return other.grade == grade and not is_same(other, _item))
+	return _inventory.items.filter(func(other): return other.grade == grade and not is_same(other, _item) and not Items.is_locked(other))
 
 
 func _refresh() -> void:
@@ -110,7 +110,7 @@ func _grade_button(grade: int) -> Control:
 	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(text)
-	b.tooltip_text = "가진 %s 아이템 %d개. 한 번 합성하면 다음에는 %d개가 필요합니다" % [info.name, _offers(grade).size(), Items.fuse_cost(_item, grade) * 2]
+	b.tooltip_text = "바칠 수 있는 %s 아이템 %d개. 한 번 합성하면 다음에는 %d개가 필요합니다" % [info.name, _offers(grade).size(), Items.fuse_cost(_item, grade) * 2]
 	b.pressed.connect(func():
 		_grade = grade
 		_picked.clear()
@@ -124,7 +124,7 @@ func _add_offers() -> void:
 	_scroll.custom_minimum_size.y = CELL * 3 + GAP * 2
 	var offers := _offers(_grade)
 	if offers.is_empty():
-		_scroll.add_child(UiKit.label("가방에 %s 아이템이 없습니다" % Items.GRADES[_grade].name, 24, UiKit.INK))
+		_scroll.add_child(UiKit.label("바칠 수 있는 %s 아이템이 없습니다" % Items.GRADES[_grade].name, 24, UiKit.INK))
 	else:
 		var grid := GridContainer.new()
 		grid.columns = COLUMNS
@@ -137,7 +137,7 @@ func _add_offers() -> void:
 			UiKit.style_cell(b, Items.fill(offer), UiKit.GOLD if _picked_index(offer) >= 0 else UiKit.INK)
 			UiKit.cell_icon(b, Items.icon(offer), Items.tint(offer))
 			UiKit.enhance_mark(b, offer)
-			b.tooltip_text = "%s\n%s" % [Items.full_name(offer), Items.describe(offer)]
+			b.tooltip_text = "%s\n%s" % [Items.full_name(offer), SaveData.key_text(Items.describe(offer))]
 			b.pressed.connect(_toggle.bind(offer))
 			grid.add_child(b)
 		_scroll.add_child(grid)

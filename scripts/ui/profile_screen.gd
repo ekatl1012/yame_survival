@@ -24,6 +24,7 @@ var _player: Player
 var _inventory: Inventory
 var _extracting := false
 var _enhancing := false ## 강화할 아이템을 고르는 중
+var _locking := false ## 잠그거나 풀 아이템을 고르는 중
 var _tossing := false ## 던질 아이템을 고르는 중. 다인전에서만 쓴다.
 var _picked: Array[Dictionary] = []
 var _dragging := false ## 추출할 아이템을 끌어서 고르는 중
@@ -43,6 +44,8 @@ var _enhance: Button
 var _to_dice: Button
 var _all: Button
 var _toss: Button
+var _sort: Button
+var _lock: Button
 var _fate_row: Control
 var _fate := UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
 var _note := PanelContainer.new()
@@ -78,11 +81,16 @@ func _ready() -> void:
 	_note.add_child(UiKit.row(8, [_note_text, _note_grade]))
 	_note.custom_minimum_size.y = 32
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_all = UiKit.paper_button("", _pick_all, Vector2(124, 32))
-	_flatten(_all) # 옆의 안내 줄과 높이를 맞춘다.
-	_toss = UiKit.paper_button("", _set_tossing, Vector2(124, 32))
-	_flatten(_toss)
-	body.add_child(UiKit.row(6, [_note, _all, _toss]))
+	_all = UiKit.paper_button("", _pick_all, Vector2(108, 32))
+	_toss = UiKit.paper_button("", _set_tossing, Vector2(84, 32))
+	_sort = UiKit.paper_button("", _sort_bag, Vector2(84, 32))
+	_sort.tooltip_text = "누를 때마다 등급순, 부위순, 인물순으로 정렬"
+	_lock = UiKit.paper_button("", _set_locking, Vector2(36, 32))
+	_lock.icon = UiKit.scaled(LOCK, 2)
+	_lock.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for b: Button in [_all, _toss, _sort, _lock]:
+		_flatten(b) # 옆의 안내 줄과 높이를 맞춘다.
+	body.add_child(UiKit.row(6, [_note, _all, _toss, _sort, _lock]))
 	body.add_child(_build_bag())
 	body.add_child(_skill_row)
 	_build_skills()
@@ -90,7 +98,7 @@ func _ready() -> void:
 	# 종이 오른쪽 위 모서리의 닫기 버튼
 	var close := UiKit.paper_button("X", queue_free, Vector2(38, 38))
 	close.position = Vector2(PAPER.get_width() * UiKit.PX - 56, 18)
-	close.tooltip_text = "닫기  C"
+	close.tooltip_text = "닫기  " + SaveData.key_name("profile")
 	var corner := Control.new()
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	corner.custom_minimum_size = PAPER.get_size() * UiKit.PX
@@ -132,7 +140,14 @@ func _build_equipment() -> Control:
 
 func _equip_slot(slot: String) -> Button:
 	var b := _cell(SLOT)
+	b.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and _inventory.equipment.has(slot):
+			_toggle_lock(_inventory.equipment[slot]))
 	b.pressed.connect(func():
+		if _locking:
+			if _inventory.equipment.has(slot):
+				_toggle_lock(_inventory.equipment[slot])
+			return
 		if _tossing:
 			_say("장착한 아이템은 빼야 던질 수 있습니다")
 			return
@@ -197,6 +212,7 @@ func _build_book() -> Control:
 	_enhance = UiKit.paper_button("강화", func():
 		_enhancing = true
 		_tossing = false
+		_locking = false
 		_refresh(), Vector2(76, 32))
 	_cancel = UiKit.paper_button("취소", _set_extracting.bind(false), Vector2(76, 32))
 	_to_dice = UiKit.paper_button("주사위", _extract_to_dice, Vector2(76, 72))
@@ -241,13 +257,13 @@ func _build_skills() -> void:
 	for old in _skill_row.get_children():
 		_skill_row.remove_child(old)
 		old.queue_free()
-	for skill: Array in [["Q", "skill_q"], ["E", "skill_e"], ["R", "skill_r"]]:
-		var star := _player.skill_on(skill[1])
-		var b := _skill_cell(skill[0], LOCK if star.is_empty() else Techs.icon(Techs.skill_info(star).picture))
-		b.mouse_entered.connect(_say_skill.bind(skill[0], skill[1]))
-		b.pressed.connect(_pick_skill.bind(skill[1]))
+	for key: String in ["skill_q", "skill_e", "skill_r"]:
+		var star := _player.skill_on(key)
+		var b := _skill_cell(key, LOCK if star.is_empty() else Techs.icon(Techs.skill_info(star).picture))
+		b.mouse_entered.connect(_say_skill.bind(key))
+		b.pressed.connect(_pick_skill.bind(key))
 		_skill_row.add_child(b)
-	_strike = _skill_cell("Space", LOCK)
+	_strike = _skill_cell("attack", LOCK)
 	_strike.mouse_entered.connect(_say_strike)
 	_strike.pressed.connect(_pick_skill.bind("attack"))
 	_skill_row.add_child(_strike)
@@ -265,7 +281,7 @@ func _skill_cell(key: String, icon: Texture2D) -> Button:
 	b.custom_minimum_size.x = 0
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiKit.style_cell(b, UiKit.PAPER_SLOT)
-	var content := UiKit.row(10, [UiKit.keycap(key), UiKit.icon(icon, 2, UiKit.FADED if icon == LOCK else Color.WHITE)])
+	var content := UiKit.row(10, [UiKit.action_cap(key), UiKit.icon(icon, 2, UiKit.FADED if icon == LOCK else Color.WHITE)])
 	content.name = "Content"
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -274,10 +290,10 @@ func _skill_cell(key: String, icon: Texture2D) -> Button:
 	return b
 
 
-func _say_skill(key: String, action: String) -> void:
+func _say_skill(action: String) -> void:
 	var star := _player.skill_on(action)
 	if star.is_empty():
-		_say("%s 스킬: 잠김" % key)
+		_say("%s 스킬: 잠김" % SaveData.key_name(action).to_upper())
 		return
 	var info := Techs.skill_info(star)
 	_say("%s: MP %s" % [info.name, String.num(_player.mp_cost(_player.skill_mp(star)), 1)])
@@ -341,6 +357,7 @@ func _set_extracting(on: bool) -> void:
 	_extracting = on
 	_enhancing = false
 	_tossing = false
+	_locking = false
 	_dragging = false
 	_picked.clear()
 	_refresh()
@@ -350,10 +367,37 @@ func _set_extracting(on: bool) -> void:
 func _set_tossing() -> void:
 	_tossing = not _tossing
 	_enhancing = false
+	_locking = false
+	_refresh()
+
+
+## 잠그거나 풀 아이템을 고르기 시작하거나 그만둔다. 오른쪽 버튼으로 누르면 이것 없이도 된다.
+func _set_locking() -> void:
+	_locking = not _locking
+	_refresh()
+
+
+func _toggle_lock(item: Dictionary) -> void:
+	_inventory.toggle_lock(item)
+	if Items.is_locked(item):
+		_set_picked(item, false)
+	_refresh()
+	_describe(item)
+
+
+## 고르는 중에도 고른 것은 그대로 남는다.
+func _sort_bag() -> void:
+	_inventory.sort_items()
 	_refresh()
 
 
 func _on_item(item: Dictionary) -> void:
+	if _locking:
+		_toggle_lock(item)
+		return
+	if _tossing and Items.is_locked(item):
+		_say("잠근 아이템은 던질 수 없습니다")
+		return
 	if _tossing:
 		if Party.now.coop.tossed.toss(item):
 			_refresh()
@@ -369,12 +413,18 @@ func _on_item(item: Dictionary) -> void:
 	_refresh()
 
 
+## 추출할 수 있는 아이템. 잠근 것은 뺀다.
+func _loose() -> Array[Dictionary]:
+	return _inventory.items.filter(func(item): return not Items.is_locked(item))
+
+
 ## 모두 고른다. 이미 모두 골랐으면 모두 푼다.
 func _pick_all() -> void:
-	var is_full := _picked.size() == _inventory.items.size()
+	var loose := _loose()
+	var is_full := _picked.size() == loose.size()
 	_picked.clear()
 	if not is_full:
-		_picked.append_array(_inventory.items)
+		_picked.append_array(loose)
 	_show_picked()
 
 
@@ -387,11 +437,13 @@ func _start_drag(item: Dictionary) -> void:
 	_drag_from = _grid.get_local_mouse_position()
 	_set_picked(item, _drag_adds)
 	_show_picked()
+	if Items.is_locked(item):
+		_say("잠근 아이템은 추출할 수 없습니다")
 
 
 func _set_picked(item: Dictionary, on: bool) -> void:
 	var index := _picked_index(item)
-	if on and index < 0:
+	if on and index < 0 and not Items.is_locked(item):
 		_picked.append(item)
 	elif not on and index >= 0:
 		_picked.remove_at(index)
@@ -483,9 +535,10 @@ func _refresh() -> void:
 		UiKit.style_cell(parts.button, Items.fill(item) if worn else UiKit.PAPER_SLOT)
 		parts.icon.texture = UiKit.scaled(Items.icon(item) if worn else Items.SLOT_ICONS[slot], 3)
 		parts.icon.modulate = Items.tint(item) if worn else Color(UiKit.FADED, 0.45)
-		parts.button.tooltip_text = Items.describe(item) if worn else ""
+		parts.button.tooltip_text = SaveData.key_text(Items.describe(item)) if worn else ""
 		parts.eye.visible = worn
 		UiKit.enhance_mark(parts.button, item)
+		UiKit.lock_mark(parts.button, item)
 		var shown: bool = slot not in _inventory.hidden
 		parts.eye.icon = UiKit.scaled(EYE if shown else EYE_OFF, 2)
 		parts.eye.tooltip_text = "외형 끄기" if shown else "외형 켜기"
@@ -513,6 +566,11 @@ func _refresh() -> void:
 	_all.visible = _extracting
 	_toss.visible = Party.is_on() and not _extracting
 	_toss.text = "그만" if _tossing else "던지기"
+	_sort.visible = not _enhancing and not _tossing and not _locking
+	_sort.text = _inventory.sorted_by if _inventory.sorted_by else "정렬"
+	_lock.visible = not _enhancing and not _tossing and not _extracting
+	_lock.tooltip_text = "잠금 그만두기" if _locking else "아이템 잠금 (오른쪽 클릭)"
+	_lock.modulate = UiKit.GOLD if _locking else Color.WHITE
 	_cancel.visible = _extracting or _enhancing
 	_fill_bag()
 	_show_picked()
@@ -525,7 +583,9 @@ func _show_picked() -> void:
 		UiKit.style_cell(_grid.get_child(i), Items.fill(item), UiKit.GOLD if _picked_index(item) >= 0 else UiKit.INK)
 	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
 	_to_dice.disabled = _picked.is_empty()
-	_all.text = "모두 해제" if _picked.size() == _inventory.items.size() else "모두 선택"
+	var loose := _loose().size()
+	_all.disabled = loose == 0
+	_all.text = "모두 해제" if loose > 0 and _picked.size() == loose else "모두 선택"
 	_say_hint()
 
 
@@ -537,17 +597,19 @@ func _fill_bag() -> void:
 		_grid.remove_child(old)
 		old.queue_free()
 	for i in count:
-		var b := _cell(CELL)
+		var b: Button
 		if i < _inventory.items.size():
 			var item := _inventory.items[i]
-			UiKit.cell_icon(b, Items.icon(item), Items.tint(item))
-			UiKit.enhance_mark(b, item)
-			b.tooltip_text = Items.describe(item)
+			b = ItemCell.new(item, _inventory.equipment.get(item.slot, {}), CELL)
+			b.lock_pressed.connect(_toggle_lock.bind(item))
+			if _extracting and Items.is_locked(item):
+				b.modulate = Color(1, 1, 1, 0.55)
 			b.button_down.connect(_start_drag.bind(item))
 			b.pressed.connect(_on_item.bind(item))
 			b.mouse_entered.connect(_describe.bind(item))
 			b.mouse_exited.connect(_say_hint)
 		else:
+			b = _cell(CELL)
 			b.disabled = true
 			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			UiKit.style_cell(b, UiKit.PAPER_SLOT)
@@ -559,19 +621,21 @@ func _fill_bag() -> void:
 func _say_hint() -> void:
 	if _enhancing:
 		_say("강화나 합성할 아이템을 누르세요. 가진 강화 주사위 %d개" % _inventory.dice.reduce(func(sum, count): return sum + count))
+	elif _locking:
+		_say("잠그거나 풀 아이템을 누르세요")
 	elif _tossing:
 		_say("던질 아이템을 누르세요. 앞에 떨어집니다")
 	elif _extracting:
 		if _picked.is_empty():
-			_say("누르거나 끌어서 추출할 아이템을 고르세요")
+			_say("추출할 아이템을 누르거나 끌기")
 			return
 		var low := 0
 		var high := 0
 		for item in _picked:
 			low += Items.point_range(item)[0]
 			high += Items.point_range(item)[1]
-		var lost := "강화 사라짐! " if _picked.any(Items.is_worked) else ""
-		_say("%s주사위 %d" % [lost, _picked.size()] + ("" if _inventory.is_fateless else " / 운명점 %d~%d" % [low, high]))
+		var count := "강화 잃음! %d개" if _picked.any(Items.is_worked) else "주사위 %d"
+		_say(count % _picked.size() + ("" if _inventory.is_fateless else " / 운명점 %d~%d" % [low, high]))
 	else:
 		_say("인벤토리 %d / %d" % [_inventory.items.size(), _inventory.capacity()])
 
@@ -587,12 +651,25 @@ func _describe(item: Dictionary) -> void:
 	_say(Items.full_name(item))
 	_note_grade.text = "(%s)" % Items.GRADES[item.grade].name
 	_note_grade.add_theme_color_override("font_color", Items.color(item))
+	var extras: Array[String] = []
 	if item.has("sockets"):
 		var sockets := Items.sockets(item)
-		_note_text.text += "  칸 %d/%d" % [sockets.size() - sockets.count({}), sockets.size()]
+		extras.append("  칸 %d/%d" % [sockets.size() - sockets.count({}), sockets.size()])
 	if item.has("fused"):
-		_note_text.text += "  합성 %d" % Items.fuse_count(item)
+		extras.append("  합성 %d" % Items.fuse_count(item))
+	var room := _note.size.x - _wide(_note_grade.text) - 32.0
+	for extra in extras: # 줄에 들어가는 만큼만 적는다.
+		if _wide(_note_text.text + extra) <= room:
+			_note_text.text += extra
+	var short := _note_text.text
+	while _wide(_note_text.text) > room and short.length() > 1:
+		short = short.left(-1)
+		_note_text.text = short + "..."
 	_note.add_theme_stylebox_override("panel", UiKit.box(Items.fill(item), UiKit.INK, false, Vector2(8, 1), 2))
+
+
+static func _wide(text: String) -> float:
+	return UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 
 
 func _unhandled_input(event: InputEvent) -> void:

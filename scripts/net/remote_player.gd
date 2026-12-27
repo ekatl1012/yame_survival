@@ -254,7 +254,15 @@ func charm(who: Node2D, time: float) -> void:
 	_pass("charm", [who, time])
 
 
+## 내가 준 회복은 내 몫으로 적는다. 넘치는 만큼은 빼고 센다.
 func heal(amount: float) -> void:
+	if not dead:
+		_coop.credit_heal(minf(amount, maxf(stats.max_hp() - hp, 0.0)))
+		pass_heal(amount)
+
+
+## 보스의 자리처럼 내가 준 것이 아닌 회복
+func pass_heal(amount: float) -> void:
 	if not dead:
 		_pass("heal", [amount])
 
