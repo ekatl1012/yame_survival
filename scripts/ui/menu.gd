@@ -1,6 +1,6 @@
 class_name Menu
 extends Node2D
-## 메인 메뉴: 캐릭터 전적 보기 / 플레이 / 커스터마이징
+## 메인 메뉴: 전적 보기 / 플레이 / 커스터마이징
 
 const SCENE_ZOOM := 7.0
 const HERO_ZOOM := 5.0
@@ -86,7 +86,7 @@ func _show_main() -> void:
 		UiKit.button("튜토리얼", func(): _ui.add_child(TutorialScreen.new()), 173),
 		UiKit.button("도감", func(): _ui.add_child(CodexScreen.new()), 173),
 	]))
-	v.add_child(UiKit.button("캐릭터 전적 보기", _show_records, 360))
+	v.add_child(UiKit.button("전적 보기" + (" (보상 %d)" % Feats.gifts() if Feats.gifts() > 0 else ""), _show_records, 360))
 	v.add_child(UiKit.button("커스터마이징", _show_customize, 360))
 	play.grab_focus()
 	if is_instance_valid(_room) and not _room.visible:
@@ -225,46 +225,10 @@ static func nickname_field() -> LineEdit:
 
 
 func _show_records() -> void:
-	var v := UiKit.centered(_new_page())
-	v.add_child(UiKit.title("캐릭터 전적"))
-	if SaveData.best_wave > 0:
-		v.add_child(UiKit.title("최고 웨이브 %d" % SaveData.best_wave, 32, UiKit.GOLD))
+	var v := UiKit.centered(_new_page(), 14)
+	v.add_child(RecordPages.new())
 	var back := UiKit.button("뒤로", _show_main, 240)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if SaveData.records.is_empty():
-		v.add_child(UiKit.title("아직 저장한 프로필이 없습니다", 24, UiKit.CREAM))
-		v.add_child(UiKit.title("쓰러진 뒤 캐릭터 프로필에서 저장하면 여기에 모입니다", 24, UiKit.MUTED))
-	else:
-		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(330, 400)
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.follow_focus = true
-		var margin := MarginContainer.new()
-		margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for side in ["left", "right", "top", "bottom"]:
-			margin.add_theme_constant_override("margin_" + side, 14)
-		scroll.add_child(margin)
-		var list := VBoxContainer.new()
-		list.add_theme_constant_override("separation", 14)
-		margin.add_child(list)
-		var holder := VBoxContainer.new()
-		holder.custom_minimum_size = Vector2(768, 408)
-		v.add_child(UiKit.row(20, [scroll, holder]))
-		var show_record := func(index: int):
-			for old in holder.get_children():
-				old.queue_free()
-			holder.add_child(ProfilePanel.new(SaveData.records[index]))
-		var group := ButtonGroup.new()
-		for i in SaveData.records.size():
-			var r: Dictionary = SaveData.records[i]
-			var b := UiKit.button("%s %d   레벨 %d\n%s" % [Trials.find(str(r.get("trial", ""))).get("name", "WAVE"), int(r.get("wave", 1)), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
-			b.add_theme_font_override("font", UiKit.REGULAR)
-			b.add_theme_font_size_override("font_size", 24)
-			b.toggle_mode = true
-			b.button_group = group
-			b.button_pressed = i == 0
-			list.add_child(b)
-		show_record.call(0)
 	v.add_child(back)
 	back.grab_focus()
 

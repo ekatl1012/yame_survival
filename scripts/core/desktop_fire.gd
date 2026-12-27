@@ -35,7 +35,10 @@ static func is_supported() -> bool:
 ## 모닥불의 지금 모습: {is_lit, is_auto, size, called}. 답이 없으면 빈 사전
 ## called는 불러 놓고 아직 기다리는 손님(없으면 빈 문자열)이다. 모닥불의 메뉴에서 불렀을 수도 있다.
 static func state() -> Dictionary:
-	return _or_empty(await _work(_read_state))
+	var now := _or_empty(await _work(_read_state))
+	if now.get("called", "") != "": # 모닥불의 메뉴에서 불렀다.
+		SaveData.do_deed("guest")
+	return now
 
 
 ## 모닥불의 크기(도트 하나의 픽셀 수). 켜져 있으면 바로 바뀐다.
@@ -74,7 +77,10 @@ static func write_guests() -> void:
 
 ## 그 손님이 다음에 오게 한다. 모르는 손님이면 false
 static func call_guest(id: String) -> bool:
-	return await _work(_ask.bind(["--call", id])) == 1
+	var is_known: bool = await _work(_ask.bind(["--call", id])) == 1
+	if is_known:
+		SaveData.do_deed("guest")
+	return is_known
 
 
 static func dismiss() -> void:
@@ -90,6 +96,8 @@ static func collect() -> int:
 		if name.get_extension() == "dice" and DirAccess.remove_absolute(GIFTS.path_join(name)) == OK:
 			SaveData.add_dice()
 			count += 1
+	if count > 0: # 손님이 다녀갔다.
+		SaveData.do_deed("guest")
 	return count
 
 

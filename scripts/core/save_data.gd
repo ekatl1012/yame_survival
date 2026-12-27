@@ -45,6 +45,11 @@ var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를
 var save_slots := RunSave.SLOTS ## 보통 플레이의 저장 칸 수. 죽어도 남는다.
 var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이브. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
+var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
+var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이)
+var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
+
+var _toast := FeatToast.new()
 
 
 func _ready() -> void:
@@ -57,6 +62,7 @@ func _ready() -> void:
 	InputMap.action_add_event("ui_accept", _key(KEY_ENTER))
 	InputMap.action_add_event("ui_accept", _key(KEY_KP_ENTER))
 	load_file()
+	add_child(_toast)
 
 
 ## 물리 키 위치로 등록해서 한글 입력 상태에서도 조작된다.
@@ -77,6 +83,7 @@ func add_skin(id: String) -> bool:
 		return false
 	skins.append(id)
 	save_file()
+	check_feats()
 	return true
 
 
@@ -127,11 +134,50 @@ func add_record(record: Dictionary) -> bool:
 	return false
 
 
+func has_feat(id: String) -> bool:
+	return id in feats
+
+
+## 처음 해 본 일이면 적는다.
+func do_deed(id: String) -> void:
+	if id in deeds:
+		return
+	deeds.append(id)
+	save_file()
+	check_feats()
+
+
+## 새로 이룬 업적을 적고 알린다. 게임을 켤 때처럼 한꺼번에 나올 수 있으면 알리지 않는다. stats: 지금 판의 스탯
+func check_feats(is_quiet := false, stats: PlayerStats = null) -> void:
+	for feat: Dictionary in Feats.LIST:
+		if has_feat(feat.id) or not (Feats.is_met(feat) or stats and Feats.has_stats(feat, stats)):
+			continue
+		feats.append(feat.id)
+		save_file()
+		if not is_quiet:
+			_toast.push(feat)
+
+
+## 이뤘지만 아직 보상을 받지 않은 업적이면 true
+func can_claim(feat: Dictionary) -> bool:
+	return has_feat(feat.id) and feat.id not in feat_gifts
+
+
+## 업적의 보상을 받는다. 시작 운명점은 받은 것으로 적어 두면 Feats.start_fate()가 센다. 받을 것이 없으면 false
+func claim_feat(feat: Dictionary) -> bool:
+	if not can_claim(feat):
+		return false
+	feat_gifts.append(feat.id)
+	yame_dice += feat.get("dice", 0)
+	return save_file()
+
+
 ## 마주친 것을 도감에 적는다.
 func meet(chapter: String, id: String) -> void:
 	if not has_met(chapter, id):
 		met[chapter].append(id)
 		save_file()
+		check_feats()
 
 
 func has_met(chapter: String, id: String) -> bool:
@@ -143,6 +189,7 @@ func reach_wave(wave: int) -> void:
 	if wave > best_wave:
 		best_wave = wave
 		save_file()
+		check_feats()
 
 
 ## 최고 웨이브를 적기 전에 남긴 전적과 저장한 판에서 가장 높은 웨이브를 찾는다.
@@ -168,6 +215,7 @@ func wins(boss: String) -> int:
 func add_trial(id: String) -> void:
 	trials[id] = trial_clears(id) + 1
 	add_dice()
+	check_feats()
 
 
 func trial_clears(id: String) -> int:
@@ -211,6 +259,7 @@ func open_dev(password: String) -> bool:
 			met.boss.append(boss.id)
 	yame_dice = maxi(yame_dice, DEV_DICE)
 	save_file()
+	check_feats(true)
 	return true
 
 
@@ -239,6 +288,9 @@ func _forget() -> void:
 	save_slots = RunSave.SLOTS
 	defeated = {}
 	best_wave = 0
+	feats.clear()
+	feat_gifts.clear()
+	deeds.clear()
 
 
 func save_file() -> bool:
@@ -246,7 +298,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "met": met}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "met": met, "feats": feats, "feat_gifts": feat_gifts, "deeds": deeds}, "\t"))
 
 
 func load_file() -> void:
@@ -272,6 +324,12 @@ func load_file() -> void:
 		skins.assign(data.skins.filter(func(id): return Skins.LIST.has(id)))
 	if saved_look is Dictionary and saved_look.get("costume", "") in skins:
 		look.costume = saved_look.costume
+	if data.get("feats") is Array:
+		feats.assign(data.feats.filter(func(id): return id is String))
+	if data.get("deeds") is Array:
+		deeds.assign(data.deeds.filter(func(id): return id is String))
+	if data.get("feat_gifts") is Array:
+		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)
 	if data.get("defeated") is Dictionary:
 		defeated = data.defeated
@@ -293,3 +351,6 @@ func load_file() -> void:
 	if data.get("records") is Array:
 		records = data.records.filter(func(r): return r is Dictionary)
 	best_wave = maxi(int(data.best_wave), 0) if data.has("best_wave") else _best_before()
+	if best_wave > 10 and "wave_10" not in deeds:
+		deeds.append("wave_10")
+	check_feats(true) # 업적이 생기기 전에 이룬 것

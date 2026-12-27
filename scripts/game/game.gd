@@ -167,7 +167,10 @@ func _ready() -> void:
 	_add_sight()
 	_hud.setup(self)
 	_hud.add_sibling(_watch_bar)
+	if not RunSave.is_resuming and not RolePlay.is_on():
+		player.inventory.fate_points = Feats.start_fate()
 	if Party.is_on():
+		SaveData.do_deed("party")
 		coop = Coop.new(self)
 		add_child(coop)
 		if RolePlay.is_on(): # 인물을 고른 뒤에 arrive()를 부른다.
@@ -193,7 +196,7 @@ func _ready() -> void:
 
 ## 개발자 모드: 운명점과 스탯 포인트, 모든 아이템을 들고 시작한다.
 func _fill_dev() -> void:
-	player.inventory.fate_points = Balance.DEV_POINTS
+	player.inventory.fate_points += Balance.DEV_POINTS
 	player.stats.points = Balance.DEV_POINTS
 	for item in Items.all():
 		player.inventory.add(item.duplicate(true))
@@ -273,6 +276,8 @@ func _drop_save() -> void:
 func _process(delta: float) -> void:
 	if player.dead and (coop == null or coop.is_over):
 		return
+	if floori(elapsed + delta) > floori(elapsed) and not RolePlay.is_on(): # RP 모드의 인물은 처음부터 다 자라 있다.
+		SaveData.check_feats(false, player.stats)
 	elapsed += delta
 	var center := _eye().position
 	_ground.follow(center)
@@ -880,6 +885,8 @@ func _finish_wave() -> void:
 	if Waves.trial != "" and wave >= Trials.LAST:
 		_clear_trial()
 		return
+	if wave == Waves.BLOCK:
+		SaveData.do_deed("wave_10")
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
 	var extra := Trials.extra_fate()
 	player.inventory.fate_points += fate + extra
