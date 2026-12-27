@@ -105,7 +105,7 @@ func _cast_disposal() -> void:
 		_game.shake(2.0 + i)
 		for enemy in _on_line(chest, way, length, Balance.DISPOSAL_HALF):
 			struck[enemy] = enemy.position
-			_hit("disposal", enemy, _stats.roll_damage("str+pro") * 2.0 + (80.0 if i == 4 else 0.0), Vector2.ZERO)
+			_hit("disposal", enemy, _stats.roll_damage("str+pro") * Balance.DISPOSAL_MULT + (Balance.DISPOSAL_FLAT if i == 4 else 0.0), Vector2.ZERO)
 	if not await _wait(Balance.DISPOSAL_GAP):
 		return
 	if not is_blocked:

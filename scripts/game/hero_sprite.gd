@@ -198,6 +198,11 @@ const WORN := {
 	"spirit_tear": preload("res://assets/sprites/worn_spirit_tear.png"),
 	"high_circlet": preload("res://assets/sprites/worn_high_circlet.png"),
 	"tree_seed": preload("res://assets/sprites/worn_tree_seed.png"),
+	"mat_shades": preload("res://assets/sprites/worn_mat_shades.png"),
+	"mat_chain": preload("res://assets/sprites/worn_mat_chain.png"),
+	"mat_cape": preload("res://assets/sprites/worn_mat_cape.png"),
+	"mat_ledger": preload("res://assets/sprites/worn_mat_ledger.png"),
+	"mat_laevatein": preload("res://assets/sprites/worn_mat_laevatein.png"),
 }
 ## 마검ㅡ다인슬레이브: 봉인이 풀릴 때마다 겉이 벗겨진다.
 const PEELED: Array[Texture2D] = [
@@ -228,6 +233,13 @@ const FREE_SILA := {"sheet": preload("res://assets/sprites/boss_sila_free.png"),
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": "res://assets/sprites/move_sienaid_bare.png"} ## 도를 내보내 빈손인 시에나이드
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": "res://assets/sprites/move_jinyeong_s.png"} ## 소인화한 이진영
 const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": "res://assets/sprites/move_yehyeon_s.png"} ## 도살의 시간이나 강림 동안의 이예현
+const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: 봉인, 1단계, 2단계, 다 풀린 모습, 던져서 등에 없는 모습
+	{"sheet": preload("res://assets/sprites/boss_matthias.png"), "moves": "res://assets/sprites/move_matthias.png"},
+	{"sheet": preload("res://assets/sprites/boss_matthias_s1.png"), "moves": "res://assets/sprites/move_matthias_s1.png"},
+	{"sheet": preload("res://assets/sprites/boss_matthias_s2.png"), "moves": "res://assets/sprites/move_matthias_s2.png"},
+	{"sheet": preload("res://assets/sprites/boss_matthias_s3.png"), "moves": "res://assets/sprites/move_matthias_s3.png"},
+	{"sheet": preload("res://assets/sprites/boss_matthias_s4.png"), "moves": "res://assets/sprites/move_matthias_s4.png"},
+]
 const OTHER_FORMS := {"ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
 signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
 
@@ -253,6 +265,7 @@ var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
 var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들고 있는 두 모습의 동작 그림
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
+var _sways := false ## 서 있거나 걸을 때도 움직이는 스킨인지. 먹이 바람에 날린다.
 var _is_upright := false ## 위나 아래를 보고 있는지
 var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
@@ -262,6 +275,7 @@ var _tassel := HangingTassel.new()
 var _drift := 0.0
 var _is_revealed := false ## 스킨이 가리고 있던 얼굴을 드러냈는지
 var _is_slaying := false ## 도살의 시간이나 강림 동안인지
+var _sword := 0 ## 마티아스가 멘 레바테인의 모습. MATTHIAS_SWORDS의 차례
 var _is_small := false ## 소인화로 작아져 있는지
 var _is_bare := false
 var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
@@ -369,6 +383,7 @@ func _wear(id: String) -> void:
 	_skin.hframes = Skins.LIST[costume].frames
 	_skin.offset = Vector2(0, SKIN_FOOT - _skin.texture.get_height() / 2.0)
 	_skin.material = _skin_material(_skin, SKIN_FOOT)
+	_sways = SkinMoves.PACES.get(costume, {}).get("sways", false)
 	set_revealed(_is_revealed)
 	_fit()
 
@@ -382,6 +397,7 @@ func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
 	made.set_shader_parameter("lift", foot - SKIN_FOOT)
 	made.set_shader_parameter("cracks", SKIN_CRACKS)
 	made.set_shader_parameter("threads", costume == "sila")
+	made.set_shader_parameter("inky", costume == "ruen_marionette")
 	return made
 
 
@@ -421,7 +437,8 @@ func strike() -> void:
 
 
 ## 입은 스킨의 인물이 쓰던 스킬이면 그 동작을 한다. 했으면 true. SPACE는 공격의 이름을 준다.
-func act(skill: String) -> bool:
+## is_quick이거나 앞의 동작이 아직 이어지고 있으면, 박자가 느린 스킨도 곧바로 휘두른다.
+func act(skill: String, is_quick := false) -> bool:
 	var data := SkinMoves.find(costume, skill)
 	if data.is_empty():
 		return false
@@ -436,7 +453,8 @@ func act(skill: String) -> bool:
 	if not data.has("gap"):
 		first = _turn % data.moves.size()
 		_turn += 1
-	var wind: float = data.get("wind", DRAW_TIME)
+	var pace: float = DRAW_TIME if is_quick or _motion.is_acting() else SkinMoves.PACES.get(costume, {}).get("wind", DRAW_TIME)
+	var wind: float = data.get("wind", pace)
 	_motion.wind(data.moves[first], wind)
 	_moves_left.append({"move": data.moves[first], "wait": wind, "plain": data.has("plain") or data.has("level") and _is_upright})
 	if data.has("gap"):
@@ -451,8 +469,13 @@ func ready_motion() -> void:
 	if _motion or not SkinMoves.LIST.has(Skins.base(costume)):
 		return
 	_motion = BossMotion.new(SkinMoves.sheet(costume), SkinMoves.rows(costume))
+	var pace: Dictionary = SkinMoves.PACES.get(costume, {})
+	_motion.hold_time = pace.get("hold", BossMotion.HOLD)
+	_motion.rest_step = pace.get("rest", BossMotion.REST_STEP)
 	if OTHER_FORMS.has(costume):
 		_kept = [_motion.texture, load(OTHER_FORMS[costume].moves)]
+	elif costume == Matthias.ID:
+		_kept.assign(MATTHIAS_SWORDS.map(func(form): return load(form.moves)))
 	_motion.material = _skin_material(_motion, BossMotion.FOOT)
 	_motion.visible = false
 	add_child(_motion)
@@ -492,6 +515,17 @@ func set_small(on: bool) -> void:
 		_fit()
 
 
+## 마티아스의 레바테인: 봉인이 풀린 만큼 다른 검을 멘다. 그림의 칸이 같아 동작 중에 바꿔도 이어진다.
+func set_sword(stage: int) -> void:
+	if stage != _sword:
+		_sword = stage
+		_fit()
+
+
+func sword() -> int:
+	return _sword
+
+
 func _fit() -> void:
 	var is_drawn := costume == Jinyeong.ID
 	var size := Vector2.ONE * (SMALL_SIZE if _is_small and not is_drawn else 1.0)
@@ -502,6 +536,10 @@ func _fit() -> void:
 		_skin.texture = SMALL_JINYEONG.sheet if _is_small else Skins.LIST.jinyeong.sheet
 		if _motion:
 			_motion.texture = load(SMALL_JINYEONG.moves) if _is_small else SkinMoves.sheet(Jinyeong.ID)
+	elif costume == Matthias.ID:
+		_skin.texture = MATTHIAS_SWORDS[_sword].sheet
+		if _motion:
+			_motion.texture = load(MATTHIAS_SWORDS[_sword].moves)
 	elif costume == Yehyeon.ID:
 		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
 		if _motion:
@@ -523,8 +561,12 @@ func stop_motion() -> void:
 		_show_motion()
 
 
-func _step_motion(delta: float) -> void:
-	if not _motion or not _motion.is_acting():
+func _step_motion(delta: float, moving: bool) -> void:
+	if _sways:
+		ready_motion()
+		if not _motion.is_acting():
+			_motion.flip_h = _skin.flip_h
+	elif not _motion or not _motion.is_acting():
 		return
 	if not _moves_left.is_empty():
 		_moves_left[0].wait -= delta
@@ -534,12 +576,12 @@ func _step_motion(delta: float) -> void:
 			_motion.strike(next.move, next.get("plain", false))
 			if not _moves_left.is_empty():
 				_moves_left[0].wait += late
-	_motion.step(delta, false)
+	_motion.step(delta, moving)
 	_show_motion()
 
 
 func _show_motion() -> void:
-	_motion.visible = _motion.is_acting()
+	_motion.visible = _motion.is_acting() or _sways and _strike_left <= 0.0
 	_skin.visible = not _motion.visible
 
 
@@ -652,7 +694,7 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	_strike_left = maxf(_strike_left - delta, 0.0)
 	if not costume.is_empty():
 		_animate_skin(facing, moving)
-		_step_motion(delta)
+		_step_motion(delta, moving)
 
 
 func _eye_height() -> float:

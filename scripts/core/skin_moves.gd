@@ -38,6 +38,8 @@ const LIST := {
 	"ruen": {"fork_spoon": {"moves": ["fork", "spoon"], "gap": 0.16}, "axe": "axe", "stiletto": "stiletto", "bastard": "bastard", "maul": "maul", "rapier": "rapier", "greatsword": "greatsword", "chain": "chain", "cone": "cone", "scythe": "scythe"},
 	"valentina": {"colpi": {"moves": ["colpi", "colpi2"], "gap": Balance.HIT_GAP}, "coniglio": "coniglio", "cervo": {"moves": ["cervo", "cervo2", "cervo"], "gap": Balance.VALENTINA_GAP},
 		"elefante": {"moves": ["elefante", "elefante2", "elefante", "elefante_end"], "gap": Balance.VALENTINA_GAP}, "disposal": {"moves": ["disposal", "disposal2", "disposal", "disposal2", "disposal"], "gap": Balance.DISPOSAL_GAP}},
+	# 불스아이군은 던지기와, 다시 눌렀을 때의 돌진(mat_dash)으로 나뉜다.
+	"matthias": {"mat_come": {"moves": ["come", "come2"]}, "mat_spin": "spin", "mat_fun": "fun", "mat_stamp": "stamp", "mat_unwrap1": "unwrap", "mat_unwrap2": "unwrap2", "mat_unwrap3": "unwrap3", "mat_bullseye": {"moves": ["throw"], "wind": Balance.MAT_THROW_WIND}, "mat_dash": "rush"},
 	"pilhyeon": {"knife": "chop", "knife_slash": "slash", "knife_stab": "stab", "throw": "throw", "space_dagger": "dagger", "shade": "shade", "whisper": "whisper", "tale": "note", "arayasaki": "araya"},
 	"seolui": {"yukhap": {"moves": ["yuk1", "yuk2", "yuk3"], "gap": Balance.HIT_GAP}, "scabbard": "scabbard", "sakjal": "sakjal", "taesan": "breath", "seolui_cqc": "petals",
 		"wolnyeo": {"moves": ["dance", "dance2", "dance", "dance2", "dance"], "gap": Balance.WOLNYEO_EVERY}, "plunge": {"moves": ["plunge"], "wind": Balance.PLUNGE_CHARGE + 0.2}},
@@ -61,6 +63,12 @@ const LIST := {
 	"dabi": {"dabi_toss": "toss", "dabi_spread": "spread", "dabi_run": "run", "dabi_inferno": "inferno", "dabi_unstable": "unstable"},
 }
 const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", "iron_beads": "beads", "chain_spike": "spike", "iron_recall": "recall", "crush_iron": {"moves": ["crush"], "wind": Balance.CRUSH_WAIT}, "girders": "girder", "silver_stage": "sweep"}
+
+
+## 박자를 느리게 그린 스킨. wind: 힘을 모으는 시간, hold: 휘두른 자세로 멈추는 시간, rest: 거두는 장면 하나의 시간(초)
+## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
+## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}}
 
 
 ## 그 스킨이 그 스킬을 쓸 때의 동작. 자기 스킬이 아니면 비어 있다.

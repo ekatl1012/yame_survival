@@ -53,7 +53,7 @@ static func card(feat: Dictionary, done := true, width := TEXT_WIDTH) -> PanelCo
 	words.custom_minimum_size.x = width
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(UiKit.label(UiKit.wrap(Feats.title(feat), width), 24, UiKit.GOLD if done else UiKit.MUTED))
-	words.add_child(UiKit.label(UiKit.wrap(feat.task if done or not feat.has("secret") else "???", width), 24, UiKit.CREAM if done else UiKit.MUTED))
+	words.add_child(UiKit.label(UiKit.wrap(feat.task if done or SaveData.knows_feat(feat) else "???", width), 24, UiKit.CREAM if done else UiKit.MUTED))
 	var line := UiKit.row(14, [FeatIcon.new(feat, done), words])
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(line)

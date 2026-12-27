@@ -22,6 +22,7 @@ var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
 var gear_katana := false ## 시 협회의 일본도를 들었다. 민첩 주사위를 다르게 굴린다.
+var tattoo := false ## 마티아스의 원한 문신: 근력과 체력이 4마다 1씩 더 오른다.
 var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
 var stature := 1.0 ## 소인화와 전인화: 모든 스탯에 곱한다. 최대 MP는 그대로다.
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
@@ -58,14 +59,21 @@ func base(stat: String) -> int:
 ## base()에 잠시 더해진 값과 강화로 오른 값을 더한 스탯.
 ## 체력과 마력은 최대 HP, MP가 출렁이지 않도록 흐트러져도 그대로 둔다.
 func raw(stat: String) -> float:
-	return base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0)
+	var value: float = base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0)
+	return value if _is_sealed(stat) else value + _inked(stat, value)
+
+
+## 원한 문신으로 더 오르는 값. 이렇게 오른 값은 다시 세지 않는다.
+func _inked(stat: String, value: float) -> float:
+	return floorf(value / Balance.MAT_TATTOO) if tattoo and stat in ["str", "vit"] else 0.0
 
 
 ## 흐트러졌더라도 별, 효과, 강화를 모두 더한 스탯. 최종 프로필에 적는다.
 func full() -> Dictionary:
 	var list := {}
 	for stat in ORDER:
-		list[stat] = roundi(base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0))
+		var value: float = base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0)
+		list[stat] = roundi(value + _inked(stat, value))
 	return list
 
 

@@ -873,6 +873,7 @@ func take(from: int, kind: String, args: Array) -> void:
 		"gear":
 			if other:
 				other.hero.set_equipment(args[0], args[1])
+				other.mat_gear.take_gear(args[0])
 		"draw":
 			if shares():
 				_draw_others(args[0])

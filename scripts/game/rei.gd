@@ -23,6 +23,8 @@ var cut := "" ## 개성 절단으로 잘린 것
 var cut_left := 0.0
 var cut_key := "" ## 생성 절단으로 잠긴 칸. attack이면 SPACE
 
+var sore_left := 0.0 ## 불의의 시련의 보상: 피해를 받은 뒤 더 아프게 때리는 시간
+
 var _p: Player
 var _sip_left := 0.0 ## 이번 공격으로 약자 멸시가 더 회복할 수 있는 양
 
@@ -36,6 +38,7 @@ func step(delta: float) -> void:
 		exposed_left = maxf(exposed_left - delta, 0.0)
 	blocked_left = maxf(blocked_left - delta, 0.0)
 	cut_left = maxf(cut_left - delta, 0.0)
+	sore_left = maxf(sore_left - delta, 0.0)
 
 
 func clear() -> void:
@@ -62,7 +65,13 @@ func guard(attacker: Enemy) -> float:
 
 
 func power() -> float:
-	return _p.passive("scorn") + Trials.bonus("haughty") / 100.0 if is_haughty() else 0.0
+	return (_p.passive("scorn") + Trials.bonus("haughty") / 100.0 if is_haughty() else 0.0) + (Trials.bonus("grudge_hit") / 100.0 if sore_left > 0.0 else 0.0)
+
+
+## 적의 공격에 다쳤다. 스스로 잃은 체력과 지속 피해는 여기에 오지 않는다.
+func on_hurt(attacker: Enemy) -> void:
+	if attacker:
+		sore_left = Balance.GRUDGE_HIT_TIME
 
 
 func power_against(enemy: Enemy) -> float:

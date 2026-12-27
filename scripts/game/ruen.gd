@@ -105,7 +105,7 @@ func guard() -> float:
 
 
 func power() -> float:
-	return (1.0 + (Balance.FATHER_POWER if is_father else 0.0)) * (1.0 + _p.inventory.effect("power"))
+	return (1.0 + (Balance.FATHER_POWER if is_father else 0.0)) * (1.0 + _p.inventory.effect("power")) * (1.0 + _p.mat_gear.power())
 
 
 ## 스킬 피해가 늘어나는 비율

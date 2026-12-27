@@ -100,4 +100,4 @@ func power() -> float:
 
 ## 아이템이 가하는 피해를 늘리는 비율이 그 사람의 스킬에서 다르면, 모든 피해에 이미 곱한 값과의 차이
 func gear_ratio(owner: String) -> float:
-	return (1.0 + _p.inventory.effect("power", owner)) / (1.0 + _p.inventory.effect("power"))
+	return (1.0 + _p.inventory.effect("power", owner)) / (1.0 + _p.inventory.effect("power")) * (1.0 + _p.mat_gear.power(owner)) / (1.0 + _p.mat_gear.power())

@@ -4,6 +4,8 @@ class_name Feats
 ## 레밀 가문의 보스. 인물이 늘면 여기에 더한다.
 const REMIL := ["remiel"]
 
+const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
+
 ## id: 저장에 쓰는 이름(바꾸지 않는다), name: 업적명({nickname}은 플레이어의 닉네임, 정하지 않았으면 nameless), task: 과제 내용
 ## 이루는 조건은 하나만 적는다. wave: 도달할 웨이브, trials: 모든 시련을 깬 횟수, stats: 모든 스탯의 값, skin: 얻을 스킨(둘이면 +로 잇는다)
 ## skins: 모든 스킨, met: 다 채울 도감의 갈래, deed: SaveData.do_deed()로 적는 일
@@ -11,7 +13,7 @@ const REMIL := ["remiel"]
 ## index_power, finger_power, gayeomae_power, unru_power: 검지, 다른 손가락, 가여매, 공운루에게 가하는 피해(%, arganess_power부터도 같다. GROUPS의 무리도 된다). office_hurt: 피스 사무소 보스에게 받는 피해(%)가 줄어드는 만큼,
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
 ## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
-## secret이면 이루기 전에는 과제 내용을 가린다. slay: 그 스킨(skins)을 입고 마지막 일격(skill이 있으면 그 스킬로)으로 쓰러뜨릴 보스(foes, 이름이나 소속). 여러 가지면 하나만 이루면 된다
+## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 마지막 일격(skill이 있으면 그 스킬로)으로 쓰러뜨릴 보스(foes, 이름이나 소속). 여러 가지면 하나만 이루면 된다
 ## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
@@ -22,6 +24,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_sienaid", "name": "선인이면 태우고 치료하면 됩니다.", "task": "시에나이드 스킨 해금", "skin": "sienaid", "dice": 1},
 	{"id": "skin_sila", "name": "AI에게 미움 받는", "task": "실라 스킨 해금", "skin": "sila", "dice": 1},
 	{"id": "skin_remiel", "name": "누가 붉은 안개와 합을 이겼다고?", "task": "레밀 레미엘 스킨 해금", "skin": "remiel", "dice": 1},
+	{"id": "skin_matthias", "name": "중버러지", "task": "마티아스 스킨 해금", "skin": "matthias", "dice": 1},
 	{"id": "skin_yami", "name": "이걸 참네", "task": "야미 스킨 해금", "skin": "yami", "dice": 1},
 	{"id": "skin_jogam", "name": "하루배... 백야백야", "task": "조감 스킨 해금", "skin": "jogam", "dice": 1},
 	{"id": "skin_argia", "name": "기차에 치여 죽었다고요?", "task": "아르지아 스킨 해금", "skin": "argia", "dice": 1},
@@ -83,6 +86,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "fall_eka", "name": "벽을 넘어서지 못한 채로", "task": "에카 스킨을 입고 체스조각 테마에서 사망", "deed": "fall_eka", "fall": {"skin": "eka", "theme": "chess"}, "who": "eka", "secret": true, "skin_gift": "eka_rook"},
 	{"id": "slay_taesun", "name": "야만의 극", "task": "타누 스킨을 입고 마검 스킬을 열지 않은 채 오태순 쓰러뜨리기", "deed": "slay_taesun", "slay": [{"skins": ["tanu"], "foes": ["taesun"], "closed": ["bloody", "unpack1", "unpack2", "unpack3"]}], "who": "tanu", "secret": true, "skin_gift": "tanu_savage"},
 	{"id": "fall_yami", "name": "지령의 뜻대로", "task": "야미 스킨을 입고 검지에게 사망", "deed": "fall_yami", "fall": {"skin": "yami", "foe": "index"}, "who": "yami", "secret": true, "skin_gift": "yami_index"},
+	{"id": "fall_ruen", "name": "내게는 아무것도 없습니다. 그것 말고는...", "task": "뤼엔 스킨을 입고 검지 별을 열지 않은 채 거미집 테마에서 사망", "deed": "fall_ruen", "fall": {"skin": "ruen", "theme": "web", "closed": ["index"]}, "who": "ruen", "secret": true, "skin_gift": "ruen_marionette"},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]

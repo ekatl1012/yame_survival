@@ -6,11 +6,14 @@ const PAGE := Vector2(1118, 456)
 const FEAT_WIDTH := 408.0
 const CLAIM_WIDTH := 80
 const LINES_WIDTH := 100
+const HINT_WIDTH := 204
 
 static var _open := 0 ## 마지막으로 펼친 탭
 
 var _tabs := UiKit.row(8)
 var _pages: Array[Control] = []
+var _dice := UiKit.title("", 32, UiKit.GOLD) ## 가진 YAME DICE의 수
+var _hints: Array[Button] = [] ## 숨은 업적의 조건을 여는 버튼들
 
 
 func _init() -> void:
@@ -104,12 +107,15 @@ func _count_gifts() -> void:
 func _feats() -> Control:
 	var page := _page()
 	var done := Feats.LIST.filter(func(feat): return SaveData.has_feat(feat.id)).size()
-	page.add_child(UiKit.title("이룬 업적 %d / %d" % [done, Feats.LIST.size()], 32, UiKit.GOLD))
+	var top := UiKit.row(10, [UiKit.title("이룬 업적 %d / %d" % [done, Feats.LIST.size()], 32, UiKit.GOLD), UiKit.icon(UiKit.YAME_DICE, 1), _dice])
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	page.add_child(top)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 14)
 	_group(list, "범용 업적", Feats.LIST.filter(func(feat): return Feats.people(feat).is_empty()))
 	_group(list, "캐릭터 업적", Feats.LIST.filter(func(feat): return not Feats.people(feat).is_empty()))
 	page.add_child(_scroll(list, 408))
+	_count_dice()
 	return page
 
 
@@ -141,6 +147,8 @@ func _feat(feat: Dictionary) -> PanelContainer:
 	var one := FeatToast.card(feat, done, wide)
 	var line := one.get_child(0)
 	line.get_child(1).add_child(UiKit.label(UiKit.wrap("보상: " + Feats.reward_text(feat), wide), 24, UiKit.EMBER if done else UiKit.MUTED))
+	if not SaveData.knows_feat(feat):
+		_add_hint(line.get_child(1), feat, wide)
 	_add_lines(line.get_child(1), Feats.lines(feat), wide)
 	var claim := UiKit.button("받기", Callable(), CLAIM_WIDTH, true)
 	claim.theme_type_variation = "SmallPrimaryButton"
@@ -157,9 +165,53 @@ func _feat(feat: Dictionary) -> PanelContainer:
 		if SaveData.claim_feat(feat):
 			claim.text = "받음"
 			claim.disabled = true
-			_count_gifts())
+			_count_gifts()
+			_count_dice())
 	line.add_child(claim)
 	return one
+
+
+## 숨은 업적의 조건을 YAME DICE로 여는 버튼. 실수로 쓰지 않게 두 번 눌러야 열리고, 다른 곳을 누르면 처음으로 돌아간다.
+func _add_hint(words: VBoxContainer, feat: Dictionary, wide: float) -> void:
+	var hint := _small_button(HINT_WIDTH)
+	hint.icon = UiKit.YAME_DICE
+	var ask := func(is_asking: bool):
+		hint.set_meta("asks", is_asking)
+		hint.text = "%d개를 쓸까요?" % Feats.HINT_PRICE if is_asking else "조건 열기"
+		hint.theme_type_variation = "SmallPrimaryButton" if is_asking else "SmallButton"
+	ask.call(false)
+	hint.focus_exited.connect(ask.bind(false))
+	hint.pressed.connect(func():
+		if not hint.get_meta("asks"):
+			ask.call(true)
+		elif SaveData.buy_hint(feat):
+			var task: Label = words.get_child(1)
+			task.text = UiKit.wrap(feat.task, wide)
+			task.add_theme_color_override("font_color", UiKit.CREAM)
+			_hints.erase(hint)
+			hint.queue_free()
+			_count_dice())
+	_hints.append(hint)
+	words.add_child(hint)
+	words.move_child(hint, 2)
+
+
+## 가진 YAME DICE를 고쳐 적고, 모자라면 조건을 여는 버튼을 잠근다.
+func _count_dice() -> void:
+	_dice.text = "%d개" % SaveData.yame_dice
+	for hint in _hints:
+		hint.disabled = SaveData.yame_dice < Feats.HINT_PRICE
+
+
+## 업적 안에 넣는 작은 버튼
+func _small_button(width: int) -> Button:
+	var b := UiKit.button("", Callable(), width)
+	b.theme_type_variation = "SmallButton"
+	b.custom_minimum_size.y = 44
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_font_override("font", UiKit.REGULAR)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return b
 
 
 ## 딸린 대사를 접었다 펴는 화살표 버튼. 조건을 가린 업적도 대사는 볼 수 있다. 대사가 없으면 아무것도 붙이지 않는다.
@@ -168,12 +220,8 @@ func _add_lines(words: VBoxContainer, lines: Array, wide: float) -> void:
 		return
 	var said := UiKit.label("\n".join(lines.map(func(line): return UiKit.wrap(line, wide))), 24, UiKit.CREAM)
 	said.hide()
-	var fold := UiKit.button("대사 ▼", Callable(), LINES_WIDTH)
-	fold.theme_type_variation = "SmallButton"
-	fold.custom_minimum_size.y = 44
-	fold.add_theme_font_size_override("font_size", 24)
-	fold.add_theme_font_override("font", UiKit.REGULAR)
-	fold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var fold := _small_button(LINES_WIDTH)
+	fold.text = "대사 ▼"
 	fold.pressed.connect(func():
 		said.visible = not said.visible
 		fold.text = "대사 ▲" if said.visible else "대사 ▼")

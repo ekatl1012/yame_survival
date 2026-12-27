@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0, "mat_come": 3.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -114,8 +114,8 @@ const HERMES_MORE := 0.5 ## 파도가 성을 무너트리듯이 대행 헤르메
 const FATHER_GUARD := 0.2 ## 거짓된 아비
 const FATHER_POWER := 0.1
 const REPLICA_GAP := 0.2 ## [Furioso-Replica]의 무기와 무기 사이(초)
-const REPLICA_MULT := 0.8
-const REPLICA_FLAT := 40.0
+const REPLICA_MULT := 1.8 ## 같은 스탯이면 다 맞았을 때 다인슬레이브의 불스아이보다 약하지 않게
+const REPLICA_FLAT := 80.0
 const CONE_TIME := 0.22 ## 랜스를 앞세운 돌진
 const CONE_RIDE := 0.75 ## 랜스의 길이에서 직접 달려 나가는 몫
 const AFTER_TIME := 10.0 ## 거미집 아이템의 "스킬 사용 후" 효과
@@ -577,6 +577,8 @@ const ELEFANTE_STEP := 0.4 ## 엘레판테가 한 번 벨 때마다 나아가는
 const ELEFANTE_TIME := 0.1
 const DISPOSAL_REACH := 9.13 ## 처분이 베는 직선의 길이(공격 범위의 배수)
 const DISPOSAL_HALF := 15.0
+const DISPOSAL_MULT := 3.0 ## 벨 때마다 주사위에 곱하는 값. 이것도 불스아이보다 약하지 않게
+const DISPOSAL_FLAT := 100.0 ## 마지막 베기에 붙는 피해
 const DISPOSAL_RIDE := 0.5 ## 직선에서 직접 오가는 몫
 const DISPOSAL_GAP := 0.09 ## 한 번 지나갈 때마다 걸리는 시간(초)
 const DISPOSAL_CROSS := 0.35 ## 멈춰 선 뒤 붉은 십자가 터지기까지(초)
@@ -2222,3 +2224,93 @@ const REMI_DOOM_RAY := 0.3
 const REMI_DOOM_WORD := 0.46
 const REMI_DOOM_WRITE := 0.2
 const REMI_DOOM_WORD_TIME := 0.5
+
+
+# --- 마티아스 ---
+
+const MAT_TATTOO := 4 ## 원한 문신: 근력과 체력이 이만큼마다 1 오른다.
+const MAT_SEAL := 10 ## 마검의 봉인
+const MAT_SEAL_OPEN := 7 ## 마검ㅡ레바테인을 들었을 때
+const MAT_SEAL_LINES: Array[int] = [7, 4, 0] ## 저절로 나가는 스킬이 나가는 봉인
+const MAT_UNWRAP_GAP := 0.5
+const MAT_UNWRAP_POWER := 0.15
+const MAT_UNWRAP_BURN := 0.1
+const MAT_UNWRAP_REACH: Array[float] = [2.0, 2.2, 2.5] ## 둘레 원의 반지름(공격 범위의 배수)
+const MAT_YOUTH_GUARD := 0.1
+const MAT_PAYBACK_WAIT := 5.0
+const MAT_PAYBACK_SAFE := 0.5 ## 반격하는 동안 다치지 않는 시간
+const MAT_SPIN_REACH := 1.7
+const MAT_SPIN_FLAT := 20.0
+const MAT_FUN_REACH := 2.0
+const MAT_FUN_FLAT := 30.0
+const MAT_STAMP_REACH := 1.8
+const MAT_STAMP_FLAT := 50.0
+const MAT_STAMP_LEAP := 0.9
+const MAT_STAMP_TIME := 0.24
+const MAT_THROW_REACH := 3.4 ## 던진 검이 날아가는 거리(공격 범위의 배수)
+const MAT_THROW_HALF := 14.0
+const MAT_THROW_WIND := 0.3 ## 던지기 전에 검을 크게 휘두르는 시간(초)
+const MAT_THROW_TIME := 0.24
+const MAT_THROW_STEPS := 4 ## 날아가는 동안 나누어 때리는 수
+const MAT_THROW_FLAT := 30.0
+const MAT_SWORD_TIME := 5.0
+const MAT_SWORD_SIGHT := 0.85 ## 검은 시야의 이 안쪽에 꽂힌다. 어둠 속에 꽂히면 보이지 않는다.
+const MAT_DASH_SPEED := 1000.0
+const MAT_DASH_HALF := 20.0
+
+
+# --- 보스 마티아스 ---
+
+const MAT_BOSS_HP := 0.8 ## 원한 장부가 받는 피해를 줄이는 만큼 낮춘다.
+const MAT_BOSS_INTERVAL := 1.7
+const MAT_BOSS_SECOND := 0.85 ## 2막에서 기술 사이의 간격에 곱하는 값
+const MAT_BOSS_LEDGER_GAP := 0.5 ## 원한 장부는 이 시간에 한 번까지만 쌓인다.
+const MAT_BOSS_LEDGER_EACH := 0.01
+const MAT_BOSS_LEDGER_GUARD := 0.5 ## 원한 장부로 줄어드는 피해의 한도
+const MAT_BOSS_SEAL := 10
+const MAT_BOSS_SEAL_TRIAL := 7
+const MAT_BOSS_UNWRAP_AT: Array[int] = [7, 4, 0] ## 봉인이 이만큼 남으면 포장을 벗긴다.
+const MAT_BOSS_UNWRAP_POWER: Array[float] = [0.0, 0.1, 0.3, 0.5] ## 벗긴 포장의 수에 따라 늘어나는 피해. 더하지 않고 바뀐다.
+const MAT_BOSS_UNWRAP_TIME := 1.2
+const MAT_BOSS_UNWRAP_RADIUS: Array[float] = [82.0, 98.0, 114.0]
+const MAT_BOSS_UNWRAP_RATIO: Array[float] = [1.5, 1.7, 1.9]
+const MAT_BOSS_BURN := 0.05 ## 마지막 포장을 벗긴 뒤 모든 공격에 붙는 화상. 피해의 비율
+const MAT_BOSS_BURN_TIME := 3.0
+const MAT_BOSS_COME_TIME := 0.8
+const MAT_BOSS_COME_LENGTH := Vector2(100, 170) ## 가장 짧을 때와 가장 길 때
+const MAT_BOSS_COME_WIDTH := 19.0 ## 폭의 절반
+const MAT_BOSS_COME_RATIO := 1.5
+const MAT_BOSS_COME_SPEED := 1100.0
+const MAT_BOSS_SPIN_TIME := 0.9
+const MAT_BOSS_SPIN_RADIUS := 68.0
+const MAT_BOSS_SPIN_RATIO := 1.5
+const MAT_BOSS_FUN_TIME := 1.0
+const MAT_BOSS_FUN_RADIUS := 98.0
+const MAT_BOSS_FUN_RATIO := 1.8
+const MAT_BOSS_STAMP_TIME := 1.1
+const MAT_BOSS_STAMP_RADIUS := 62.0
+const MAT_BOSS_STAMP_RATIO := 1.9
+const MAT_BOSS_STAMP_FLY := 0.18 ## 뛰어 있는 시간(초)
+const MAT_BOSS_STAMP_SHORT := 14.0 ## 원의 가운데에서 이만큼 앞에 내려선다.
+const MAT_BOSS_BULLS_EVERY := 20.0
+const MAT_BOSS_BULLS_TIME := 1.4
+const MAT_BOSS_BULLS_WIDTH := 13.0 ## 폭의 절반
+const MAT_BOSS_BULLS_RATIO := 1.7
+const MAT_BOSS_BULLS_SPEED := 1400.0 ## 던진 검이 날아가는 빠르기
+const MAT_BOSS_RUSH_TIME := 0.9
+const MAT_BOSS_RUSH_WIDTH := 24.0 ## 폭의 절반
+const MAT_BOSS_RUSH_RATIO := 2.0
+const MAT_BOSS_RUSH_SPEED := 1500.0
+const MAT_BOSS_REST := 2.5 ## 불스아이군!!! 뒤에 숨을 고르는 시간. 장부가 쌓이지 않는다.
+const MAT_BOSS_GRUDGE_EVERY := 3.0 ## 시련: 원한 갚기가 다시 준비될 때까지
+const MAT_BOSS_GRUDGE_TIME := 0.5 ## 반격의 예고. 시련의 배수를 곱하지 않은 실제 시간(초)
+const MAT_BOSS_GRUDGE_REACH := 220.0 ## 반격으로 파고드는 가장 먼 거리
+const MAT_BOSS_GRUDGE_RADIUS := 48.0 ## 반격으로 찍는 원한 스탬핑의 크기
+const MAT_BOSS_REPAY := 0.05 ## 시련: 마티아스가 받은 피해 가운데 때린 쪽에게 돌려주는 비율
+const GRUDGE_HIT_TIME := 5.0 ## 불의의 시련의 보상: 피해를 받은 뒤 이 시간 동안 피해가 늘어난다.
+
+
+# --- 마티아스의 아이템 ---
+
+const MAT_LEDGER_MAX := 15 ## 원한 장부가 세는 횟수
+const MAT_PAGE_RADIUS := 84.0 ## 보스 이담연의 책갈피: 원한 스탬핑의 반지름

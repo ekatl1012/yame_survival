@@ -34,6 +34,7 @@ var yehyeon := Yehyeon.new(self) ## 태독시의 이예현
 var mable := Mable.new(self) ## 테라기담 2의 메이블
 var sila := Sila.new(self) ## 테라기담 2의 실라
 var remiel := Remiel.new(self) ## 도시 유람기 2의 레밀 레미엘
+var matthias := Matthias.new(self) ## 도시 유람기 2의 마티아스
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
 var rin := Rin.new(self) ## 나히아의 시로가네 린
 var rei := Rei.new(self) ## 나히아의 키리사키 레이
@@ -43,6 +44,7 @@ var sienaid := Sienaid.new(self) ## 용살기담의 시에나이드와 도
 var siren := Siren.new(self) ## 용살기담의 세이렌::유키노
 var vector := Vector.new(self) ## 나히아의 벡터
 var dabi := Dabi.new(self) ## 나히아의 다비
+var mat_gear := MatGear.new(self) ## 마티아스의 아이템
 var favor := Favor.new() ## 여신의 축복
 var is_facing_one := false ## 시야 안의 적이 하나뿐인지. Game이 채운다.
 var werna := Werna.new(self) ## 테라기담 2의 베르나 메이어
@@ -77,6 +79,7 @@ var _recovery_left := 0.0 ## 이번 공격으로 리커버리 프로텍트가 �
 var _bleed := 0.0
 var _bleed_left := 0.0
 var floor_cap := 0.0 ## 바닥에 남은 불과 얼룩, 몹의 공격 한 번이 깎는 체력의 한도. 웨이브마다 Game이 정하고, 0이면 한도가 없다.
+var _is_seeping := false ## 지금 들어오는 것이 바닥이나 둘레의 지속 피해인지
 var _blow_room := INF ## 방금 맞은 공격이 아직 더 깎을 수 있는 체력
 var _bleed_tick := 0.0
 var radiance := 0 ## 보스 세레스의 총에 맞아 쌓인 광휘
@@ -162,6 +165,7 @@ func _process(delta: float) -> void:
 	mable.step(delta)
 	sila.step(delta)
 	remiel.step(delta)
+	matthias.step(delta)
 	taehyeon.step(delta)
 	rin.step(delta, is_moving)
 	rei.step(delta)
@@ -294,10 +298,13 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if attacker and attacker.relentless: # 무엇으로도 피하거나 막지 못한다.
 		last_foe = attacker
 		super(siren.suffer(_capped(amount * attacker.force() * Feats.hurt_from(attacker) * mourn("mourn_guard", -1.0) * (1.0 + damyeon.rage()), attacker)), attacker)
+		mat_gear.on_hurt()
 		office.on_hurt()
 		luna.on_hurt(attacker)
+		rei.on_hurt(attacker)
 		dabi.on_hurt()
 		sienaid.on_attacked(attacker)
+		matthias.on_attacked(attacker)
 		return true
 	if _leaping or office.untouchable > 0.0:
 		return false
@@ -350,7 +357,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
+	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + matthias.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -360,6 +367,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return true
 	office.on_touched(attacker)
 	terra.on_attacked(attacker)
+	matthias.on_attacked(attacker)
 	werna.on_attacked()
 	sienaid.on_attacked(attacker)
 	if attacker and werna.counters():
@@ -383,10 +391,21 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		harden = mini(harden + 1, Balance.HARDEN_MAX)
 	last_foe = attacker
 	super(siren.suffer(_capped(amount, attacker)), attacker)
+	if not _is_seeping or attacker is Rival: # 경쟁전에서는 상대의 공격도 스며드는 피해로 들어온다.
+		mat_gear.on_hurt()
 	office.on_hurt()
 	luna.on_hurt(attacker)
+	rei.on_hurt(attacker)
 	dabi.on_hurt()
 	return true
+
+
+## 스며드는 지속 피해는 원한 장부에 적히지 않는다.
+func seep(amount: float, attacker: Enemy = null) -> bool:
+	_is_seeping = true
+	var landed := super(amount, attacker)
+	_is_seeping = false
+	return landed
 
 
 ## 보스와 몹의 공격은 한 번에 깎는 체력에 한도가 있다.
@@ -525,6 +544,7 @@ func _lose(amount: float) -> void:
 		if not is_staggered():
 			valentina.on_stagger()
 			ruen.on_stagger() # 파도치는 가면으로도 벗어나지 못한다.
+			matthias.on_stagger()
 			_fall_apart()
 		luna.hold()
 	else:
@@ -611,6 +631,20 @@ func lose_hp(amount: float) -> void:
 	taehyeon.on_low(before)
 
 
+## 마검ㅡ레바테인의 지속 피해. 막거나 줄이지 못하고 1에서 멈추며, 맞은 것으로 치지 않는다. 흐트러지는 선을 넘으면 흐트러진다.
+func wither(amount: float) -> void:
+	if dead:
+		return
+	luna.check()
+	if luna.is_holding: # 굳건한 신앙: 체력 대신 MP가 줄지만, 이것으로는 다하지 않는다.
+		lose_mp(amount)
+		return
+	var before := hp
+	lose_hp(amount)
+	if crosses_line(before, hp):
+		stagger()
+
+
 # --- 테크 ---
 
 ## 별을 열고 운명점을 쓴다. 열 수 없으면 false.
@@ -626,13 +660,16 @@ func open_tech(star: Dictionary) -> bool:
 func gain_tech(star: Dictionary) -> void:
 	techs.open(star)
 	terra.on_open(star)
+	matthias.on_open(star)
 	for stat: String in star.get("gain", {}):
 		change_stats(stats.raise.bind(stat, star.gain[stat]))
 	if star.has("stats"):
 		change_stats(stats.raise_all.bind(star.stats))
 	for effect: String in star.get("bonus", {}):
 		change_stats(func(): stats.bonus[effect] += star.bonus[effect])
-	change_stats(func(): stats.diagonal = techs.passive("diagonal"))
+	change_stats(func():
+		stats.diagonal = techs.passive("diagonal")
+		stats.tattoo = techs.passive("mat_tattoo") > 0.0)
 	jinyeong.on_open(star)
 	take_spear()
 
@@ -678,7 +715,7 @@ func is_silenced() -> bool:
 
 ## 지금 그 키를 누르면 나가는 스킬의 별. 때에 따라 같은 키의 다음 스킬로 바뀐다.
 func skill_on(key: String) -> Dictionary:
-	return yehyeon.active(jinyeong.active(luna.active(valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key))))))))
+	return yehyeon.active(jinyeong.active(luna.active(matthias.active(valentina.active(ruen.active(unru.active(terra.active(techs.skill_on(key)))))))))
 
 
 ## 장착한 아이템이 지금 SPACE 스킬에 주는 효과. 기본 공격은 스킬이 아니라서 0이다.
@@ -776,6 +813,7 @@ func start_wave(wave: int) -> void:
 	mable.start_wave()
 	sila.start_wave()
 	remiel.start_wave()
+	matthias.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
 	rei.clear()
@@ -785,6 +823,7 @@ func start_wave(wave: int) -> void:
 	siren.start_wave()
 	vector.start_wave()
 	dabi.start_wave()
+	mat_gear.start_wave()
 	stained_left = 0.0
 	inked_left = 0.0
 	shaded = 1.0
@@ -885,6 +924,7 @@ func finish_wave(wave: int) -> Array[String]:
 	mable.finish_wave()
 	sila.finish_wave()
 	remiel.finish_wave()
+	matthias.finish_wave()
 	taehyeon.finish_wave()
 	rin.finish_wave()
 	rei.clear()
@@ -995,7 +1035,7 @@ func wave_time() -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -1131,6 +1171,7 @@ func stagger() -> void:
 	if siren.undoes_stagger(): # 소녀의 첫 번째 비밀
 		return
 	valentina.on_stagger()
+	var is_brother := matthias.on_stagger()
 	if ruen.on_stagger(): # 파도치는 가면
 		stagger_left = 0.0
 		masked.emit()
@@ -1138,6 +1179,10 @@ func stagger() -> void:
 	if techs.has("ticket"): # 황금 티켓
 		stagger_left = 0.0
 		valentina.noted.emit("황금 티켓")
+		return
+	if is_brother: # 큰형님
+		stagger_left = 0.0
+		matthias.noted.emit("큰형님")
 		return
 	if techs.passive("castling") > 0.0 and not _castling_used and not allies.is_empty():
 		_castling_used = true

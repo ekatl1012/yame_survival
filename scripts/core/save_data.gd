@@ -44,7 +44,7 @@ var styles: Array[String] = [] ## YAME DICE로 연 머리, 눈, 옷. "갈래/이
 var emotes := {} ## YAME DICE로 연 이모지의 칸("9", "0") -> 직접 적은 말. 죽어도 남는다.
 var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
-var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 저장 칸을 열 때 쓴다. 죽어도 남는다.
+var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 저장 칸이나 숨은 업적의 조건을 열 때 쓴다. 죽어도 남는다.
 var save_slots := RunSave.SLOTS ## 보통 플레이의 저장 칸 수. 죽어도 남는다.
 var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이브. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
@@ -52,6 +52,7 @@ var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
 var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이), dice_low와 dice_high(3연속 최솟값, 최댓값), fell_tree_elf와 fell_tree(세계수 부수기), slay_로 시작하는 것(스킨을 입고 보스 쓰러뜨리기)
 var hides_hp := false ## 지혜의 왕: 적의 체력 숫자를 껐는지
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
+var feat_hints: Array[String] = [] ## 이루기 전에 YAME DICE로 과제 내용을 연 숨은 업적. 죽어도 남는다.
 
 var _toast := FeatToast.new()
 
@@ -180,6 +181,21 @@ func check_feats(is_quiet := false, stats: PlayerStats = null) -> void:
 		save_file()
 		if not is_quiet:
 			_toast.push(feat)
+
+
+## 업적의 과제 내용을 볼 수 있으면 true. 숨은 업적은 이루거나 YAME DICE로 열어야 보인다.
+func knows_feat(feat: Dictionary) -> bool:
+	return not feat.has("secret") or has_feat(feat.id) or feat.id in feat_hints
+
+
+## YAME DICE를 내고 숨은 업적의 과제 내용을 연다. 업적을 이룬 것은 아니다. 모자라면 false
+func buy_hint(feat: Dictionary) -> bool:
+	if knows_feat(feat):
+		return true
+	if yame_dice < Feats.HINT_PRICE:
+		return false
+	feat_hints.append(feat.id)
+	return spend_dice(Feats.HINT_PRICE)
 
 
 ## 이뤘지만 아직 보상을 받지 않은 업적이면 true
@@ -317,6 +333,7 @@ func _forget() -> void:
 	best_wave = 0
 	feats.clear()
 	feat_gifts.clear()
+	feat_hints.clear()
 	deeds.clear()
 	hides_hp = false
 
@@ -326,7 +343,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "deeds": deeds, "hides_hp": hides_hp}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp}, "\t"))
 
 
 func load_file() -> void:
@@ -363,6 +380,8 @@ func load_file() -> void:
 	hides_hp = data.get("hides_hp") == true
 	if data.get("feat_gifts") is Array:
 		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
+	if data.get("feat_hints") is Array:
+		feat_hints.assign(data.feat_hints.filter(func(id): return id is String))
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)
 	if data.get("defeated") is Dictionary:
 		defeated = data.defeated

@@ -167,7 +167,7 @@ func all_together() -> bool:
 
 ## 받는 피해가 줄어드는 비율. 늘어나는 효과는 음수로 더한다.
 func guard() -> float:
-	var total := _p.inventory.effect("guard") + restraint * Balance.RESTRAINT_GUARD
+	var total := _p.inventory.effect("guard") + _p.mat_gear.guard() + restraint * Balance.RESTRAINT_GUARD
 	if _p.passive("eka") > 0.0:
 		total += Balance.EKA_LOW_GUARD if _p.is_low() else Balance.EKA_GUARD
 	if black_heart_left > 0.0 and not _p.is_staggered():

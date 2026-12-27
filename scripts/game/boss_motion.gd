@@ -48,6 +48,7 @@ const ROWS := {
 	"taesun": ["cross", "cross2", "appear", "aid", "release", "throw", "rain"],
 	"tanu": ["yap", "slam", "pound", "bullseye", "unseal"],
 	"trent": ["resonance", "accel", "accel2", "accel_end", "rondo", "rondo2", "cross"],
+	"matthias": ["come", "come2", "spin", "fun", "stamp", "unwrap", "unwrap2", "unwrap3", "throw", "rush"],
 	"valentina": ["colpi", "colpi2", "coniglio", "elefante", "elefante2", "elefante_end", "disposal", "disposal2", "cervo", "cervo2"],
 	"werna": ["bell", "wrap", "wool", "bloom", "stitch", "needle", "guard"],
 	"yami": ["step", "breath", "breath2", "danji", "draw", "whirl"],
@@ -65,6 +66,8 @@ const ROWS := {
 enum Stage { NONE, WIND, HIT, REST, PLAY }
 
 var moves: Array[String] = [] ## 그림의 줄 순서대로 적은 동작의 이름
+var hold_time := HOLD
+var rest_step := REST_STEP
 
 var _stage := Stage.NONE
 var _is_plain := false ## 휘두르는 장면에 그려진 칼빛, 빛줄기, 창을 건너뛰고 곧바로 휘두른 자세가 된다. 겨눈 방향으로 따로 그리는 기술에 쓴다.
@@ -148,11 +151,11 @@ func step(delta: float, is_walking: bool) -> void:
 			column = WIND + mini(int(_time / HIT_STEP), HIT - 1)
 			if _is_plain:
 				column = WIND - 1 if _time < HIT_STEP else WIND + HIT
-			if _time >= HIT * HIT_STEP + HOLD:
+			if _time >= HIT * HIT_STEP + hold_time:
 				_stage = Stage.REST
 				_time = 0.0
 		Stage.REST:
-			column = WIND + HIT + int(_time / REST_STEP)
+			column = WIND + HIT + int(_time / rest_step)
 			if column >= COLUMNS:
 				_stage = Stage.NONE
 		Stage.PLAY:

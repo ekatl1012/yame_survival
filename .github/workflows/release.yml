@@ -43,6 +43,12 @@ jobs:
           unzip -q editor.zip && mv "Godot_v${GODOT}_linux.x86_64" ~/godot/godot
           unzip -qj templates.tpz templates/version.txt templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe -d ~/godot/templates
 
+      - uses: actions/cache@v6 # 바뀌지 않은 그림을 다시 읽어 들이지 않게 한다.
+        with:
+          path: .godot
+          key: import-${{ env.GODOT }}-${{ github.run_number }}
+          restore-keys: import-${{ env.GODOT }}-
+
       - name: 게임 만들기
         run: |
           mkdir -p ~/.local/share/godot/export_templates build
@@ -55,9 +61,11 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           for scene in boot game; do
-            timeout 60 ~/godot/godot --headless --main-pack "$GITHUB_WORKSPACE/build/YAME_SURVIVAL.pck" --quit-after 300 "res://scenes/$scene.tscn" 2>&1 | tee run.log
-            if grep -q "ERROR" run.log; then exit 1; fi
+            (timeout 60 ~/godot/godot --headless --main-pack "$GITHUB_WORKSPACE/build/YAME_SURVIVAL.pck" --quit-after 300 "res://scenes/$scene.tscn" > $scene.log 2>&1 || echo "ERROR: $scene 끝나지 않음" >> $scene.log) &
           done
+          wait
+          cat boot.log game.log
+          if grep -q "ERROR" boot.log game.log; then exit 1; fi
 
       - name: 배포
         env:
@@ -67,6 +75,6 @@ jobs:
           engine="${GODOT%-stable}"; [[ "$engine" == *.*.* ]] || engine="$engine.0"
           printf '{"version":"%s","engine":"%s","size":%s,"sha256":"%s"}\n' "$VERSION" "$engine" \
             "$(stat -c %s YAME_SURVIVAL.pck)" "$(sha256sum YAME_SURVIVAL.pck | cut -d' ' -f1)" > version.json
-          zip -9 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck
+          zip -6 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck
           gh release create "v$VERSION" YAME_SURVIVAL.zip YAME_SURVIVAL.pck version.json \
             --target "$GITHUB_SHA" --title "YAME_SURVIVAL $VERSION" --generate-notes

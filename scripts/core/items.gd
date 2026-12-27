@@ -217,6 +217,11 @@ const ICONS := {
 	"spirit_tear": preload("res://assets/ui/item_spirit_tear.png"),
 	"high_circlet": preload("res://assets/ui/item_high_circlet.png"),
 	"tree_seed": preload("res://assets/ui/item_tree_seed.png"),
+	"mat_shades": preload("res://assets/ui/item_mat_shades.png"),
+	"mat_chain": preload("res://assets/ui/item_mat_chain.png"),
+	"mat_cape": preload("res://assets/ui/item_mat_cape.png"),
+	"mat_ledger": preload("res://assets/ui/item_mat_ledger.png"),
+	"mat_laevatein": preload("res://assets/ui/item_mat_laevatein.png"),
 }
 
 ## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
@@ -472,6 +477,16 @@ const THEMES := {
 			"text": "가하는 피해 +10%\n칼리스토의 스킬이면 주사위의 최솟값과 최댓값 +5"},
 		{"id": "wisdom_sword", "name": "지혜성도", "slot": "weapon", "owner": "yoru", "grade": 3, "effects": {"cooldown": [0.1, 0.1], "echo": [0.0, 0.2]},
 			"text": "스킬 쿨타임 -10%\n시오미 요루의 스킬이면 맞은 적에게\n1초 뒤 준 피해의 20%만큼 추가 피해"},
+		{"id": "mat_shades", "name": "검은 선글라스", "slot": "head", "owner": "matthias", "grade": 0, "raises": {"str": 2, "vit": 2}, "effects": {},
+			"text": "근력, 체력 +2"},
+		{"id": "mat_chain", "name": "다리에 감은 금사슬", "slot": "shoes", "owner": "matthias", "grade": 1, "raises": {"vit": 5}, "effects": {"stagger_guard": [0.1, 0.1]},
+			"text": "체력 +5\n흐트러진 동안 받는 피해 -10%"},
+		{"id": "mat_cape", "name": "보라색 털 망토", "slot": "clothes", "owner": "matthias", "grade": 2, "raises": {"vit": 5}, "effects": {"guard": [0.05, 0.05], "mat_cape": [0.05, 0.05]},
+			"text": "체력 +5\n받는 피해 -5%\n체력이 절반 이하면 대신 -10%"},
+		{"id": "mat_ledger", "name": "원한 장부", "slot": "accessory", "owner": "matthias", "grade": 4, "raises": {"str": 8, "vit": 8}, "effects": {"mat_grudge": [0.01, 0.02]},
+			"text": "근력, 체력 +8\n맞을 때마다 그 웨이브 동안\n가하는 피해 +1%(최대 15%)\n마티아스의 스킬이면 대신 +2%(최대 30%)"},
+		{"id": "mat_laevatein", "name": "마검ㅡ레바테인", "slot": "weapon", "owner": "matthias", "grade": 5, "raises": {"vit": 8, "str": 8, "agi": 8, "mag": 8, "pro": 8}, "effects": {"power": [0.6, 1.0], "mat_burn": [0.1, 0.1], "mat_open": [1.0, 1.0], "mat_doom": [0.01, 0.01]},
+			"text": "모든 스탯 +8\n가하는 피해 +60%\n마티아스의 스킬이면 대신 +100%\n모든 공격이 피해의 10%만큼 화상\n유적 속 검의 봉인을 열었다면 봉인 7로 시작\n적이 있는 동안 나, 소환된 아군, 파티원 모두\n1초마다 최대 체력의 1%를 잃음"},
 	],
 	"garden": [
 		{"id": "bandage_roll", "name": "붕대", "slot": "accessory", "owner": "werna", "grade": 0, "effects": {"rest": [0.02, 0.02], "bandage_more": [1.0, 1.0]},

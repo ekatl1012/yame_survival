@@ -6,6 +6,7 @@ const PATH := "res://assets/sprites/move_%s.png"
 const MORE := {
 	"damyeon": ["damyeon_blind"], "ruen": ["ruen_bare"], "rin": ["rin_mask"], "luna": ["luna_free", "luna_eye"], "sila": ["sila_free"],
 	"sienaid": ["sienaid_bare"], "werna": ["barheit"], "jinyeong": ["jinyeong_s"], "yehyeon": ["yehyeon_s"],
+	"matthias": ["matthias_s1", "matthias_s2", "matthias_s3", "matthias_s4"],
 }
 
 static var _sheets := {} ## 경로 -> 그림. 뒤에서 불러오는 중이면 null

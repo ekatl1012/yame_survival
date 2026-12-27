@@ -53,6 +53,7 @@ const PAGES := {
 	"taesun": ["aid", "성검의 빛"], "ruhen": ["harden_up", "단단해지기"], "arganess": ["wheel", "운명의 수레바퀴"], "yukino": ["grip", "그림자의 권능"],
 	"trent": ["resonance", "공명"], "unru": ["snail", "소망 :: 우렁각시"], "ruen": ["castle_fall", "카두세우스ㅡ낫"],
 	"valentina": ["elefante", "세치오나투라 디 엘레판테"],
+	"matthias": ["mat_stamp", "원한 스탬핑"],
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
@@ -397,6 +398,13 @@ func _cast_page(page: String) -> void:
 				var spot := from + way * BossValentina.ELEFANTE_STEP * (i + 0.5)
 				var sheet := "val_elefante_end" if i == 2 else "val_elefante"
 				_warn_circle(spot, 46.0, 0.95 + i * 0.25, 1.6, func(): _effects.play(sheet, spot, way.angle(), 46.0 / BossValentina.DRAWN.val_elefante, false, i % 2 == 1))
+		"matthias": # 뛰어올라 내가 선 자리의 큰 원을 내려찍는다.
+			var goal := at.clamp(_area.grow(-34).position, _area.grow(-34).end)
+			_warn_circle(at, Balance.MAT_PAGE_RADIUS, 1.1, 2.6, func():
+				_show_line("lightstep", position + CHEST, goal + CHEST, 148.0, true)
+				position = goal
+				_effects.play("mat_stamp", at, 0.0, Balance.MAT_PAGE_RADIUS / 78.0)
+				shaken.emit(6.0))
 		"pilhyeon":
 			for i in 3:
 				var ray := way.rotated((i - 1) * 0.3)

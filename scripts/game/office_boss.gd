@@ -10,7 +10,7 @@ enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
 	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "valentina": "발렌치나", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "jinyeong": "이진영", "yehyeon": "이예현", "mable": "메이블", "taehyeon": "이태현", "rin": "시로가네 린", "rei": "키리사키 레이", "werna": "베르나 메이어", "ceres": "세레스",
-	"luna": "루나", "vector": "벡터", "dabi": "다비", "sienaid": "시에나이드", "do": "도", "siren_yukino": "세이렌::유키노", "sila": "실라", "remiel": "레밀 레미엘"}
+	"luna": "루나", "vector": "벡터", "dabi": "다비", "sienaid": "시에나이드", "do": "도", "siren_yukino": "세이렌::유키노", "sila": "실라", "remiel": "레밀 레미엘", "matthias": "마티아스"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -32,6 +32,7 @@ const SHEETS := {
 	"siren_yukino": preload("res://assets/sprites/boss_siren_yukino.png"),
 	"sila": preload("res://assets/sprites/boss_sila.png"),
 	"remiel": preload("res://assets/sprites/boss_remiel.png"),
+	"matthias": preload("res://assets/sprites/boss_matthias.png"),
 }
 const WALK_SPEED := 62.0
 const STRIKE_TIME := 0.3
@@ -72,6 +73,7 @@ var _later: Array[Dictionary] = [] ## {left, call}
 var _time := 0.0
 var _dash_to := Vector2.ZERO
 var _dash_speed := 0.0
+var _rolled := 0.0 ## 방금 때린 공격에서 나온 피해
 var _motion: BossMotion ## 이어지는 동작. 없으면 자세 그림 다섯 장으로만 움직인다.
 var _ghost_wait := 0.0
 var _was := Vector2.INF ## 지난 프레임의 자리
@@ -113,6 +115,7 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"siren_yukino": return BossSiren.new(kind, wave)
 		"sila": return BossSila.new(kind, wave)
 		"remiel": return BossRemiel.new(kind, wave)
+		"matthias": return BossMatthias.new(kind, wave)
 	return BossIeum.new(kind, wave)
 
 
@@ -451,7 +454,8 @@ func _strike_down(fighters: Array[Fighter], ratio: float, show: Callable, after:
 		var target := _player
 		if fighter is Player: # 다인전에서는 맞은 사람마다 그 사람을 노린 것처럼 한다.
 			_player = fighter
-		if fighter.take_damage(Piece.dice(1, damage * ratio * _against(fighter)), self):
+		_rolled = Piece.dice(1, damage * ratio * _against(fighter))
+		if fighter.take_damage(_rolled, self):
 			hit_player = hit_player or fighter == target
 			if after.is_valid():
 				after.call(fighter)

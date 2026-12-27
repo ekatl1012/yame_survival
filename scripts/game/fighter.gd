@@ -25,6 +25,8 @@ var has_walked := false ## 이번 프레임에 스스로 움직였는지. 벽에
 var nerve := 0.0 ## 신경 손상
 var stunned := 0.0 ## 신경 손상으로 기절한 시간(초)
 
+var is_seeping := false ## 조금씩 들어오는 피해를 받는 중인지
+
 var _nerve_rest := 0.0 ## 터진 뒤 다시 쌓이기 시작할 때까지
 var _nerve_quiet := 0.0 ## 줄어들기 시작할 때까지
 var _cooldown := 0.0
@@ -104,7 +106,9 @@ func take_sure_damage(amount: float) -> void:
 func seep(amount: float, attacker: Enemy = null) -> bool:
 	var before := _invincible
 	_invincible = 0.0
+	is_seeping = true
 	var landed := take_damage(amount, attacker)
+	is_seeping = false
 	_invincible = before
 	return landed
 
@@ -157,6 +161,12 @@ func _lose(amount: float) -> void:
 		hero.rotation = PI / 2
 		hero.stop_motion()
 		died.emit()
+
+
+## 마검ㅡ레바테인의 지속 피해. 막거나 줄이지 못하고 1에서 멈추며, 맞은 것으로 치지 않는다.
+func wither(amount: float) -> void:
+	if not dead:
+		hp = maxf(hp - amount, minf(hp, 1.0))
 
 
 ## 남은 공격 쿨타임을 줄인다.

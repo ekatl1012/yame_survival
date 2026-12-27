@@ -32,6 +32,7 @@ const BOSS_ICONS := {
 	"sie_faith": preload("res://assets/ui/count_sie_faith.png"),
 	"sila_blood": preload("res://assets/ui/count_sila_blood.png"),
 	"remi_thirst": preload("res://assets/ui/count_remi_thirst.png"),
+	"mat_ledger": preload("res://assets/ui/count_mat_ledger.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -46,6 +47,7 @@ const COUNTERS := {
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
 	"remi_thirst": ["갈증", preload("res://assets/ui/count_remi_thirst.png")],
 	"remi_best": ["최강", preload("res://assets/ui/count_remi_best.png")],
+	"mat_seal": ["마검의 봉인", preload("res://assets/ui/count_mat_seal.png")],
 	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
@@ -58,6 +60,7 @@ const COUNTERS := {
 	"bullet": ["흑염", preload("res://assets/ui/count_flame.png")],
 	"revenge": ["앙갚음", preload("res://assets/ui/count_revenge.png")],
 	"grudge": ["원한", preload("res://assets/ui/count_grudge.png")],
+	"mat_grudge": ["원한 장부", preload("res://assets/ui/item_mat_ledger.png")],
 	"seal": ["피의 봉인", preload("res://assets/ui/count_seal.png")],
 	"plate": ["방패", preload("res://assets/ui/count_plate.png")],
 	"souls": ["영혼", preload("res://assets/ui/count_soul.png")],
@@ -100,6 +103,7 @@ const COUNTERS := {
 }
 
 const FEATHER := preload("res://assets/ui/item_icarus_wings.png") ## 이카로스의 날개. 장착했을 때만 스킬 칸 옆에 보인다.
+const MAT_SEALS: Array[Texture2D] = [preload("res://assets/ui/count_mat_seal.png"), preload("res://assets/ui/count_mat_seal1.png"), preload("res://assets/ui/count_mat_seal2.png"), preload("res://assets/ui/count_mat_seal3.png")] ## 풀린 단계마다의 레바테인
 const FORESIGHT_HOT := preload("res://assets/ui/foresight_hot.png") ## 예지안이 0일 때
 const AMMO := {"silver": preload("res://assets/ui/ammo_silver.png"), "holy": preload("res://assets/ui/ammo_holy.png"), "empty": preload("res://assets/ui/ammo_empty.png")} ## 세레스의 탄창
 const AMMO_STEP := 14.0
@@ -272,6 +276,8 @@ func _process(_delta: float) -> void:
 	if _counters.foresight.row.visible:
 		var is_hot := p.valentina.foresight <= 0 and p.techs.has("foresight")
 		_counters.foresight.icon.texture = UiKit.scaled(FORESIGHT_HOT if is_hot else COUNTERS.foresight[1], 2)
+	if _counters.mat_seal.row.visible:
+		_counters.mat_seal.icon.texture = UiKit.scaled(MAT_SEALS[Matthias.stage_of(p.matthias.seal)], 2)
 	_fate.text = str(p.inventory.fate_points)
 	_fate.get_parent().visible = not p.inventory.is_fateless
 	for key in SKILL_KEYS:
@@ -465,6 +471,7 @@ func _count(id: String) -> String:
 		"sila_burst": return str(_game.player.sila.resist)
 		"remi_thirst": return "갈증" if _game.player.remiel.is_thirsty() else "%d초" % ceili(_game.player.remiel.thirst_left())
 		"remi_best": return _game.player.remiel.slot_text()
+		"mat_seal": return str(_game.player.matthias.seal)
 		"white_night": return "강림" if office.advent else str(ceili(office.faith))
 		"apocalypse": return str(office.eggs)
 		"orchestra": return str(office.movement)
@@ -474,6 +481,7 @@ func _count(id: String) -> String:
 		"souls": return str(terra.souls)
 		"moon": return str(terra.moon)
 		"reaper": return str(_game.player.unru.souls)
+		"mat_grudge": return str(_game.player.mat_gear.ledger)
 		"heaven_stack": return "x%.1f" % _game.player.unru.counter_power()
 		"ambush": return "x%d" % int(pow(2.0, _game.player.unru.ambush))
 		"bloom_ego": return _game.player.unru.moon_text()
@@ -577,8 +585,12 @@ func _update_slot(action: String) -> void:
 		if star.get("skill", "") == "bookmark": # 다음에 나갈 장
 			texture = Techs.icon(Techs.SKILLS[_game.player.damyeon.current()].picture)
 			page = _game.player.damyeon.page + 1
+		var can_ride: bool = star.get("skill", "") == "mat_bullseye" and _game.matthias_skills.can_ride()
+		if can_ride: # 꽂힌 검이 남은 시간. 다시 누르면 돌진한다.
+			usable = true
+			page = ceili(_game.player.matthias.sword_left)
 		if star.has("skill"):
-			wait = 0.0 if _game.player.seonghyeon.is_free(action) else _game.player.skill_wait_ratio(star.skill)
+			wait = 0.0 if _game.player.seonghyeon.is_free(action) or can_ride else _game.player.skill_wait_ratio(star.skill)
 		if _game.is_sealed(action):
 			texture = LOCK
 			usable = false

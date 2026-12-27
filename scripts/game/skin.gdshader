@@ -6,11 +6,17 @@ uniform int rows = 1;
 uniform float lift = 0.0; // 서 있는 그림보다 발밑의 여백이 더 넓은 만큼(도트)
 uniform bool cracked = false;
 uniform bool threads = false; // 실라처럼 가는 실을 두르는 모습. 실에는 외곽선을 두르지 않는다.
+uniform bool inky = false; // 라 마리오네트 데 헤르메스처럼 먹이 흩날리는 모습. 먹에는 외곽선을 두르지 않는다.
 uniform bool eyes_open = false; // 공운루가 삭망을 써서 앞머리에 가린 눈이 보인다.
 uniform sampler2D cracks : filter_nearest;
 uniform vec4 gold : source_color = vec4(0.94, 0.85, 0.46, 1.0);
 
 #include "res://scripts/game/unru_eye.gdshaderinc"
+
+// 가장 까만 색은 먹에만 쓴다.
+bool is_ink(vec4 dot) {
+	return dot.a > 0.5 && max(dot.r, max(dot.g, dot.b)) < 0.06;
+}
 
 void fragment() {
 	vec2 size = 1.0 / TEXTURE_PIXEL_SIZE;
@@ -26,6 +32,10 @@ void fragment() {
 					vec2 on = way * TEXTURE_PIXEL_SIZE;
 					vec2 side = way.yx * TEXTURE_PIXEL_SIZE;
 					thick = texture(TEXTURE, at + on * 2.0).a > 0.5 && texture(TEXTURE, at + on * 3.0).a > 0.5 && texture(TEXTURE, at + on + side).a > 0.5 && texture(TEXTURE, at + on - side).a > 0.5;
+				}
+				if (inky) { // 먹의 가장자리에는 잿빛도 섞여 있어 안쪽의 두 도트까지 본다.
+					vec2 on = way * TEXTURE_PIXEL_SIZE;
+					thick = texture(TEXTURE, at + on * 2.0).a > 0.5 && texture(TEXTURE, at + on * 3.0).a > 0.5 && !is_ink(texture(TEXTURE, at)) && !is_ink(texture(TEXTURE, at + on)) && !is_ink(texture(TEXTURE, at + on * 2.0));
 				}
 				if (thick) {
 					COLOR = gold;

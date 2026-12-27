@@ -115,6 +115,7 @@ func _ready() -> void:
 	for l: Label in [_head, _note]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_child(StruckName.new())
 	_place(_head, Rect2(0, 620, 1280, 30))
 	_place(_note, Rect2(0, 652, 1280, 60))
 	_points = UiKit.label("", 32, LIGHT, UiKit.BOLD)
@@ -343,6 +344,8 @@ func _add_star(at: Vector2, links: Array, text: String, big: bool, action := Cal
 	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_nodes.add_child(l)
+	if star.get("id", "") == "mat_bro":
+		l.add_child(StruckName.new())
 	_stars.append({"pos": at, "links": links, "big": big, "phase": randf() * TAU, "star": star, "button": b, "label": l})
 	_fit_star(_stars[index])
 
