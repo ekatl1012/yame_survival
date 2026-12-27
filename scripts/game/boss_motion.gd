@@ -42,6 +42,7 @@ const ROWS := {
 	"jinyeong": ["iai", "crescent", "crescent2", "call", "burst", "fan", "flow", "wheel", "shrink", "aura"],
 	"yehyeon": ["cut", "stab", "flame", "verdict", "time", "rampage", "rampage2", "butcher", "rage", "advent", "myeol", "sal"],
 	"mable": ["cut", "cut2", "parry", "stab", "hide", "rise", "shred", "shred2", "awe"],
+	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
 	"sila": ["hwa", "hyeol", "geom", "gi", "stage"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],
 	"taesun": ["cross", "cross2", "appear", "aid", "release", "throw", "rain"],

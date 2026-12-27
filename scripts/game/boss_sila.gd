@@ -193,9 +193,9 @@ func _wear(is_free: bool) -> void:
 
 # --- 기술 ---
 
-## 화: 원 셋이 발밑, 그 너머, 그 앞에서 차례로 조인다.
+## 혈화: 원 셋이 발밑, 그 너머, 그 앞에서 차례로 조인다.
 func _hwa() -> void:
-	noted.emit("화")
+	noted.emit("혈화")
 	_act("hwa", Balance.VBOSS_HWA_TIME)
 	_spend(Balance.VBOSS_HWA_COST)
 	_add_blood(1)
@@ -364,7 +364,7 @@ func _homes() -> Array[Vector2]:
 
 # --- 해방의 시련 ---
 
-## 물든 바닥: 화와 혈전이 지나간 자리가 한동안 붉게 남는다.
+## 물든 바닥: 혈화와 혈전이 지나간 자리가 한동안 붉게 남는다.
 func _pool(at: Vector2, radius: float) -> void:
 	if trial:
 		_pools.append({"at": at.round(), "radius": radius, "left": Balance.VBOSS_POOL_TIME})

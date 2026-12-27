@@ -10,6 +10,8 @@ const KEYS := [
 	[["C"], "프로필, 가방, 도감"],
 	[["T"], "TABLE (스킬 테크)"],
 	[["Esc"], "일시정지, 창 닫기"],
+	[["1", "~", "0"], "이모지 (` 키는 목록)"],
+	[["Tab"], "화면 캡처"],
 ]
 const RULES := [
 	["빨간 영역을 피하세요", "적의 공격은 모두 떨어질 자리가 먼저 붉어집니다."],
@@ -30,14 +32,19 @@ func _fill() -> void:
 static func write(book: BookScreen) -> void:
 	var left := book.left
 	book._heading(left, "조작")
-	left.add_theme_constant_override("separation", 4)
+	left.add_theme_constant_override("separation", 10)
 	for line: Array in KEYS:
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
 		var caps := UiKit.row(6, line[0].map(UiKit.keycap))
 		caps.alignment = BoxContainer.ALIGNMENT_BEGIN
 		v.add_child(caps)
-		v.add_child(book._text(line[1]))
+		var words := book._text(line[1])
+		var wide: float = line[0].reduce(func(sum, key): return sum + _wide(key) + 20.0, _wide(line[1])) # 20은 키 이름표의 테두리와 간격
+		if wide <= PAGE.x - 16.0: # 한 줄에 들어가면 키 옆에 적는다.
+			caps.add_child(words)
+		else:
+			v.add_child(words)
 		left.add_child(v)
 	book._heading(book.right, "게임 방법")
 	var rules := VBoxContainer.new()
@@ -46,3 +53,7 @@ static func write(book: BookScreen) -> void:
 		rules.add_child(book._text(rule[0], UiKit.INK, UiKit.BOLD))
 		rules.add_child(book._text(rule[1]))
 	book._scroll(book.right, rules)
+
+
+static func _wide(text: String) -> float:
+	return UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x

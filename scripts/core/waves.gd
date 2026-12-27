@@ -114,7 +114,18 @@ const ELF_MIX := {
 	8: {"elf_blade": 20, "elf_archer": 10, "elf_spirit": 10, "high_blade": 20, "high_archer": 20, "high_spirit": 20},
 	9: {"elf_blade": 15, "elf_archer": 10, "elf_spirit": 10, "high_blade": 20, "high_archer": 20, "high_spirit": 25},
 }
-const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX, "templar": Balance.TEMPLARS_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
+const SHI_MIX := {
+	1: {"shi_5": 100},
+	2: {"shi_5": 65, "shi_4": 35},
+	3: {"shi_5": 55, "shi_4": 45},
+	4: {"shi_5": 40, "shi_4": 30, "shi_3": 30},
+	5: {"shi_5": 35, "shi_4": 35, "shi_3": 30},
+	6: {"shi_5": 30, "shi_4": 35, "shi_3": 35},
+	7: {"shi_5": 25, "shi_4": 25, "shi_3": 25, "shi_2": 25},
+	8: {"shi_5": 20, "shi_4": 25, "shi_3": 25, "shi_2": 30},
+	9: {"shi_5": 15, "shi_4": 25, "shi_3": 25, "shi_2": 35},
+}
+const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX, "templar": Balance.TEMPLARS_MAX, "shi_2": Balance.SHI_2_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
 ## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
 const SHARES := {
 	"china": [Balance.ALLEY, "rat"],
@@ -124,6 +135,7 @@ const SHARES := {
 	"garden": [Balance.GARDEN, "ayao"],
 	"holy_land": [Balance.HOLY, "pilgrim"],
 	"elvenheim": [Balance.ELF, "elf_blade"],
+	"tsa": [Balance.SHI, "shi_5"],
 }
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
@@ -140,6 +152,7 @@ const THEMES := {
 	"garden": {"name": "계원", "ground": preload("res://assets/sprites/garden.png"), "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila"]},
 	"holy_land": {"name": "성국", "ground": preload("res://assets/sprites/holy_land.png"), "mix": HOLY_MIX, "bosses": ["luna"]},
 	"elvenheim": {"name": "엘븐하임", "ground": preload("res://assets/sprites/elven.png"), "mix": ELF_MIX, "bosses": ["sienaid+do", "siren_yukino"]},
+	"tsa": {"name": "T사", "ground": preload("res://assets/sprites/tsa.png"), "mix": SHI_MIX, "bosses": ["remiel"]},
 }
 
 

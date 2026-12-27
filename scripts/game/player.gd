@@ -33,6 +33,7 @@ var jinyeong := Jinyeong.new(self) ## 태독시의 이진영
 var yehyeon := Yehyeon.new(self) ## 태독시의 이예현
 var mable := Mable.new(self) ## 테라기담 2의 메이블
 var sila := Sila.new(self) ## 테라기담 2의 실라
+var remiel := Remiel.new(self) ## 도시 유람기 2의 레밀 레미엘
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
 var rin := Rin.new(self) ## 나히아의 시로가네 린
 var rei := Rei.new(self) ## 나히아의 키리사키 레이
@@ -140,7 +141,7 @@ func _process(delta: float) -> void:
 		return
 	var is_dashing := _dash_left > 0.0 and dash_velocity != Vector2.ZERO
 	if _dash_left > 0.0:
-		move_to(position + dash_velocity * delta)
+		rush_to(position + dash_velocity * delta)
 		_dash_left -= delta
 	else:
 		dash_velocity = Vector2.ZERO
@@ -160,6 +161,7 @@ func _process(delta: float) -> void:
 	yehyeon.step(delta)
 	mable.step(delta)
 	sila.step(delta)
+	remiel.step(delta)
 	taehyeon.step(delta)
 	rin.step(delta, is_moving)
 	rei.step(delta)
@@ -773,6 +775,7 @@ func start_wave(wave: int) -> void:
 	yehyeon.start_wave()
 	mable.start_wave()
 	sila.start_wave()
+	remiel.start_wave()
 	taehyeon.start_wave()
 	rin.start_wave(wave)
 	rei.clear()
@@ -859,6 +862,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("sila_token") > 0.0:
 			for stat in Sila.STATS:
 				change_stats(stats.raise.bind(stat, Balance.SILA_TOKEN_RAISE))
+		if techs.passive("remi_third") > 0.0:
+			for stat in Remiel.STATS:
+				change_stats(stats.raise.bind(stat, Balance.REMI_THIRD_RAISE))
 		if techs.passive("mab_step") > 0.0:
 			change_stats(stats.raise.bind("agi", Balance.MAB_STEP_RAISE))
 		if techs.passive("endless_hunt") > 0.0:
@@ -878,6 +884,7 @@ func finish_wave(wave: int) -> Array[String]:
 	yehyeon.finish_wave()
 	mable.finish_wave()
 	sila.finish_wave()
+	remiel.finish_wave()
 	taehyeon.finish_wave()
 	rin.finish_wave()
 	rei.clear()
@@ -953,7 +960,7 @@ func space_power() -> float:
 	if strike() == Techs.BASIC:
 		return 1.0
 	return (1.0 + passive("space_power") + office.space_power() + seolui.space_power()) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * luna.skill_power(Techs.STRIKES[strike()].owner) * dabi.skill_power(Techs.STRIKES[strike()].owner) * sila.skill_power(Techs.STRIKES[strike()].owner) * siren.sword_power(strike()) * unru.cast_power * seolui.skill_power()
+			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * luna.skill_power(Techs.STRIKES[strike()].owner) * dabi.skill_power(Techs.STRIKES[strike()].owner) * sila.skill_power(Techs.STRIKES[strike()].owner) * remiel.skill_power(Techs.STRIKES[strike()].owner) * siren.sword_power(strike()) * unru.cast_power * seolui.skill_power()
 
 
 ## Q/E/R 스킬 피해의 배수
@@ -961,7 +968,7 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power()
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power()
 
 
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
@@ -969,6 +976,7 @@ func ready_leech() -> void:
 	_recovery_left = stats.max_hp() * Balance.RECOVERY_CAP
 	rei.ready_sip()
 	siren.ready_sip()
+	remiel.ready_sip()
 
 
 ## 리커버리 프로텍트: 실제로 깎은 체력의 일부를 회복한다. 쓰러뜨리고 남은 피해는 세지 않는다.
@@ -1113,7 +1121,7 @@ func use_mp(amount: float) -> bool:
 ## 스킬을 추가할 때는 is_staggered()가 true이면 발동하지 않게 하고, 패시브는 passive()로 읽는다.
 ## 캐슬링으로 아군과 자리를 바꾸거나, 얼룩진 파편을 쓰면 흐트러지지 않는다.
 func stagger() -> void:
-	if taehyeon.unbroken_left > 0.0: # 꺾이지 않는 마음
+	if taehyeon.unbroken_left > 0.0 or remiel.steady_left > 0.0: # 꺾이지 않는 마음, 마지막 슬롯
 		return
 	if luna.is_holding: # 이미 흐트러져 있고, 무엇으로도 벗어나지 못한다.
 		return

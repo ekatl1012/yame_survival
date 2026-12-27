@@ -1,6 +1,6 @@
 class_name SilaSkills
 extends SkillCaster
-## 실라의 실: 화, 혈전, 혈염검, 기염혈상과 135번째 스테이지. 날염 동안 등 뒤에 붉은 기운이 오른다.
+## 실라의 실: 혈화, 혈전, 혈염검, 기염혈상과 135번째 스테이지. 날염 동안 등 뒤에 붉은 기운이 오른다.
 
 const AURA := preload("res://assets/effects/sila_aura.png")
 const AURA_FRAMES := 16
@@ -65,7 +65,7 @@ func _pay(ratio: float) -> bool:
 
 # --- SPACE ---
 
-## 화의 연출. 아군이 쓰면 흐리다.
+## 혈화의 연출. 아군이 쓰면 흐리다.
 func draw_strike(origin: Vector2, direction: Vector2, reach: float, gray: bool) -> void:
 	var radius: float = reach * Techs.STRIKES.sila_hwa.reach * Balance.SLAM_RADIUS
 	var size := radius / HWA_DRAWN

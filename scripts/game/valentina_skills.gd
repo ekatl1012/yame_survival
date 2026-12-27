@@ -89,14 +89,18 @@ func _cast_disposal() -> void:
 	var way := _player.facing
 	var length := _range() * Balance.DISPOSAL_REACH
 	var ride := _game.clear_way(from, way * length * Balance.DISPOSAL_RIDE)
+	var is_blocked := ride.length() < length * Balance.DISPOSAL_RIDE - 0.1 # 구조물에 막히면 베는 줄은 그대로 두고 몸만 미끄러진다.
 	var struck := {} # 적 -> 마지막으로 베인 자리
 	_game.flash(Color("2a0a08"), 0.45, 0.5)
 	for i in 5:
 		if i > 0 and not await _wait(Balance.DISPOSAL_GAP):
 			return
 		var is_back := i % 2 == 1
-		_player.position = from + ride if is_back else from # 앞의 돌진이 조금 지나쳤더라도 선 위에서 돌아선다.
-		_ride(-ride if is_back else ride, Balance.DISPOSAL_GAP)
+		if is_blocked:
+			_ride(from - _player.position if is_back else way * length * Balance.DISPOSAL_RIDE, Balance.DISPOSAL_GAP)
+		else:
+			_player.position = from + ride if is_back else from # 앞의 돌진이 조금 지나쳤더라도 선 위에서 돌아선다.
+			_ride(-ride if is_back else ride, Balance.DISPOSAL_GAP)
 		_play("val_disposal", chest + way * length / 2.0, way.angle() + (i - 2) * CROSS_TILT, length / DISPOSAL_DRAWN, false, is_back)
 		_game.shake(2.0 + i)
 		for enemy in _on_line(chest, way, length, Balance.DISPOSAL_HALF):
@@ -104,7 +108,8 @@ func _cast_disposal() -> void:
 			_hit("disposal", enemy, _stats.roll_damage("str+pro") * 2.0 + (80.0 if i == 4 else 0.0), Vector2.ZERO)
 	if not await _wait(Balance.DISPOSAL_GAP):
 		return
-	_player.position = from + ride
+	if not is_blocked:
+		_player.position = from + ride
 	if not await _wait(Balance.DISPOSAL_CROSS):
 		return
 	for enemy: Variant in struck:

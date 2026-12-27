@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -2037,7 +2037,7 @@ const VBOSS_SPEED := 0.8
 const VBOSS_BLOOD_MAX := 10
 const VBOSS_BLOOD_TIME := 5.0
 const VBOSS_BLOOD_EACH := 0.02 ## 혈흔 하나마다 늘어나는 피해와 범위
-const VBOSS_HWA_TIME := 0.8 ## 화
+const VBOSS_HWA_TIME := 0.8 ## 혈화
 const VBOSS_HWA_NEXT := 0.35
 const VBOSS_HWA_RADIUS := 34.0
 const VBOSS_HWA_STEP := 54.0 ## 다음 원까지의 거리
@@ -2078,3 +2078,147 @@ const VBOSS_STAIN_MAX := 7
 const VBOSS_STAGE_TIME := 1.5 ## 시련: 135번째 스테이지
 const VBOSS_STAGE_HEAL := 0.03
 const VBOSS_STAGE_BREAK := 0.01
+
+# --- 레밀 레미엘 ---
+const REMI_THIRST_TIME := 10.0 ## 갈증이 생길 때까지 출혈 중인 적을 때리지 못한 시간
+const REMI_THIRST_WEAK := 0.05
+const REMI_SIP := 0.03 ## 피를 탐하는가?: 되찾는 피해의 비율과 스킬 한 번의 한도
+const REMI_SIP_CAP := 0.01
+const REMI_FIRST_BLOW := 10.0 ## 시 협회
+const REMI_FLASH_REACH := 2.7 ## 섬격
+const REMI_FLASH_HALF := 14.0
+const REMI_FLASH_TIME := 0.16
+const REMI_FLASH_FLAT := 7
+const REMI_FLASH_POWER := 0.15
+const REMI_FORM_FLAT := 10 ## 1식과 2식
+const REMI_BLOOD_REACH := 1.75
+const REMI_BLOOD_ANGLE := 110.0
+const REMI_FAMILY_REACH := 2.5
+const REMI_FAMILY_HALF := 22.0
+const REMI_FAMILY_TIME := 0.22
+const REMI_CRUMBLE_MAX := 5 ## 붕괴
+const REMI_CRUMBLE_TIME := 8.0
+const REMI_CRUMBLE_POWER := 0.02
+const REMI_RECALL_FLAT := 15 ## 작살 회수
+const REMI_BORDER := 444.0 ## 사의 경계
+const REMI_BORDER_LEAST := 0.44
+const REMI_BORDER_BOSS := Vector2(0.04, 0.12) ## 보스의 최대 체력에서 차지하는 비율의 가장 작은 값과 큰 값
+const REMI_BORDER_TRIAL := Vector2(0.02, 0.04)
+const REMI_MOON_REST := 5.0 ## 달의 울음
+const REMI_MOON_SHIELD := 0.04
+const REMI_MOON_TIME := 5.0
+const REMI_MOON_MP := 0.02
+const REMI_NOBLE_MP := 15.0 ## 고귀한 여신
+const REMI_NOBLE_POWER := 10.0
+const REMI_SLOT := 3.0 ## 마지막 슬롯
+const REMI_STEADY_TIME := 1.0
+const REMI_THIRD_RAISE := 10 ## 3권속
+const REMI_KATANA := Vector2i(-15, 20) ## 시 협회의 일본도: 민첩 주사위에서 빼는 눈과 더하는 값
+const REMI_VEIL_CAP := 0.05 ## 르누아르제 특제 신발
+const REMI_VEIL_TIME := 5.0
+const SHI := { ## T사의 시협회. 값은 들개의 배수이고 worth는 들개 몇 마리 몫인지
+	"shi_5": {"hp": 0.9, "damage": 1.1, "speed": 1.2, "worth": 1},
+	"shi_4": {"hp": 1.8, "damage": 1.4, "speed": 1.2, "worth": 3},
+	"shi_3": {"hp": 3.0, "damage": 1.8, "speed": 1.1, "worth": 4},
+	"shi_2": {"hp": 7.5, "damage": 2.5, "speed": 1.3, "worth": 9},
+}
+const SHI_2_MAX := 3 ## 한 웨이브에 나오는 2과
+const SHI_HIDE := 0.7 ## 2과가 사라졌다가 등 뒤로 옮겨 가기까지(초)
+const SHI_BEHIND := 34.0 ## 등 뒤로 이만큼 떨어져 나타난다.
+const SHI_CUTS := 2
+const SHI_AGAIN := 0.5 ## 두 번째 베기의 예고(초)
+const SHI_REST := 1.0 ## 두 번 벤 뒤 멈춰 있는 시간(초)
+
+
+static func shi_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= SHI[kind][stat]
+	stats.xp *= SHI[kind].worth
+	return stats
+
+
+# --- 보스 레밀 레미엘 ---
+const REMI_BOSS_HP := 0.95
+const REMI_BOSS_SPEED := 1.35
+const REMI_BOSS_THIRST := 5 ## 갈증: 피의 칸 수
+const REMI_BOSS_THIRST_TIME := 3.0 ## 한 칸이 줄어드는 시간
+const REMI_BOSS_DRINK := 0.01 ## 맞힐 때 되찾는 체력
+const REMI_BOSS_KNEEL := 3.0
+const REMI_BOSS_KNEEL_TRIAL := 2.0
+const REMI_BOSS_KNEEL_TAKEN := 0.2
+const REMI_BOSS_BLINK := 0.15 ## 점멸
+const REMI_BOSS_GHOST := 0.3
+const REMI_BOSS_APART := 22.0 ## 나타날 때 사람과 떨어지는 거리
+const REMI_BOSS_LEAST := 0.4 ## 최강이어도 비켜설 수 있는 가장 짧은 예고
+const REMI_BOSS_CUT := Vector2(62, 48) ## 비검: 닿는 거리와 좌우 각도
+const REMI_BOSS_CUT_NEAR := 36.0
+const REMI_BOSS_CUT_TIME := 0.6
+const REMI_BOSS_CUT_POWER := 1.4
+const REMI_BOSS_FLASH := Vector2(250, 11) ## 섬격: 길이와 폭의 절반
+const REMI_BOSS_FLASH_FAR := 100.0
+const REMI_BOSS_FLASH_TIME := 0.8
+const REMI_BOSS_FLASH_POWER := 1.6
+const REMI_BOSS_BLOOD_NEAR := 44.0 ## 1식 - 고혈
+const REMI_BOSS_BLOOD_RADIUS := 80.0
+const REMI_BOSS_BLOOD_TIME := 1.0
+const REMI_BOSS_BLOOD_POWER := 1.8
+const REMI_BOSS_FAMILY := Vector2(230, 20) ## 2식 - 가족을 위해
+const REMI_BOSS_FAMILY_FAR := 90.0
+const REMI_BOSS_FAMILY_TIME := 1.0
+const REMI_BOSS_FAMILY_POWER := 2.0
+const REMI_BOSS_BLEED := 0.6 ## 공격력의 배수
+const REMI_BOSS_BLEED_TIME := 3.0
+const REMI_BOSS_POOL_TIME := 4.0
+const REMI_BOSS_POOL_HALF := 16.0
+const REMI_BOSS_POOL_BLEED := 0.35
+const REMI_BOSS_HARPOON := Vector2(150, 7) ## 작살 회수
+const REMI_BOSS_HARPOON_TIME := 0.8
+const REMI_BOSS_HARPOON_POWER := 0.9
+const REMI_BOSS_HOOK_TIME := 2.0
+const REMI_BOSS_HOOK_FAR := 160.0 ## 이보다 멀어지면 줄이 끊긴다.
+const REMI_BOSS_RECALL_POWER := 2.4
+const REMI_BOSS_ROLL := 1.5 ## 사의 경계
+const REMI_BOSS_ROLL_FAR := 70.0
+const REMI_BOSS_BORDER_TIME := 0.8
+const REMI_BOSS_BORDER_HALF := 12.0
+const REMI_BOSS_BORDER_POWER := 1.6
+const REMI_BOSS_MOON_EVERY := 12.0 ## 달의 울음
+const REMI_BOSS_MOON_TIME := 0.8
+const REMI_BOSS_MOON_SHIELD := 0.03
+const REMI_BOSS_MOON_HASTE := 0.65 ## 보호막이 있는 동안 다음 기술까지의 간격
+const REMI_BOSS_MOON_LOSS := 2
+const REMI_BOSS_EXIST_LINE := 0.1 ## 실존
+const REMI_BOSS_EXIST_TIME := 1.5
+const REMI_BOSS_EXIST_RADIUS := 120.0
+const REMI_BOSS_EXIST_POWER := 2.4
+const REMI_BOSS_EXIST_HEAL := 0.15
+const REMI_BOSS_AMBUSH_EVERY := 15.0 ## 시련: 기습
+const REMI_BOSS_AMBUSH_HIDE := 0.7
+const REMI_BOSS_AMBUSH_FAR := 80.0
+const REMI_BOSS_STRONG := 2 ## 시련: 최강
+const REMI_BOSS_STRONG_TIME := 0.7
+## 이모지
+const EMOTE_TIME := 2.5 ## 떠 있는 시간
+const EMOTE_POP := 0.18
+const EMOTE_FADE := 0.12
+const EMOTE_WAIT := 0.5 ## 다시 띄울 수 있을 때까지
+const EMOTE_MOST := 4 ## 한 사람에게서 1초에 받는 수
+const CAPTURE_NOTE := 2.5 ## 캡처한 뒤 알림이 떠 있는 시간
+
+
+# --- 돌진이 구조물에 막혔을 때 ---
+
+const GLIDE_LEAST := 0.7 ## 정면으로 막혀도 돌진하던 빠르기의 이만큼으로 미끄러진다.
+const GLIDE_FRONT := 0.03 ## 면을 따라가는 쪽의 비율이 이보다 작으면 정면으로 막힌 것으로 본다.
+const GLIDE_BACK := 0.1 ## 미끄러질 쪽이 무대의 벽에 막혔을 때, 면을 따라가는 쪽의 비율이 이보다 작으면 반대쪽으로 돌아간다. 크면 구석에 멈춘다.
+const GLIDE_TURNS := 6 ## 한 프레임에 이만큼까지 면을 바꿔 탄다.
+
+## 사의 경계에서 4가 나왔을 때의 연출(초). 벤 뒤에 글자가 찍히고 걷힌다.
+const REMI_DOOM_TIME := 1.35
+const REMI_DOOM_IN := 0.08
+const REMI_DOOM_OUT := 0.38
+const REMI_DOOM_RAY := 0.3
+const REMI_DOOM_WORD := 0.46
+const REMI_DOOM_WRITE := 0.2
+const REMI_DOOM_WORD_TIME := 0.5

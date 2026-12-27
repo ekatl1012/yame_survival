@@ -56,7 +56,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "remiel": ["remi_flash", "섬격"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -427,6 +427,11 @@ func _cast_page(page: String) -> void:
 				_warn(DangerShape.line(from, to, 18.0), 0.9, 1.6, func(): BossYehyeon.show_fire(_effects, from, to)))
 		"sila": # 고리가 넓게 퍼진다. 바짝 붙으면 닿지 않는다.
 			_warn(DangerShape.ring(from, Balance.VBOSS_HYEOL.x, Balance.VBOSS_HYEOL.y), 1.05, 1.7, func(): _effects.play("sila_hyeol", from, 0.0, Balance.VBOSS_HYEOL.y / SilaSkills.HYEOL_DRAWN, false, false, BossSila.DARK))
+		"remiel": # 긴 줄이 나를 가로지르고, 한 박자 뒤 다른 쪽에서 한 번 더 가로지른다.
+			for i in 2:
+				_after(i * 0.45, func():
+					var ends := _across(_player.position, way.rotated(PI * 0.4 * i))
+					_warn(DangerShape.line(ends[0], ends[1], Balance.REMI_FLASH_HALF), 0.85, 1.7, func(): _show_flash(ends[0] + CHEST * 0.5, ends[1] + CHEST * 0.5)))
 		"mable": # 나를 지나는 긴 띠 셋을 차례로 벤다.
 			for i in 3:
 				_after(i * 0.38, func():
@@ -498,6 +503,13 @@ func _cast_page(page: String) -> void:
 				_after(i * 0.13, func():
 					var spot := _player.position
 					_warn_circle(spot, 17.0, 0.65, 1.3, func(): _effects.play("sparks", spot + Vector2(0, -12), 0.0, 1.2)))
+
+
+## 섬격의 그림. 긴 줄에 맞춰 한 장을 늘이면 빨간 영역보다 굵어져서, 여러 장을 이어 차례로 그린다.
+func _show_flash(from: Vector2, to: Vector2) -> void:
+	var count := maxi(roundi(from.distance_to(to) / RemielSkills.FLASH_DRAWN), 1)
+	for i in count:
+		_after(i * 0.03, func(): _show_line("remi_flash", from.lerp(to, i / float(count)), from.lerp(to, (i + 1.0) / count), RemielSkills.FLASH_DRAWN, true))
 
 
 # --- 만상서고의 티끌 ---

@@ -147,7 +147,7 @@ func _cast_existence() -> void:
 
 
 func _on_endured() -> void:
-	_game.note("실존")
+	_game.note(Techs.SKILLS[_player.unru.endured_by].name)
 	_game.effects.wave(_middle(), 50.0, Color.WHITE)
 
 

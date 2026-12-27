@@ -22,7 +22,7 @@ var is_fighting := false ## 싸울 적이 남아 있는지. SilaSkills가 채운
 var _p: Player
 var _shelter := 0.0 ## 그동안 줄어드는 비율
 var _blood_wait := 0.0
-var _drawn_wait := 0.0 ## 화로 다시 혈흔을 얻을 때까지
+var _drawn_wait := 0.0 ## 혈화로 다시 혈흔을 얻을 때까지
 var _charge_wait := 0.0
 var _resist_wait := 0.0
 var _flow_wait := 0.0 ## 혈류 전환이 다시 일어날 때까지
@@ -163,7 +163,7 @@ func harm(ratio: float) -> bool:
 	return true
 
 
-## 화의 자해와 혈흔은 연달아 써도 정해진 틈을 두고 일어난다.
+## 혈화의 자해와 혈흔은 연달아 써도 정해진 틈을 두고 일어난다.
 func draw_thread() -> void:
 	if _drawn_wait > 0.0:
 		return

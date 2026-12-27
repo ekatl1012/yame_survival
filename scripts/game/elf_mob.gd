@@ -74,6 +74,10 @@ func body() -> Array[Vector2]:
 	return points
 
 
+func is_airborne() -> bool:
+	return _leap > 0.0
+
+
 func dodges() -> bool:
 	return _is_falling
 

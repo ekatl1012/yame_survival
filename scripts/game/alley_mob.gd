@@ -73,6 +73,28 @@ func body() -> Array[Vector2]:
 	return points
 
 
+func is_charging() -> bool:
+	return _charge > 0.0
+
+
+func is_airborne() -> bool:
+	return _hop > 0.0
+
+
+func charge_way() -> Vector2:
+	return _from.direction_to(_to) if is_charging() else Vector2.ZERO
+
+
+func veer(by: Vector2) -> void:
+	_from += by
+	_to += by
+
+
+func bump() -> void:
+	_charge = 0.0
+	_end_charge()
+
+
 func pace() -> float:
 	return super() * (CHEER if _cheer > 0.0 else 1.0)
 
@@ -139,7 +161,7 @@ func _attack(target: Fighter) -> void:
 			_to = target.position
 			_hop = HOP_TIME
 			danger.warn_circle(self, _to, HOP_RADIUS, HOP_TIME, func(fighters: Array[Fighter]):
-				position = _to
+				_come_down(_to, target)
 				_land_on_feet()
 				_land(fighters))
 		"lion":
@@ -192,7 +214,12 @@ func _step_charge(delta: float) -> void:
 	_charge = maxf(_charge - delta, 0.0)
 	position = _from.lerp(_to, 1.0 - _charge / CHARGE_TIME)
 	_sprite.frame = Pose.STRIKE
-	if _charge <= 0.0 and _after_miss:
+	if _charge <= 0.0:
+		_end_charge()
+
+
+func _end_charge() -> void:
+	if _after_miss:
 		_after_miss = false
 		noted.emit("어질어질")
 		stun(DIZZY)

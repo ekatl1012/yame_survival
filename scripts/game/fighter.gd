@@ -19,6 +19,7 @@ var dead := false
 var hero := HeroSprite.new()
 
 var land := Callable() ## 갈 수 있는 자리로 옮겨 주는 함수. Game이 채운다. 움직인 바로 그 프레임에 불러야 빨라도 벽 밖이 비치지 않는다.
+var glide := Callable() ## 돌진할 때 land 대신 쓰는 함수. 구조물에 막히면 면을 타고 미끄러진다.
 var has_walked := false ## 이번 프레임에 스스로 움직였는지. 벽에 막혀 제자리여도 true
 
 var nerve := 0.0 ## 신경 손상
@@ -62,6 +63,11 @@ func act(delta: float, speed: float, interval: float) -> void:
 ## 벽이나 바다, 나무 속이면 그 앞에 멈춘다.
 func move_to(at: Vector2) -> void:
 	position = land.call(at) if land.is_valid() else at
+
+
+## 돌진으로 at까지 간다.
+func rush_to(at: Vector2) -> void:
+	position = glide.call(at) if glide.is_valid() else at
 
 
 ## 움직이려는 방향

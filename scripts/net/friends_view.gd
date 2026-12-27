@@ -8,6 +8,8 @@ const BAR := Vector2(28, 3)
 const ARROW: PackedVector2Array = [Vector2(9, 0), Vector2(-7, -6), Vector2(-3, 0), Vector2(-7, 6)]
 const ARROW_EDGE: PackedVector2Array = [Vector2(12, 0), Vector2(-9, -8), Vector2(-4.5, 0), Vector2(-9, 8)]
 
+var arrows := {} ## 번호 -> 지금 화살표로만 보이는 사람의 이름표 자리. 이모지가 그 곁에 뜬다.
+
 var _coop: Coop
 var _game: Game
 
@@ -22,6 +24,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	arrows.clear()
 	if not _coop.shares():
 		return
 	var eye := _coop.eye()
@@ -67,7 +70,8 @@ func _draw_arrow(at: Vector2, angle: float, color: Color, other: RemotePlayer) -
 	var far := roundi(other.position.distance_to(_coop.eye().position) / Board.SKILL_CELL)
 	var text := "%s %d칸" % [Party.now.title(other.id), far]
 	var half := UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / Balance.BASE_ZOOM / 2.0
-	_draw_text(at - Vector2.from_angle(angle) * Vector2(half + 11.0, 15.0) + Vector2(0, 4), text, color) # 화살표에 닿지 않게 안쪽으로
+	arrows[other.id] = at - Vector2.from_angle(angle) * Vector2(half + 11.0, 15.0) + Vector2(0, 4)
+	_draw_text(arrows[other.id], text, color) # 화살표에 닿지 않게 안쪽으로
 
 
 func _draw_text(at: Vector2, text: String, color: Color) -> void:

@@ -98,6 +98,23 @@ func reduce(amount: float) -> float:
 	return amount * (1.0 - (Balance.CURL_GUARD if curl_left > 0.0 else Balance.DARK_GUARD if tone == DARK else 0.0))
 
 
+func is_charging() -> bool:
+	return _goal != Vector2.INF
+
+
+func charge_way() -> Vector2:
+	return position.direction_to(_goal) if is_charging() else Vector2.ZERO
+
+
+func veer(by: Vector2) -> void:
+	if is_charging():
+		_goal += by
+
+
+func bump() -> void:
+	_goal = Vector2.INF
+
+
 func chase(target: Fighter, delta: float) -> void:
 	position += knockback * _habit.push * delta
 	knockback = knockback.move_toward(Vector2.ZERO, FRICTION * delta)
@@ -171,7 +188,7 @@ func _attack(target: Fighter) -> void:
 		"giant":
 			var at := position + _way * minf(position.distance_to(target.position), FLOP_LENGTH)
 			_warn(DangerShape.circle(at, FLOP_RADIUS), func():
-				position = at
+				_come_down(at, target)
 				_sprite.position.y = 0.0
 				played.emit("ayao_flop", at, 0.0, FLOP_RADIUS / SPLASH_DRAWN))
 
@@ -192,7 +209,7 @@ func _hop(target: Fighter) -> void:
 	danger.warn_shape(self, DangerShape.circle(at, HOP_RADIUS), _habit.warn, func(fighters: Array[Fighter]):
 		_turn(LIGHT)
 		_strike = STRIKE_TIME
-		position = at
+		_come_down(at, target)
 		_sprite.position.y = 0.0
 		played.emit("ayao_flop", at, 0.0, HOP_RADIUS / SPLASH_DRAWN)
 		_hurt(fighters)

@@ -32,6 +32,7 @@ const SHEETS: Array[Array] = [
 	["siren_flow", "siren_cut", "siren_tide", "siren_teleport", "siren_requiem", "siren_strait", "siren_spear"],
 	["jinyeong_aura"],
 	["sila_hwa", "sila_hyeol", "sila_geom", "sila_gi", "sila_stage"],
+	["remiel_cut", "remiel_cut2", "remiel_flash", "remiel_blood", "remiel_family", "remiel_harpoon"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -68,6 +69,7 @@ const MOVES := {
 	"mab_split": ["mable_cut", "mable_cut2"], "mab_parry": ["mable_parry"], "mab_shred": ["mable_shred", "mable_shred2"],
 	"srn_flow": ["siren_flow"], "srn_cut": ["siren_cut"], "srn_tide": ["siren_tide"], "srn_teleport": ["siren_teleport"], "srn_requiem": ["siren_requiem"], "srn_strait": ["siren_strait"], "srn_spear": ["siren_spear"],
 	"sila_hwa": ["sila_hwa"], "sila_hyeol": ["sila_hyeol"], "sila_geom": ["sila_geom"], "sila_gi": ["sila_gi"], "sila_135": ["sila_stage"],
+	"remi_cut": ["remiel_cut", "remiel_cut2"], "remi_flash": ["remiel_flash"], "remi_blood": ["remiel_blood"], "remi_family": ["remiel_family"], "remi_harpoon": ["remiel_harpoon"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],
 	"blood_rain": ["taehyeon_rain"], "false_don": ["taehyeon_charge"], "blood_veil": ["taehyeon_rain"],
 	"iron_wire": ["rin_web"], "iron_dust": ["rin_web"], "barbed_wire": ["rin_barbed"], "iron_beads": ["rin_spike"], "chain_spike": ["rin_spike"], "iron_recall": ["rin_barbed"],

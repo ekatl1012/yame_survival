@@ -21,6 +21,7 @@ var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
+var gear_katana := false ## 시 협회의 일본도를 들었다. 민첩 주사위를 다르게 굴린다.
 var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
 var stature := 1.0 ## 소인화와 전인화: 모든 스탯에 곱한다. 최대 MP는 그대로다.
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
@@ -148,7 +149,25 @@ func roll_damage(stat: String, count := 1, sides := 1.0, low := 1) -> int:
 	stat = resolve(stat)
 	if top_strength and stat == "str":
 		return _full_throw(count, die(stat, sides))
+	if gear_katana and stat == "agi":
+		return throw_damage(count, _thin(die(stat, sides)), low) + Balance.REMI_KATANA.y * count
 	return throw_damage(count, die(stat, sides), low)
+
+
+## 시 협회의 일본도로 굴리는 민첩 주사위의 가장 큰 눈. 나온 눈에는 따로 더한다.
+func _thin(sides: int) -> int:
+	return maxi(sides + Balance.REMI_KATANA.x, 1)
+
+
+## 피해 주사위 하나의 기댓값
+func mean_damage(stat: String, sides := 1.0) -> float:
+	var most := die(stat, sides)
+	var added := 0
+	if gear_katana and stat == "agi":
+		most = _thin(most)
+		added = Balance.REMI_KATANA.y
+	most = top_face(most)
+	return (low_face(most) + most) / 2.0 + added
 
 
 ## 다시 굴리는 패시브가 붙지 않는 피해 주사위 하나
@@ -283,9 +302,12 @@ func strike_range(strike: String, stat_mult := 1.0) -> Array[float]:
 			ends[1] += top_face(die(part[0], stat_mult)) * part[1] * strike_mult(strike)
 		return ends
 	var count: int = data.get("count", 1)
-	var sides := top_face(die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult))
-	var low := maxi(low_face(sides), _edge(data, stat_mult)) * count
-	var top := sides * count
+	var is_katana: bool = gear_katana and resolve(data.stat) == "agi"
+	var sides := die(resolve(data.stat), _part(data, "sides", 1.0, 0) * stat_mult)
+	sides = top_face(_thin(sides) if is_katana else sides)
+	var added := Balance.REMI_KATANA.y * count if is_katana else 0
+	var low := maxi(low_face(sides), _edge(data, stat_mult)) * count + added
+	var top := sides * count + added
 	if strike == "lance":
 		low = maxi(low * 3 - die(data.stat, stat_mult), 1)
 		top = top * 3 - 1
@@ -304,7 +326,7 @@ func skill_mult() -> float:
 
 
 func move_speed() -> float:
-	return Balance.BASE_MOVE_SPEED * (1.0 + total("agi") * 0.01) * (1.0 + perk("speed"))
+	return Balance.BASE_MOVE_SPEED * (1.0 + total("agi") * 0.01) * (1.0 + perk("speed") + (Trials.bonus("pace") / 100.0 if is_mine else 0.0))
 
 
 ## 보이는 반지름

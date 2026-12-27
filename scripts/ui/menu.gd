@@ -195,6 +195,9 @@ func _show_customize() -> void:
 	skins.picked.connect(func(): view.set_look(SaveData.look))
 	pages.append(skins)
 	tabs.add_child(UiKit.button("스킨", open_tab.bind(pages.size() - 1), 106))
+	var emotes := EmotePicker.new()
+	pages.append(emotes)
+	tabs.add_child(UiKit.button("이모지", open_tab.bind(pages.size() - 1), 106))
 	for tab in tabs.get_children():
 		tab.custom_minimum_size.y = 44
 		tab.add_theme_font_size_override("font_size", 24)

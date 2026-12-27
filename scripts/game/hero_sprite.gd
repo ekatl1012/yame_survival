@@ -35,6 +35,11 @@ const WORN := {
 	"sila_hydrangea": preload("res://assets/sprites/worn_sila_hydrangea.png"),
 	"sila_scarf": preload("res://assets/sprites/worn_sila_scarf.png"),
 	"sila_shoes": preload("res://assets/sprites/worn_sila_shoes.png"),
+	"remi_sword": preload("res://assets/sprites/worn_remi_sword.png"),
+	"remi_shoes": preload("res://assets/sprites/worn_remi_shoes.png"),
+	"remi_cape": preload("res://assets/sprites/worn_remi_cape.png"),
+	"remi_pin": preload("res://assets/sprites/worn_remi_pin.png"),
+	"remi_lolly": preload("res://assets/sprites/worn_remi_lolly.png"),
 	"siren_necklace": preload("res://assets/sprites/worn_siren_necklace.png"),
 	"aqua_sword": preload("res://assets/sprites/worn_aqua_sword.png"),
 	"despair_rapier": preload("res://assets/sprites/worn_despair_rapier.png"),
@@ -248,6 +253,7 @@ var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
 var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들고 있는 두 모습의 동작 그림
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
+var _is_upright := false ## 위나 아래를 보고 있는지
 var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
 var _eye := Sprite2D.new()
@@ -432,7 +438,7 @@ func act(skill: String) -> bool:
 		_turn += 1
 	var wind: float = data.get("wind", DRAW_TIME)
 	_motion.wind(data.moves[first], wind)
-	_moves_left.append({"move": data.moves[first], "wait": wind, "plain": data.has("plain")})
+	_moves_left.append({"move": data.moves[first], "wait": wind, "plain": data.has("plain") or data.has("level") and _is_upright})
 	if data.has("gap"):
 		for i in range(1, data.moves.size()):
 			_moves_left.append({"move": data.moves[i], "wait": data.gap})
@@ -473,7 +479,7 @@ func set_revealed(on: bool) -> void:
 		_skin.texture = BARE_SIENAID.sheet if on else Skins.LIST.sienaid.sheet
 		if _motion:
 			_motion.texture = load(BARE_SIENAID.moves) if on else SkinMoves.sheet(Sienaid.ID)
-	elif costume == "unru":
+	elif costume == "unru": # [ 진실의 연 ]은 개화해도 눈을 뜨지 않는다.
 		for s: Sprite2D in [_skin, _motion]:
 			if s and s.material:
 				s.material.set_shader_parameter("eyes_open", on)
@@ -637,6 +643,7 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	var row := ROW_SIDE
 	if absf(facing.y) > absf(facing.x) + 0.01:
 		row = ROW_DOWN if facing.y > 0 else ROW_UP
+	_is_upright = row != ROW_SIDE
 	for s: Sprite2D in _sprites.values():
 		s.frame_coords = Vector2i(int(_time) % 4, row)
 		s.flip_h = row == ROW_SIDE and facing.x < 0

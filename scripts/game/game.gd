@@ -42,6 +42,7 @@ var jinyeong_skills: JinyeongSkills
 var yehyeon_skills: YehyeonSkills
 var mable_skills: MableSkills
 var sila_skills: SilaSkills
+var remiel_skills: RemielSkills
 var taehyeon_skills: TaehyeonSkills
 var rin_skills: RinSkills
 var rei_skills: ReiSkills
@@ -58,6 +59,7 @@ var _actors := Node2D.new()
 var _camera := Camera2D.new()
 var _hud := Hud.new()
 var _screens := CanvasLayer.new()
+var _emotes := EmoteView.new(self)
 var _watch_bar := WatchBar.new() ## 관전하는 동안 뜨는 이름과 화살표 버튼
 var _spawn_timer := 0.0
 var _spawn_interval := 1.0
@@ -77,6 +79,7 @@ var _neon := Neon.new() ## 나히아 테마의 밤거리
 var _garden := Garden.new() ## 계원 테마의 정원
 var _holy_land := HolyLand.new() ## 성국 테마의 신전 거리
 var _elvenheim := Elvenheim.new() ## 엘븐하임 테마의 숲과 세계수
+var _tsa_street := TsaStreet.new() ## T사 테마의 색이 바랜 거리
 var _smoke := CenserSmoke.new() ## 향로지기가 깔아 놓은 연기
 var _puddles := InkPuddles.new() ## 먹물 아야오가 남긴 웅덩이
 var _webs := Webs.new() ## 거미집 테마의 늘어진 붉은 실
@@ -115,6 +118,7 @@ func _ready() -> void:
 	_actors.add_child(_elvenheim.crown)
 	effects.player = player
 	player.land = _land_player
+	player.glide = _glide_player
 	effects.mimic = mimic
 	effects.summons = summons
 	effects.enemies = enemies
@@ -138,6 +142,7 @@ func _ready() -> void:
 	yehyeon_skills = YehyeonSkills.new(self)
 	mable_skills = MableSkills.new(self)
 	sila_skills = SilaSkills.new(self)
+	remiel_skills = RemielSkills.new(self)
 	_blood_veil = BloodVeil.new(player, danger, enemies)
 	taehyeon_skills = TaehyeonSkills.new(self)
 	rin_skills = RinSkills.new(self)
@@ -159,7 +164,7 @@ func _ready() -> void:
 		Party.now.tell("prop_hit", [_prop_age, name, amount, by_iron], 1))
 	danger.struck.connect(_smash_by_enemy)
 	board.is_walled = func(at: Vector2): return _scenery.covers(at)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, remiel_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
 		add_child(node)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
@@ -184,12 +189,15 @@ func _ready() -> void:
 	_add_sight()
 	_hud.setup(self)
 	_hud.add_sibling(_watch_bar)
+	add_child(_emotes)
+	add_child(ScreenCapture.new())
 	if not RunSave.is_resuming:
 		player.inventory.fate_points = Feats.start_fate()
 	if Party.is_on():
 		SaveData.do_deed("party")
 		coop = Coop.new(self)
 		add_child(coop)
+		_emotes.join(coop, coop.friends_view())
 		if RolePlay.is_on(): # 인물을 고른 뒤에 arrive()를 부른다.
 			player.inventory.is_fateless = true
 			player.techs.is_loose = true
@@ -308,6 +316,7 @@ func _process(delta: float) -> void:
 	_garden.follow(center, delta)
 	_holy_land.follow(center, delta)
 	_elvenheim.follow(center, delta)
+	_tsa_street.follow(center, delta)
 	_shore.follow(center, delta)
 	_update_sight(delta)
 	if not player.dead:
@@ -339,6 +348,9 @@ func _process(delta: float) -> void:
 	if sienaid_skills.partner():
 		targets.append(sienaid_skills.partner())
 	danger.step(enemy_delta, targets)
+	for enemy in enemies: # 내려선 자리가 구조물 속이면 그대로 비치기 전에 밀어낸다.
+		if not enemy.on_board and not enemy.is_boss and enemy is not Rival and not enemy.is_airborne() and _scenery.covers(enemy.position):
+			enemy.position = _scenery.push_out(enemy.position)
 	_smash_by_moving()
 	stains.step(enemy_delta, _fighters())
 	_puddles.step(enemy_delta, player)
@@ -565,8 +577,10 @@ func _show_ground() -> void:
 	_garden.show_garden(_theme == "garden", _ground.bounds)
 	_holy_land.show_land(_theme == "holy_land" and not room)
 	_elvenheim.show_land(_theme == Sienaid.HOME and not room, _place)
+	_tsa_street.show_street(_theme == "tsa" and not room)
+	danger.is_rimmed = room != "" and BossRoom.ROOMS[room].get("rimmed", false)
 	_shore.show_shore(_theme == "terra", _ground.bounds, _place)
-	var streets := [_city, _alley, _ruins, _webs, _neon, _garden, _holy_land, _elvenheim, _shore, _boss_room].filter(func(place): return place.visible)
+	var streets := [_city, _alley, _ruins, _webs, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, _boss_room].filter(func(place): return place.visible)
 	_scenery.is_told = _is_guest()
 	_scenery.show(streets[0] if streets else null, _ground.bounds)
 	_scenery.follow(_people_spots())
@@ -616,6 +630,7 @@ func _step_player(before: Vector2) -> Vector2:
 		return _scenery.push_out(player.position, is_iron)
 	if player.dash_velocity != Vector2.ZERO:
 		return _scenery.march(before, player.position, is_iron)
+	_scenery.forget(player.get_instance_id())
 	return _scenery.slide(before, player.position, is_iron)
 
 
@@ -630,7 +645,36 @@ func _is_iron_hand() -> bool:
 
 func _land_player(at: Vector2) -> Vector2:
 	at = _on_ground(at, 4.0)
-	return at if player.is_flying() else _scenery.push_out(at, _is_iron_hand() or _is_in_iron)
+	if player.is_flying():
+		return at
+	var is_iron := _is_iron_hand() or _is_in_iron
+	return _scenery.march(player.position, at, is_iron) if player.dash_velocity != Vector2.ZERO else _scenery.push_out(at, is_iron)
+
+
+## 플레이어의 돌진을 따라가는 아군도 구조물 앞에서 멈춘다. 그러지 않으면 한 프레임씩 속을 드나들며 떨린다.
+func _land_ally(at: Vector2, ally: Summon) -> Vector2:
+	at = _on_ground(at, 4.0)
+	return _scenery.march(ally.position, at) if player.dash_velocity != Vector2.ZERO and not player.is_flying() else _scenery.push_out(at)
+
+
+## 플레이어가 돌진으로 at까지 가는 동안 구조물에 막히면 미끄러진 자리
+func _glide_player(at: Vector2) -> Vector2:
+	if player.is_flying():
+		return _on_ground(at, 4.0)
+	return _glide(player, at, _is_iron_hand() or _is_in_iron)
+
+
+## 플레이어의 돌진을 따라가는 아군도 구조물을 타고 미끄러진다.
+func _glide_ally(at: Vector2, ally: Summon) -> Vector2:
+	return _on_ground(at, 4.0) if player.is_flying() else _glide(ally, at, false)
+
+
+func _glide(fighter: Fighter, at: Vector2, is_iron: bool) -> Vector2:
+	var way := player.dash_velocity.normalized()
+	at = _scenery.glide(fighter.get_instance_id(), fighter.position, _on_ground(at, 4.0), way, fighter.facing, is_iron)
+	at = _scenery.push_out(_on_ground(at, 4.0), is_iron)
+	_stood[fighter] = at # 모서리를 돌아온 길은 이미 살폈다. 다시 곧은 길로 살피면 모서리에 걸린다.
+	return at
 
 
 func _spawn(delta: float) -> void:
@@ -674,6 +718,7 @@ func make_enemy(kind: String, at: Vector2) -> Enemy:
 		"ayao", "hopper", "inky", "curled", "giant": enemy = _ayao_mob(kind)
 		"pilgrim", "censer", "lancer", "bellman", "templar": enemy = _holy_mob(kind)
 		"elf_blade", "elf_archer", "elf_spirit", "high_blade", "high_archer", "high_spirit": enemy = _elf_mob(kind)
+		"shi_5", "shi_4", "shi_3", "shi_2": enemy = _shi_mob(kind)
 		_: enemy = _seaborn(kind)
 	enemy.codex = ["%s_%s" % [enemy.look, kind] if enemy is NahiaMob else kind.trim_suffix("_hatched")]
 	enemy.kind_id = kind
@@ -750,6 +795,12 @@ func _holy_mob(kind: String) -> HolyMob:
 
 func _elf_mob(kind: String) -> ElfMob:
 	var enemy := ElfMob.new(kind, wave)
+	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
+	return enemy
+
+
+func _shi_mob(kind: String) -> ShiMob:
+	var enemy := ShiMob.new(kind, wave)
 	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
 	return enemy
 
@@ -841,6 +892,7 @@ func _move_enemies(delta: float) -> void:
 	var limit := _view_radius() * 1.6
 	var stood := enemies.map(func(enemy): return enemy.position)
 	var walkers := enemies.duplicate()
+	var rushes := enemies.map(func(enemy): return enemy.charge_way()) # 돌진이 끝나는 프레임에도 달려온 방향을 안다.
 	for thing in enemies.filter(func(enemy): return enemy.gone):
 		danger.clear(thing)
 		enemies.erase(thing)
@@ -876,9 +928,10 @@ func _move_enemies(delta: float) -> void:
 		if bite[0] in enemies and bite[1] in enemies:
 			effects.play("incision", bite[1].position + Vector2(0, -9), bite[0].position.angle_to_point(bite[1].position), 0.7)
 			extra_hit(bite[1], Piece.dice(1, bite[0].damage) * Balance.BETRAY_POWER, Rei.PINK)
+	var reached := walkers.map(func(enemy): return enemy.position) # 밀려나기 전에 스스로 간 자리
 	# 몹끼리, 그리고 우리 편과 겹치지 않게 밀어낸다. 체스 기물은 제 칸에 선다.
-	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is NahiaMob or enemy is AyaoMob or enemy is HolyMob or enemy is ElfMob or enemy is RuinMob and not enemy.is_buried)
-	_spread(dogs, minf(delta * 12.0, 0.5))
+	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is NahiaMob or enemy is AyaoMob or enemy is HolyMob or enemy is ElfMob or enemy is ShiMob and not enemy.is_unseen() or enemy is RuinMob and not enemy.is_buried)
+	_spread(dogs.filter(func(dog): return not dog.is_airborne()), minf(delta * 12.0, 0.5)) # 뛰어오른 몹은 밀려도 제 길로 돌아와 떨린다.
 	var people := _targets().filter(func(fighter): return not fighter.dead or coop == null)
 	for dog: Enemy in dogs:
 		for fighter: Fighter in people:
@@ -887,10 +940,35 @@ func _move_enemies(delta: float) -> void:
 		var one: Enemy = walkers[i]
 		if one.on_board or one.is_boss or one.gone or one is Rival: # 기물은 막힌 칸에 서지 않는다.
 			continue
-		if one.knockback != Vector2.ZERO:
-			one.position = _scenery.slide(stood[i], one.position)
-		else:
-			one.position = _scenery.go_round(one.get_instance_id(), stood[i], one.position, _near_player(one.position).position)
+		_block_enemy(one, stood[i], _near_player(one.position).position, rushes[i], reached[i])
+
+
+## 몹이 before에서 지금 자리로 오는 동안 구조물에 막히게 한다. goal은 뒤쫓는 상대의 자리, rush는 돌진하던 방향, reached는 돌진으로 간 자리
+func _block_enemy(one: Enemy, before: Vector2, goal: Vector2, rush := Vector2.ZERO, reached := Vector2.ZERO) -> void:
+	if one.is_airborne():
+		_scenery.forget(one.get_instance_id())
+	elif rush != Vector2.ZERO and before.distance_to(one.position) <= Scenery.JUMP:
+		if (one.position - before).dot(rush) <= 0.0: # 사람에게 밀려도 뒷걸음치며 떨지 않는다.
+			one.position = before
+		one.position = _scenery.glide(one.get_instance_id(), before, one.position, rush, goal - before)
+		one.veer(one.position - reached)
+		if reached != before and one.position.distance_to(before) < 0.01: # 갈 곳이 없으면 떨지 않게 그 자리에서 멈춘다.
+			one.bump()
+	elif one.knockback != Vector2.ZERO or before.direction_to(one.position).dot(before.direction_to(goal)) <= (-0.7 if _scenery.is_rounding(one.get_instance_id()) else 0.0): # 물러날 때는 돌아가지 않는다. 돌아가다 옆의 몹에게 밀린 것은 물러나는 것이 아니다.
+		_scenery.forget(one.get_instance_id())
+		one.position = _scenery.slide(before, one.position)
+	else:
+		var way := before.direction_to(one.position)
+		if way.dot(before.direction_to(goal)) < 0.9: # 둘레를 도는 몹은 상대가 아니라 도는 쪽을 보고 모서리를 고른다. 그러지 않으면 모서리에서 오락가락한다.
+			goal = before + way * 120.0
+		one.position = _scenery.go_round(one.get_instance_id(), before, one.position, goal)
+
+
+## 참가자: 방장에게 들은 goal로 따라가는 몹이 구조물의 모서리를 질러가지 않게 한다. 구조물 위를 뛰어넘는 중이면 그대로 둔다.
+func trail(enemy: Enemy, to: Vector2, goal: Vector2) -> Vector2:
+	if enemy.on_board or _scenery.covers(enemy.position) or goal.distance_to(_scenery.push_out(goal)) > 1.5: # 받은 자리는 반올림되어 면을 조금 넘기도 한다.
+		return to
+	return _scenery.glide(enemy.get_instance_id(), enemy.position, to, goal - enemy.position)
 
 
 ## 방장: 참가자가 구조물을 때렸다.
@@ -1228,6 +1306,9 @@ func _start_office_boss() -> void:
 			person.shaken.connect(shake)
 		if person is BossSiren:
 			person.shaken.connect(shake)
+		if person is BossRemiel:
+			person.shaken.connect(shake)
+			person.walled = board.is_walled
 		if person is BossSila: # 몹들이 움직이는 도중에 목록이 바뀌지 않게 한 박자 늦게 놓는다.
 			person.shaken.connect(shake)
 			person.splashed.connect(_blood_veil.splash)
@@ -1487,6 +1568,12 @@ func swing(fighter: Fighter) -> void:
 			_flow()
 			return
 		strike = "srn_cut" # 아군은 흘려내지 않고 벤다.
+	if strike == "remi_harpoon" and fighter == player and remiel_skills.recall():
+		player.hero.act(strike)
+		player.skill_strikes += 1
+		player.unru.on_space_hit()
+		_after_space()
+		return
 	var data: Dictionary = Techs.STRIKES[strike]
 	var is_bang := strike == "bang"
 	if is_bang and fighter == player and not player.ceres.can_fire():
@@ -1527,6 +1614,7 @@ func swing(fighter: Fighter) -> void:
 		if data.has("step"):
 			player.dash(direction * data.step, 0.08)
 		stat_mult += player.strike_gear("space_stat")
+		stat_mult *= player.remiel.take_slot(strike)
 		if "마력" in data.dice:
 			amp = player.stats.total("mag") * player.strike_gear("mag_dice") * player.stats.strike_mult(strike)
 		amp += player.strike_gear("dice_plus") * player.stats.strike_mult(strike)
@@ -1695,6 +1783,15 @@ func _after_space() -> void:
 	siren_skills.throw_spears()
 
 
+## 때릴 적이 정해져 있는 SPACE 스킬로 때린다. damage는 배수를 모두 곱한 값
+func space_hit(strike: String, enemy: Enemy, damage: float) -> bool:
+	return _player_hit(enemy, damage, Vector2.ZERO, _blow(Techs.STRIKES[strike]).merged({"from": strike}))
+
+
+func is_trial() -> bool:
+	return Waves.trial != ""
+
+
 ## 플레임이 한 번 태운다. 정해진 박자에만 스킬을 한 번 쓴 것으로 세고, 그 사이에는 불길만 닿는다.
 func _on_flamed(is_beat: bool) -> void:
 	if is_beat:
@@ -1715,6 +1812,9 @@ func _on_flamed(is_beat: bool) -> void:
 
 ## 이제부터 나가는 공격을 베끼는지 지켜보게 한다.
 func _watch(id: String, data: Dictionary, ratio: float, is_strike: bool) -> void:
+	if id in ["remi_border", "remi_exist"]: # 베낄 수 없는 스킬
+		mimic.finish()
+		return
 	if id == "func_block":
 		ratio = COPY_BLOCK
 	var icon := "res://assets/skills/%s_icon.png" % data.picture
@@ -1735,6 +1835,7 @@ func _blow(data: Dictionary) -> Dictionary:
 		"skill": true,
 		"leech": gear.effect("skill_leech", Techs.owners(data)),
 		"bleed": data.get("bleed", 0.0) + gear.effect("bleed", Techs.owners(data)) + (gear.effect("lance_bleed") if data.picture == "blood_lance" else 0.0),
+		"bleed_more": gear.effect("remi_bleed", Techs.owners(data)),
 		"tremor": data.get("tremor", 0),
 		"rupture": data.get("rupture", 0.0),
 		"sink": data.has("sink") or gear.effect("sink") > 0.0,
@@ -1869,7 +1970,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		return false
 	mimic.land(blow.get("from", ""))
 	var leech: float = blow.get("leech", 0.0)
-	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.yehyeon.power_against(enemy) + player.mable.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
+	damage *= player.power() * (1.0 + player.office.power_against(enemy) + player.unru.power_against(enemy) + player.damyeon.power_against(enemy) + player.pilhyeon.power_against(enemy, blow.get("owner", "")) + player.seolui.power_against(enemy) + player.taehyeon.power_against(enemy) + player.rin.power_against(enemy) + player.rei.power_against(enemy) + player.luna.power_against(enemy) + player.vector.power_against(enemy) + player.yehyeon.power_against(enemy) + player.mable.power_against(enemy) + player.remiel.power_against(enemy) + player.sienaid.power_against(enemy, blow.get("owner", ""))) * player.valentina.gear_ratio(blow.get("owner", ""))
 	damage *= (1.0 + Feats.power_against(enemy)) * player.mourn("mourn_power")
 	damage *= player.vector.bluff(enemy)
 	if blow.get("owner", "") == "trent":
@@ -1884,7 +1985,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.ruen.on_skill_hit(blow.get("from", ""))
 		player.sienaid.on_skill_hit(enemy)
 		ask(enemy, "on_skilled")
-		damage = damage * player.damyeon.story_power() + player.passive("flat")
+		damage = damage * player.damyeon.story_power() + player.passive("flat") + player.remiel.first_blow(enemy)
 	var pierce := damage * player.passive("pierce")
 	if pierce > 0.0:
 		var behind := _enemy_behind(enemy, push)
@@ -1899,6 +2000,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 	var is_prey: bool = enemy.ills.hunted > 0 and blow.get("owner", "") == Valentina.ID
 	var before := enemy.hp
 	var sips := player.rei.sips(enemy)
+	var was_bleeding := enemy.ills.bleed > 0.0
 	_last_skill = blow.get("from", "")
 	var is_down := _land_blow(enemy, damage, push, blow)
 	_last_skill = ""
@@ -1908,6 +2010,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.rei.sip(dealt)
 	player.pilhyeon.on_hit()
 	player.siren.on_hit(enemy)
+	player.remiel.on_hit(enemy, dealt, blow.get("owner", ""), blow.get("from", ""), was_bleeding)
 	if blow.get("owner", "") == Jinyeong.ID and not is_down:
 		player.jinyeong.haunt(enemy)
 	pilhyeon_skills.shadow(enemy, before - maxf(enemy.hp, 0.0), blow)
@@ -1975,7 +2078,7 @@ func _is_dodged(enemy: Enemy) -> bool:
 func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, note_at := Vector2.ZERO) -> bool:
 	if enemy not in enemies:
 		return false
-	damage *= enemy.resist(blow.get("magic", false)) * (1.0 + Balance.COLLAPSE_POWER if enemy.ills.collapse > 0.0 else 1.0)
+	damage *= enemy.resist(blow.get("magic", false)) * (1.0 + Balance.COLLAPSE_POWER if enemy.ills.collapse > 0.0 else 1.0) * (1.0 + enemy.ills.crumble * Balance.REMI_CRUMBLE_POWER)
 	var ignores: bool = blow.has("skill") and player.passive("ignore_reduce") > 0.0
 	var dealt := maxf(enemy.reduce(damage), damage) if ignores else enemy.reduce(damage)
 	if coop.condition.glimpses(enemy, dealt) if coop else enemy.glimpses(dealt):
@@ -1991,7 +2094,7 @@ func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, no
 			return true
 	if blow.get("bleed", 0.0) > 0.0:
 		var is_wolf := player.passive("wolf") > 0.0 and not player.is_low()
-		enemy.ills.add_bleed(dealt * blow.bleed * (1.0 + Balance.WOLF_BLEED if is_wolf else 1.0))
+		enemy.ills.add_bleed(dealt * blow.bleed * (1.0 + Balance.WOLF_BLEED if is_wolf else 1.0), blow.get("bleed_more", 0.0))
 	if blow.get("rupture", 0.0) > 0.0:
 		var spore := player.passive("spore")
 		if spore > 0.0:
@@ -2161,6 +2264,7 @@ func _defeat(enemy: Enemy, is_told := false) -> void:
 	player.count_kill()
 	player.damyeon.on_kill(enemy)
 	player.vector.on_kill(enemy)
+	player.remiel.on_kill(enemy)
 	unru_skills.draw_soul(enemy.position)
 	pilhyeon_skills.on_fallen(enemy)
 	_leave_loot(enemy)
@@ -2266,7 +2370,7 @@ func cast_block(star: Dictionary) -> String:
 		return "쿨타임 %.1f초" % player.skill_wait(star.skill)
 	elif player.is_in_motion():
 		return "앞 스킬의 동작이 아직 끝나지 않았습니다"
-	if player.is_staggered() and star.get("skill") not in ["existence", "sila_135"]: # 실존과 135번째 스테이지는 흐트러져도 쓴다.
+	if player.is_staggered() and star.get("skill") not in ["existence", "remi_exist", "sila_135"]: # 실존과 135번째 스테이지는 흐트러져도 쓴다.
 		return "흐트러져서 스킬을 쓸 수 없습니다"
 	var reason := player.terra.cast_block(star.get("skill", ""))
 	if reason.is_empty():
@@ -2329,7 +2433,8 @@ func _summon(kind: String) -> void:
 func add_ally(kind: String) -> Summon:
 	var ally := Summon.new(player, kind)
 	summons.append(ally)
-	ally.land = to_land.bind(4.0)
+	ally.land = _land_ally.bind(ally)
+	ally.glide = _glide_ally.bind(ally)
 	ally.attacked.connect(_on_attack)
 	ally.shocked.connect(_on_shock)
 	ally.died.connect(_on_ally_death.bind(ally))
@@ -2342,8 +2447,10 @@ func use_skill(star: Dictionary) -> void:
 	player.damyeon.on_cast()
 	player.sila.on_cast()
 	player.last_key = star.key
+	mp += player.remiel.on_cast(star.skill, star.key, mp)
 	if star.skill == "bookmark":
 		_use_bookmark(mp)
+		player.remiel.after_cast(star.key)
 		return
 	var owner: String = Techs.SKILLS[star.skill].owner
 	if not player.seonghyeon.take_free(star.key):
@@ -2359,6 +2466,7 @@ func use_skill(star: Dictionary) -> void:
 	player.ready_leech()
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
 	_caster(owner).cast(star.skill)
+	player.remiel.after_cast(star.key)
 	Feats.cast(player.hero.costume, star.skill)
 	player.ruen.on_used(owner)
 	player.seonghyeon.on_used(owner)
@@ -2382,6 +2490,7 @@ func _caster(owner: String) -> SkillCaster:
 		Yehyeon.ID: return yehyeon_skills
 		Mable.ID: return mable_skills
 		Sila.ID: return sila_skills
+		Remiel.ID: return remiel_skills
 		"taehyeon": return taehyeon_skills
 		"rin": return rin_skills
 		"rei": return rei_skills
@@ -2599,6 +2708,11 @@ func _on_ground(at: Vector2, edge: float) -> Vector2:
 
 func notice(text: String) -> void:
 	_hud.notice(text)
+
+
+## 프로필이나 카드처럼 고르는 창이 떠 있는지
+func has_screen() -> bool:
+	return _screens.get_child_count() > 0
 
 
 ## 화면의 가운데가 가리키는 자리

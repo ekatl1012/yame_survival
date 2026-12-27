@@ -40,6 +40,7 @@ const BOOK := {
 	"ceres": ["bang_bang", "fireworks", "bang_rapid"],
 	"mable": ["mab_parry", "mab_shred"],
 	"sila": ["sila_hyeol", "sila_gi"],
+	"remiel": ["remi_flash", "remi_family"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],
 	"sienaid": ["sie_seal", "sie_guard", "sie_heal", "sie_gungnir", "sie_breath"],
 	"siren_yukino": ["srn_tide", "srn_teleport", "srn_requiem", "srn_strait", "srn_spear"],

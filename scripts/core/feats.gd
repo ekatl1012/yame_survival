@@ -1,6 +1,9 @@
 class_name Feats
 ## 업적 목록. 은숙님이 정한 것만 적는다. 이루면 한 번만 적히고 오른쪽 위에 알림이 뜬다.
 
+## 레밀 가문의 보스. 인물이 늘면 여기에 더한다.
+const REMIL := ["remiel"]
+
 ## id: 저장에 쓰는 이름(바꾸지 않는다), name: 업적명({nickname}은 플레이어의 닉네임, 정하지 않았으면 nameless), task: 과제 내용
 ## 이루는 조건은 하나만 적는다. wave: 도달할 웨이브, trials: 모든 시련을 깬 횟수, stats: 모든 스탯의 값, skin: 얻을 스킨(둘이면 +로 잇는다)
 ## skins: 모든 스킨, met: 다 채울 도감의 갈래, deed: SaveData.do_deed()로 적는 일
@@ -18,6 +21,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_tanu", "name": "불스아이네요!!!", "task": "타누 스킨 해금", "skin": "tanu", "dice": 1},
 	{"id": "skin_sienaid", "name": "선인이면 태우고 치료하면 됩니다.", "task": "시에나이드 스킨 해금", "skin": "sienaid", "dice": 1},
 	{"id": "skin_sila", "name": "AI에게 미움 받는", "task": "실라 스킨 해금", "skin": "sila", "dice": 1},
+	{"id": "skin_remiel", "name": "누가 붉은 안개와 합을 이겼다고?", "task": "레밀 레미엘 스킨 해금", "skin": "remiel", "dice": 1},
 	{"id": "skin_yami", "name": "이걸 참네", "task": "야미 스킨 해금", "skin": "yami", "dice": 1},
 	{"id": "skin_jogam", "name": "하루배... 백야백야", "task": "조감 스킨 해금", "skin": "jogam", "dice": 1},
 	{"id": "skin_argia", "name": "기차에 치여 죽었다고요?", "task": "아르지아 스킨 해금", "skin": "argia", "dice": 1},
@@ -80,6 +84,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_taesun", "name": "야만의 극", "task": "타누 스킨을 입고 마검 스킬을 열지 않은 채 오태순 쓰러뜨리기", "deed": "slay_taesun", "slay": [{"skins": ["tanu"], "foes": ["taesun"], "closed": ["bloody", "unpack1", "unpack2", "unpack3"]}], "who": "tanu", "secret": true, "skin_gift": "tanu_savage"},
 	{"id": "fall_yami", "name": "지령의 뜻대로", "task": "야미 스킨을 입고 검지에게 사망", "deed": "fall_yami", "fall": {"skin": "yami", "foe": "index"}, "who": "yami", "secret": true, "skin_gift": "yami_index"},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
+	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"]}

@@ -118,6 +118,10 @@ func change(on: bool) -> void:
 	is_buried = on
 
 
+func is_airborne() -> bool:
+	return _leap > 0.0
+
+
 func pace() -> float:
 	return super() * (FURY if _fury > 0.0 else 1.0) * (CHEER if _cheer > 0.0 else 1.0)
 
@@ -237,7 +241,7 @@ func _attack(target: Fighter, distance: float) -> void:
 				_from = position
 				_to = target.position
 				_leap = LEAP_TIME
-				danger.warn_circle(self, _to, LEAP_RADIUS, LEAP_TIME, _pounce)
+				danger.warn_circle(self, _to, LEAP_RADIUS, LEAP_TIME, func(fighters: Array[Fighter]): _pounce(fighters, target))
 		"watcher":
 			_turn += 1
 			if _turn % 3 == 0 and not others.any(func(other): return other is RuinMob and other.host):
@@ -268,8 +272,8 @@ func _claw() -> void:
 		_land(fighters))
 
 
-func _pounce(fighters: Array[Fighter]) -> void:
-	position = _to
+func _pounce(fighters: Array[Fighter], target: Fighter) -> void:
+	_come_down(_to, target)
 	_stand()
 	played.emit("dig", position + Vector2(0, -4), 0.0, 1.6)
 	_land(fighters)

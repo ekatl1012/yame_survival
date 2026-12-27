@@ -34,3 +34,8 @@ func status() -> String:
 ## 상태 앞에 붙는 그림. Hud.BOSS_ICONS의 이름
 func status_icon() -> String:
 	return ""
+
+
+## 체력바 아래에 칸으로 보여줄 것 (찬 칸, 모든 칸). 모든 칸이 0이면 보여주지 않는다.
+func pips() -> Vector2i:
+	return Vector2i.ZERO

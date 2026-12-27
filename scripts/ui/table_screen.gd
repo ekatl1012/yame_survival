@@ -368,6 +368,9 @@ func _press_star(star: Dictionary) -> void:
 	elif not is_engraved and star.has("cost") and not star.has("of") and not star.has("waits_for") and not _player.inventory.is_fateless:
 		action = "새기기 %d" % star.cost
 		is_ready = _player.techs.is_reachable(star) and _player.inventory.fate_points >= star.cost
+	elif is_engraved and star.id == "king":
+		action = "체력 숫자 켜기" if SaveData.hides_hp else "체력 숫자 끄기"
+		is_ready = true
 	elif is_engraved:
 		action = "각인됨"
 	_window = StarWindow.new(_player, star, on_right, "" if action == "각인됨" else _status(star), action, is_ready, is_engraved)
@@ -433,6 +436,15 @@ func _engrave(star: Dictionary) -> void:
 
 ## 이미 새긴 스킬을 그 키에 놓는다.
 func _use(star: Dictionary) -> void:
+	if star.id == "king":
+		SaveData.hides_hp = not SaveData.hides_hp
+		SaveData.save_file()
+		_window.queue_free()
+		_window = null
+		var kept := _pan_before
+		_press_star(star) # 버튼의 글을 바꿔 다시 띄운다.
+		_pan_before = kept
+		return
 	_player.techs.switch(star)
 	_close_window()
 	if star.get("skill", "") == "bookmark":

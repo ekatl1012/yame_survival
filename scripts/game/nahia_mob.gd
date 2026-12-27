@@ -78,6 +78,23 @@ func body() -> Array[Vector2]:
 	return points
 
 
+func is_charging() -> bool:
+	return _dive_to != Vector2.INF
+
+
+func charge_way() -> Vector2:
+	return position.direction_to(_dive_to) if is_charging() else Vector2.ZERO
+
+
+func veer(by: Vector2) -> void:
+	if is_charging():
+		_dive_to += by
+
+
+func bump() -> void:
+	_dive_to = Vector2.INF
+
+
 func chase(target: Fighter, delta: float) -> void:
 	position += knockback * _habit.push * delta
 	knockback = knockback.move_toward(Vector2.ZERO, FRICTION * delta)

@@ -53,6 +53,8 @@ const SHEETS := {
 	"yeh_sword": [7, 0.3], "yeh_stab": [7, 0.3], "yeh_flame": [8, 0.45], "yeh_blade": [9, 0.55], "yeh_rampage": [6, 0.26], "yeh_spin": [8, 0.4], "yeh_spin2": [8, 0.4], "yeh_dash": [8, 0.4], "yeh_pillar": [9, 0.5], "yeh_pillar_w": [9, 0.5], "yeh_judge": [10, 0.7], "yeh_rage": [10, 0.7], "yeh_advent": [10, 0.75], "yeh_execute": [7, 0.4],
 	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
 	"sila_hwa": [8, 0.42], "sila_hwa_front": [8, 0.42], "sila_mist": [11, 0.6], "sila_hyeol": [9, 0.5], "sila_geom": [9, 0.55], "sila_gi": [7, 0.32], "sila_stage": [14, 1.0],
+	"shi_slash": [6, 0.26], "shi_rush": [6, 0.26], "shi_arrow": [6, 0.24], "shi_veil": [7, 0.4],
+	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
@@ -105,7 +107,7 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 	if SHEETS.has(kind):
 		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
 		var angle := 0.0 if data.shape == "circle" else direction.angle()
-		play(player.luna.sheet(kind), at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura"] and direction.x < 0.0)
+		play(player.luna.sheet(kind), at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura", "remi_harpoon"] and direction.x < 0.0)
 		return
 	match data.shape:
 		"line":
@@ -130,6 +132,11 @@ func draw_apart(action: Callable) -> void:
 	is_echo = true
 	action.call()
 	is_echo = before
+
+
+## 나에게는 따로 큰 연출이 보일 때, 다른 사람에게만 보여줄 연출
+func show_others(sheet: String, at: Vector2) -> void:
+	_tell("play", [sheet, at, 0.0, 1.0, false, false, Color.WHITE])
 
 
 func _tell(method: String, args: Array) -> void:
@@ -382,7 +389,7 @@ func _draw_ills(enemy: Enemy) -> void:
 		draw_set_transform(Vector2.ZERO)
 		var middle := (enemy.position + Vector2(0, -enemy.height() * 0.45)).round()
 		draw_texture_rect_region(SCAR, Rect2(middle - Vector2(12, 12), Vector2(24, 24)), Rect2(96, 0, 24, 24))
-	if player.passive("king") > 0.0 and not enemy.is_thing:
+	if player.passive("king") > 0.0 and not SaveData.hides_hp and not enemy.is_thing:
 		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
 	var top := enemy.position + Vector2(0, -enemy.height() - 15.0)
@@ -391,6 +398,10 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(HUNTED)
 	if ills.wet > 0.0:
 		icons.append(WET)
+	if ills.crumble > 0:
+		icons.append(Remiel.CRUMBLE_ICON)
+	if enemy == player.remiel.hooked:
+		icons.append(Remiel.HOOK_ICON)
 	if ills.afterimage > 0.0:
 		icons.append(AFTERIMAGE)
 	if ills.swan:

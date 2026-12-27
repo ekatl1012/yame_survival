@@ -8,6 +8,7 @@ const NARROW := 18.0 ## 이보다 좁은 틈은 막아 버린다. 몹이 끼지 
 const JUMP := 48.0 ## 한 번에 이보다 멀리 움직였으면 뛰어넘거나 순간이동한 것이다.
 const GRID := 64.0
 const STRIDE := 12.0
+const EDGE := 4.0 ## 무대의 벽에서 이만큼 떨어져 멈춘다.
 const TURNS := 8 ## 구조물마다 이만큼의 프레임에 한 번씩 비쳐 보일지 살핀다.
 const SPARE := 100 ## 계속 휘두르는 공격에 매 프레임 다치지 않게 하는 시간(ms)
 const SAMPLES: Array[Vector2] = [Vector2(0.5, 0.15), Vector2(0.2, 0.4), Vector2(0.8, 0.4), Vector2(0.5, 0.65), Vector2(0.2, 0.9), Vector2(0.8, 0.9)]
@@ -29,6 +30,7 @@ var _stage := Rect2() ## 보스전의 무대. 이 밖으로는 밀어내지 않�
 var _looks := {} ## 종류 -> 그림이 차지하는 자리
 var _pictures := {} ## 종류 -> 금을 그을 때 보는 그림
 var _detours := {} ## 돌아가는 중인 것의 번호 -> [밑동, 향하는 모서리]
+var _glides := {} ## 돌진하며 미끄러지는 중인 것의 번호 -> [돌진하는 방향, 정면으로 막혔을 때 고른 쪽]
 var _turn := 0
 var _spared := {} ## 구조물의 이름 -> 다시 다칠 수 있는 때(ms)
 
@@ -48,6 +50,7 @@ func show(backdrop: Backdrop, stage := Rect2()) -> void:
 	_looks.clear()
 	_pictures.clear()
 	_detours.clear()
+	_glides.clear()
 	_backdrop = backdrop
 	if _backdrop:
 		_backdrop.broken = broken
@@ -315,11 +318,13 @@ func march(before: Vector2, after: Vector2, is_iron := false) -> Vector2:
 
 ## 막히면 모서리를 돌아 goal로 가는 자리. who는 돌아가는 길을 기억해 둘 번호
 func go_round(who: int, before: Vector2, after: Vector2, goal: Vector2) -> Vector2:
+	_glides.erase(who)
 	if _grid.is_empty():
 		return after
 	var length := before.distance_to(after)
 	if length < 0.01 or length > JUMP:
-		_detours.erase(who)
+		if length > JUMP:
+			_detours.erase(who)
 		return push_out(after)
 	goal = push_out(goal) # 린은 철제 구조물 속에도 서 있을 수 있다.
 	var way: Array = _detours.get(who, [])
@@ -331,6 +336,109 @@ func go_round(who: int, before: Vector2, after: Vector2, goal: Vector2) -> Vecto
 		return slide(before, after)
 	_detours[who] = [wall, _corner(wall, before, goal, _stage)]
 	return push_out(before.move_toward(_detours[who][1], length))
+
+
+## 모서리를 돌아가는 중인지
+func is_rounding(who: int) -> bool:
+	return _detours.has(who)
+
+
+## 돌아가던 길을 잊는다.
+func forget(who: int) -> void:
+	_detours.erase(who)
+	_glides.erase(who)
+
+
+## way로 돌진하다 막히면 밑동의 면을 타고 미끄러져 돌진을 이어 간 자리. 모서리를 지나면 다시 way로 간다.
+## 정면으로 막히면 aim 쪽을 골라, 돌진이 끝날 때까지 바꾸지 않는다. 간 거리는 before에서 after까지보다 길지 않다.
+func glide(who: int, before: Vector2, after: Vector2, way: Vector2, aim := Vector2.ZERO, is_iron := false) -> Vector2:
+	_detours.erase(who)
+	var left := before.distance_to(after)
+	if _grid.is_empty() or left < 0.01 or (after - before).dot(way) <= 0.0:
+		return march(before, after, is_iron)
+	way = way.normalized()
+	var kept: Array = _glides.get(who, [])
+	if kept.is_empty() or way.dot(kept[0]) < 0.99:
+		kept = [way, Vector2.ZERO]
+		_glides[who] = kept
+	var go := (after - before) / left
+	var at := push_out(before, is_iron)
+	for i in Balance.GLIDE_TURNS:
+		if left < 0.01:
+			break
+		var met := _meet(at, at + go * left, is_iron)
+		if met.is_empty():
+			at += go * left
+			break
+		left -= at.distance_to(met[1])
+		at = met[1]
+		var wall: Rect2 = met[0]
+		var along: int = 1 - met[2] # 미끄러지는 축
+		var side := _pick_side(kept, along, wall, at, aim)
+		var room := _stage.grow(-EDGE)
+		var is_shut := _stage.has_area() and (wall.end[along] >= room.end[along] if side > 0.0 else wall.position[along] <= room.position[along])
+		if is_shut and absf(way[along]) < Balance.GLIDE_BACK: # 그쪽은 무대의 벽에 막혀 있다.
+			side = -side
+			kept[1][along] = side
+			is_shut = false
+		var rate := maxf(absf(go[along]), Balance.GLIDE_LEAST)
+		var to := at
+		to[along] = move_toward(at[along], wall.end[along] + 0.1 if side > 0.0 else wall.position[along] - 0.1, left * rate)
+		if is_shut:
+			to[along] = clampf(to[along], room.position[along], room.end[along])
+		var stop := _meet(at, to, is_iron)
+		if not stop.is_empty(): # 다른 구조물과의 구석에 몰렸다.
+			at = stop[1]
+			break
+		left -= at.distance_to(to) / rate
+		at = to
+		if is_shut and (at[along] <= room.position[along] or at[along] >= room.end[along]):
+			break
+	return push_out(at, is_iron)
+
+
+## along 축에서 어느 쪽으로 미끄러질지. 비스듬하면 돌진하는 쪽, 정면이면 노리는 쪽, 그것도 정면이면 가까운 모서리 쪽
+static func _pick_side(kept: Array, along: int, wall: Rect2, at: Vector2, aim: Vector2) -> float:
+	if absf(kept[0][along]) > Balance.GLIDE_FRONT:
+		return signf(kept[0][along])
+	if kept[1][along] == 0.0:
+		kept[1][along] = signf(aim[along]) if absf(aim[along]) > absf(aim[1 - along]) * Balance.GLIDE_FRONT else 1.0 if at[along] > wall.get_center()[along] else -1.0
+	return kept[1][along]
+
+
+## from에서 to로 곧게 갈 때 처음 닿는 밑동. [밑동, 닿기 바로 앞의 자리, 막힌 축]. 없으면 빈 배열
+func _meet(from: Vector2, to: Vector2, is_iron := false) -> Array:
+	var grid := _soft_grid if is_iron else _grid
+	var road := to - from
+	var first := Vector2i((from.min(to) / GRID).floor())
+	var last := Vector2i((from.max(to) / GRID).floor())
+	var soonest := INF
+	var met := []
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			for box: Rect2 in grid.get(Vector2i(x, y), []):
+				if box.has_point(from):
+					continue
+				var enter := -INF
+				var leave := 1.0
+				var axis := 0
+				for i in 2:
+					if absf(road[i]) < 0.0001:
+						if from[i] <= box.position[i] or from[i] >= box.end[i]:
+							leave = -INF
+						continue
+					var near := ((box.position[i] if road[i] > 0.0 else box.end[i]) - from[i]) / road[i]
+					if near > enter:
+						enter = near
+						axis = i
+					leave = minf(leave, ((box.end[i] if road[i] > 0.0 else box.position[i]) - from[i]) / road[i])
+				if enter < 0.0 or enter >= leave or enter >= soonest:
+					continue
+				soonest = enter
+				var at := from + road * enter
+				at[axis] = box.position[axis] - 0.1 if road[axis] > 0.0 else box.end[axis] + 0.1
+				met = [box, at, axis]
+	return met
 
 
 ## 돌아가는 길이 가장 짧은 모서리

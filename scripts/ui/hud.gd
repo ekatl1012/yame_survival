@@ -31,6 +31,7 @@ const BOSS_ICONS := {
 	"iron_veil": preload("res://assets/ui/count_iron_veil.png"),
 	"sie_faith": preload("res://assets/ui/count_sie_faith.png"),
 	"sila_blood": preload("res://assets/ui/count_sila_blood.png"),
+	"remi_thirst": preload("res://assets/ui/count_remi_thirst.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -43,6 +44,8 @@ const COUNTERS := {
 	"sila_stained": ["사염", preload("res://assets/ui/count_sila_stained.png")],
 	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
+	"remi_thirst": ["갈증", preload("res://assets/ui/count_remi_thirst.png")],
+	"remi_best": ["최강", preload("res://assets/ui/count_remi_best.png")],
 	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
@@ -460,6 +463,8 @@ func _count(id: String) -> String:
 		"sila_stained": return str(_game.player.sila.stain)
 		"sila_charge": return str(_game.player.sila.charge)
 		"sila_burst": return str(_game.player.sila.resist)
+		"remi_thirst": return "갈증" if _game.player.remiel.is_thirsty() else "%d초" % ceili(_game.player.remiel.thirst_left())
+		"remi_best": return _game.player.remiel.slot_text()
 		"white_night": return "강림" if office.advent else str(ceili(office.faith))
 		"apocalypse": return str(office.eggs)
 		"orchestra": return str(office.movement)

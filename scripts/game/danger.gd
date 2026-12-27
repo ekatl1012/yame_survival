@@ -13,6 +13,7 @@ const SMALL_EDGES: Array[Vector2] = [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -
 
 var zones: Array[Dictionary] = [] ## {owner, cells, center, radius, shape, safe, left, total, land, touched}. touched는 플레이어가 들어온 적이 있는지
 var moving: Array[Dictionary] = [] ## 움직이는 자리 {shape, center, radius, warned}. shape이 null이면 원. 닿았는지는 만든 쪽이 확인한다. warned면 아직 예고일 뿐이다.
+var is_rimmed := false ## 붉은 바닥에 묻히지 않게 예고에 밝은 테두리를 두른다.
 var flashes: Array[Dictionary] = [] ## 방금 떨어진 공격
 
 

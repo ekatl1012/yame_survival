@@ -73,6 +73,31 @@ func show_outline() -> void:
 	_sprite.material.set_shader_parameter("frames", _sprite.hframes)
 
 
+## 땅을 달려 들이받는 중인지. 구조물에 막히면 면을 타고 미끄러지고, 갈 곳이 없으면 bump()로 멈춘다.
+func is_charging() -> bool:
+	return false
+
+
+## 들이받으러 달려가는 방향
+func charge_way() -> Vector2:
+	return Vector2.ZERO
+
+
+## 미끄러져 비껴난 만큼 달려갈 자리도 옮긴다. 그래야 같은 방향으로 같은 시간만큼 달린다.
+func veer(_by: Vector2) -> void:
+	pass
+
+
+## 뛰어올라 있는지. 구조물을 넘어간다.
+func is_airborne() -> bool:
+	return false
+
+
+## 달리다가 구조물 사이의 구석에 몰렸다.
+func bump() -> void:
+	pass
+
+
 ## 매 프레임 target을 상대로 움직인다.
 func chase(_target: Fighter, _delta: float) -> void:
 	pass
@@ -94,6 +119,16 @@ func keep_off(target: Fighter) -> void:
 	if gap.length() < BODY_GAP:
 		var side := gap.normalized() if gap != Vector2.ZERO else Vector2.RIGHT
 		position = target.position + side * BODY_GAP / Vector2(BODY_WIDTH, 1.0)
+
+
+## 뛰었다가 at에 내려선다. 상대와 겹쳐 떨어졌다가 튕겨 나오지 않게 바로 곁에 선다.
+func _come_down(at: Vector2, target: Fighter) -> void:
+	var side := position
+	position = at
+	if is_instance_valid(target):
+		if at.distance_to(target.position) < BODY_GAP: # 오던 쪽에 내려선다.
+			position = target.position + target.position.direction_to(side)
+		keep_off(target)
 
 
 ## 맞는지 확인할 몸의 위치들

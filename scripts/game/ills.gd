@@ -49,6 +49,8 @@ var plum_left := 0.0
 var is_iced := false ## 빙검매화로 새긴 매화. 느려진다.
 var tremor := 0 ## 진동
 var tremor_left := 0.0
+var crumble := 0 ## 레미엘의 파혈식이 남긴 붕괴
+var crumble_left := 0.0
 var collapse := 0.0 ## 자세가 무너져 더 아프게 맞는 시간
 var poison := 0.0 ## 중독: 앞으로 더 입힐 피해
 var rust := 0.0 ## 쇳가루
@@ -87,9 +89,10 @@ var _radiance_power := 0.0 ## 광휘 하나가 한 번에 주는 피해
 var _radiance_wait := 0.0
 
 
-func add_bleed(amount: float) -> void:
-	bleed += amount
-	_bleed_left = Balance.ILL_TIME
+## more초만큼 더 오래, 그만큼 더 많이 흘린다.
+func add_bleed(amount: float, more := 0.0) -> void:
+	bleed += amount * (1.0 + more / Balance.ILL_TIME)
+	_bleed_left = maxf(Balance.ILL_TIME + more, _bleed_left if more <= 0.0 else 0.0)
 
 
 func add_spore(amount: float) -> void:
@@ -176,6 +179,9 @@ func step(delta: float) -> float:
 	song = maxf(song - delta * haste, 0.0)
 	ptsd = maxf(ptsd - delta, 0.0)
 	strait = maxf(strait - delta * haste, 0.0)
+	crumble_left -= delta
+	if crumble_left <= 0.0:
+		crumble = 0
 	plum_left -= delta
 	if plum_left <= 0.0:
 		plum = 0

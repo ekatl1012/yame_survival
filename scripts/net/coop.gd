@@ -215,6 +215,10 @@ func has_dice() -> bool:
 	return Party.now.members.keys().any(func(id): return _purses.get(id, 0) > 0)
 
 
+func friends_view() -> FriendsView:
+	return _friends
+
+
 func is_duel() -> bool:
 	return Party.now.rules.kind == "duel"
 
@@ -751,7 +755,7 @@ func _step_puppets(delta: float) -> void:
 			_held[id] = now
 			held.append(["grip", id, pace, force, bits])
 		var goal: Vector2 = _goals[id]
-		enemy.position = goal if enemy.position.distance_to(goal) > JUMP else enemy.position.lerp(goal, 1.0 - exp(-delta * FOLLOW))
+		enemy.position = goal if enemy.position.distance_to(goal) > JUMP else _game.trail(enemy, enemy.position.lerp(goal, 1.0 - exp(-delta * FOLLOW)), goal)
 		_set_at[id] = enemy.position
 	if not _blows.is_empty():
 		_flush()

@@ -204,6 +204,7 @@ func _apply_enhance() -> void:
 	_stats.gear_mp = effect("max_mp")
 	_stats.gear_hp = effect("max_hp")
 	_stats.gear_bag = int(effect("bag"))
+	_stats.gear_katana = effect("remi_katana") > 0.0
 	for item: Dictionary in equipment.values():
 		var raises: Dictionary = item.get("raises", {})
 		for stat: String in raises:

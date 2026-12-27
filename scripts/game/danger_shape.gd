@@ -9,6 +9,7 @@ var kind := "other" ## arc, line. 나머지는 other
 
 var _outline: Array[PackedVector2Array] = []
 var _seed: Array[PackedVector2Array] = [] ## 차오르기 시작할 때의 윤곽선. _outline과 점의 수가 같다.
+var _rim: Array[Rect2] = []
 var _rows := {} ## 단계 -> 그 단계를 채우는 가로줄들
 
 
@@ -111,6 +112,29 @@ func rows(progress := 1.0) -> Array[Rect2]:
 	if not _rows.has(step):
 		_rows[step] = _scan(step / float(STEPS))
 	return _rows[step]
+
+
+## 다 찬 모양의 가장자리만 도트 한 칸 굵기로 나눈다.
+func rim() -> Array[Rect2]:
+	if not _rim.is_empty():
+		return _rim
+	var lines := {} ## y -> 그 줄의 사각형들
+	for row in rows():
+		lines.get_or_add(int(row.position.y), []).append(row)
+	for row in rows():
+		_rim.append(Rect2(row.position, Vector2.ONE))
+		_rim.append(Rect2(row.end - Vector2.ONE, Vector2.ONE))
+		for side: int in [-1, 1]: # 위아래 줄이 덮지 않은 만큼
+			var x := row.position.x
+			for other: Rect2 in lines.get(int(row.position.y) + side, []):
+				if other.end.x <= x or other.position.x >= row.end.x:
+					continue
+				if other.position.x > x:
+					_rim.append(Rect2(x, row.position.y, other.position.x - x, 1))
+				x = other.end.x
+			if x < row.end.x:
+				_rim.append(Rect2(x, row.position.y, row.end.x - x, 1))
+	return _rim
 
 
 func _scan(grown: float) -> Array[Rect2]:

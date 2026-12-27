@@ -6,6 +6,7 @@ extends Backdrop
 ## 벡터와 다비는 폐창고(한쪽만 그을린 벽, 깨진 천창의 푸른 빛, 낡은 경고판, 새는 물)에서 싸운다.
 ## 세이렌::유키노는 달이 뜬 해협의 얕은 물에서 싸운다. 앞은 바다로 끊어진 낭떠러지, 나머지는 바위가 막는다.
 ## 성국의 루나는 둥근 천장이 있는 신전, 시에나이드와 도는 세계수의 밑동 앞 이끼 낀 석단에서 싸운다.
+## 레미엘은 붉은 초승달이 뜬 무너진 저택의 홀에서 싸운다.
 
 const CELL := Vector2(96, 80) ## 가구 그림 한 칸
 const DEEP := 8.0 ## 가구 밑동의 깊이
@@ -22,7 +23,7 @@ const TEMPLE := {
 	strong = [90.0, 60.0, 50.0, 200.0],
 }
 ## 보스마다 방 하나. props는 무대 위쪽 가장자리에 놓인 것들이다. [그림 번호, 무대에서의 가로 자리(비율)] corner는 바닥의 오른쪽 위에 얹는 얼룩, ripples는 바닥을 천천히 흐르는 잔물결의 수,
-## side는 벽이 양옆으로 더 이어지는 길이, around는 무대를 둘러싸는 그림(가운데가 비어 있음)이다. strong은 가구마다 부서지는 피해, irons는 철제 가구의 번호
+## side는 벽이 양옆으로 더 이어지는 길이, around는 무대를 둘러싸는 그림(가운데가 비어 있음)이다. strong은 가구마다 부서지는 피해, irons는 철제 가구의 번호. rimmed면 붉은 바닥에 묻히지 않게 예고에 밝은 테두리를 두른다.
 const ROOMS := {
 	"valentina": {
 		floor = preload("res://assets/sprites/red_room.png"),
@@ -66,6 +67,15 @@ const ROOMS := {
 		ripples = 26,
 		side = 320.0,
 		around = preload("res://assets/sprites/strait_edge.png"),
+	},
+	"remiel": {
+		floor = preload("res://assets/sprites/tsa_floor.png"),
+		wall = preload("res://assets/sprites/tsa_wall.png"),
+		furniture = preload("res://assets/sprites/tsa_room_props.png"),
+		props = [[0, 0.05], [1, 0.2], [0, 0.35], [0, 0.65], [2, 0.8], [3, 0.95]],
+		strong = [60.0, 160.0, 80.0, 60.0],
+		irons = [0, 2],
+		rimmed = true,
 	},
 }
 

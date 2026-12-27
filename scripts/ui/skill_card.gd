@@ -32,6 +32,7 @@ const COLORS := {
 	"yeh_sword": Color("d8dcf0"), "yeh_flame": Color("d8dcf0"), "yeh_verdict": Color("d8dcf0"), "yeh_judge_time": Color("d8dcf0"), "yeh_rampage": Color("e82c40"), "yeh_butcher": Color("e82c40"), "yeh_slay_time": Color("e82c40"), "yeh_myeol": Color("f07a80"), "yeh_sal": Color("f07a80"), "yeh_advent": Color("f07a80"),
 	"mab_split": Color("e4d49c"), "mab_parry": Color("e4d49c"), "mab_shred": Color("e4d49c"),
 	"sila_hwa": Color("b01c26"), "sila_hyeol": Color("b01c26"), "sila_geom": Color("b01c26"), "sila_gi": Color("b01c26"), "sila_135": Color("b01c26"),
+	"remi_cut": Color("c4182c"), "remi_harpoon": Color("c4182c"), "remi_flash": Color("c4182c"), "remi_blood": Color("c4182c"), "remi_family": Color("c4182c"), "remi_border": Color("e4e2e6"), "remi_exist": Color("c4182c"),
 	"srn_sword": Color("bcb0f6"), "srn_teleport": Color("bcb0f6"), "srn_spear": Color("bcb0f6"), "srn_requiem": Color("c04cb0"), "srn_strait": Color("c04cb0"),
 	"blood_lance": Color("b02848"), "blood_bite": Color("b02848"), "blood_thorn": Color("b02848"), "blood_chain": Color("b02848"), "blood_rain": Color("b02848"), "blood_veil": Color("b02848"), "false_don": Color("b02848"),
 	"colpi": Color("f0b030"), "coniglio": Color("f0b030"), "cervo": Color("f0b030"), "elefante": Color("f0b030"), "disposal": Color("f0b030"),

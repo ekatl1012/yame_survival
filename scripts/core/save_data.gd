@@ -28,9 +28,11 @@ const KEYS := {
 	"skill_r": [KEY_R],
 	"attack": [KEY_SPACE],
 	"item_skill": [KEY_F],
-	"profile": [KEY_C, KEY_I, KEY_TAB],
+	"profile": [KEY_C, KEY_I],
 	"table": [KEY_T],
 	"pause": [KEY_ESCAPE],
+	"emotes": [KEY_QUOTELEFT],
+	"capture": [KEY_TAB],
 }
 
 var is_dev := false ## 개발자 모드. 게임을 끄면 풀린다.
@@ -39,6 +41,7 @@ var records: Array = []
 var nickname := ""
 var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다. 입은 스킨은 look.costume
 var styles: Array[String] = [] ## YAME DICE로 연 머리, 눈, 옷. "갈래/이름". 죽어도 남는다.
+var emotes := {} ## YAME DICE로 연 이모지의 칸("9", "0") -> 직접 적은 말. 죽어도 남는다.
 var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 -> 마주한 것들의 이름. 죽어도 남는다.
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
 var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 저장 칸을 열 때 쓴다. 죽어도 남는다.
@@ -47,6 +50,7 @@ var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이�
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
 var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
 var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이), dice_low와 dice_high(3연속 최솟값, 최댓값), fell_tree_elf와 fell_tree(세계수 부수기), slay_로 시작하는 것(스킨을 입고 보스 쓰러뜨리기)
+var hides_hp := false ## 지혜의 왕: 적의 체력 숫자를 껐는지
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
 
 var _toast := FeatToast.new()
@@ -99,6 +103,26 @@ func buy_style(part: String, id: String) -> bool:
 		return false
 	styles.append("%s/%s" % [part, id])
 	return spend_dice(Styles.PRICE)
+
+
+func has_emote(slot: int) -> bool:
+	return is_dev or emotes.has(str(slot))
+
+
+## YAME DICE를 내고 직접 적는 이모지의 칸을 연다. 모자라면 false
+func buy_emote(slot: int) -> bool:
+	if has_emote(slot):
+		return true
+	if yame_dice < Emotes.PRICE:
+		return false
+	emotes[str(slot)] = ""
+	return spend_dice(Emotes.PRICE)
+
+
+func set_emote(slot: int, text: String) -> void:
+	if has_emote(slot):
+		emotes[str(slot)] = Emotes.clean(text)
+		save_file()
 
 
 ## YAME DICE를 내고 저장 칸을 하나 늘린다. 모자라거나 더 늘릴 수 없으면 false
@@ -284,6 +308,7 @@ func _forget() -> void:
 	records = []
 	skins.clear()
 	styles.clear()
+	emotes = {}
 	met = {"mob": [], "boss": [], "item": [], "ill": []}
 	trials = {}
 	yame_dice = 0
@@ -293,6 +318,7 @@ func _forget() -> void:
 	feats.clear()
 	feat_gifts.clear()
 	deeds.clear()
+	hides_hp = false
 
 
 func save_file() -> bool:
@@ -300,7 +326,7 @@ func save_file() -> bool:
 	if file == null:
 		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "met": met, "feats": feats, "feat_gifts": feat_gifts, "deeds": deeds}, "\t"))
+	return file.store_string(JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "deeds": deeds, "hides_hp": hides_hp}, "\t"))
 
 
 func load_file() -> void:
@@ -314,6 +340,10 @@ func load_file() -> void:
 		return
 	if data.get("styles") is Array:
 		styles.assign(data.styles.filter(func(id): return id is String))
+	if data.get("emotes") is Dictionary:
+		for slot in Emotes.CUSTOM:
+			if data.emotes.get(str(slot)) is String:
+				emotes[str(slot)] = Emotes.clean(data.emotes[str(slot)])
 	var saved_look = data.get("look")
 	if saved_look is Dictionary:
 		for part in DEFAULT_LOOK:
@@ -330,6 +360,7 @@ func load_file() -> void:
 		feats.assign(data.feats.filter(func(id): return id is String))
 	if data.get("deeds") is Array:
 		deeds.assign(data.deeds.filter(func(id): return id is String))
+	hides_hp = data.get("hides_hp") == true
 	if data.get("feat_gifts") is Array:
 		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)

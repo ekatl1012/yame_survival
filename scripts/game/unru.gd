@@ -10,12 +10,14 @@ signal bloomed(on: bool)
 signal turned(is_full: bool) ## 망월과 삭월이 바뀐다.
 signal endured ## 실존으로 버텼다.
 
+const EXISTS := {"syzygy": "existence", "remi_border": "remi_exist"} ## 체력이 바닥나면 바뀌는 R: 바뀌기 전의 스킬 -> 실존
 const RAISED: Array[String] = ["vit", "str", "agi"] ## 개화하면 오르는 스탯
 const SHAPE_NAMES := {"circle": "원", "arc": "부채꼴", "line": "직선", "cells": "칸", "other": "둘레"}
 
 var souls := 0
 var used: Array[String] = [] ## 이번 웨이브에 이미 쓴, 웨이브마다 한 번인 스킬
 var cast_power := 1.0 ## 이번 스킬의 피해에 곱하는 값
+var endured_by := "existence" ## 마지막으로 버티게 해 준 실존
 var hidden_left := 0.0
 var is_blooming := false
 var is_full := true ## 망월이면 true, 삭월이면 false
@@ -208,21 +210,26 @@ func on_cast(skill := "") -> void:
 		cast_power *= pow(2.0, ambush)
 		noted.emit("퀴네에 x%d" % int(pow(2.0, ambush)))
 		ambush = 0
-	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner in ["unru", Pilhyeon.ID, Valentina.ID]:
+	if skill != "" and Techs.SKILLS[skill].get("once", false) and Techs.SKILLS[skill].owner in ["unru", Pilhyeon.ID, Valentina.ID, Remiel.ID]:
 		used.append(skill)
 
 
 ## 체력이 바닥나면 R이 실존으로 바뀐다.
 func active(star: Dictionary) -> Dictionary:
-	if star.get("id", "") == "syzygy" and _p.techs.has("existence") and "existence" not in used \
-			and _p.hp <= _p.stats.max_hp() * Balance.EXIST_LINE:
-		return _p.techs.star("existence")
+	var exist: String = EXISTS.get(star.get("id", ""), "")
+	if exist != "" and _p.techs.has(exist) and not _has_existed() and _p.hp <= _p.stats.max_hp() * Balance.EXIST_LINE:
+		return _p.techs.star(exist)
 	return star
+
+
+## 이번 웨이브에 어느 한 사람의 실존이라도 썼는지
+func _has_existed() -> bool:
+	return EXISTS.values().any(func(skill): return skill in used)
 
 
 ## 지금 그 스킬을 쓸 수 없는 까닭. 쓸 수 있으면 빈 문자열.
 func cast_block(skill: String) -> String:
-	if skill in used:
+	if skill in used or skill in EXISTS.values() and _has_existed():
 		return "이번 웨이브에는 더 쓸 수 없습니다"
 	if skill == "glance" and glance == "":
 		return "아직 회피한 공격이 없습니다"
@@ -273,9 +280,11 @@ func _drain() -> int:
 
 ## 실존: 이번 웨이브에 쓰지 않았다면 죽을 피해를 한 번 버틴다.
 func endure() -> bool:
-	if _has_endured or "existence" in used or not _p.techs.has("existence") or _p.techs.skill_on("skill_r").get("id", "") != "syzygy":
+	var exist: String = EXISTS.get(_p.techs.skill_on("skill_r").get("id", ""), "")
+	if exist == "" or _has_endured or _has_existed() or not _p.techs.has(exist):
 		return false
 	_has_endured = true
+	endured_by = exist
 	_p.hp = 1.0
 	_p.office.untouchable = Balance.EXIST_TIME
 	endured.emit()
