@@ -996,7 +996,7 @@ const BOSS_LATE_QUICK := 0.01 ## 보통 보스전: 11웨이브부터 웨이브�
 const BOSS_LATE_QUICK_MAX := 0.5
 const BOSS_LATE_TEMPO := 0.005 ## 보통 보스전: 11웨이브부터 웨이브마다 예고 시간의 배수가 이만큼 준다.
 const BOSS_LATE_TEMPO_MIN := 0.7 ## 아무리 줄여도 피할 틈은 남긴다.
-const CAP_FREE_WAVE := 100 ## 이 웨이브부터는 공격 한 번이 깎는 체력에 한도가 없다.
+const CAP_FREE_WAVE := 100 ## 이 웨이브부터는 보스의 공격 한 번이 깎는 체력에 한도가 없다. 몹의 한도는 남는다.
 const BOSS_CALM := 1.04 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 공격력을 이만큼 나눈다.
 const BOSS_TOUGH := 0.6 ## 보통 보스전: 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
 ## 보통 보스전: 공격 한 번에 한도가 있는 대신 조금 더 빠르다.
@@ -1030,9 +1030,14 @@ static func boss_tempo(wave: int) -> float:
 	return maxf(BOSS_TEMPO - BOSS_LATE_TEMPO * late(wave), BOSS_LATE_TEMPO_MIN)
 
 
-## 공격 한 번이 깎는 체력의 한도. cap은 BOSS_BLOW_CAP이나 MOB_BLOW_CAP. 한도가 없으면 0
-static func blow_cap(cap: Vector2, wave: int) -> float:
-	return cap.x + cap.y * wave if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
+## 몹과 바닥의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
+static func mob_blow_cap(wave: int) -> float:
+	return MOB_BLOW_CAP.x + MOB_BLOW_CAP.y * wave if Trials.active() == "" else 0.0
+
+
+## 보스의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
+static func boss_blow_cap(wave: int) -> float:
+	return BOSS_BLOW_CAP.x + BOSS_BLOW_CAP.y * wave if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
 
 
 static func enemy_count(wave: int) -> int:

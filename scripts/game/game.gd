@@ -482,7 +482,7 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	_wave_running = true
 	_summoned.clear()
 	split_used = false
-	player.floor_cap = Balance.blow_cap(Balance.MOB_BLOW_CAP, wave)
+	player.floor_cap = Balance.mob_blow_cap(wave)
 	player.start_wave(wave)
 	if player.inventory.effect("ambush") > 0.0: # 퀴네에를 쓰고 있으면 숨은 채로 시작한다.
 		unru_skills.hide_player(player.inventory.effect("ambush"))
