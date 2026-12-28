@@ -42,6 +42,7 @@ var pot: TrialPot ## 함께 정하는 히든 시련
 var theme_pot: ThemePot ## 함께 고르는 다음 테마
 var _purses := {} ## 방장: 번호 -> 가진 YAME DICE
 var duel: Duel ## 경쟁전이 아니면 null
+var camp: Camp ## 모닥불 지키기가 아니면 null
 
 var _game: Game
 var _desks := {} ## 소식의 종류 -> 받을 곳(Callable)
@@ -90,8 +91,11 @@ func _ready() -> void:
 	news = TeamNews.new(self, _game)
 	add_child(WaitBar.new(self))
 	if is_duel():
-		duel = Duel.new(self, _game)
+		duel = Tag.new(self, _game) if Waves.play == "tag" else Siege.new(self, _game) if Waves.play == "siege" else Duel.new(self, _game)
 		add_child(duel)
+	if Waves.play == "camp":
+		camp = Camp.new(self, _game)
+		add_child(camp)
 	_friends = FriendsView.new(self, _game)
 	_game.add_over_dark(_friends)
 	tossed = TossedItems.new(self, _game)
@@ -212,6 +216,7 @@ func _exit_tree() -> void:
 		if not other.is_inside_tree():
 			other.free()
 	Waves.trial = "" # 시련의 난이도가 혼자 하는 판에 남지 않게 한다.
+	Waves.play = ""
 	if Party.is_on(): # 방으로 돌아가는 길이면 연결을 남긴다.
 		Party.close()
 
@@ -223,7 +228,7 @@ func shares() -> bool:
 
 ## 경쟁전에서 서로 싸우는 마지막 웨이브인지
 func is_last_duel(number: int) -> bool:
-	return is_duel() and number >= int(Party.now.rules.get("waves", "10"))
+	return duel != null and duel.is_last(number)
 
 
 ## 방장: 누구든 YAME DICE를 갖고 있는지
@@ -475,6 +480,8 @@ func waiting_text() -> String:
 		return "방장이 웨이브를 여는 중"
 	if _game.wave == 0 and Waves.trial == "":
 		return "다른 사람이 들어오는 중"
+	if _game.wave == 0 and Rush.is_on():
+		return "다른 사람이 준비하는 중"
 	return "다른 사람이 %s 고르는 중" % ("들고 갈 스킬을" if _game.wave == 0 else "카드를")
 
 
@@ -550,6 +557,8 @@ func step(delta: float) -> void:
 			_drawings = []
 	if duel:
 		duel.step(delta)
+	if camp:
+		camp.step(delta)
 	if not shares():
 		return
 	condition.step(delta)
@@ -718,6 +727,8 @@ func _fall(enemy: Enemy, from: int) -> void:
 
 ## 방장: 몹이 쓰러졌다. from은 쓰러뜨린 사람
 func tell_fallen(enemy: Enemy, from := 1) -> void:
+	if camp:
+		camp.on_fallen(enemy)
 	if enemy.net_id == 0: # 알리기도 전에 쓰러졌다.
 		return
 	_by_id.erase(enemy.net_id)
@@ -1011,6 +1022,7 @@ func take(from: int, kind: String, args: Array) -> void:
 			boss_kind = args[1].boss_kind
 			place = args[1].place
 			arena = args[1].arena
+			_game.rush_order.resize(args[1].bosses)
 			_stop_waiting()
 			_game.follow_wave(args[0])
 		"finish": _game.follow_finish()

@@ -42,6 +42,17 @@ static func draw(count: int, except: Array = []) -> Array[Dictionary]:
 	return pool.slice(0, count)
 
 
+## 화면에 보이고 고르는 카드. 모닥불 지키기에서는 체력과 회복 카드가 나 대신 모닥불에 듣는다. wave는 방금 끝낸 웨이브
+static func shown(id: String, is_camp: bool, wave := 0) -> Dictionary:
+	var card := find(id)
+	if not is_camp or id not in ["hp", "rest"]:
+		return card
+	card = card.duplicate()
+	card.erase("gains")
+	card.text = "웨이브 종료 시\n모닥불 회복량 +2%" if id == "rest" else "모닥불\n최대 체력 +%s" % (str(wave * Balance.CAMP_CARD_HP) if wave > 0 else "(웨이브 수)x%d" % Balance.CAMP_CARD_HP)
+	return card
+
+
 static func find(id: String) -> Dictionary:
 	for card in LIST:
 		if card.id == id:

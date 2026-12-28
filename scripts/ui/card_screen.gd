@@ -11,6 +11,7 @@ const ROLL_TIME := 0.6 ## 굴러가는 동안에는 잘못 누르지 않게 입�
 
 var _cards: Array[Dictionary] = []
 var _can_adventure := false
+var _wave := 0
 var _row := GridContainer.new()
 var _is_full := false ## 전체 목록을 편 상태
 var _title := UiKit.title("능력을 하나 고르세요")
@@ -19,10 +20,15 @@ var _reroll := UiKit.dice_button("다시 굴리기", _on_reroll)
 var _ready_to_pick := false
 
 
-## ids는 나온 카드들. can_adventure는 완벽한 모험을 아직 쓰지 않았는지
-func _init(ids: Array, can_adventure := false) -> void:
-	_cards.assign(ids.map(Cards.find))
+## ids는 나온 카드들. wave는 방금 끝낸 웨이브. can_adventure는 완벽한 모험을 아직 쓰지 않았는지
+func _init(ids: Array, can_adventure := false, wave := 0) -> void:
+	_wave = wave
+	_cards.assign(ids.map(_shown))
 	_can_adventure = can_adventure
+
+
+func _shown(id: String) -> Dictionary:
+	return Cards.shown(id, Waves.play == "camp", _wave)
 
 
 func _ready() -> void:
@@ -51,7 +57,7 @@ func _wait_roll() -> void:
 func _on_reroll() -> void:
 	if not _ready_to_pick or not SaveData.spend_dice():
 		return
-	_cards = Cards.draw(_cards.size(), _cards.map(func(card): return card.id))
+	_cards.assign(Cards.draw(_cards.size(), _cards.map(func(card): return card.id)).map(func(card): return _shown(card.id)))
 	dealt.emit(_cards.map(func(card): return card.id))
 	UiKit.count_dice(_reroll)
 	_clear()
@@ -80,7 +86,7 @@ func _show_all() -> void:
 	_is_full = true
 	_title.text = "원하는 능력을 고르세요"
 	_clear()
-	_cards = Cards.LIST.duplicate()
+	_cards.assign(Cards.LIST.map(func(card): return _shown(card.id)))
 	_row.columns = 5
 	_row.add_theme_constant_override("h_separation", 10)
 	_row.add_theme_constant_override("v_separation", 10)

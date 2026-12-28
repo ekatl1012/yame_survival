@@ -8,6 +8,7 @@ signal table_requested
 const PAPER := preload("res://assets/ui/paper_profile.png")
 const BOOK := preload("res://assets/ui/book.png")
 const FATE := preload("res://assets/ui/fate_die_small.png")
+const WOOD := preload("res://assets/sprites/firewood.png")
 const LOCK := preload("res://assets/ui/lock.png")
 const DIE := preload("res://assets/ui/die_small.png")
 const EYE := preload("res://assets/ui/eye.png")
@@ -22,6 +23,7 @@ const EDGE_SPEED := 420.0 ## 끌어서 고르며 인벤토리 밖으로 나갔�
 
 var _player: Player
 var _inventory: Inventory
+var _to_fire: Button ## 모닥불 지키기가 아니면 null
 var _extracting := false
 var _enhancing := false ## 강화할 아이템을 고르는 중
 var _locking := false ## 잠그거나 풀 아이템을 고르는 중
@@ -219,6 +221,11 @@ func _build_book() -> Control:
 	_put_icon(_to_dice, DIE)
 	for b: Button in [_table, _enhance, _cancel, _to_dice]:
 		v.add_child(b)
+	if _camp():
+		_to_fire = UiKit.paper_button("땔감", _extract_to_fire, Vector2(76, 50))
+		_put_icon(_to_fire, WOOD)
+		_flatten(_to_fire, 3)
+		v.add_child(_to_fire)
 	_book = UiKit.paper_button("추출", _on_book, Vector2(76, 84))
 	v.add_child(_book)
 	for b: Button in [_to_dice, _book]: # 추출할 때 종이가 길어지지 않게 한다.
@@ -344,6 +351,20 @@ func _extract_to_dice() -> void:
 	var made := _inventory.make_dice(_picked)
 	_set_extracting(false)
 	add_child(ExtractDice.new(made, ExtractDice.Mode.MAKE))
+
+
+## 모닥불 지키기인지
+func _camp() -> Camp:
+	return Party.now.coop.camp if Party.is_on() and Party.now.coop else null
+
+
+## 고른 아이템을 땔감으로 태운다. 나온 눈만큼 모닥불이 살아난다.
+func _extract_to_fire() -> void:
+	var rolls := _inventory.extract(_picked)
+	_set_extracting(false)
+	var dice := ExtractDice.new(rolls, ExtractDice.Mode.FUEL)
+	dice.landed.connect(func(total: int): _camp().give("fuel", total))
+	add_child(dice)
 
 
 func _open_enhance(item: Dictionary) -> void:
@@ -556,12 +577,16 @@ func _refresh() -> void:
 	_fate.text = str(_inventory.fate_points)
 	# 추출하는 동안에는 운명점과 주사위 버튼을 같은 크기로 나란히 보여준다.
 	_book.text = "운명점" if _extracting else "추출"
-	_book.custom_minimum_size.y = 72 if _extracting else 84
-	_put_icon(_book, FATE if _extracting else BOOK, 2 if _extracting else 3)
+	_book.custom_minimum_size.y = (50 if _to_fire else 72) if _extracting else 84
+	_put_icon(_book, FATE if _extracting else BOOK, (1 if _to_fire else 2) if _extracting else 3)
 	_table.visible = not _extracting and not _enhancing
 	_enhance.visible = _table.visible
 	_book.visible = not _enhancing and not (_extracting and _inventory.is_fateless) # RP 모드에서는 주사위로만 바꾼다.
 	_to_dice.visible = _extracting
+	if _to_fire: # 버튼 세 개가 들어가게 낮춘다.
+		_to_fire.visible = _extracting
+		_to_dice.custom_minimum_size.y = 50
+		_put_icon(_to_dice, DIE, 1)
 	_fate_row.visible = not _extracting and not _inventory.is_fateless # 큰 버튼 두 개가 들어갈 자리를 낸다. 운명점은 위쪽 HUD에도 보인다.
 	_all.visible = _extracting
 	_toss.visible = Party.is_on() and not _extracting
@@ -583,6 +608,8 @@ func _show_picked() -> void:
 		UiKit.style_cell(_grid.get_child(i), Items.fill(item), UiKit.GOLD if _picked_index(item) >= 0 else UiKit.INK)
 	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
 	_to_dice.disabled = _picked.is_empty()
+	if _to_fire:
+		_to_fire.disabled = _picked.is_empty()
 	var loose := _loose().size()
 	_all.disabled = loose == 0
 	_all.text = "모두 해제" if loose > 0 and _picked.size() == loose else "모두 선택"
@@ -635,7 +662,7 @@ func _say_hint() -> void:
 			low += Items.point_range(item)[0]
 			high += Items.point_range(item)[1]
 		var count := "강화 잃음! %d개" if _picked.any(Items.is_worked) else "주사위 %d"
-		_say(count % _picked.size() + ("" if _inventory.is_fateless else " / 운명점 %d~%d" % [low, high]))
+		_say(count % _picked.size() + ("" if _inventory.is_fateless else (" / 눈 %d~%d" if _to_fire else " / 운명점 %d~%d") % [low, high]))
 	else:
 		_say("인벤토리 %d / %d" % [_inventory.items.size(), _inventory.capacity()])
 

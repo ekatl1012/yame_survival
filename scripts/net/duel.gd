@@ -71,7 +71,7 @@ func step(delta: float) -> void:
 
 ## 서로 싸우는 웨이브
 static func last() -> int:
-	return maxi(int(Party.now.rules.get("waves", "10")), 1)
+	return maxi(int(Party.now.rules.get("waves", "10")), 1) if Waves.play != "tag" else 1
 
 
 func is_last(number: int) -> bool:
@@ -133,12 +133,27 @@ func _spots(center: Vector2) -> Dictionary:
 	var spots := {}
 	var order := teams.keys()
 	order.sort()
+	var gap := _gap()
 	for i in order.size():
 		var way := Vector2.from_angle(PI + TAU * i / order.size())
 		var mates: Array = teams[order[i]]
 		for j in mates.size():
-			spots[mates[j]] = center + way * Balance.DUEL_GAP + way.orthogonal() * (j - (mates.size() - 1) / 2.0) * 34.0
+			spots[mates[j]] = center + way * gap + way.orthogonal() * (j - (mates.size() - 1) / 2.0) * 34.0
 	return spots
+
+
+func _arena_size() -> Vector2i:
+	return Balance.DUEL_ARENA
+
+
+## 싸움터의 가운데에서 처음 서는 자리까지
+func _gap() -> float:
+	return Balance.DUEL_GAP
+
+
+## 시작을 세는 동안 보여 줄 글
+func _call_text() -> String:
+	return "%s 팀끼리 싸웁니다" % _name(_my_team())
 
 
 func _enter(cell: Vector2i, spots: Dictionary) -> void:
@@ -146,7 +161,7 @@ func _enter(cell: Vector2i, spots: Dictionary) -> void:
 	_count = Balance.DUEL_COUNT
 	if _game.player.dead:
 		_rise()
-	_game.enter_arena(Rect2i(cell - Balance.DUEL_ARENA / 2, Balance.DUEL_ARENA))
+	_game.enter_arena(Rect2i(cell - _arena_size() / 2, _arena_size()))
 	_spot = spots.get(Party.now.me(), Board.center(cell))
 	var player := _game.player
 	player.position = _spot
@@ -171,9 +186,14 @@ func _step_count(delta: float) -> void:
 	_game.player.position = _spot
 	if _count > 0.0:
 		if ceili(_count) != before or before == ceili(Balance.DUEL_COUNT) and _count + delta >= Balance.DUEL_COUNT:
-			_game.show_banner(str(ceili(_count)), "%s 팀끼리 싸웁니다" % _name(_my_team()))
+			_game.show_banner(str(ceili(_count)), _call_text())
 		return
 	stage = FIGHT
+	_start_fight()
+
+
+## 다 세었다. 싸움을 시작한다.
+func _start_fight() -> void:
 	_refill()
 	_game.player.heal_room = _game.player.stats.max_hp() * Balance.DUEL_HEAL_MAX
 	_game.show_banner("시작!", "")
@@ -182,6 +202,16 @@ func _step_count(delta: float) -> void:
 			_add_rival(id)
 	if _coop.is_host():
 		check()
+
+
+## 싸움이 길어져 회복이 막히고 피해가 커지는지
+func _is_late() -> bool:
+	return _fight_time >= Balance.DUEL_LIMIT
+
+
+## 맞고 있는 사람이 1초에 잃을 체력의 목표(최대 체력의 비율)
+func _loss() -> float:
+	return Balance.DUEL_LOSS
 
 
 func _add_rival(id: int) -> void:
@@ -230,7 +260,7 @@ func _step_fight(delta: float) -> void:
 	var player := _game.player
 	if player.dead:
 		return
-	if _fight_time < Balance.DUEL_LIMIT: # 회복으로 끝없이 버티지 못한다.
+	if not _is_late(): # 회복으로 끝없이 버티지 못한다.
 		var most := player.stats.max_hp()
 		player.heal_room = minf(player.heal_room + most * Balance.DUEL_HEAL_RATE * delta, most * Balance.DUEL_HEAL_MAX)
 	else:
@@ -277,7 +307,7 @@ func _step_beat(delta: float) -> void:
 			Party.now.tell("toll", [_toll()], 1)
 	if not _coop.is_host() or _tolls.is_empty():
 		return
-	var goal := clampf(Balance.DUEL_LOSS / maxf(_tolls.values().max(), 0.0001), Balance.DUEL_WEIGHT.x, Balance.DUEL_WEIGHT.y)
+	var goal := clampf(_loss() / maxf(_tolls.values().max(), 0.0001), Balance.DUEL_WEIGHT.x, Balance.DUEL_WEIGHT.y)
 	var next := clampf(goal, _weight / Balance.DUEL_WEIGHT_STEP, _weight * Balance.DUEL_WEIGHT_STEP)
 	if not is_equal_approx(next, _weight):
 		_weight = next
@@ -287,7 +317,7 @@ func _step_beat(delta: float) -> void:
 ## 1초에 잃은 비율. 회복한 만큼은 늦게 쓰러지므로 줄여서 셈한다.
 func _toll() -> float:
 	var healed := maxf(_bled - 1.0 + _game.player.hp / _game.player.stats.max_hp(), 0.0)
-	return _lost / _hurt_time / (1.0 + healed / (Balance.DUEL_LOSS * _hurt_time))
+	return _lost / _hurt_time / (1.0 + healed / (_loss() * _hurt_time))
 
 
 func _keep_inside() -> void:
@@ -352,7 +382,7 @@ func _settle() -> void:
 
 ## 상대가 준 피해에 곱하는 값. 싸움이 길어지면 점점 커진다.
 func _power() -> float:
-	return Balance.duel_power(last()) * _weight * (1.0 + maxf(_fight_time - Balance.DUEL_LIMIT, 0.0) * Balance.DUEL_LATE)
+	return Balance.duel_power(last()) * _weight * (1.0 + (_fight_time - Balance.DUEL_LIMIT) * Balance.DUEL_LATE if _is_late() else 1.0)
 
 
 # --- 결과 ---

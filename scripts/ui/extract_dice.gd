@@ -4,11 +4,12 @@ extends Control
 ## - POINTS: 아이템이 갈려 가루가 되고, 가루가 주사위로 뭉쳐 구른 뒤 나온 눈만큼 운명점을 얻는다.
 ## - MAKE: 갈린 가루가 강화 주사위로 뭉친다. 눈은 아직 정해지지 않아 모서리가 앞을 본 채 멈춘다.
 ## - ENHANCE: 강화 주사위를 굴린다. points와 함께 stat이 들어 있다.
+## - FUEL: POINTS처럼 구르고, 나온 눈만큼 모닥불이 살아난다.
 ## 결과는 이미 정해져 있고 여기서는 보여주기만 한다. 누르면 건너뛰고, 끝난 뒤 누르면 닫힌다.
 
 signal landed(total: int) ## 주사위가 모두 멈췄다. 한 번만 보낸다.
 
-enum Mode { POINTS, MAKE, ENHANCE }
+enum Mode { POINTS, MAKE, ENHANCE, FUEL }
 
 const PX := UiKit.PX
 const SCREEN := Vector2(1280, 720)
@@ -149,7 +150,7 @@ func _result() -> String:
 	match _mode:
 		Mode.MAKE: return "강화 주사위 +%d" % _total
 		Mode.ENHANCE: return "%s +%d" % [PlayerStats.NAMES[_rolls[0].stat], _total]
-	return "운명점 +%d" % _total
+	return "모닥불 +%d%%" % _total if _mode == Mode.FUEL else "운명점 +%d" % _total
 
 
 func _advance() -> void:

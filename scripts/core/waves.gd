@@ -157,11 +157,12 @@ const THEMES := {
 
 
 static var hidden := "" ## 보통 플레이의 보스전에서 받아들인 시련. 그 싸움이 끝나면 비운다.
+static var play := "" ## 따로 정한 놀이: rush(연속 보스전), camp(모닥불 지키기), siege(점령전), tag(술래잡기). 보통은 비어 있다.
 static var trial := "" ## 도전하는 시련(Trials.LIST의 id). 보통 플레이에서는 비어 있다.
 
 
 static func is_boss(wave: int) -> bool:
-	return wave % BLOCK == 0
+	return wave % BLOCK == 0 or play == "rush"
 
 
 ## 새 묶음이 시작되는 웨이브(1, 11, 21...)
@@ -171,6 +172,8 @@ static func starts_block(wave: int) -> bool:
 
 ## 보스가 아직 없는 테마는 나오지 않는다.
 static func pick_theme() -> String:
+	if play == "tag":
+		return Balance.TAG_THEMES.pick_random()
 	return THEMES.keys().filter(func(theme): return not THEMES[theme].bosses.is_empty()).pick_random()
 
 

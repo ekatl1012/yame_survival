@@ -115,6 +115,7 @@ var skill_strikes := 0 ## 망치.R: 지금까지 쓴 SPACE 스킬의 수
 var rush := 0.0 ## 신발.N: SPACE 스킬을 쓴 뒤 빨라진 비율
 var rush_left := 0.0
 var rival_pace := 1.0 ## 경쟁전에서 상대가 느리게 만든 빠르기의 배수. Duel이 채운다.
+var run_pace := -1.0 ## 술래잡기의 이동속도. 0 이상이면 능력치 대신 이 속도로 걷고, 공격하지 않는다. Tag가 채운다.
 var heal_room := INF ## 경쟁전에서 더 회복할 수 있는 체력. Duel이 채운다.
 var lit := 0 ## 등대의 등불이 비추는 적의 수. Game이 채운다.
 
@@ -248,6 +249,8 @@ func _process(delta: float) -> void:
 
 ## 플레임은 누르고 있는 동안 MP를 쓰며 계속 나가고, 끄면 쿨타임이 지나야 다시 켤 수 있다.
 func _step_attack(delta: float, interval: float) -> void:
+	if run_pace >= 0.0:
+		return
 	if strike() == "bang" and not ceres.can_fire(): # 재장전하는 동안에는 쏘지 못한다.
 		_cooldown = maxf(_cooldown - delta, 0.0)
 		return
@@ -1263,6 +1266,8 @@ func is_held() -> bool:
 
 
 func move_speed() -> float:
+	if run_pace >= 0.0:
+		return run_pace
 	if is_held() or boss_trapped_left > 0.0:
 		return 0.0
 	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + sila.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace
@@ -1279,6 +1284,8 @@ func speed_ratio() -> float:
 
 
 func sight() -> float:
+	if run_pace >= 0.0:
+		return Balance.TAG_SIGHT
 	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * (1.0 + inventory.effect("sight")) * shaded * damyeon.sight() * pilhyeon.sight() * luna.sight()
 
 

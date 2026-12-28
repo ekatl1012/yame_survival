@@ -18,6 +18,8 @@ var effects := Effects.new()
 var enemies: Array[Enemy] = []
 var summons: Array[Summon] = [] ## 필드에 살아 있는 아군
 var wave := 0
+var roster_size := 0 ## 이번 웨이브에 나오는 몹의 수
+var rush_order := [] ## 연속 보스전에서 만날 [테마, 보스]. 참가자는 수만 맞는다.
 var tally := Tally.new() ## 스킬마다 준 피해와 마지막에 맞은 공격
 var kills := 0
 var elapsed := 0.0
@@ -220,6 +222,8 @@ func _ready() -> void:
 			player.inventory.is_fateless = true
 			player.techs.is_loose = true
 			_open(PersonPicker.new(self))
+		elif Rush.is_on():
+			_ready_rush()
 		elif Waves.trial == "":
 			coop.arrive() # 모두 들어오면 begin_party()가 불린다.
 		else:
@@ -231,10 +235,28 @@ func _ready() -> void:
 	else:
 		if SaveData.is_dev:
 			_fill_dev()
-		if Waves.trial == "":
+		if Rush.is_on():
+			_ready_rush()
+		elif Waves.trial == "":
 			_enter_wave(1)
 		else:
 			_offer_gift()
+
+
+## 연속 보스전은 첫 보스 앞에서 받은 것을 쓰고 시작한다.
+func _ready_rush() -> void:
+	if not _is_guest():
+		rush_order = Rush.order()
+	Rush.supply(player, Rush.FIRST)
+	if coop:
+		coop.is_choosing_gift = true
+	open_profile().tree_exited.connect(func():
+		if not is_inside_tree():
+			return
+		if coop == null:
+			_enter_wave(Rush.FIRST)
+		elif not coop.is_over:
+			coop.arrive_with_gift())
 
 
 ## 개발자 모드: 운명점과 스탯 포인트, 모든 아이템을 들고 시작한다.
@@ -274,7 +296,7 @@ func _offer_gift() -> void:
 
 ## 시련을 깨서 끝난 판이 아니면 저장할 수 있다.
 func can_save() -> bool:
-	return coop == null and wave > 0 and not player.dead and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
+	return coop == null and wave > 0 and not player.dead and not _is_cleared and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
 
 
 ## 보스전은 그 웨이브의 처음부터 다시 한다.
@@ -316,7 +338,7 @@ func _resume(data: Dictionary) -> void:
 	for saved: Dictionary in data.enemies:
 		_add_enemy(saved.kind, saved.at).hp = saved.hp
 	_wave_running = true
-	_hud.banner("WAVE %d" % wave, "이어서 시작")
+	_hud.banner("%d번째 보스" % (Rush.index(wave) + 1) if Rush.is_on() else "WAVE %d" % wave, "이어서 시작")
 
 
 ## 판이 끝났으면 저장한 것도 지운다.
@@ -426,6 +448,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				coop.turn(step)
 	if player.dead or _screens.get_child_count() > 0:
 		return
+	if player.run_pace >= 0.0 and not event.is_action_pressed("pause"): # 술래잡기에는 스킬도 장비도 없다.
+		return
 	if event.is_action_pressed("profile"):
 		get_viewport().set_input_as_handled()
 		open_profile()
@@ -502,7 +526,7 @@ func _enter_wave(number: int) -> void:
 	if coop and coop.theme_pot.asks(number):
 		coop.theme_pot.open(number)
 		return
-	if Waves.trial == "" and SaveData.yame_dice > 0 and coop == null:
+	if Waves.trial == "" and Waves.play == "" and SaveData.yame_dice > 0 and coop == null:
 		if Waves.starts_block(number):
 			var picker := ThemePicker.new()
 			picker.answered.connect(func(theme: String): _start_wave(number, theme))
@@ -519,30 +543,35 @@ func _enter_wave(number: int) -> void:
 ## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
 func _start_wave(number: int, picked := "", dice := 0) -> void:
 	wave = number
-	if Waves.trial == "":
+	if Waves.trial == "" and not Rush.is_on():
 		SaveData.reach_wave(wave)
 	_is_card_taken = false
-	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave))
+	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave) or Rush.is_on())
 	_is_theme_set = false
 	if is_new_theme:
 		var trial := Trials.find(Waves.trial)
 		_theme = (picked if picked else Waves.pick_theme()) if trial.is_empty() else str(trial.theme)
 		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
+		if Rush.is_on() and not _is_guest():
+			_theme = rush_order[Rush.index(wave)][0]
+			_boss_kind = rush_order[Rush.index(wave)][1]
 		if _is_guest():
 			_theme = coop.theme
 			_boss_kind = coop.boss_kind
 			_place = coop.place
 		else:
-			_place = _eye().position
+			_place = coop.camp.fire.position if coop and coop.camp else _eye().position
 		_elvenheim.forget()
 		_scenery.mend()
 		_prop_age = number
 		player.sienaid.start_theme(_theme == Sienaid.HOME)
 		_show_ground()
+		if coop and coop.camp:
+			coop.camp.settle()
 	_ready_boss()
 	Waves.hidden = ""
 	if Waves.is_boss(wave) and Waves.trial == "":
-		if coop: # 히든 시련은 들어오기 전에 함께 정했다.
+		if coop or Waves.play != "": # 다인전의 히든 시련은 들어오기 전에 함께 정했다.
 			_offer = NO_OFFER
 		elif _offer.is_empty():
 			_offer = Trials.hidden_for(_theme, _boss_kind) if randf() < Trials.hidden_chance(dice) else NO_OFFER
@@ -552,8 +581,9 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 		_checkpoint = RunSave.capture(self, "start")
 		_is_saved = RunSave.write(_checkpoint)
 	to_spawn = _roster()
+	roster_size = to_spawn.size()
 	if coop and coop.shares() and coop.is_host():
-		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena()})
+		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena(), "bosses": rush_order.size()})
 	_spawn_interval = Balance.SPAWN_DURATION / maxi(to_spawn.size(), 1)
 	_spawn_timer = 1.0
 	_wave_running = true
@@ -586,13 +616,13 @@ func open_block(number: int, theme: String) -> void:
 
 ## 보스의 동작 그림은 커서, 보스전이 가까운 웨이브에만 들고 있는다.
 func _ready_boss() -> void:
-	var is_near := posmod(-wave, Waves.BLOCK) <= Balance.BOSS_READY_WAVES or _elvenheim.is_felled # 세계수가 부서지면 다음이 보스전이다.
+	var is_near := Rush.is_on() or posmod(-wave, Waves.BLOCK) <= Balance.BOSS_READY_WAVES or _elvenheim.is_felled # 세계수가 부서지면 다음이 보스전이다.
 	MoveSheets.prepare(_boss_kind if is_near else "")
 
 
 func _enter_boss() -> void:
 	_start_boss()
-	var place := "WAVE %d" % wave
+	var place := "%d / %d번째 보스" % [Rush.index(wave) + 1, rush_order.size()] if Rush.is_on() else "WAVE %d" % wave
 	_hud.banner(" & ".join(bosses().map(func(person): return person.title)), place if Waves.hidden == "" else "%s   %s" % [Trials.find(Waves.hidden).name, place])
 
 
@@ -855,7 +885,7 @@ func _shi_mob(kind: String) -> ShiMob:
 
 ## 엘프가 세계수에서 플레이어 근처로 뛰어내린다.
 func _drop_elf(elf: ElfMob) -> void:
-	elf.position = _elvenheim.landing(_someone().position)
+	elf.position = _elvenheim.landing(_middle())
 	elf.fall_from(_elvenheim.branch(elf.position))
 
 
@@ -903,6 +933,8 @@ func _targets() -> Array[Fighter]:
 		for other: Player in coop.standing():
 			fighters.append(other)
 			fighters.append_array(other.allies)
+		if coop.camp and coop.is_host() and boss == null:
+			fighters.append(coop.camp.fire)
 	return fighters
 
 
@@ -932,7 +964,17 @@ func _view_radius() -> float:
 
 ## 화면 바로 바깥의 무작위 위치
 func _edge_position() -> Vector2:
-	return _someone().position + Vector2.from_angle(randf() * TAU) * (_view_radius() + 20.0)
+	return _middle() + Vector2.from_angle(randf() * TAU) * (_view_radius() + 20.0)
+
+
+## 몹이 모여드는 자리
+func _middle() -> Vector2:
+	return coop.camp.fire.position if coop and coop.camp else _someone().position
+
+
+## 그 몹이 다가가는 자리
+func _goal_of(enemy: Enemy) -> Vector2:
+	return _prey_of(enemy).position if coop and coop.camp and boss == null else _near_player(enemy.position).position
 
 
 func _move_enemies(delta: float) -> void:
@@ -965,7 +1007,7 @@ func _move_enemies(delta: float) -> void:
 		if player.dead and coop == null:
 			_is_hunting = false
 			return
-		if boss == null and not enemy.is_thing and enemy.position.distance_to(_near_player(enemy.position).position) > limit:
+		if boss == null and not enemy.is_thing and enemy.position.distance_to(_goal_of(enemy)) > limit:
 			danger.clear(enemy)
 			if enemy is Piece:
 				var edge := _edge_position()
@@ -990,7 +1032,7 @@ func _move_enemies(delta: float) -> void:
 		var one: Enemy = walkers[i]
 		if one.on_board or one.is_boss or one.gone or one is Rival: # 기물은 막힌 칸에 서지 않는다.
 			continue
-		_block_enemy(one, stood[i], _near_player(one.position).position, rushes[i], reached[i])
+		_block_enemy(one, stood[i], _goal_of(one), rushes[i], reached[i])
 	_is_hunting = false
 
 
@@ -1104,7 +1146,11 @@ func _prey_of(enemy: Enemy) -> Fighter:
 		for id: int in enemy.grips:
 			if enemy.is_gripped(id, "taunt") and coop.others.has(id) and not coop.others[id].dead and not coop.others[id].is_hidden():
 				return coop.others[id]
-	return _nearest_fighter(enemy.position)
+	if coop == null or coop.camp == null or boss:
+		return _nearest_fighter(enemy.position)
+	if enemy.lure < Balance.CAMP_LURE and not _red_ones().is_empty():
+		return _nearest_fighter(enemy.position)
+	return coop.camp.prey(enemy.position, _nearest_fighter(enemy.position, false))
 
 
 ## 제어를 잃은 몹이 노릴 다른 몹
@@ -1118,9 +1164,10 @@ func _nearest_prey(hunter: Enemy) -> Enemy:
 	return nearest
 
 
-func _nearest_fighter(at: Vector2) -> Fighter:
+## sees_red가 거짓이면 피로 물든 자도 다른 사람과 똑같이 본다.
+func _nearest_fighter(at: Vector2, sees_red := true) -> Fighter:
 	var red := _reds.filter(func(one): return not one.dead) if _is_hunting and not _reds.is_empty() else [] if _is_hunting else _red_ones() # 피로 물든 자
-	if not red.is_empty():
+	if sees_red and not red.is_empty():
 		return red.reduce(func(a, b): return a if a.position.distance_squared_to(at) <= b.position.distance_squared_to(at) else b)
 	var nearest: Fighter = unru_skills.decoy if player.is_hidden() else player # 숨으면 숨은 자리를 뒤쫓는다.
 	if player.passive("mab_hermit") > 0.0 and not summons.is_empty(): # 은둔 생활: 나보다 아군을 먼저 노린다.
@@ -1163,8 +1210,13 @@ func _finish_wave() -> void:
 		player.heal_all(Balance.WAVE_HEAL + player.stats.perk("rest") + player.inventory.effect("rest"))
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
+	if coop and coop.camp:
+		coop.camp.finish_wave()
 	if Waves.trial != "" and wave >= Trials.LAST:
 		_clear_trial()
+		return
+	if Rush.is_on():
+		_finish_rush()
 		return
 	if wave == Waves.BLOCK:
 		SaveData.do_deed("wave_10")
@@ -1183,6 +1235,39 @@ func _finish_wave() -> void:
 	_offer_cards()
 
 
+## 연속 보스전: 보스 하나를 넘겼다. 다음 보스 앞에서 건너뛴 웨이브의 몫을 받고 카드를 고른다.
+func _finish_rush() -> void:
+	var beaten := Rush.index(wave) + 1
+	SaveData.reach_rush(beaten)
+	if beaten >= rush_order.size():
+		_clear_rush()
+		return
+	player.inventory.fate_points += Balance.WAVE_FATE_POINTS + Balance.BOSS_FATE_POINTS + Trials.extra_fate()
+	if not player.dead:
+		Rush.supply(player, wave + Rush.STEP)
+	_hud.banner("%d번째 보스 클리어" % beaten, "남은 보스 %d" % (rush_order.size() - beaten))
+	_cards = Cards.draw(3).map(func(card): return card.id)
+	_autosave()
+	await get_tree().create_timer(1.4, false).timeout
+	if not player.dead or coop:
+		_offer_cards()
+
+
+## 깨 본 보스를 모두 다시 쓰러뜨렸다.
+func _clear_rush() -> void:
+	_is_cleared = true
+	_drop_save()
+	_hud.banner("연속 보스전", "클리어")
+	if coop:
+		coop.finish_run()
+	await get_tree().create_timer(2.0, false).timeout
+	_close_screens()
+	_hud.visible = false
+	if coop:
+		coop.tell_tally()
+	_open(DeathScreen.new(make_record(), {}, "승리: 보스 %d번을 모두 넘겼습니다" % rush_order.size(), coop))
+
+
 func _win_dice() -> void:
 	SaveData.add_dice()
 	_dice_won += 1
@@ -1195,7 +1280,7 @@ func _offer_cards() -> void:
 		_close_screens()
 	if _cards.is_empty(): # 카드를 적어 두지 않던 때에 저장한 판
 		_cards = Cards.draw(3).map(func(card): return card.id)
-	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used)
+	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used, wave)
 	cards.adventured.connect(func(): player.office.adventure_used = true)
 	cards.dealt.connect(func(ids):
 		_cards = ids
@@ -1223,6 +1308,8 @@ func _clear_trial() -> void:
 
 func _on_card(card: Dictionary) -> void:
 	player.change_stats(player.stats.add_card.bind(card))
+	if coop and coop.camp and card.id in ["hp", "rest"]:
+		coop.camp.give(card.id)
 	_is_card_taken = true
 	_autosave()
 	_after_card()
@@ -1246,10 +1333,12 @@ func _next_wave() -> void:
 
 ## 다음 웨이브. 세계수가 부서졌으면 바로 보스전이다.
 func _wave_after() -> int:
+	if Rush.is_on():
+		return wave + Rush.STEP
 	if not _elvenheim.is_felled or Waves.is_boss(wave):
 		return wave + 1
 	var boss_wave := ceili(wave / float(Waves.BLOCK)) * Waves.BLOCK
-	return mini(boss_wave, int(Party.now.rules.get("waves", "10"))) if coop and coop.is_duel() else boss_wave # 경쟁전은 마지막 웨이브를 넘지 않는다.
+	return mini(boss_wave, Duel.last()) if coop and coop.is_duel() else boss_wave # 경쟁전은 마지막 웨이브를 넘지 않는다.
 
 
 # --- 보스전 ---
@@ -1275,6 +1364,8 @@ func _start_boss() -> void:
 
 ## 선 곳 둘레의 무대
 func _arena() -> Rect2i:
+	if coop and coop.camp: # 불이 싸움에 걸리적거리지 않게 구석에 둔다.
+		return Rect2i(Board.cell_of(coop.camp.fire.position) - Vector2i(0, Board.ARENA.y - 1), Board.ARENA)
 	return Rect2i(Board.cell_of(_eye().position) - Vector2i(4, 1), Board.ARENA)
 
 
@@ -2906,6 +2997,11 @@ func has_screen() -> bool:
 	return _screens.get_child_count() > 0
 
 
+## 웨이브가 진행되는 중인지
+func is_fighting() -> bool:
+	return _wave_running
+
+
 ## 화면의 가운데가 가리키는 자리
 func screen_center() -> Vector2:
 	return _camera.get_screen_center_position()
@@ -2913,7 +3009,7 @@ func screen_center() -> Vector2:
 
 ## 모두 들어왔다. 나란히 서서 시작한다.
 func begin_party() -> void:
-	_enter_wave(1)
+	_enter_wave(Rush.FIRST if Rush.is_on() else 1)
 
 
 func _roster() -> Array[String]:
@@ -3016,6 +3112,20 @@ func enter_arena(bounds: Rect2i) -> void:
 	_boss_kind = "" # 보스의 방이 아니라 테마의 바닥을 깐다.
 	_show_ground()
 	_camera.reset_smoothing()
+
+
+## 점령전과 술래잡기의 점수판. 웨이브와 남은 적 대신 보이고, is_bare면 체력과 스킬도 감춘다.
+func show_match(view: Control, is_bare: bool) -> void:
+	_hud.leave_room(is_bare)
+	add_under_watch(view)
+
+
+## 쓰러진 동안에도 보이는, 위쪽의 표시를 놓는다.
+func add_under_watch(view: Control) -> void:
+	var layer := CanvasLayer.new() # 쓰러져 HUD가 사라진 동안에도 보인다.
+	layer.layer = _watch_bar.layer - 1
+	layer.add_child(view)
+	add_child(layer)
 
 
 func show_banner(text: String, sub: String) -> void:
@@ -3145,6 +3255,7 @@ func make_record() -> Dictionary:
 		"date": Time.get_datetime_string_from_system(false, true).left(16),
 		"wave": wave,
 		"trial": Waves.trial,
+		"play": Waves.play,
 		"level": s.level,
 		"kills": kills,
 		"dealt": tally.dealt.duplicate(),

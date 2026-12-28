@@ -23,7 +23,7 @@ func _init(coop: Coop, game: Game) -> void:
 
 ## 이 웨이브 앞에서 물을지. 아무도 주사위가 없으면 묻지 않고 무작위로 간다.
 func asks(number: int) -> bool:
-	return Waves.trial == "" and Waves.starts_block(number) and not _coop.is_last_duel(number) and _coop.has_dice()
+	return Waves.trial == "" and Waves.play != "rush" and Waves.starts_block(number) and not _coop.is_last_duel(number) and _coop.has_dice()
 
 
 ## 방장: 모두에게 보여준다.

@@ -46,6 +46,7 @@ var faction := "" ## 소속. 손가락이면 finger, 그 가운데 검지면 ind
 var ills := Ills.new()
 var shared := CALM ## 같은 팀 사람들이 건 것 가운데 가장 센 것. 읽기만 하고, 다인전에서 IllShare만 새것으로 바꾼다.
 var net_id := 0 ## 다인전에서 방장이 붙인 번호
+var lure := randf() ## 모닥불 지키기에서 피로 물든 자에게 이끌리는지 정하는 값. CAMP_LURE보다 작으면 이끌린다.
 var grips := {} ## 다인전에서 다른 사람이 건 것들. 번호 -> {pace, force, bits}
 
 var _sprite := Sprite2D.new()

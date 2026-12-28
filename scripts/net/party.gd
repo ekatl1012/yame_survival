@@ -10,7 +10,7 @@ signal missed ## 답장 코드를 넣었는데 시간 안에 아무도 들어오
 const MOST := 8
 const COLORS: Array[Color] = [Color("ffb347"), Color("6fd0ff"), Color("9be36b"), Color("ff8fc7"), Color("c9a2ff"), Color("ffe66b"), Color("5fe0c0"), Color("ff7a6b")]
 const PACKING := ENetConnection.COMPRESS_RANGE_CODER ## 주고받는 것을 줄이는 방법. 방장과 참가자가 같아야 한다.
-const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose"] ## 묶어서 보내는 소식
+const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose", "camp"] ## 묶어서 보내는 소식
 const BUNDLE := 1100 ## 한 묶음의 바이트 수. 넘으면 조각나서 더 잘 잃어버린다.
 const PASS_GAP := 1.0 / 30.0 ## 방장이 모은 소식을 나눠 주는 간격(초)
 const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(초)
@@ -26,7 +26,7 @@ var is_host := false
 var code: InviteCode ## 내가 보낼 코드
 var is_detoured := false ## VPN을 쓰거나 공유기가 두 겹인 것으로 보이는지
 var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. away는 지난 판의 결과를 아직 보고 있는지
-var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10"} ## kind: coop, duel. mode: plain, rp. waves: 경쟁전의 마지막 웨이브
+var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": ""} ## kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp이고 duel이면 빈 글, siege, tag. waves: 경쟁전의 마지막 웨이브
 var is_playing := false
 var coop: Coop ## 게임 쪽에서 받는 곳
 
@@ -484,7 +484,8 @@ func away_names() -> Array:
 @rpc("authority", "reliable", "call_local")
 func _begin() -> void:
 	is_playing = true
-	Waves.trial = rules.trial if rules.kind == "coop" else ""
+	Waves.trial = rules.trial if rules.kind == "coop" and rules.play == "" else ""
+	Waves.play = rules.play
 	for member: Dictionary in members.values():
 		member.away = true
 	for punch in _punches:

@@ -98,6 +98,7 @@ func _start(id: String) -> void:
 		queue_free()
 		return
 	Waves.trial = id
+	Waves.play = ""
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 

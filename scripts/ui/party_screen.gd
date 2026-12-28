@@ -13,12 +13,18 @@ const ME := Vector2(340, 146) ## 내 칸은 더 넓고, 캐릭터도 더 크다.
 const PERSON := Vector2(257, 146)
 const FEW := 4 ## 이보다 많이 모이면 칸을 줄여 두 줄로 늘어놓는다.
 const LOW := 92.0 ## 두 줄일 때 칸의 높이
+const CHOICES := 400.0 ## 규칙을 고르는 버튼 한 줄의 폭
 const SLOW_TIME := 45.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
 const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀", "5팀", "6팀", "7팀", "8팀"]
 const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff"), Color("ffd84f"), Color("5fe0c0"), Color("ff8fc7"), Color("d8c8b0")]
 const RULES := {
 	"plain": "한곳에 모여 함께 싸웁니다. 쓰러지면 지켜보다가,\n보스를 잡으면 모두 다시 일어납니다",
-	"duel": "%d웨이브까지 한곳에서 몹을 나눠 잡고, %d웨이브에는 서로 싸웁니다",
+	"rush": "방장이 잡아 본 보스들과 차례로 싸웁니다. 몹은 없고,\n보스를 잡을 때마다 카드를 고르고 모두 다시 일어납니다",
+	"camp": "가운데 모닥불을 함께 지킵니다. 몹이 떨어뜨린 장작을\n주워 불에 가져가세요. 불이 꺼지면 끝납니다",
+	"siege": "%d웨이브까지 한곳에서 몹을 나눠 잡고,\n%d웨이브에는 팀끼리 땅을 뺏습니다",
+	"siege_now": "몹 없이 바로 팀끼리 땅을 뺏습니다",
+	"tag": "술래에게 닿으면 술래가 됩니다. 공격은 없고, \nSPACE로 고속이동해 달아나세요. 다 끝났을 때\n술래였던 시간이 가장 짧은 사람이 이깁니다",
+	"duel": "%d웨이브까지 한곳에서 몹을 나눠 잡고,\n%d웨이브에는 서로 싸웁니다",
 	"at_once": "몹 없이 바로 서로 싸웁니다",
 	"boss": "그 사이 보스는 함께 잡고, 보상은 각자 받습니다",
 	"team": "팀은 자유입니다. 이름 아래의 팀을 눌러 바꾸세요",
@@ -358,7 +364,7 @@ func _low_person(id: int, wide: float) -> Control:
 	line.alignment = BoxContainer.ALIGNMENT_BEGIN
 	if member.get("away", false):
 		line.add_child(UiKit.label("결과 보는 중", 24, UiKit.MUTED))
-	elif party.rules.kind == "duel":
+	elif party.rules.kind == "duel" and party.rules.play != "tag":
 		line.add_child(_team_button(id, member.team))
 	if is_me:
 		line.add_child(_small_button("꾸미기", dressing.emit, 92))
@@ -423,7 +429,7 @@ func _person(id: int) -> Control:
 		v.add_child(UiKit.label(", ".join(marks), 24, UiKit.MUTED))
 	var buttons := UiKit.row(8)
 	buttons.alignment = BoxContainer.ALIGNMENT_BEGIN
-	if party.rules.kind == "duel":
+	if party.rules.kind == "duel" and party.rules.play != "tag":
 		buttons.add_child(_team_button(id, member.team))
 	if is_me:
 		buttons.add_child(_small_button("꾸미기", dressing.emit, 100))
@@ -496,15 +502,19 @@ func _rules() -> Control:
 	var rules := Party.now.rules
 	var left := VBoxContainer.new()
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_child(_choice([["협력전", rules.kind == "coop", _pick.bind("kind", "coop")], ["경쟁전", rules.kind == "duel", _pick.bind("kind", "duel")]]))
+	left.add_theme_constant_override("separation", 6)
+	left.add_child(_choice([["협력전", rules.kind == "coop", _pick_kind.bind("coop")], ["경쟁전", rules.kind == "duel", _pick_kind.bind("duel")]]))
 	if rules.kind == "duel":
-		left.add_child(_choice([["일반", rules.mode == "plain", _pick.bind("mode", "plain")], ["RP", rules.mode == "rp", _pick.bind("mode", "rp")]]))
+		left.add_child(_choice([["결투", rules.play == "", _pick.bind("play", "")], ["점령전", rules.play == "siege", _pick.bind("play", "siege")], ["술래잡기", rules.play == "tag", _pick.bind("play", "tag")]]))
+		if rules.play != "tag":
+			left.add_child(_choice([["일반", rules.mode == "plain", _pick.bind("mode", "plain")], ["RP", rules.mode == "rp", _pick.bind("mode", "rp")]]))
 	else:
-		left.add_child(_choice([["일반전", rules.trial == "", _pick.bind("trial", "")], ["시련", rules.trial != "", _pick_trial]]))
-	var trial := Trials.find(rules.trial) if rules.kind == "coop" else {}
+		left.add_child(_choice([["일반전", rules.play == "" and rules.trial == "", _pick_play.bind("")], ["시련", rules.play == "" and rules.trial != "", _pick_trial]]))
+		left.add_child(_choice([["연속 보스전", rules.play == "rush", _pick_play.bind("rush")], ["모닥불 지키기", rules.play == "camp", _pick_play.bind("camp")]]))
+	var trial := Trials.find(rules.trial) if rules.kind == "coop" and rules.play == "" else {}
 	var right: Control
 	if trial.is_empty():
-		right = _duel_view() if rules.kind == "duel" else _line(RULES.plain, UiKit.CREAM)
+		right = _duel_view() if rules.kind == "duel" and rules.play != "tag" else _line(SaveData.key_text(RULES[rules.play if rules.play else "plain"]), UiKit.CREAM)
 	else:
 		right = _trial_view(trial)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -523,7 +533,9 @@ func _duel_view() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	v.add_child(counts)
-	v.add_child(_line(RULES.duel % [last - 1, last] if last > 1 else RULES.at_once, UiKit.CREAM))
+	var is_siege: bool = party.rules.play == "siege"
+	var words: String = RULES.siege if is_siege else RULES.duel
+	v.add_child(_line(words % [last - 1, last] if last > 1 else RULES.siege_now if is_siege else RULES.at_once, UiKit.CREAM))
 	if last > 10: # 10의 배수 웨이브가 마지막 앞에 있을 때만 보스가 나온다.
 		v.add_child(_line(RULES.boss))
 	v.add_child(_line(RULES.rp if party.rules.mode == "rp" else RULES.team))
@@ -563,7 +575,9 @@ func _choice(list: Array) -> Control:
 	var is_host := Party.now.is_host
 	var row := UiKit.row(8)
 	for one: Array in list:
-		var b := _side_button(one[0], one[2], 170, one[1])
+		var b := _side_button(one[0], one[2], (CHOICES - 8 * (list.size() - 1)) / list.size(), one[1])
+		b.custom_minimum_size.y = 42
+		b.add_theme_font_size_override("font_size", 24)
 		b.focus_mode = Control.FOCUS_NONE
 		b.disabled = not is_host and not one[1]
 		b.mouse_filter = Control.MOUSE_FILTER_STOP if is_host else Control.MOUSE_FILTER_IGNORE
@@ -576,11 +590,25 @@ func _pick(key: String, value: String) -> void:
 		Party.now.set_rule(key, value)
 
 
+## 협력전과 경쟁전은 고를 수 있는 놀이가 다르다.
+func _pick_kind(kind: String) -> void:
+	if Party.now.rules.kind != kind:
+		Party.now.rules.play = ""
+		Party.now.set_rule("kind", kind)
+
+
+## 협력전에서 할 놀이. 고르던 시련은 거둔다.
+func _pick_play(play: String) -> void:
+	Party.now.rules.trial = ""
+	Party.now.set_rule("play", play)
+
+
 func _pick_trial() -> void:
 	var screen := TrialScreen.new()
 	screen.picked.connect(func(id: String):
 		if is_instance_valid(Party.now): # 고르는 사이에 연결이 끊어졌을 수 있다.
-			_pick("trial", id))
+			Party.now.rules.play = ""
+			Party.now.set_rule("trial", id))
 	add_child(screen)
 
 
@@ -601,9 +629,11 @@ func _block() -> String:
 	var away := party.away_names()
 	if not away.is_empty():
 		return "%s 님이 아직 지난 판의 결과를 보고 있습니다" % ", ".join(away)
+	if party.is_host and party.rules.play == "rush" and Rush.beaten().is_empty():
+		return "방장이 잡아 본 보스가 없어 연속 보스전을 할 수 없습니다"
 	if party.size() < 2:
 		return "친구가 들어오면 시작할 수 있습니다"
-	if party.rules.kind == "duel" and party.members.values().all(func(member): return member.team == party.members[1].team):
+	if party.rules.kind == "duel" and party.rules.play != "tag" and party.members.values().all(func(member): return member.team == party.members[1].team):
 		return "모두 같은 팀입니다. 팀을 나눠 주세요"
 	return ""
 

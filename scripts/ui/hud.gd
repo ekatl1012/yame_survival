@@ -118,6 +118,7 @@ const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
 const SKILL_KEYS: Array[String] = ["skill_q", "skill_e", "skill_r", "attack"]
 
 var _game: Game
+var _is_match := false ## 점수판이 떠 있는지
 var _root := Control.new()
 var _level := UiKit.outlined(UiKit.label("", 36, UiKit.CREAM, UiKit.BOLD))
 var _hp := Gauge.new(Vector2(300, 24), UiKit.HP, true)
@@ -252,6 +253,21 @@ func setup(game: Game) -> void:
 	_paper.add_child(_paper_text)
 
 
+## 점령전과 술래잡기의 점수판이 놓이게 웨이브와 남은 적의 자리를 비운다.
+func leave_room(is_bare: bool) -> void:
+	_is_match = true
+	_wave.visible = false
+	_info.visible = false
+	if is_bare:
+		_profile_button.visible = false
+		var shelf := Control.new()
+		shelf.visible = false
+		add_child(shelf)
+		for child: Control in _root.get_children():
+			if child not in [_banner, _banner_sub, _notice, _profile_button.get_parent()]:
+				child.reparent(shelf)
+
+
 func _process(_delta: float) -> void:
 	var p := _game.player
 	var s := p.stats
@@ -268,7 +284,7 @@ func _process(_delta: float) -> void:
 	_nerve.modulate = Color(1.7, 1.7, 1.5) if p.nerve >= NERVE_ALERT and fmod(_game.elapsed, 0.3) < 0.15 else Color.WHITE
 	_hp_text.text = "%d / %d" % [ceili(p.hp), roundi(s.max_hp())]
 	_mp_text.text = "%d / %d" % [floori(p.mp), roundi(s.max_mp())]
-	_wave.text = "WAVE %d" % _game.wave
+	_wave.text = "보스 %d / %d" % [Rush.index(_game.wave) + 1, _game.rush_order.size()] if Rush.is_on() else "WAVE %d" % _game.wave
 	_left.text = str(_game.to_spawn.size() + _game.foes_left())
 	_clock.text = UiKit.clock(int(_game.elapsed))
 	for id: String in _counters:
@@ -372,7 +388,7 @@ func _build_feather_slot() -> void:
 func _update_boss() -> void:
 	var boss := _game.boss
 	_boss_row.visible = boss != null
-	_info.visible = boss == null
+	_info.visible = boss == null and not _is_match
 	if boss == null:
 		return
 	var people := _game.bosses()

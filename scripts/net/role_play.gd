@@ -9,7 +9,7 @@ static var _stands := {}
 
 
 static func is_on() -> bool:
-	return Party.is_on() and Party.now.rules.kind == "duel" and Party.now.rules.mode == "rp"
+	return Party.is_on() and Party.now.rules.kind == "duel" and Party.now.rules.mode == "rp" and Party.now.rules.play != "tag"
 
 
 ## 그 테크에서 고를 수 있는 인물(스킨의 id)

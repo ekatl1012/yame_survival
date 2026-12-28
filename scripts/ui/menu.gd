@@ -20,6 +20,7 @@ func _ready() -> void:
 	if not Party.is_gathered():
 		Party.close()
 	Fighter.is_busy = false
+	Waves.play = ""
 	# 밤의 들판에 모닥불을 피워 두고, 캐릭터가 곁에 서 있는다.
 	var ground := Ground.new()
 	ground.scale = Vector2.ONE * SCENE_ZOOM
@@ -135,6 +136,7 @@ func _show_play() -> void:
 	var first := UiKit.button("일반전", _open_saves, 420, true)
 	v.add_child(first)
 	v.add_child(UiKit.button("시련", func(): _ui.add_child(TrialScreen.new()), 420))
+	v.add_child(UiKit.button("연속 보스전", func(): _ui.add_child(RushScreen.new()), 420))
 	v.add_child(UiKit.button("뒤로", _show_main, 420))
 	for child in v.get_children():
 		child.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -153,6 +155,7 @@ func _open_saves() -> void:
 
 
 func _play() -> void:
+	Waves.play = ""
 	Waves.trial = ""
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 

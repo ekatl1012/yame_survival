@@ -371,6 +371,55 @@ const DUEL_LIMIT := 60.0 ## 이 시간이 지나면 회복이 막히고 피해�
 const DUEL_LATE := 0.05 ## 그 뒤로 1초마다 커지는 피해
 const DUEL_TIE := 0.4 ## 마지막 두 팀이 이 시간 안에 함께 쓰러지면 무승부
 
+# 점령전
+const SIEGE_ARENA := Vector2i(15, 13) ## 싸움터의 칸
+const SIEGE_GAP := 225.0 ## 싸움터의 가운데에서 팀의 자리까지
+const SIEGE_RING := 160.0 ## 싸움터의 가운데에서 둘레의 땅까지
+const SIEGE_RADIUS := 42.0 ## 땅의 반지름
+const SIEGE_TAKE := 3.0 ## 빈 땅을 혼자 차지하는 데 걸리는 시간(초). 남의 땅은 비우는 데에도 이만큼 걸린다.
+const SIEGE_HELP := 0.5 ## 함께 선 같은 팀 한 명마다 빨라지는 비율
+const SIEGE_HELP_MOST := 2.0 ## 여럿이 서도 이만큼까지만 빨라진다.
+const SIEGE_SCORE := 0.5 ## 땅 하나가 1초에 주는 점수
+const SIEGE_GOAL := 100.0 ## 먼저 모으면 이기는 점수
+const SIEGE_TIME := 240.0
+const SIEGE_RISE := 5.0 ## 쓰러진 뒤 다시 일어날 때까지(초)
+const SIEGE_SAFE := 2.0 ## 일어난 뒤 다치지 않는 시간(초)
+const SIEGE_LOSS := 0.08 ## 맞고 있는 사람이 1초에 잃는 체력의 목표. 다시 일어나므로 결투보다 빨리 쓰러진다.
+
+# 술래잡기
+## 모닥불 지키기
+const CAMP_AT := Vector2(0, -44) ## 처음 불을 피우는 자리
+const CAMP_HP := 500.0 ## 모닥불의 처음 최대 체력
+const CAMP_BURN := 1.6 ## 가만히 두어도 1초에 줄어드는 체력
+const CAMP_HIT := 6.0 ## 1웨이브의 몹에게 한 번 맞을 때 잃는 체력
+const CAMP_HIT_GROWTH := 0.03 ## 한 웨이브마다 더 아파지는 비율
+const CAMP_CARD_HP := 10 ## 최대 체력 카드가 웨이브 수마다 올려 주는 모닥불의 최대 체력
+const CAMP_CARD_REST := 0.02 ## 회복 카드가 웨이브가 끝날 때마다 살려 주는 비율
+const CAMP_NOTICE := 80.0 ## 몹이 불 대신 곁의 사람을 노리는 거리
+const CAMP_LURE := 0.3 ## 몹이 불 대신 피로 물든 자에게 이끌릴 확률. 몹마다 나올 때 정해진다.
+const CAMP_WOOD := 3.0 ## 한 웨이브에 나오는 장작의 평균
+const CAMP_WOOD_MORE := 0.5 ## 한 명 늘 때마다 더 나오는 장작
+const CAMP_WOOD_LEFT := 16 ## 바닥에 놓일 수 있는 장작의 한도
+const CAMP_CARRY := 3 ## 한 사람이 들 수 있는 장작
+const CAMP_FEED := 0.15 ## 장작 하나로 살아나는 최대 체력의 비율
+const CAMP_FEED_REACH := 34.0
+const CAMP_PICK_REACH := 20.0
+const CAMP_LOW := 0.25 ## 이 아래면 불 막대가 깜박인다.
+
+const TAG_THEMES: Array[String] = ["office", "china", "taedok", "nahia", "garden", "holy_land", "tsa"] ## 숨을 구조물이 있는 테마
+const TAG_AREA := Vector2(860, 660)
+const TAG_TIME := 150.0
+const TAG_TWO := 6 ## 이만큼 모이면 술래가 둘
+const TAG_PACE := 100.0 ## 모두의 이동속도
+const TAG_IT_PACE := 112.0 ## 술래의 이동속도
+const TAG_SIGHT := 190.0
+const TAG_REACH := 24.0 ## 이만큼 가까우면 닿은 것으로 친다. 소식이 늦는 만큼 조금 넉넉하다.
+const TAG_FREEZE := 2.0 ## 새 술래가 멈춰 있는 시간(초)
+const TAG_SAFE := 3.0 ## 방금 술래였던 사람이 잡히지 않는 시간(초)
+const TAG_DASH := 100.0 ## 고속이동의 거리. 구조물을 넘는다.
+const TAG_DASH_TIME := 0.18
+const TAG_DASH_WAIT := 4.0
+
 const RUSH_TIME := 1.0 ## 신발.N으로 더 빨라지는 시간(초)
 const QUAKE_EVERY := 5 ## 망치.R: 이 횟수째 SPACE 스킬마다 둘레를 친다.
 const LAST_STAND_MULT := 10 ## 왕관.Q: 버틸 때 주는 피해, 1d근력의 배수

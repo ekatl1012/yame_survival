@@ -5,6 +5,9 @@ extends Node2D
 const TEXTURE := preload("res://assets/sprites/campfire.png")
 const GLOW := preload("res://assets/ui/firelight.png")
 
+var strength := 1.0 ## 불의 세기. 줄면 불빛이 어두워진다.
+
+var _flare := 0.0 ## 장작을 넣어 확 타오르는 정도
 var _fire := Sprite2D.new()
 var _glow := Sprite2D.new()
 var _time := 0.0
@@ -51,4 +54,10 @@ func _process(delta: float) -> void:
 	_time += delta
 	_fire.frame = int(_time * 9.0) % 8
 	var flicker := 1.0 + 0.035 * sin(_time * 9.0) + 0.025 * sin(_time * 23.0)
-	_glow.modulate.a = 0.5 * flicker
+	_flare = maxf(_flare - delta * 2.0, 0.0)
+	_glow.modulate.a = 0.5 * flicker * (0.3 + 0.7 * strength) + 0.4 * _flare
+	_fire.modulate = Color.WHITE.darkened(0.45 * (1.0 - strength))
+
+
+func flare() -> void:
+	_flare = 1.0

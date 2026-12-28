@@ -86,7 +86,7 @@ func _profiles() -> Control:
 	var group := ButtonGroup.new()
 	for i in SaveData.records.size():
 		var r: Dictionary = SaveData.records[i]
-		var b := UiKit.button("%s %d   레벨 %d\n%s" % [Trials.find(str(r.get("trial", ""))).get("name", "WAVE"), int(r.get("wave", 1)), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
+		var b := UiKit.button("%s   레벨 %d\n%s" % [_place(r), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
 		b.add_theme_font_override("font", UiKit.REGULAR)
 		b.add_theme_font_size_override("font_size", 24)
 		b.toggle_mode = true
@@ -95,6 +95,11 @@ func _profiles() -> Control:
 		list.add_child(b)
 	show_record.call(0)
 	return page
+
+
+static func _place(record: Dictionary) -> String:
+	var trial := str(record.get("trial", ""))
+	return ProfilePanel.place(record) if trial == "" else "%s %d" % [Trials.find(trial).get("name", "WAVE"), int(record.get("wave", 1))]
 
 
 ## 받을 보상이 있으면 업적 탭에 몇 개인지 적는다.

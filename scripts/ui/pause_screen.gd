@@ -61,7 +61,7 @@ func _change_keys() -> void:
 
 func _hint() -> String:
 	var lines: Array[String] = []
-	if Waves.trial == "":
+	if Waves.trial == "" and Waves.play == "":
 		lines.append("[%s]에 저장합니다" % RunSave.slot_name(RunSave.slot, RunSave.peek(false)))
 	if _game.boss:
 		lines.append("보스전은 이 웨이브의 처음부터 다시 시작합니다")
