@@ -4,6 +4,9 @@ extends Node2D
 
 const SCENE_ZOOM := 7.0
 const HERO_ZOOM := 5.0
+const HERO_SPOT := Vector2(-190, 6) ## 모닥불에서 캐릭터까지
+const HERO_LEFT := -440.0 ## 날개나 큰 무기가 버튼과 제목을 가리지 않는 왼쪽 끝
+const HERO_RIGHT := -60.0 ## 모닥불을 가리지 않는 오른쪽 끝
 const LOGO := preload("res://assets/ui/logo_pixel.png")
 const TITLE := preload("res://assets/ui/title_pixel.png")
 const LOCK := preload("res://assets/ui/lock.png")
@@ -29,7 +32,7 @@ func _ready() -> void:
 	_camp.position = Vector2(960, 590)
 	add_child(_camp)
 	_camp.add_child(Campfire.new(SCENE_ZOOM))
-	_hero.position = Vector2(-190, 6)
+	_hero.position = HERO_SPOT
 	_camp.add_child(_hero)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -66,6 +69,7 @@ func _new_page(dim := 0.86) -> Control:
 func _show_main() -> void:
 	_hero.set_look(SaveData.look)
 	_hero.set_zoom(HERO_ZOOM)
+	_hero.position.x = _hero_spot()
 	var page := _new_page(0.0)
 	var logo := UiKit.icon(LOGO, 3)
 	logo.position = Vector2(84, 62)
@@ -104,6 +108,14 @@ func _show_main() -> void:
 		var fire := FireButton.new()
 		fire.pressed.connect(func(): _ui.add_child(FireScreen.new()))
 		page.add_child(fire)
+
+
+## 모닥불 곁의 캐릭터가 설 자리. 날개나 큰 무기가 불을 덮는 스킨이면 버튼에 닿기 전까지 왼쪽으로 물러선다.
+func _hero_spot() -> float:
+	if _hero.costume.is_empty():
+		return HERO_SPOT.x
+	var need := _hero.drawn()
+	return maxf(minf(HERO_SPOT.x, HERO_RIGHT - need.end.x * _hero.scale.x), minf(HERO_LEFT - need.position.x * _hero.scale.x, HERO_SPOT.x))
 
 
 ## 켤 때 업데이트하지 못했으면 버전 위에 까닭과 다시 확인하는 버튼을 놓는다.
@@ -166,11 +178,14 @@ func _show_customize() -> void:
 	var panel := PanelContainer.new()
 	v.add_child(panel)
 	var view := HeroView.new(SaveData.look, 6, 5)
+	view.enclose(Vector2(72, 14)) # 큰 날개나 무기는 둘레의 빈자리까지 쓴다.
+	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var turn := UiKit.button("돌려 보기", func():
 		view.facing = {Vector2.DOWN: Vector2.RIGHT, Vector2.RIGHT: Vector2.UP, Vector2.UP: Vector2.LEFT, Vector2.LEFT: Vector2.DOWN}[view.facing], 200)
 	turn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 16)
+	left.custom_minimum_size.x = 320
 	left.add_child(view)
 	left.add_child(turn)
 	if not is_instance_valid(_room): # 방에 들어온 뒤에는 이름을 바꾸지 않는다.

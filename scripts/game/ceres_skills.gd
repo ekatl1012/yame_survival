@@ -219,7 +219,8 @@ func pop_cracker() -> void:
 	_cracker_frame = frame
 	if randf() >= chance:
 		return
-	var seen := _game.enemies.filter(func(enemy): return not enemy.is_thing and enemy.hp > 0.0 and enemy.position.distance_to(_player.position) <= _player.sight())
+	var far := _player.sight()
+	var seen := _game.enemies.filter(func(enemy): return not enemy.is_thing and enemy.hp > 0.0 and enemy.position.distance_to(_player.position) <= far)
 	if seen.is_empty():
 		return
 	_cracker_wait = Balance.CRACKER_WAIT

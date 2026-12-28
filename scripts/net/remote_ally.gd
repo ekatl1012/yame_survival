@@ -5,7 +5,7 @@ extends Summon
 var id := 0
 
 var _link: AllyLink
-var _goal := Vector2.ZERO
+var _goal := Glide.new()
 var _placed := Vector2.ZERO
 var _is_moving := false
 var _shown_stun := 0.0 ## 주인이 알고 있는 기절 시간
@@ -30,16 +30,16 @@ func owner_id() -> int:
 	return (_master as RemotePlayer).id
 
 
-func take_row(row: Array, is_new: bool) -> void:
-	_goal = row[2]
+func take_row(row: Array, is_new: bool, sent: int, late: float) -> void:
+	_goal.hear(row[2], sent, late, RemotePlayer.JUMP, row[4] & 1 != 0)
 	facing = row[3]
 	_is_moving = row[4] & 1 != 0
 	hero.set_tint(HURT_COLOR if row[4] & 4 else STUN_COLOR if row[4] & 2 else Color.WHITE)
 	hp = row[5]
 	(stats as RemoteStats).most = row[6]
-	if is_new or position.distance_to(_goal) > RemotePlayer.JUMP:
-		position = _goal
-		_placed = _goal
+	if is_new or position.distance_to(_goal.goal) > RemotePlayer.JUMP:
+		position = _goal.goal
+		_placed = position
 
 
 func _process(delta: float) -> void:
@@ -48,13 +48,13 @@ func _process(delta: float) -> void:
 		return
 	var push := position - _placed
 	if push.length() > 0.01: # 보스가 밀었다.
-		_goal += push
+		_goal.goal += push
 		_pass("shove", [push])
 	if stunned > _shown_stun:
 		_pass("stun", [stunned])
 	stunned = maxf(stunned - delta, 0.0)
 	_shown_stun = stunned
-	position = position.lerp(_goal, 1.0 - exp(-delta * RemotePlayer.FOLLOW))
+	position = position.lerp(_goal.ahead(RemotePlayer.FOLLOW), 1.0 - exp(-delta * RemotePlayer.FOLLOW))
 	_placed = position
 	hero.animate(facing, _is_moving, delta)
 

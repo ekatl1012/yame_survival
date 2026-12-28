@@ -279,7 +279,10 @@ func _step_again(delta: float) -> void:
 		_again.erase(one)
 		if is_instance_valid(one.enemy) and one.enemy in _game.enemies:
 			_play("chh_again", one.enemy.position + Vector2(0, -12))
+			var source := _game.tally.source
+			_game.tally.source = Tally.title_of("chh_sunsal")
 			_game.extra_hit(one.enemy, one.damage, Cheonhye.LIGHT)
+			_game.tally.source = source
 
 
 func _step_storms(delta: float) -> void:

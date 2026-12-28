@@ -478,4 +478,11 @@ func veil(eye: Vector2, bodies: Array[Vector2], danger: Danger) -> void:
 			if i % TURNS != _turn or not prop.look.has_area() or not prop.look.grow(400.0).has_point(eye):
 				continue
 			var behind := Rect2(prop.look.position + Vector2(0, 8), Vector2(prop.look.size.x, prop.position.y - prop.look.position.y - 8.0))
-			prop.is_veiled = bodies.any(behind.has_point) or is_busy and SAMPLES.any(func(part): return danger.threatens(prop.look.position + prop.look.size * part))
+			prop.is_veiled = bodies.any(behind.has_point) or is_busy and _hides(prop.look, danger)
+
+
+static func _hides(look: Rect2, danger: Danger) -> bool:
+	for part in SAMPLES:
+		if danger.threatens(look.position + look.size * part):
+			return true
+	return false

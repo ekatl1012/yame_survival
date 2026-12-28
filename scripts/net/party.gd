@@ -10,9 +10,13 @@ signal missed ## 답장 코드를 넣었는데 시간 안에 아무도 들어오
 const MOST := 8
 const COLORS: Array[Color] = [Color("ffb347"), Color("6fd0ff"), Color("9be36b"), Color("ff8fc7"), Color("c9a2ff"), Color("ffe66b"), Color("5fe0c0"), Color("ff7a6b")]
 const PACKING := ENetConnection.COMPRESS_RANGE_CODER ## 주고받는 것을 줄이는 방법. 방장과 참가자가 같아야 한다.
-const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose", "camp", "dolls"] ## 묶어서 보내는 소식
+const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose", "camp", "dolls", "warn"] ## 묶어서 보내는 소식
 const BUNDLE := 1100 ## 한 묶음의 바이트 수. 넘으면 조각나서 더 잘 잃어버린다.
-const PASS_GAP := 1.0 / 30.0 ## 방장이 모은 소식을 나눠 주는 간격(초)
+const PASS_GAP := 1.0 / 30.0 ## 사람이 많을 때 방장이 모은 소식을 나눠 주는 간격(초). 적으면 바로 나눠 준다.
+const LAST := 1000 ## 게임이 한 프레임을 다 셈한 뒤에 보내도록 맨 나중에 움직인다.
+const LATE_MOST := 0.15 ## 길에서 걸린 시간으로 치는 한도(초)
+const GAP_BLEND := 0.05 ## 보통의 시계 차이가 새 소식을 따라가는 몫
+const GAP_JUMP := 30.0 ## 잃었다가 다시 온 소식이 보통의 값을 흐리지 않게 하는 한도(밀리초)
 const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(초)
 const PUNCH_GAP := 0.3
 const KEEP_GAP := 8.0 ## 공유기가 길을 닫지 않게 보내는 간격
@@ -49,6 +53,7 @@ var _early: Array[Array] = [] ## 게임 화면이 열리기 전에 온 소식 [�
 var _small: Array = [] ## 이번 프레임에 묶어 보낼 소식
 var _passing: Array = [] ## 방장: 나눠 줄 묶음 [보낸 사람, 내용]
 var _pass_wait := 0.0
+var _gaps := {} ## 보낸 사람 -> 보통 때의 시계 차이(밀리초)
 var _beats := {} ## [보낸 사람, 종류] -> 마지막으로 받은 소식의 순서
 var _is_closed := false
 
@@ -79,6 +84,8 @@ static func is_gathered() -> bool:
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	process_priority = LAST
+	get_tree().process_frame.connect(_relay)
 	multiplayer.peer_connected.connect(_on_peer)
 	multiplayer.peer_disconnected.connect(_on_left)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -317,8 +324,11 @@ func _process(delta: float) -> void:
 			if _strangers[id] <= 0.0:
 				_strangers.erase(id)
 				peer.disconnect_peer(id)
-	if is_host and peer and is_playing:
-		_pass_on(delta)
+	_pass_wait -= delta
+	if is_playing and peer and peer.host:
+		_send_small()
+		if is_host:
+			_pass_on()
 	for side in _side_doors: # 방이 열려 있는 동안 계속 이어 준다.
 		side.poll(delta)
 	if _knock:
@@ -331,6 +341,13 @@ func _process(delta: float) -> void:
 			_seek()
 
 
+## 방장: 이번 프레임에 막 온 소식을 게임이 셈하기를 기다리지 않고 바로 나눠 준다.
+func _relay() -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if is_host and is_playing and size() > 2 and is_few() and peer and peer.host:
+		_pass_on()
+
+
 func _punch(host: ENetConnection, ip: String, port: int) -> void:
 	host.socket_send(ip, port, PackedByteArray([Knock.KNOCK]))
 
@@ -340,7 +357,9 @@ func _punch(host: ENetConnection, ip: String, port: int) -> void:
 func _on_peer(id: int) -> void:
 	# 게임이나 인터넷이 잠깐 멈춰도 끊기지 않게 기다린다. 친구끼리는 방장을 거치므로 방장과의 연결만 정한다.
 	if is_host or id == 1:
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).set_timeout(0, STALL_TIME, STALL_TIME)
+		var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
+		line.set_timeout(0, STALL_TIME, STALL_TIME)
+		line.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0) # 길이 흔들릴 때 자리 소식을 일부러 버리지 않게 한다.
 	if is_host:
 		_strangers[id] = HELLO_TIME
 
@@ -544,6 +563,8 @@ func _begin() -> void:
 	_early.clear()
 	_passing.clear()
 	_beats.clear()
+	_gaps.clear()
+	_small.clear()
 	if is_host:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = true
 	started.emit()
@@ -612,8 +633,6 @@ func stream(kind: String, args: Array, to := 0) -> void:
 	if _is_closed:
 		return
 	if to == 0 and kind in SMALL:
-		if _small.is_empty():
-			_send_small.call_deferred()
 		_small.append([kind, args])
 	elif to == 0:
 		_flow.rpc(kind, args, _beat())
@@ -626,7 +645,7 @@ func stream(kind: String, args: Array, to := 0) -> void:
 func _send_small() -> void:
 	var list := _small
 	_small = []
-	if _is_closed or not multiplayer.has_multiplayer_peer():
+	if list.is_empty() or _is_closed or not multiplayer.has_multiplayer_peer():
 		return
 	var bundle := []
 	var weight := 0
@@ -656,9 +675,8 @@ static func _beat() -> int:
 
 
 ## 방장: 내 소식과 다른 사람의 소식을 모아 모두에게 한꺼번에 보낸다. 제 것은 받는 쪽이 건너뛴다.
-func _pass_on(delta: float) -> void:
-	_pass_wait -= delta
-	if _pass_wait > 0.0 or _passing.is_empty():
+func _pass_on() -> void:
+	if _passing.is_empty() or _pass_wait > 0.0 and not is_few():
 		return
 	_pass_wait = maxf(_pass_wait + PASS_GAP, 0.0)
 	var list := []
@@ -702,7 +720,7 @@ func _open_bundle(from: int, data: PackedByteArray) -> void:
 
 ## 길에서 앞지른 소식이 있으면, 뒤늦게 온 옛 자리는 버린다. 연출은 늦어도 보여 준다.
 func _is_fresh(from: int, kind: String, beat: int) -> bool:
-	if kind in ["draw", "pose", "ally_pose"]:
+	if kind in ["draw", "pose", "ally_pose", "warn"]:
 		return true
 	var key := [from, kind]
 	if beat < _beats.get(key, 0):
@@ -738,6 +756,25 @@ func catch_up() -> void:
 	_early = []
 	for one: Array in list:
 		_take(one[0], one[1], one[2])
+
+
+## 사람이 적어 자주 보내도 되는지
+func is_few() -> bool:
+	return size() <= Balance.PARTY_STEADY
+
+
+## 그 사람이 sent(그쪽 시계, 밀리초)에 보낸 소식이 길에서 걸린 시간(초). 갔다 오는 시간의 반에, 보통 때보다 늦은 만큼을 더한다.
+func travel(id: int, sent: int) -> float:
+	var gap := float(Time.get_ticks_msec() - sent)
+	var usual: float = _gaps.get(id, gap)
+	_gaps[id] = usual + minf(gap - usual, GAP_JUMP) * GAP_BLEND
+	var way := ping(id) / 2.0 if is_host or id == 1 else ping(1) # 참가자끼리는 방장을 거친다.
+	return maxf(way + (gap - usual) / 1000.0, 0.0)
+
+
+## 자리를 미루어 볼 때 쓰는 travel
+func lateness(id: int, sent: int) -> float:
+	return minf(travel(id, sent), LATE_MOST)
 
 
 ## 그 사람에게 갔다 오는 데 걸리는 시간(초)

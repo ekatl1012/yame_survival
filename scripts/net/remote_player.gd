@@ -13,7 +13,7 @@ var flame := 0.0 ## 불줄기가 닿는 거리
 var pressed := {} ## 의식의 세계에서 방금 누른 방향키
 
 var _coop: Coop
-var _goal := Vector2.ZERO
+var _goal := Glide.new()
 var _flags := 0
 var _alpha := 1.0
 var _placed := Vector2.ZERO ## 이쪽에서 마지막으로 놓은 자리. 여기서 벗어났으면 보스가 민 것이다.
@@ -47,19 +47,19 @@ func has_flag(flag: String) -> bool:
 
 
 ## 그 사람이 보내 온 것 [자리, 방향, 상태, 체력, 최대 체력, 투명도, 시야, 옮긴 밀림의 순서]
-func take_state(state: Array) -> void:
-	_goal = state[0]
+func take_state(state: Array, sent: int, late: float) -> void:
+	_flags = state[2]
+	_goal.hear(state[0], sent, late, JUMP, has_flag("moving"))
 	_pushes = _pushes.filter(func(push): return push[0] > state[7])
 	for push in _pushes:
-		_goal += push[1]
+		_goal.goal += push[1]
 	facing = state[1]
-	_flags = state[2]
 	hp = state[3]
 	(stats as RemoteStats).most = state[4]
 	_alpha = state[5]
 	view = state[6]
-	if position.distance_to(_goal) > JUMP:
-		position = _goal
+	if position.distance_to(_goal.goal) > JUMP:
+		position = _goal.goal
 		_placed = position
 	hero.set_small(has_flag("small"))
 	jinyeong.small_left = 1.0 if has_flag("small") else 0.0
@@ -104,7 +104,7 @@ func take_sheet(sheet: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if dead:
 		return
-	position = position.lerp(_goal, 1.0 - exp(-delta * FOLLOW))
+	position = position.lerp(_goal.ahead(FOLLOW), 1.0 - exp(-delta * FOLLOW))
 	_placed = position
 	_invincible = maxf(_invincible - delta, 0.0)
 	hero.set_tint(HURT_COLOR if _invincible > 0.0 else STUN_COLOR if has_flag("stunned") else Color.WHITE)
@@ -139,7 +139,7 @@ func rise() -> void:
 func take_push() -> Vector2:
 	var push := position - _placed
 	_placed = position
-	_goal += push
+	_goal.goal += push
 	return push
 
 

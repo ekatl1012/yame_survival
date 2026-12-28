@@ -126,6 +126,7 @@ func _build_equipment() -> Control:
 	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.COAL, UiKit.INK, false, Vector2(0, 0)))
 	frame.custom_minimum_size = Vector2(144, 218)
 	_view = HeroView.new(_player.look, 3, 16)
+	_view.enclose(Vector2(16, 6))
 	var level := UiKit.label("Lv.%d" % _player.stats.level, 32, UiKit.CREAM, UiKit.BOLD)
 	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var v := VBoxContainer.new()

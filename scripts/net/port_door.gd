@@ -7,6 +7,7 @@ const FIND_TIME := 2000 ## 공유기를 찾는 시간(밀리초)
 const LEASE := 21600 ## 닫지 못하고 꺼져도 이만큼(초) 뒤에는 저절로 닫힌다.
 
 static var skips := false ## 시험할 때 공유기에 묻지 않는다.
+static var _working: Array[PortDoor] = [] ## 따로 도는 일이 끝나기 전에 방이 닫혀도 사라지지 않게 붙들어 둔다.
 
 var is_open := false
 var is_done := false
@@ -15,6 +16,7 @@ var outer_ip := "" ## 공유기가 말하는 바깥 주소
 var _port := 0
 var _is_closed := false
 var _router: UPNP
+var _task := -1
 
 
 func ask(port: int) -> void:
@@ -22,7 +24,19 @@ func ask(port: int) -> void:
 	if skips:
 		is_done = true
 		return
-	WorkerThreadPool.add_task(_open)
+	_work(_open)
+
+
+## 급한 일감(true)으로 맡긴다. 급하지 않은 일감이 밀려 있으면 게임을 끌 때 엔진이 끝없이 기다린다.
+func _work(job: Callable) -> void:
+	_working.append(self)
+	_task = WorkerThreadPool.add_task(job, true)
+
+
+## 맡긴 일이 끝났다. 거두지 않은 일감은 게임을 끌 때까지 남는다.
+func _rest() -> void:
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_working.erase(self)
 
 
 func _open() -> void:
@@ -37,6 +51,7 @@ func _add(router: UPNP, lease: int) -> bool:
 
 
 func _finish(router: UPNP, ip: String) -> void:
+	_rest()
 	outer_ip = ip
 	is_done = true
 	is_open = router != null
@@ -47,8 +62,12 @@ func _finish(router: UPNP, ip: String) -> void:
 
 ## 열어 둔 문을 닫는다.
 func close() -> void:
+	if is_open:
+		_work(_shut)
 	_is_closed = true
 	is_open = false
-	if _router:
-		WorkerThreadPool.add_task(_router.delete_port_mapping.bind(_port, "UDP"))
-		_router = null
+
+
+func _shut() -> void:
+	_router.delete_port_mapping(_port, "UDP")
+	_rest.call_deferred()

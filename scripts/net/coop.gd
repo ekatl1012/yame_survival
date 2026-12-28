@@ -5,6 +5,7 @@ extends Node2D
 
 const TICK := 1.0 / 15.0
 const STATE_TICK := 1.0 / 20.0
+const FAST := 1.5 ## 사람이 적으면(Party.is_few) 이만큼 더 자주 보낸다.
 const CHUNK := 80 ## 한 번에 보내는 몹의 수
 const CELL := 14 ## 몹 하나의 바이트 수
 const STEP := 4.0 ## 자리를 1/4도트까지 보낸다.
@@ -12,6 +13,7 @@ const FOLLOW := 16.0
 const GRIP_TURNS := 3 ## 몹에게 건 것을 이만큼의 프레임에 나눠 살핀다.
 const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지 않는다.
 const JUMP := 120.0
+const WARN_LATE := 0.4 ## 늦게 온 예고를 이만큼까지 당겨 떨어뜨린다(초).
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
 const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
@@ -54,13 +56,14 @@ var _state_wait := 0.0
 var _next_id := 1
 var _by_id := {} ## 번호 -> 몹
 var _next_zone := 1
+var _known_zones := {} ## 받는 쪽: 이미 받은 예고의 번호
 var _warned := {} ## 번호 -> 예고한 자리
 var _drawings: Array = [] ## 이번에 그린 연출. 모아서 보낸다.
 var _ready_ones := {}
 var _arrived := {}
 var _chosen := {} ## 카드나 스킬을 다 고른 사람의 번호
 ## 받는 쪽
-var _goals := {} ## 번호 -> 몹이 갈 자리
+var _goals := {} ## 번호 -> 몹이 갈 자리(Glide)
 var _set_at := {} ## 번호 -> 지난번에 놓은 자리
 var _held := {} ## 번호 -> 지난번에 알린 움직임 상태
 var _stuns := {}
@@ -161,7 +164,10 @@ func _join_bosses() -> void:
 	listen("boss", func(from: int, args: Array):
 		if from == 1 and link:
 			_hear(args[3])
-			link.take(args[0], args[1], args[2], args[4]))
+			link.take(args[0], args[1], args[2], args[4], args[5]))
+	listen("boss_at", func(from: int, args: Array):
+		if from == 1 and link:
+			link.take_spots(args[0], args[1], args[2]))
 	listen("boss_signal", func(from: int, args: Array):
 		if from == 1 and link:
 			link.take_signal(args[0], args[1], Parcel.unpack(args[2], self)))
@@ -188,7 +194,6 @@ func meet(bosses: Array[Boss]) -> void:
 	link = BossLink.new(self, _game, bosses)
 	for boss in bosses:
 		_by_id[boss.net_id] = boss
-		_goals[boss.net_id] = boss.position
 		_set_at[boss.net_id] = boss.position
 
 
@@ -580,9 +585,9 @@ func step(delta: float) -> void:
 		tell_tally()
 	_state_wait -= delta
 	if _state_wait <= 0.0:
-		_state_wait = maxf(_state_wait + STATE_TICK, 0.0)
+		_state_wait = maxf(_state_wait + interval(STATE_TICK), 0.0)
 		if not _game.player.dead:
-			Party.now.stream("state", [condition.mark_state(RemotePlayer.state_of(_game.player))])
+			Party.now.stream("state", [condition.mark_state(RemotePlayer.state_of(_game.player)), Time.get_ticks_msec()])
 		if not _drawings.is_empty():
 			Party.now.stream("draw", [_drawings])
 			_drawings = []
@@ -604,12 +609,17 @@ func step(delta: float) -> void:
 			link.send(delta)
 		_wait -= delta
 		if _wait <= 0.0:
-			_wait = maxf(_wait + TICK, 0.0)
+			_wait = maxf(_wait + interval(TICK), 0.0)
 			_send_enemies()
 	else:
 		_step_puppets(delta)
 		if link:
 			link.step_puppets(delta)
+
+
+## 소식을 보내는 간격(초)
+func interval(tick: float) -> float:
+	return tick / FAST if Party.now.is_few() else tick
 
 
 func _send_gear() -> void:
@@ -690,7 +700,7 @@ func _send_enemies() -> void:
 			data.encode_u8(at + 11, int(sprite.flip_h) | int(sprite.visible) << 1 | int(enemy.visible) << 2 | int(enemy.is_changed()) << 3)
 			data.encode_s8(at + 12, clampi(roundi(sprite.position.x), -127, 127))
 			data.encode_s8(at + 13, clampi(roundi(sprite.position.y), -127, 127))
-		Party.now.stream("mobs", [middle, data, _game.to_spawn.size(), acks])
+		Party.now.stream("mobs", [middle, data, _game.to_spawn.size(), acks, Time.get_ticks_msec()])
 		start += CHUNK
 
 
@@ -704,7 +714,9 @@ func _list_zones() -> void:
 			_next_zone += 1
 			_warned[zone.net] = zone
 			var shape: Array = zone.shape.pack() if zone.shape else []
-			Party.now.tell("warn", [zone.net, zone.owner.net_id, zone.cells, zone.center, zone.radius, shape, zone.safe, zone.left, zone.total, zone.get("faint", false)])
+			var news := [zone.net, zone.owner.net_id, pack_cells(zone.cells), zone.center, zone.radius, shape, pack_cells(zone.safe), zone.left, zone.total, zone.get("faint", false), Time.get_ticks_msec()]
+			Party.now.tell("warn", news)
+			Party.now.stream("warn", news) # 앞의 소식을 잃어 다시 받는 동안에도 예고는 제때 보이게 한 번 더 보낸다. 먼저 온 것만 쓴다.
 		here[zone.net] = true
 	for id: int in _warned.keys():
 		if not here.has(id):
@@ -713,7 +725,7 @@ func _list_zones() -> void:
 			_warned.erase(id)
 	_moving_wait -= get_process_delta_time()
 	if _moving_wait <= 0.0 and (not _game.danger.moving.is_empty() or _had_moving):
-		_moving_wait = maxf(_moving_wait + STATE_TICK, 0.0)
+		_moving_wait = maxf(_moving_wait + interval(STATE_TICK), 0.0)
 		_had_moving = not _game.danger.moving.is_empty()
 		Party.now.stream("moving", [_game.danger.moving.map(func(hand): return [hand.shape.pack() if hand.shape else [], hand.get("center", Vector2.ZERO), hand.get("radius", 0.0), hand.warned])])
 
@@ -803,13 +815,14 @@ func _on_spawn(id: int, spec: Array, at: Vector2, hp: float, max_hp: float) -> v
 	enemy.max_hp = max_hp
 	enemy.hp = hp
 	_by_id[id] = enemy
-	_goals[id] = at
+	_goals[id] = Glide.new(at)
 	_set_at[id] = at
 	_game.put_puppet(enemy, at)
 
 
-func _on_mobs(middle: Vector2, data: PackedByteArray, count: int, acks: Dictionary) -> void:
+func _on_mobs(middle: Vector2, data: PackedByteArray, count: int, acks: Dictionary, sent: int) -> void:
 	left = count
+	var late := Party.now.lateness(1, sent)
 	if _game.to_spawn.size() != count:
 		_game.to_spawn.resize(count)
 	_hear(acks)
@@ -820,7 +833,7 @@ func _on_mobs(middle: Vector2, data: PackedByteArray, count: int, acks: Dictiona
 		var enemy: Enemy = enemy_of(id)
 		if not is_instance_valid(enemy):
 			continue
-		_goals[id] = middle + Vector2(data.decode_s16(at + 2), data.decode_s16(at + 4)) / STEP
+		_goals[id].hear(middle + Vector2(data.decode_s16(at + 2), data.decode_s16(at + 4)) / STEP, sent, late, JUMP)
 		var hp := data.decode_float(at + 6)
 		hp -= mine.get(id, 0.0)
 		enemy.hp = hp if not enemy.is_boss else maxf(hp, 1.0)
@@ -850,12 +863,12 @@ func _step_puppets(delta: float) -> void:
 			continue
 		if enemy is Boss: # 자리는 BossLink가 옮긴다.
 			_set_at[id] = enemy.position
-			_goals[id] = enemy.position
 		# 내 스킬이 끌어당기거나 밀어낸 것을 방장에게 알린다.
 		var shift: Vector2 = enemy.position - _set_at[id]
 		if shift.length() > 1.0:
 			held.append(["shift", id, shift])
-			_goals[id] += shift
+			if _goals.has(id):
+				_goals[id].goal += shift
 		if enemy.knockback != Vector2.ZERO:
 			held.append(["push", id, enemy.knockback])
 			enemy.knockback = Vector2.ZERO
@@ -865,7 +878,10 @@ func _step_puppets(delta: float) -> void:
 		_stuns[id] = enemy.stun_left()
 		if id % GRIP_TURNS == _grip_turn or enemy.is_boss: # 몹이 많으므로 나눠서 살핀다.
 			_mark_grip(id, enemy, held)
-		var goal: Vector2 = _goals[id]
+		if enemy is Boss:
+			_set_at[id] = enemy.position
+			continue
+		var goal: Vector2 = _goals[id].ahead(FOLLOW)
 		enemy.position = goal if enemy.position.distance_to(goal) > JUMP else _game.trail(enemy, enemy.position.lerp(goal, 1.0 - exp(-delta * FOLLOW)), goal)
 		_set_at[id] = enemy.position
 	if not _blows.is_empty():
@@ -964,14 +980,35 @@ func _on_gone(id: int) -> void:
 
 # --- 받는 쪽: 공격 예고 ---
 
-func _on_warn(id: int, owner_id: int, cells: Array[Vector2i], center: Vector2, radius: float, shape: Array, safe: Array[Vector2i], zone_left: float, total: float, faint: bool) -> void:
+func _on_warn(id: int, owner_id: int, cells: PackedByteArray, center: Vector2, radius: float, shape: Array, safe: PackedByteArray, zone_left: float, total: float, faint: bool, sent: int) -> void:
+	if _known_zones.has(id):
+		return
+	_known_zones[id] = true
 	# 방장이 보는 내 자리는 조금 늦으므로, 그만큼 먼저 떨어지게 해서 피한 것이 피한 것으로 남게 한다.
-	var late := minf(Party.now.ping(1), 0.25)
-	_game.danger.zones.append({"net": id, "faint": faint, "owner": enemy_of(owner_id), "cells": cells, "center": center, "radius": radius, "shape": DangerShape.unpack(shape) if shape else null, "safe": safe,
+	var late := minf(Party.now.travel(1, sent) + Party.now.ping(1) / 2.0, WARN_LATE)
+	_game.danger.zones.append({"net": id, "faint": faint, "owner": enemy_of(owner_id), "cells": unpack_cells(cells), "center": center, "radius": radius, "shape": DangerShape.unpack(shape) if shape else null, "safe": unpack_cells(safe),
 			"left": maxf(zone_left - late, 0.05), "total": total, "land": func(_hit): pass, "touched": false})
 
 
+## 칸들을 칸마다 4바이트로 줄인다. 예고는 자주, 사람마다 가므로 크기가 크게 든다.
+static func pack_cells(cells: Array[Vector2i]) -> PackedByteArray:
+	var data := PackedByteArray()
+	data.resize(cells.size() * 4)
+	for i in cells.size():
+		data.encode_s16(i * 4, cells[i].x)
+		data.encode_s16(i * 4 + 2, cells[i].y)
+	return data
+
+
+static func unpack_cells(data: PackedByteArray) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for i in data.size() / 4:
+		cells.append(Vector2i(data.decode_s16(i * 4), data.decode_s16(i * 4 + 2)))
+	return cells
+
+
 func _on_unwarn(id: int) -> void:
+	_known_zones[id] = true
 	_game.danger.zones = _game.danger.zones.filter(func(zone): return zone.get("net", 0) != id)
 
 
@@ -1015,7 +1052,7 @@ func take(from: int, kind: String, args: Array) -> void:
 	match kind:
 		"state":
 			if other and not other.dead:
-				other.take_state(args[0])
+				other.take_state(args[0], args[1], Party.now.lateness(from, args[1]))
 		"pose":
 			if other and not other.dead:
 				_pose(other.hero, args[0])
@@ -1073,7 +1110,7 @@ func take(from: int, kind: String, args: Array) -> void:
 		"over": _on_over()
 		"rise": _on_rise()
 		"spawn": _on_spawn(args[0], args[1], args[2], args[3], args[4])
-		"mobs": _on_mobs(args[0], args[1], args[2], args[3])
+		"mobs": _on_mobs(args[0], args[1], args[2], args[3], args[4])
 		"fallen": _on_fallen(args[0], args[1])
 		"gone": _on_gone(args[0])
 		"warn": _on_warn.callv(args)

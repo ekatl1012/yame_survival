@@ -56,7 +56,13 @@ func is_busy() -> bool:
 
 ## 플레이어가 지금 적의 붉은 영역 안에 있는지
 func threatens(at: Vector2) -> bool:
-	return zones.any(func(zone): return covers(zone, at)) or moving.any(func(hand): return hand.shape.has(at) if hand.shape else hand.center.distance_to(at) <= hand.radius)
+	for zone in zones:
+		if covers(zone, at):
+			return true
+	for hand in moving:
+		if hand.shape.has(at) if hand.shape else hand.center.distance_to(at) <= hand.radius:
+			return true
+	return false
 
 
 ## 그 적의 예고를 거둔다. 쓰러지거나 기절하거나 밀려나면 공격도 사라진다.

@@ -152,6 +152,22 @@ func _teams() -> Array:
 	return teams.keys()
 
 
+## 누가 나갔다. 팀이 모두 나갔으면 그 팀의 점수와 땅도 거둔다. 남겨 두면 없는 팀이 계속 점수를 얻어 이길 수 있다.
+func leave(id: int) -> void:
+	if _coop.is_host():
+		var teams := _teams()
+		for team: int in scores.keys():
+			if team not in teams:
+				scores.erase(team)
+		for zone in zones:
+			if zone.taker != NONE and zone.taker not in teams:
+				zone.taker = NONE
+				zone.share = 0.0
+			if zone.owner != NONE and zone.owner not in teams:
+				zone.owner = NONE
+	super(id)
+
+
 # --- 방장: 땅과 점수 ---
 
 func _tally(id: int) -> Array:

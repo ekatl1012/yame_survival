@@ -45,9 +45,9 @@ func step(delta: float) -> void:
 		_was[id] = ally.position
 		rows.append(row)
 	if is_changed: # 늘거나 준 것은 빠짐없이 알린다.
-		Party.now.tell("allies", [_serial, rows])
+		Party.now.tell("allies", [_serial, rows, Time.get_ticks_msec()])
 	else:
-		Party.now.stream("allies", [_serial, rows])
+		Party.now.stream("allies", [_serial, rows, Time.get_ticks_msec()])
 
 
 ## 새로 나왔거나 사라진 내 아군이 있으면 true
@@ -99,6 +99,7 @@ func _on_allies(from: int, args: Array) -> void:
 		return
 	_heard[from] = args[0]
 	var rows: Array = args[1] if not other.dead else []
+	var late := Party.now.lateness(from, args[2])
 	var here := {}
 	for row: Array in rows.slice(0, MOST):
 		if not Techs.SUMMONS.has(row[1]):
@@ -110,7 +111,7 @@ func _on_allies(from: int, args: Array) -> void:
 			ally = RemoteAlly.new(other, row[1], row[0], Party.now.members[from].look, self)
 			other.allies.append(ally)
 			_game.add_actor(ally)
-		ally.take_row(row, is_new)
+		ally.take_row(row, is_new, args[2], late)
 	for ally in other.allies.duplicate():
 		if not here.has(ally.id):
 			other.allies.erase(ally)

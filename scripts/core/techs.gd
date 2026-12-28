@@ -1437,7 +1437,12 @@ static func art(picture: String) -> Texture2D:
 
 ## 스킬 칸에 넣는, 카드 그림의 한가운데
 static func icon(picture: String) -> Texture2D:
-	return load("res://assets/skills/%s_icon.png" % picture)
+	if not _icons.has(picture): # 화면 아래 스킬 칸이 프레임마다 부른다.
+		_icons[picture] = load("res://assets/skills/%s_icon.png" % picture)
+	return _icons[picture]
+
+
+static var _icons := {} ## 한 번 쓴 칸 그림. 이름 -> 그림
 
 
 ## 그 키(attack은 SPACE)에 놓을 수 있는 모든 별. 아직 열지 않은 것도 들어 있다.

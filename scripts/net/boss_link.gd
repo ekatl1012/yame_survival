@@ -5,6 +5,7 @@ extends RefCounted
 const FIRST_ID := 65000 ## 보스의 번호. 몹의 번호와 겹치지 않는다.
 const TICK := 1.0 / 15.0
 const FOLLOW := 16.0
+const BODY_TICK := 1.0 / 30.0 ## 자리만 따로 알리는 간격. 늦게 온 소식에 발이 묶이지 않게 놓쳐도 되는 길로 보낸다.
 const JUMP := 60.0
 ## 보내지 않는 변수: 각자 따로 쓰거나 이쪽에서 정하는 것
 const SKIPPED: Array[String] = ["ills", "shared", "grips", "quarry", "quarry_left", "net_id", "knockback", "danger", "duo", "stains", "codex", "revealed", "seed_slow", "_stun", "_flash", "_effects", "_skills", "_later", "_was", "_ghost_wait", "hp", "_touch_waits", "_waits", "_sheets", "_fields", "_board", "_call", "_queue", "_history", "_bag", "_flowers", "_pool_waits", "_rolled", "_grudge_at", "_kept_wait", "_kept_chain", "_finds", "_missed"]
@@ -21,8 +22,10 @@ var _names: Array = [] ## 그 변수들의 이름
 var _items: Array[CanvasItem] = [] ## 모습을 맞출 그림들
 var _last: Array[Dictionary] = []
 var _looks: Array = []
-var _goals := {}
+var _goals := {} ## 차례 -> Glide
 var _wait := 0.0
+var _body_wait := 0.0
+var _body_at := 0 ## 마지막으로 들은 자리의 때(방장의 시계)
 var _was_casting := {} ## 보스 -> 지난 프레임에 기술을 쓰고 있었는지
 var _sign := 0 ## 같은 것을 같은 차례로 모았는지 견주는 값
 var _props := {} ## 번호 -> 바닥에 놓인 것
@@ -183,10 +186,14 @@ func _aim_at(boss: Boss, person: Player) -> void:
 ## 보스가 움직인 뒤에 부른다. 달라진 것을 알린다.
 func send(delta: float) -> void:
 	_game.effects.tells_numbers = false
+	_body_wait -= delta
+	if _body_wait <= 0.0:
+		_body_wait = maxf(_body_wait + BODY_TICK, 0.0)
+		Party.now.stream("boss_at", [_sign, _spots(), Time.get_ticks_msec()])
 	_wait -= delta
 	if _wait > 0.0:
 		return
-	_wait = TICK
+	_wait = maxf(_wait + _coop.interval(TICK), 0.0)
 	_send_props()
 	var changes := []
 	for i in _things.size():
@@ -209,7 +216,11 @@ func send(delta: float) -> void:
 				_looks[i] = look
 				looks.append([i, look])
 	var bodies := bosses.map(func(boss): return [boss.position, boss.hp] if is_instance_valid(boss) else [])
-	Party.now.tell("boss", [bodies, changes, looks, _coop.acks(), _sign])
+	Party.now.tell("boss", [bodies, changes, looks, _coop.acks(), _sign, Time.get_ticks_msec()])
+
+
+func _spots() -> Array:
+	return bosses.map(func(boss): return boss.position if is_instance_valid(boss) else null)
 
 
 static func _is_same(a: Variant, b: Variant) -> bool:
@@ -306,13 +317,26 @@ func drop_prop(id: int) -> void:
 
 # --- 다른 사람 ---
 
-func take(bodies: Array, changes: Array, looks: Array, their_sign: int) -> void:
+## 자리만 온 소식. 다른 보스전의 것이면 버린다.
+func take_spots(their_sign: int, spots: Array, sent: int) -> void:
+	if their_sign != _sign or sent < _body_at:
+		return
+	_body_at = sent
+	var late := Party.now.lateness(1, sent)
+	for i in mini(spots.size(), bosses.size()):
+		if spots[i] != null and is_instance_valid(bosses[i]):
+			if not _goals.has(i):
+				_goals[i] = Glide.new(spots[i])
+			_goals[i].hear(spots[i], sent, late, JUMP)
+
+
+func take(bodies: Array, changes: Array, looks: Array, their_sign: int, sent: int) -> void:
 	if their_sign != _sign:
 		push_error("보스의 짜임이 방장과 다르다")
 		return
+	take_spots(their_sign, bodies.map(func(body): return null if body.is_empty() else body[0]), sent)
 	for i in mini(bodies.size(), bosses.size()):
 		if not bodies[i].is_empty() and is_instance_valid(bosses[i]):
-			_goals[i] = bodies[i][0]
 			bosses[i].hp = maxf(bodies[i][1] - _coop.unheard(bosses[i].net_id), 1.0)
 	for change: Array in changes:
 		var thing: Object = _things[change[0]] if is_instance_valid(_things[change[0]]) else null
@@ -352,7 +376,8 @@ func step_puppets(delta: float) -> void:
 		if not is_instance_valid(bosses[i]) or not _goals.has(i):
 			continue
 		var boss := bosses[i]
-		boss.position = _goals[i] if boss.position.distance_to(_goals[i]) > JUMP else boss.position.lerp(_goals[i], 1.0 - exp(-delta * FOLLOW))
+		var goal: Vector2 = _goals[i].goal
+		boss.position = goal if boss.position.distance_to(goal) > JUMP else boss.position.lerp(_goals[i].ahead(FOLLOW), 1.0 - exp(-delta * FOLLOW))
 		if boss is OfficeBoss:
 			boss._leave_ghost(delta)
 			boss.hold(_game.player, delta)

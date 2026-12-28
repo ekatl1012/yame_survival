@@ -90,7 +90,8 @@ func _in_front(length: float, half_width: float) -> Array[Enemy]:
 
 
 func _seen() -> Array[Enemy]:
-	return _game.targets_in(func(at: Vector2): return at.distance_to(_player.position) <= _player.sight() + Enemy.RADIUS, false)
+	var far := _player.sight() + Enemy.RADIUS
+	return _game.targets_in(func(at: Vector2): return at.distance_to(_player.position) <= far, false)
 
 
 func _nearest(list: Array[Enemy]) -> Enemy:

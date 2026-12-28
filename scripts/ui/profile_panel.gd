@@ -46,6 +46,7 @@ func _summary(record: Dictionary) -> VBoxContainer:
 	frame.clip_contents = true
 	var view := HeroView.new(record.get("look", {}), 3, 18)
 	view.custom_minimum_size.y += 24 # 무기에 매단 검수가 발밑으로 늘어진다.
+	view.enclose(Vector2(46, 8))
 	view.hero.set_equipment(_equipment(record), record.get("hidden", []))
 	frame.add_child(view)
 	left.add_child(frame)

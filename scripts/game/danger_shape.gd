@@ -10,6 +10,7 @@ var kind := "other" ## arc, line. 나머지는 other
 var _outline: Array[PackedVector2Array] = []
 var _seed: Array[PackedVector2Array] = [] ## 차오르기 시작할 때의 윤곽선. _outline과 점의 수가 같다.
 var _rim: Array[Rect2] = []
+var _bounds: Array[Rect2] = [] ## 윤곽선마다 둘러싼 네모. has()가 먼 자리를 빨리 거른다.
 var _rows := {} ## 단계 -> 그 단계를 채우는 가로줄들
 
 
@@ -129,11 +130,23 @@ static func unpack(data: Array) -> DangerShape:
 
 
 func has(at: Vector2) -> bool:
+	if _bounds.is_empty():
+		for points in _outline:
+			_bounds.append(_bound(points))
 	var inside := false
-	for points in _outline:
-		if Geometry2D.is_point_in_polygon(at, points):
+	for i in _outline.size():
+		if _bounds[i].has_point(at) and Geometry2D.is_point_in_polygon(at, _outline[i]):
 			inside = not inside
 	return inside
+
+
+static func _bound(points: PackedVector2Array) -> Rect2:
+	if points.is_empty():
+		return Rect2()
+	var box := Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		box = box.expand(point)
+	return box.grow(1.0)
 
 
 ## progress(0~1)만큼 차오른 모양을 도트 한 줄 높이의 사각형들로 나눈다.

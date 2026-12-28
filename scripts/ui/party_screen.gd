@@ -11,6 +11,8 @@ const GAP := 16
 const FIELD := 48.0 ## 글 칸과 그 옆 버튼의 높이
 const ME := Vector2(340, 146) ## 내 칸은 더 넓고, 캐릭터도 더 크다.
 const PERSON := Vector2(257, 146)
+const BIG_ME := 140.0 ## 날개나 큰 무기가 있는 스킨에 내주는 폭. 이름이 가려지지 않는 만큼만
+const BIG := 100.0
 const FEW := 4 ## 이보다 많이 모이면 칸을 줄여 두 줄로 늘어놓는다.
 const LOW := 92.0 ## 두 줄일 때 칸의 높이
 const CHOICES := 440.0 ## 규칙을 고르는 버튼 한 줄의 폭
@@ -379,8 +381,17 @@ func _low_person(id: int, wide: float) -> Control:
 		line.add_child(UiKit.label("방장", 24, UiKit.MUTED))
 	line.visible = line.get_child_count() > 0
 	v.add_child(line)
-	panel.add_child(UiKit.row(8, [HeroView.new(member.look, 2), v]))
+	var view := HeroView.new(member.look, 2)
+	view.enclose(Vector2(5, 4), _spare(member, BIG))
+	panel.add_child(UiKit.row(8, [view, v]))
 	return panel
+
+
+## 큰 스킨에 더 내줄 수 있는 폭. 이름 옆에 팀 버튼이나 긴 안내가 있으면 내줄 자리가 없다.
+func _spare(member: Dictionary, most: float) -> float:
+	var rules := Party.now.rules
+	var has_team: bool = rules.kind == "duel" and rules.play not in ["tag", "tail"]
+	return 0.0 if has_team or member.get("away", false) else most
 
 
 ## 지금 무엇을 기다리는지
@@ -425,6 +436,7 @@ func _person(id: int) -> Control:
 	var panel := _panel(Party.COLORS[member.color], Vector2(10, 8))
 	panel.custom_minimum_size = ME if is_me else PERSON
 	var view := HeroView.new(member.look, 3 if is_me else 2)
+	view.enclose(Vector2(7, 7) if is_me else Vector2(7, 24), _spare(member, BIG_ME if is_me else BIG))
 	view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -268,7 +268,8 @@ const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
 const SKIN_CRACKS := preload("res://assets/sprites/skin_cracks.png")
 const SKIN_FOOT := 3.0 ## 스킨 그림의 바닥에서 발까지의 도트 수
 const CELL_HEIGHT := 42.0
-const WIDEST := 360.0 ## 화면(UI)에서 스킨 한 칸이 이보다 넓어지지 않는다.
+const WIDEST := 360.0 ## 화면(UI)에서 본래 스킨 한 칸이 이보다 넓어지지 않는다.
+const USUAL := 60.0 ## 보통 인물의 키(도트). 이보다 큰 인물도 화면(UI)에서 이만큼의 인물보다 덜 키우지 않는다.
 const DRAW_TIME := 0.08 ## 스킬의 동작이 곧바로 떨어지기 전에 무기를 당기는 시간(초)
 const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초)
 
@@ -301,6 +302,7 @@ var _tassel := HangingTassel.new()
 var _drift := 0.0
 var _is_revealed := false ## 스킨이 가리고 있던 얼굴을 드러냈는지
 var _is_slaying := false ## 도살의 시간이나 강림 동안인지
+var _swords := {} ## 마티아스가 들고 있는 검의 동작 그림. 경로 -> 그림. 뒤에서 불러오는 중이면 null
 var _sword := 0 ## 마티아스가 멘 레바테인의 모습. MATTHIAS_SWORDS의 차례
 var _is_small := false ## 소인화로 작아져 있는지
 var _is_bare := false
@@ -426,6 +428,7 @@ func _wear(id: String) -> void:
 	costume = id if not Skins.find(id).is_empty() else ""
 	_moves_left.clear()
 	_kept.clear()
+	_drop_swords()
 	if _motion:
 		_motion.queue_free()
 		_motion = null
@@ -458,12 +461,21 @@ func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
 
 
 ## 화면(UI)에서 zoom배로 그린다. 스킨은 키가 크고 무기가 길어서 같은 자리에 들어가도록 덜 키운다.
+## 날개나 큰 무기로 칸이 넓어진 업적 스킨도 본래 스킨과 같은 배율이라, 사람의 크기가 플레이할 때처럼 같다.
 func set_zoom(zoom: float) -> void:
 	if costume.is_empty():
 		scale = Vector2.ONE * zoom
 		return
-	var wide := _skin.texture.get_width() / float(_skin.hframes)
-	scale = Vector2.ONE * maxf(floorf(minf(zoom * CELL_HEIGHT / Skins.height(costume), WIDEST / wide)), 1.0)
+	var usual := Skins.base(costume)
+	var wide: float = Skins.find(usual).sheet.get_width() / float(Skins.find(usual).frames)
+	var times := maxf(floorf(zoom * CELL_HEIGHT / Skins.height(usual)), floorf(zoom * CELL_HEIGHT / USUAL))
+	scale = Vector2.ONE * maxf(minf(times, floorf(WIDEST / wide)), 1.0)
+
+
+## 서 있는 스킨이 차지하는 자리(도트). 원점은 발밑이고, 보는 쪽에 맞춰 뒤집는다.
+func drawn() -> Rect2:
+	var rect := Skins.drawn(costume)
+	return Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y) if _skin.flip_h else rect
 
 
 ## 발에서 머리까지의 높이
@@ -570,15 +582,14 @@ func ready_motion() -> void:
 	_motion.rest_step = pace.get("rest", BossMotion.REST_STEP)
 	if OTHER_FORMS.has(costume):
 		_kept = [_motion.texture, load(OTHER_FORMS[costume].moves)]
-	elif costume == Matthias.ID:
-		_kept.assign(MATTHIAS_SWORDS.map(func(form): return load(form.moves)))
-	elif costume == Matthias.PETERPAN:
-		_kept.assign(range(MATTHIAS_SWORDS.size()).map(func(stage): return load(_peterpan("move", stage))))
 	_motion.material = _skin_material(_motion, BossMotion.FOOT)
 	_motion.visible = false
 	add_child(_motion)
 	set_revealed(_is_revealed)
 	_fit()
+	if Skins.base(costume) == Matthias.ID:
+		_swords[_sword_path(0)] = _motion.texture
+		_hold_swords()
 
 
 ## 뤼엔은 가면을 벗고, 공운루는 앞머리에 가린 눈이 보이고, 루나는 자물쇠를 풀고, 실라는 붉은 실의 검을 들고, 시에나이드는 검을 내려놓는다. 다른 스킨은 그대로다.
@@ -620,6 +631,52 @@ func set_sword(stage: int) -> void:
 	if stage != _sword:
 		_sword = stage
 		_fit()
+		_hold_swords()
+	if null in _swords.values():
+		_receive_swords()
+
+
+## 그 단계의 검을 멘 동작 그림
+func _sword_path(stage: int) -> String:
+	return MATTHIAS_SWORDS[stage].moves if costume == Matthias.ID else _peterpan("move", stage)
+
+
+## 동작 그림은 한 장을 펼치면 15MB가 넘어서, 지금 검과 다음에 멜 검의 것만 들고 있는다. 던지는 것(4)은 다 풀린 검(3)뿐이라 둘은 번갈아 쓴다.
+func _hold_swords() -> void:
+	if _motion == null or Skins.base(costume) != Matthias.ID:
+		return
+	var needed := [_sword_path(_sword), _sword_path(3 if _sword == 4 else _sword + 1)]
+	for path: String in _swords.keys():
+		if path not in needed and _swords[path] != null: # 불러오는 중이면 받은 뒤에 놓는다.
+			_swords.erase(path)
+	for path: String in needed:
+		if not _swords.has(path):
+			_swords[path] = null if ResourceLoader.load_threaded_request(path) == OK else load(path)
+	if _swords[needed[0]] != null:
+		_motion.texture = _swords[needed[0]]
+
+
+## 뒤에서 불러온 것을 받는다. 지금 검이면 바로 바꿔 멘다.
+func _receive_swords() -> void:
+	for path: String in _swords.keys():
+		if _swords[path] == null and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_swords[path] = ResourceLoader.load_threaded_get(path)
+			if _swords[path] == null:
+				_swords[path] = load(path)
+	if null not in _swords.values():
+		_hold_swords()
+
+
+## 들고 있던 검의 그림을 모두 놓는다. 불러오는 중이던 것은 받아야 놓을 수 있다.
+func _drop_swords() -> void:
+	for path: String in _swords:
+		if _swords[path] == null:
+			ResourceLoader.load_threaded_get(path)
+	_swords.clear()
+
+
+func _exit_tree() -> void:
+	_drop_swords()
 
 
 ## [ 피터팬 신드롬 ]의 봉인 단계별 그림. 그 단계를 따로 그리지 않았으면 처음 모습 그대로다.
@@ -645,12 +702,8 @@ func _fit() -> void:
 			_motion.texture = load(OTHER_FORMS[costume].moves) if _is_small else SkinMoves.sheet(costume)
 	elif costume == Matthias.ID:
 		_skin.texture = MATTHIAS_SWORDS[_sword].sheet
-		if _motion:
-			_motion.texture = load(MATTHIAS_SWORDS[_sword].moves)
 	elif costume == Matthias.PETERPAN:
 		_skin.texture = load(_peterpan("boss", _sword))
-		if _motion:
-			_motion.texture = load(_peterpan("move", _sword))
 	elif costume == Yehyeon.ID:
 		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
 		if _motion:

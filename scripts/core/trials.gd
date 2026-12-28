@@ -124,14 +124,20 @@ static func is_open(trial: Dictionary) -> bool:
 	return Array(trial.bosses.split("+")).all(func(boss): return SaveData.wins(boss) > 0)
 
 
-## 지금까지 깬 시련으로 쌓인 값
+static var _sums := {} ## 지금까지 깬 시련으로 쌓인 값. gain -> 합
+static var _summed := -1 ## _sums를 셀 때의 깬 횟수들(SaveData.trials)의 해시
+
+
+## 지금까지 깬 시련으로 쌓인 값. 한 프레임에도 수십 번 부르므로, 깬 횟수가 바뀔 때만 다시 센다.
 static func bonus(gain: String) -> float:
-	var sum := 0.0
-	for trial in LIST:
-		for stage in _stages(trial, SaveData.trial_clears(trial.id)):
-			if stage.gain == gain:
-				sum += stage.total
-	return sum
+	var now := SaveData.trials.hash()
+	if now != _summed:
+		_summed = now
+		_sums.clear()
+		for trial in LIST:
+			for stage in _stages(trial, SaveData.trial_clears(trial.id)):
+				_sums[stage.gain] = _sums.get(stage.gain, 0.0) + stage.total
+	return _sums.get(gain, 0.0)
 
 
 ## times번 깼을 때 단계마다 쌓인 값 {gain, text, total}. then이 없는 시련은 단계가 하나다.

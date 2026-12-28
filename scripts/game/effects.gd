@@ -167,11 +167,31 @@ func _tell(method: String, args: Array) -> void:
 		drawn.emit(method, args)
 
 
+var _pictures := {} ## 요즘 쓴 연출의 그림. 이름 -> 그림. 먼저 쓴 것이 앞에 있다.
+const PICTURES_MOST := 24
+const PICTURE_SIZE := 262144 ## 이보다 도트가 많은 큰 연출(펼쳐서 1MB)은 들고 있지 않는다.
+
+
+## 연출의 그림. 때릴 때마다 파일에서 다시 읽지 않게 요즘 쓴 것은 들고 있는다.
+func _picture(sheet: String) -> Texture2D:
+	var picture: Texture2D = _pictures.get(sheet)
+	if picture == null:
+		picture = load("res://assets/effects/%s.png" % sheet)
+		if picture.get_width() * picture.get_height() > PICTURE_SIZE:
+			return picture
+		if _pictures.size() >= PICTURES_MOST:
+			_pictures.erase(_pictures.keys()[0])
+	else:
+		_pictures.erase(sheet)
+	_pictures[sheet] = picture
+	return picture
+
+
 ## 스킬마다 따로 그린 연출. angle은 도는 각도, mirrored는 위아래를 뒤집어 반대로 벤 것처럼 보이게 한다.
 func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false, tint := Color.WHITE) -> void:
 	_tell("play", [sheet, at, angle, size, gray, mirrored, tint])
 	var data: Array = SHEETS[sheet]
-	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
+	var s := _sprite(_picture(sheet), at, tint, data[0])
 	s.rotation = angle
 	s.scale = Vector2.ONE * size
 	s.flip_v = mirrored
@@ -189,7 +209,7 @@ func adorn(sheet: String, at: Vector2, angle: float, mirrored: bool) -> void:
 func play_behind(sheet: String, at: Vector2, size := 1.0, is_reversed := false, tint := Color.WHITE, angle := 0.0, mirrored := false) -> void:
 	_tell("play_behind", [sheet, at, size, is_reversed, tint, angle, mirrored])
 	var data: Array = SHEETS[sheet]
-	var s := _sprite(load("res://assets/effects/%s.png" % sheet), at, tint, data[0])
+	var s := _sprite(_picture(sheet), at, tint, data[0])
 	s.scale = Vector2.ONE * size
 	s.rotation = angle
 	s.flip_v = mirrored
@@ -221,7 +241,7 @@ func echo(look: Dictionary, from: Vector2, turn: float, shader: Shader) -> void:
 func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: float, tint := Color.WHITE, size := 1.0) -> void:
 	_tell("fly", [sheet, from, direction, length, time, tint, size])
 	var data: Array = SHEETS[sheet]
-	var s := _sprite(load("res://assets/effects/%s.png" % sheet), from, tint, data[0])
+	var s := _sprite(_picture(sheet), from, tint, data[0])
 	s.rotation = direction.angle()
 	s.scale = Vector2.ONE * size
 	s.flip_v = direction.x < 0.0 # 왼쪽으로 날아가도 뒤집혀 보이지 않게 한다.
@@ -530,9 +550,24 @@ func _draw_ally(ally: Summon) -> void:
 		draw_rect(Rect2(at + Vector2(-8, 4), Vector2(ceilf(16.0 * ally.nerve / Balance.NERVE_MAX), 1)), Color("4f86ff"))
 
 
+var _lines := {} ## 글자의 크기와 글 -> 짜 놓은 줄. 같은 글자를 프레임마다 다시 짜지 않는다.
+const LINES_MOST := 300
+
+
 ## 카메라가 확대하므로 글자는 크게 그린 뒤 줄여서 선명하게 한다.
 func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 1.0) -> void:
 	var font := UiKit.BOLD if font_size >= 32 else UiKit.REGULAR
+	var key := "%d %s" % [font_size, text]
+	var line: TextLine = _lines.get(key)
+	if line == null:
+		if _lines.size() >= LINES_MOST:
+			_lines.clear()
+		line = TextLine.new()
+		line.width = 800
+		line.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.add_string(text, font, font_size)
+		_lines[key] = line
 	draw_set_transform(at, 0.0, Vector2.ONE * pop / Balance.BASE_ZOOM)
-	draw_string_outline(font, Vector2(-400, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 800, font_size, 12, UiKit.NIGHT)
-	draw_string(font, Vector2(-400, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 800, font_size, color)
+	var corner := Vector2(-400, -line.get_line_ascent())
+	line.draw_outline(get_canvas_item(), corner, 12, UiKit.NIGHT)
+	line.draw(get_canvas_item(), corner, color)

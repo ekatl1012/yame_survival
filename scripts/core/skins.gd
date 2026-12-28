@@ -111,6 +111,7 @@ const FACE := 36 ## 얼굴 그림의 한 변(도트)
 const HEAD := 14 ## 머리의 폭(도트)
 
 static var _faces := {}
+static var _drawn := {}
 
 
 ## 업적으로 얻는 다른 모습이면 본래 스킨의 id, 아니면 그대로
@@ -179,6 +180,17 @@ static func face(id: String) -> AtlasTexture:
 ## 서 있는 그림의 키(도트)
 static func height(id: String) -> int:
 	return find(id).sheet.get_height() - 3 - _top(id)
+
+
+## 서 있는 그림에서 외곽선까지 그려진 자리(도트). 원점은 발밑
+static func drawn(id: String) -> Rect2:
+	if not _drawn.has(id):
+		var image: Image = find(id).sheet.get_image()
+		var wide: int = image.get_width() / find(id).frames
+		var used := Rect2(image.get_region(Rect2i(0, 0, wide, image.get_height())).get_used_rect()).grow(1.0)
+		used.position -= Vector2(wide / 2.0, image.get_height() - HeroSprite.SKIN_FOOT)
+		_drawn[id] = used
+	return _drawn[id]
 
 
 ## 머리끝의 높이. 옆으로 솟은 무기는 치지 않는다.

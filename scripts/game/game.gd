@@ -2328,7 +2328,8 @@ func _add_quake(targets: Array[Enemy]) -> void:
 func _on_last_stand() -> void:
 	note("왕관.Q")
 	effects.wave(player.position + Vector2(0, -9), player.sight(), UiKit.GOLD)
-	for enemy in enemies.filter(func(e): return e.position.distance_to(player.position) <= player.sight()):
+	var far := player.sight()
+	for enemy in enemies.filter(func(e): return e.position.distance_to(player.position) <= far):
 		_hit(enemy, enemy.reduce(player.stats.plain_damage("str") * Balance.LAST_STAND_MULT), player.position.direction_to(enemy.position) * 170.0)
 
 
@@ -2980,7 +2981,8 @@ func _love_block(skill: String) -> String:
 
 
 func _sees_enemy() -> bool:
-	return enemies.any(func(enemy): return enemy.position.distance_to(player.position) <= player.sight() + Enemy.RADIUS)
+	var far := player.sight() + Enemy.RADIUS
+	return enemies.any(func(enemy): return enemy.position.distance_to(player.position) <= far)
 
 
 ## 퀸이나 표필현, 또는 내 아라야사키가 봉인한 스킬 칸인지

@@ -46,7 +46,7 @@ jobs:
       - uses: actions/cache@v6 # 바뀌지 않은 그림을 다시 읽어 들이지 않게 한다.
         with:
           path: .godot
-          key: import-${{ env.GODOT }}-${{ github.run_number }}
+          key: import-${{ env.GODOT }}-${{ hashFiles('assets/**') }} # 그림이 그대로면 다시 저장하지 않는다.
           restore-keys: import-${{ env.GODOT }}-
 
       - name: 게임 만들기
@@ -57,15 +57,19 @@ jobs:
           ~/godot/godot --headless --path . --export-release Windows build/YAME_SURVIVAL.exe
           test -s build/YAME_SURVIVAL.exe && test -s build/YAME_SURVIVAL.pck
 
-      - name: 켜지는지 확인
+      - name: 켜지는지 확인하고, 그동안 압축하기 # 확인에서 걸리면 배포하지 않는다.
         run: |
+          (cd build && zip -q -6 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck) &
+          packing=$!
           cd "$RUNNER_TEMP"
           for scene in boot game; do
-            (timeout 60 ~/godot/godot --headless --main-pack "$GITHUB_WORKSPACE/build/YAME_SURVIVAL.pck" --quit-after 300 "res://scenes/$scene.tscn" > $scene.log 2>&1 || echo "ERROR: $scene 끝나지 않음" >> $scene.log) &
+            (timeout 60 ~/godot/godot --headless --main-pack "$GITHUB_WORKSPACE/build/YAME_SURVIVAL.pck" --fixed-fps 60 --quit-after 300 "res://scenes/$scene.tscn" > $scene.log 2>&1 || echo "ERROR: $scene 끝나지 않음" >> $scene.log) &
+            checks+=($!)
           done
-          wait
+          wait "${checks[@]}"
           cat boot.log game.log
           if grep -q "ERROR" boot.log game.log; then exit 1; fi
+          wait $packing
 
       - name: 배포
         env:
@@ -75,6 +79,5 @@ jobs:
           engine="${GODOT%-stable}"; [[ "$engine" == *.*.* ]] || engine="$engine.0"
           printf '{"version":"%s","engine":"%s","size":%s,"sha256":"%s"}\n' "$VERSION" "$engine" \
             "$(stat -c %s YAME_SURVIVAL.pck)" "$(sha256sum YAME_SURVIVAL.pck | cut -d' ' -f1)" > version.json
-          zip -6 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck
           gh release create "v$VERSION" YAME_SURVIVAL.zip YAME_SURVIVAL.pck version.json \
             --target "$GITHUB_SHA" --title "YAME_SURVIVAL $VERSION" --generate-notes
