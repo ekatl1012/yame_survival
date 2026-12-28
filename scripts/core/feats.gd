@@ -4,6 +4,9 @@ class_name Feats
 ## 레밀 가문의 보스. 인물이 늘면 여기에 더한다.
 const REMIL := ["remiel"]
 
+## 벤시인 보스. 과제 내용에는 누구인지 적지 않는다(은숙님).
+const BANSHEES := ["sila", "yukino"]
+
 const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 
 ## id: 저장에 쓰는 이름(바꾸지 않는다), name: 업적명({nickname}은 플레이어의 닉네임, 정하지 않았으면 nameless), task: 과제 내용
@@ -14,7 +17,7 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
 ## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
 ## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
-## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
+## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## lose: 그 스킨(skin)을 입고 등급이 grade 이상인 아이템을 장착했거나 가방에 넣은 채, 나나 같은 팀의 누구든(소환수도) 쓰러지기
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
@@ -91,6 +94,9 @@ const LIST: Array[Dictionary] = [
 	{"id": "fall_valentina", "name": "다시 돌아갈 수 있을거라고... 씨발...", "task": "발렌치나 스킨을 입고 엄지 별을 열지 않은 채 거미집 테마에서 사망", "deed": "fall_valentina", "fall": {"skin": "valentina", "theme": "web", "closed": ["thumb"]}, "who": "valentina", "secret": true, "skin_gift": "valentina_fumo"},
 	{"id": "slay_knight", "name": "그 애한테, 손대지 말라고 했을 텐데...!", "task": "에카나 조감 스킨을 입고 퀸 보스전에서 나이트 쓰러뜨리기", "deed": "slay_knight", "slay": [{"skins": ["eka", "jogam"], "foes": ["queen_knight"]}], "who": "jogam", "secret": true, "skin_gift": "jogam_vigil"},
 	{"id": "lose_matthias", "name": "엄마, 이거 보세요..! 전설의 검이에요!!", "task": "마티아스 스킨을 입고 전설 등급 이상의 아이템을 가진 채 본인이나 아군(소환수 포함)이 사망", "deed": "lose_matthias", "lose": {"skin": "matthias", "grade": 4}, "who": "matthias", "secret": true, "skin_gift": "matthias_peterpan"},
+	{"id": "fall_trent", "name": "바다로의 회귀", "task": "트렌트 스킨을 입고 시테러에게 사망", "deed": "fall_trent", "fall": {"skin": "trent", "foe": "seaborn"}, "who": "trent", "secret": true, "skin_gift": "trent_seaborn"},
+	{"id": "fall_sila", "name": "버릇 고쳐야겠지?", "task": "실라 스킨을 입고 벤시에게 사망", "deed": "fall_sila", "fall": {"skin": "sila", "foe": "banshee"}, "who": "sila", "secret": true, "skin_gift": "sila_knot"},
+	{"id": "fall_queen", "name": "가족을 위한 희생은... 아프단 걸 알기에", "task": "에카 스킨을 입고 퀸의 '받아들일 수 없는'에 사망", "deed": "fall_queen", "fall": {"skin": "eka", "foe": "queen_flip"}, "who": "eka", "secret": true, "skin_gift": "ieum_end"},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]
@@ -158,8 +164,10 @@ static func slay(costume: String, kind: String, faction: String, skill: String, 
 		SaveData.do_deed("parted_" + kind)
 
 
-## 쓰러졌다. foes는 쓰러뜨린 보스의 이름과 소속
+## 쓰러졌다. foes는 쓰러뜨린 보스의 이름과 소속(시테러면 seaborn)
 static func fall(costume: String, foes: Array[String], theme: String, techs: TechTree) -> void:
+	if foes.any(BANSHEES.has):
+		foes.append("banshee")
 	for feat in LIST:
 		var way: Dictionary = feat.get("fall", {})
 		if way.is_empty() or way.skin != Skins.base(costume) or way.get("theme", theme) != theme:

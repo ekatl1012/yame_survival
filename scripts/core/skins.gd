@@ -5,7 +5,7 @@ extends RefCounted
 const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
 const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
 
-## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사, fx는 이 스킨을 입으면 바뀌는 연출의 그림, crown은 머리 위로 솟은 무기가 있을 때 머리끝이 그림의 위에서 몇 번째 도트인지이다.
+## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사(*별표*로 감싸면 기울임), fx는 이 스킨을 입으면 바뀌는 연출의 그림, crown은 머리 위로 솟은 무기가 있을 때 머리끝이 그림의 위에서 몇 번째 도트인지, face는 얼굴이 가운데에 없을 때 얼굴 칸의 왼쪽 위, threads는 가는 실이나 오선에 외곽선을 두르지 않을지이다.
 const LIST := {
 	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
 	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
@@ -22,11 +22,14 @@ const LIST := {
 		"lines": ["... 제 이름이요? 룩은 룩이죠.", "... ... ... 아무것도 기억나지 않아.", "아무것도 생각하지 않아도 돼."]},
 	"jogam": {"name": "조감", "sheet": preload("res://assets/sprites/boss_jogam.png"), "frames": PEOPLE},
 	"jogam_vigil": {"name": "조감 - [ 백야상주 ]", "sheet": preload("res://assets/sprites/boss_jogam_vigil.png"), "frames": PEOPLE, "base": "jogam", "wisps": true,
+		"lines": ["... 이 할애비가 늦어서 미안하다, 하린아.", "그러니, 내 손으로 네 장례는 치러줘야겠지?", "상주로서의 상복은 이걸로 하마."],
 		"fx": {"clock": "vigil_clock", "ground": "vigil_ground", "harpoon": "vigil_harpoon", "barrage": "vigil_wing"}},
 	"gayeomae": {"name": "가여매", "sheet": preload("res://assets/sprites/boss_gayeomae.png"), "frames": PEOPLE},
-	"gayeomae_red": {"name": "가여매 - [ 붉은 인연 ]", "sheet": preload("res://assets/sprites/boss_gayeomae_red.png"), "frames": PEOPLE, "base": "gayeomae",
+	"gayeomae_red": {"name": "가여매 - [ 혈화군주 ]", "sheet": preload("res://assets/sprites/boss_gayeomae_red.png"), "frames": PEOPLE, "base": "gayeomae",
 		"lines": ["내게서 나의 가족을 앗아갈 뿐인 사대 세가를,", "단 한 명만을 남기고 모두 죽여라.", "그들 또한 나와 같아지도록.", "만난 이는 떠나갈 뿐, 떠나간 이는 이별할 뿐."]},
 	"ieum": {"name": "이음", "sheet": preload("res://assets/sprites/boss_ieum.png"), "frames": PEOPLE},
+	"ieum_end": {"name": "이음 - [ 끝 ]", "sheet": preload("res://assets/sprites/boss_ieum_end.png"), "frames": PEOPLE, "base": "ieum", "crown": 50, "face": Vector2(70, 44), "threads": true,
+		"lines": ["....더 이상 의미가 없군", "끝내지, 모든 것을.", "*띡띡띡띡띡띡띡띡띡띡띡띡*", "*띡띡띡띡띡띡띡띡띡띡띡띡*", "*띡띡띡띡띡띡띡띡띡띡띡...*"]},
 	"tanu": {"name": "타누", "sheet": preload("res://assets/sprites/boss_tanu.png"), "frames": PEOPLE},
 	"tanu_savage": {"name": "타누 - [ 야만인 ]", "sheet": preload("res://assets/sprites/boss_tanu_savage.png"), "frames": PEOPLE, "base": "tanu",
 		"lines": ["문명이요?", ".. 머리 아프게.", "그냥 다 부수면 되는 거죠?"]},
@@ -37,6 +40,8 @@ const LIST := {
 	"taesun_dual": {"name": "오태순 - [ 이중인격 ]", "sheet": preload("res://assets/sprites/boss_taesun_dual.png"), "frames": PEOPLE, "base": "taesun",
 		"lines": ["너와 나는 결국 하나인 걸 알잖아.", "받아들여, 진실한 너를.", "그래, 그렇게... 마주보는 거야."]},
 	"trent": {"name": "트렌트", "sheet": preload("res://assets/sprites/boss_trent.png"), "frames": PEOPLE},
+	"trent_seaborn": {"name": "트렌트 - [ 시테러 ]", "sheet": preload("res://assets/sprites/boss_trent_seaborn.png"), "frames": PEOPLE, "base": "trent", "crown": 50, "face": Vector2(88, 68),
+		"lines": ["ê¹¨ì§„ ê¸€ìž ë§Œë“¤ê¸° ìšìƒ í•œ ê²€ìƒ‰ì"]}, ## 일부러 깨진 글자(은숙님이 준 그대로)
 	"unru": {"name": "공운루", "sheet": preload("res://assets/sprites/boss_unru.png"), "frames": PEOPLE},
 	"unru_truth": {"name": "공운루 - [ 진실의 연 ]", "sheet": preload("res://assets/sprites/boss_unru_truth.png"), "frames": PEOPLE, "base": "unru",
 		"lines": ["역시 제게 제 자신을 이기는 길은.", "애초부터 불가능한 거였던 거죠.", "더는 사랑 받지 못할 테니.. 적어도 나는 나를...", "받아주어야겠지."]},
@@ -68,6 +73,8 @@ const LIST := {
 	"ceres": {"name": "세레스", "sheet": preload("res://assets/sprites/boss_ceres.png"), "frames": PEOPLE},
 	"mable": {"name": "메이블", "sheet": preload("res://assets/sprites/boss_mable.png"), "frames": PEOPLE},
 	"sila": {"name": "실라", "sheet": preload("res://assets/sprites/boss_sila.png"), "frames": PEOPLE},
+	"sila_knot": {"name": "실라 - [ 푸른 생쪽매듭 ]", "sheet": preload("res://assets/sprites/boss_sila_knot.png"), "frames": PEOPLE, "base": "sila",
+		"lines": ["보고 싶었어요, 여주인님!", "말씀하신 대로 얌전히 기다리고 있었어요!", "헤헤, 그럼 이제 칭찬해 주시나요?"]},
 	"remiel": {"name": "레밀 레미엘", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": PEOPLE},
 	"remiel_erase": {"name": "레밀 레미엘 - [ 말살 ]", "sheet": preload("res://assets/sprites/boss_remiel_erase.png"), "frames": PEOPLE, "base": "remiel",
 		"lines": ["어버이시여.", "이것은, 어버이를 위한 장례입니다.", "어버이를 죽게 만든 모든 것들에게,", "공평한 죽음을."]},
@@ -146,7 +153,7 @@ static func face(id: String) -> AtlasTexture:
 	var width: int = sheet.get_width() / LIST[id].frames
 	var atlas := AtlasTexture.new()
 	atlas.atlas = sheet
-	atlas.region = Rect2((width - FACE) / 2.0, _top(id), FACE, FACE)
+	atlas.region = Rect2(LIST[id].get("face", Vector2((width - FACE) / 2.0, _top(id))), Vector2(FACE, FACE))
 	_faces[id] = atlas
 	return atlas
 

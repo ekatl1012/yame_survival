@@ -42,7 +42,7 @@ func step(delta: float) -> void:
 	for harm in _harms:
 		harm[0] += delta
 	_harms = _harms.filter(func(harm): return harm[0] < Balance.SILA_HARM_TIME)
-	if _p.hero.costume == ID and _p.is_revealed != is_dyed(): # 날염 동안에는 붉은 실의 검을 든다.
+	if Skins.base(_p.hero.costume) == ID and _p.is_revealed != is_dyed(): # 날염 동안에는 붉은 실의 검을 든다.
 		_p.is_revealed = is_dyed()
 	if not _p.techs.has(ID) or not is_fighting:
 		return

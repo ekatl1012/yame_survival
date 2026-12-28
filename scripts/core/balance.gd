@@ -1126,6 +1126,8 @@ static func dog_stats(wave: int) -> Dictionary:
 		var calm := pow(MOB_CALM, late(wave))
 		stats.damage /= calm
 		stats.hp *= pow(calm, MOB_TOUGH) * pow(LATE_MOB_HP / LATE_HP, late(wave))
+		if wave > SLOPE_WAVE and _is_plain_boss():
+			stats.hp = minf(stats.hp, dog_stats(SLOPE_WAVE).hp * pow(wave / float(SLOPE_WAVE), MOB_SLOPE))
 	return stats
 
 
@@ -1227,6 +1229,11 @@ static func duel_power(wave: int) -> float:
 	return DUEL_POWER * (DUEL_HP.x + DUEL_HP.y * wave) / boss_stats(wave, LATE_BOSS_SOFT).hp
 
 
+## 이 웨이브 뒤로 체력은 웨이브마다 몇 배씩 곱하지 않고, (웨이브 / SLOPE_WAVE)의 거듭제곱으로 는다. 사람의 피해도 그쯤으로 늘기 때문이다.
+## 시련과 경쟁전에는 쓰지 않는다.
+const SLOPE_WAVE := 30
+const BOSS_SLOPE := 7.57
+const MOB_SLOPE := 5.95
 const BOSS_EASE_WAVE := 30 ## 보통 보스전: 이 웨이브부터 보스의 체력에 BOSS_EASE를 곱한다.
 const BOSS_EASE := 0.87
 const BOSS_LATE_SOFTEN := 0.98 ## 보통 보스전: 11웨이브부터 웨이브마다 보스의 체력에 이만큼 더 곱한다.
@@ -1258,6 +1265,8 @@ static func boss_stats(wave: int, part := LATE_BOSS) -> Dictionary:
 		if part == LATE_BOSS and _is_plain_boss():
 			stats.hp *= pow(BOSS_LATE_SOFTEN, late(wave))
 			stats.damage *= pow(BOSS_LATE_FIERCE, late(wave))
+			if wave > SLOPE_WAVE:
+				stats.hp = minf(stats.hp, boss_stats(SLOPE_WAVE).hp * pow(wave / float(SLOPE_WAVE), BOSS_SLOPE))
 	return stats
 
 const STR_SKILL_POWER := 0.005 ## 근력 1마다 늘어나는 스킬 피해의 비율

@@ -178,7 +178,12 @@ func _land(hit_fighters: Array[Fighter], ratio := 1.0) -> void:
 func _sting(fighter: Fighter, amount: float, is_blocked: bool) -> void:
 	_stacks = minf(_stacks + 1.0, Balance.REAPER_STACKS)
 	_missed = 0.0
+	var player := fighter as Player
+	if player:
+		player.by_sea = true
 	fighter.add_nerve(amount * (Balance.NERVE_BLOCKED if is_blocked else 1.0) * (2.0 if ate == "spewer" else 1.0))
+	if player:
+		player.by_sea = false
 
 
 ## 소용자: 둘레의 붉은 원 안에 있으면 1초마다 다친다. 기절했거나 먹는 동안에는 원이 사라진다.

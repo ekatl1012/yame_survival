@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 
 ## 실라의 스킨에는 몸을 감싸는 실이 동작에 이미 그려져 있다.
 func _is_worn(who: Player = _player) -> bool:
-	return who.hero.costume == Sila.ID
+	return Skins.base(who.hero.costume) == Sila.ID
 
 
 func _body_size() -> float:

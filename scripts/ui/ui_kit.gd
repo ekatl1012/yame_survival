@@ -6,6 +6,7 @@ class_name UiKit
 const LOCK := preload("res://assets/ui/lock.png")
 const YAME_DICE := preload("res://assets/ui/yame_dice.png")
 const REGULAR := preload("res://assets/fonts/YameHeadlineDot12.ttf") ## 본문. 12의 배수 크기에서 선명
+const ITALIC := preload("res://assets/fonts/YameHeadlineDot12Italic.ttf") ## REGULAR를 도트 한 칸씩 민 기울임
 const BOLD := preload("res://assets/fonts/YameHeadlineDot16.ttf") ## 제목, 버튼. 16의 배수 크기에서 선명
 
 const PX := 3

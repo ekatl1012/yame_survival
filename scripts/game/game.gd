@@ -2972,6 +2972,10 @@ func _mark_fall() -> void:
 	for enemy: Enemy in killers:
 		if enemy.is_boss and enemy is not Rival:
 			foes.append_array([enemy.kind_id, enemy.faction])
+	if player.by_sea or is_instance_valid(player.last_foe) and player.last_foe is Seaborn:
+		foes.append("seaborn")
+	if boss is Queen and boss.act == Queen.Act.FLIP and not is_instance_valid(player.last_foe): # 판 뒤집기의 폭발에는 때린 이가 없다.
+		foes.append("queen_flip")
 	Feats.fall(player.hero.skin(), foes, _theme, player.techs)
 
 

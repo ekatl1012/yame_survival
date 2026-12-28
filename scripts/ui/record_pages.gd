@@ -223,7 +223,8 @@ func _small_button(width: int) -> Button:
 func _add_lines(words: VBoxContainer, lines: Array, wide: float) -> void:
 	if lines.is_empty():
 		return
-	var said := UiKit.label("\n".join(lines.map(func(line): return UiKit.wrap(line, wide))), 24, UiKit.CREAM)
+	var said := SaidText.new()
+	said.say(lines, wide)
 	said.hide()
 	var fold := _small_button(LINES_WIDTH)
 	fold.text = "대사 ▼"

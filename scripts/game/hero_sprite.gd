@@ -231,6 +231,7 @@ const SKIN := preload("res://scripts/game/skin.gdshader")
 const BARE_RUEN := {"sheet": preload("res://assets/sprites/boss_ruen_bare.png"), "moves": "res://assets/sprites/move_ruen_bare.png"} ## 가면을 벗은 뤼엔
 const FREE_LUNA := {"sheet": preload("res://assets/sprites/boss_luna_free.png"), "moves": "res://assets/sprites/move_luna_free.png"} ## 자물쇠를 푼 루나
 const FREE_SILA := {"sheet": preload("res://assets/sprites/boss_sila_free.png"), "moves": "res://assets/sprites/move_sila_free.png"} ## 날염에 들어 붉은 실의 검을 든 실라
+const FREE_KNOT := {"sheet": preload("res://assets/sprites/boss_sila_knot_free.png"), "moves": "res://assets/sprites/move_sila_knot_free.png"} ## 날염에 든 [ 푸른 생쪽매듭 ]
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": "res://assets/sprites/move_sienaid_bare.png"} ## 도를 내보내 빈손인 시에나이드
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": "res://assets/sprites/move_jinyeong_s.png"} ## 소인화한 이진영
 const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": "res://assets/sprites/move_yehyeon_s.png"} ## 도살의 시간이나 강림 동안의 이예현
@@ -241,7 +242,7 @@ const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: �
 	{"sheet": preload("res://assets/sprites/boss_matthias_s3.png"), "moves": "res://assets/sprites/move_matthias_s3.png"},
 	{"sheet": preload("res://assets/sprites/boss_matthias_s4.png"), "moves": "res://assets/sprites/move_matthias_s4.png"},
 ]
-const OTHER_FORMS := {"ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
+const OTHER_FORMS := {"ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
 signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
 
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
@@ -429,7 +430,7 @@ func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
 	made.set_shader_parameter("rows", s.vframes)
 	made.set_shader_parameter("lift", foot - SKIN_FOOT)
 	made.set_shader_parameter("cracks", SKIN_CRACKS)
-	made.set_shader_parameter("threads", costume == "sila")
+	made.set_shader_parameter("threads", Skins.base(costume) == Sila.ID or Skins.find(costume).has("threads"))
 	made.set_shader_parameter("inky", costume == "ruen_marionette")
 	made.set_shader_parameter("wisps", Skins.find(costume).has("wisps"))
 	return made
@@ -542,10 +543,10 @@ func set_revealed(on: bool) -> void:
 		_skin.texture = FREE_LUNA.sheet if on else Skins.LIST.luna.sheet
 		if _motion:
 			_motion.texture = load(FREE_LUNA.moves) if on else SkinMoves.sheet(Luna.ID)
-	elif costume == Sila.ID:
-		_skin.texture = FREE_SILA.sheet if on else Skins.LIST.sila.sheet
+	elif Skins.base(costume) == Sila.ID:
+		_skin.texture = OTHER_FORMS[costume].sheet if on else Skins.LIST[costume].sheet
 		if _motion:
-			_motion.texture = load(FREE_SILA.moves) if on else SkinMoves.sheet(Sila.ID)
+			_motion.texture = load(OTHER_FORMS[costume].moves) if on else SkinMoves.sheet(costume)
 	elif costume == Sienaid.ID:
 		_skin.texture = BARE_SIENAID.sheet if on else Skins.LIST.sienaid.sheet
 		if _motion:

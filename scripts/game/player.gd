@@ -69,6 +69,7 @@ var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
 var dimmed_left := 0.0 ## 감춰진 달의 이면으로 시야가 줄어든 시간(초)
 var healed := 0.0 ## 이번 판에서 회복한 체력. 같은 팀에게 준 것은 넣고, 같은 팀이 준 것은 뺀다.
 var is_aided := false ## 지금 들어오는 회복이 같은 팀이 준 것인지
+var by_sea := false ## 지금 들어오는 피해가 시테러의 명흔이나 신경 손상인지
 var last_foe: Enemy ## 마지막으로 나를 다치게 한 적. 출혈처럼 때린 이가 없으면 null
 var crescendo := 0 ## 트렌트에게 맞을 때마다 쌓인다.
 var _flame_wait := 0.0
