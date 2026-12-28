@@ -2309,6 +2309,32 @@ static func shi_stats(kind: String, wave: int) -> Dictionary:
 	return stats
 
 
+const DIECI := { ## 리케가 보스인 T사의 디에치 협회. 주먹파와 열쇠파가 값을 함께 쓴다. 값은 들개의 배수이고 worth는 들개 몇 마리 몫인지
+	"dieci_6": {"hp": 0.9, "damage": 1.0, "speed": 1.15, "worth": 1},
+	"dieci_5": {"hp": 1.4, "damage": 1.1, "speed": 1.15, "worth": 2},
+	"dieci_4": {"hp": 1.9, "damage": 1.4, "speed": 1.2, "worth": 3},
+	"dieci_3": {"hp": 3.3, "damage": 1.8, "speed": 1.05, "worth": 4},
+	"dieci_2": {"hp": 7.5, "damage": 2.4, "speed": 1.15, "worth": 9},
+}
+const DIECI_WAYS: Array[String] = ["fist", "key"]
+const DIECI_2_MAX := 3 ## 한 웨이브에 나오는 2과
+const DIECI_AGAIN := 0.5 ## 이어지는 주먹과 내려치기의 예고(초)
+const DIECI_RING_TIME := 0.7 ## 땅을 친 뒤 퍼지는 고리의 예고(초)
+const DIECI_RELICS := 3 ## 2과 열쇠파가 잇달아 놓는 유물
+const DIECI_RELIC_GAP := 0.45
+const DIECI_RELIC_POWER := 0.7 ## 잇달아 놓은 유물 하나의 피해 비율
+const DIECI_REST := 1.0 ## 2과가 큰 공격을 마치고 멈춰 있는 시간(초)
+
+
+static func dieci_stats(kind: String, wave: int) -> Dictionary:
+	var stats := dog_stats(wave)
+	var section: Dictionary = DIECI[kind.left(kind.rfind("_"))]
+	for stat in ["hp", "damage", "speed"]:
+		stats[stat] *= section[stat]
+	stats.xp *= section.worth
+	return stats
+
+
 # --- 보스 레밀 레미엘 ---
 const REMI_BOSS_HP := 0.95
 const REMI_BOSS_SPEED := 1.35
@@ -2496,7 +2522,7 @@ const RIC_PENDANT_LEAST := 10.0 ## 숙련이 이보다 많아야 쓴다.
 const RIC_KNOW_FORWARD := 1.4 ## 지식을 담아
 const RIC_KNOW_REACH := 2.0
 const RIC_KNOW_FLAT := 30
-const RIC_LEARN_MAX := 10
+const RIC_LEARN_MAX := 100
 const RIC_LEARN_POWER := 0.1 ## 지식 1마다 지식을 담아의 피해
 const RIC_RELIC_MAX := 0.3
 const RIC_LOST_STEP := 10.0

@@ -125,7 +125,18 @@ const SHI_MIX := {
 	8: {"shi_5": 20, "shi_4": 25, "shi_3": 25, "shi_2": 30},
 	9: {"shi_5": 15, "shi_4": 25, "shi_3": 25, "shi_2": 35},
 }
-const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX, "templar": Balance.TEMPLARS_MAX, "shi_2": Balance.SHI_2_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
+const DIECI_MIX := { ## 과마다의 몫. 주먹파와 열쇠파는 번갈아 나온다.
+	1: {"dieci_6": 100},
+	2: {"dieci_6": 65, "dieci_5": 35},
+	3: {"dieci_6": 45, "dieci_5": 30, "dieci_4": 25},
+	4: {"dieci_6": 35, "dieci_5": 30, "dieci_4": 35},
+	5: {"dieci_6": 30, "dieci_5": 20, "dieci_4": 25, "dieci_3": 25},
+	6: {"dieci_6": 25, "dieci_5": 20, "dieci_4": 25, "dieci_3": 30},
+	7: {"dieci_6": 20, "dieci_5": 15, "dieci_4": 20, "dieci_3": 20, "dieci_2": 25},
+	8: {"dieci_6": 15, "dieci_5": 15, "dieci_4": 20, "dieci_3": 20, "dieci_2": 30},
+	9: {"dieci_6": 10, "dieci_5": 15, "dieci_4": 20, "dieci_3": 20, "dieci_2": 35},
+}
+const RARE := {"watcher": Balance.WATCHERS_MAX, "regen": Balance.REGENS_MAX, "giant": Balance.GIANTS_MAX, "templar": Balance.TEMPLARS_MAX, "shi_2": Balance.SHI_2_MAX, "dieci_2": Balance.DIECI_2_MAX} ## 한 웨이브에 이 수까지만 나오는 몹
 ## 테마마다 몹 하나가 차지하는 들개 몫이 적힌 표와, 남는 몫을 채우는 몹
 const SHARES := {
 	"china": [Balance.ALLEY, "rat"],
@@ -136,6 +147,10 @@ const SHARES := {
 	"holy_land": [Balance.HOLY, "pilgrim"],
 	"elvenheim": [Balance.ELF, "elf_blade"],
 	"tsa": [Balance.SHI, "shi_5"],
+}
+## 같은 테마라도 이 보스가 나올 묶음에는 다른 몹이 나온다. mix와 share는 위의 표들과 같다.
+const FOLLOWERS := {
+	"riche": {"mix": DIECI_MIX, "share": [Balance.DIECI, "dieci_6"]},
 }
 
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
@@ -181,13 +196,17 @@ static func pick_boss(theme: String) -> String:
 	return THEMES[theme].bosses.pick_random()
 
 
-## 그 웨이브에 나올 몹의 종류를 나오는 순서대로. 남는 몫은 들개로 채운다.
-static func roster(theme: String, wave: int) -> Array[String]:
+## 그 웨이브에 나올 몹의 종류를 나오는 순서대로. 남는 몫은 들개로 채운다. boss는 그 묶음의 끝에 나올 보스
+static func roster(theme: String, wave: int, boss := "") -> Array[String]:
 	var kinds: Array[String] = []
 	if is_boss(wave):
 		return kinds
 	if theme == "terra":
 		kinds = _seaborn(wave)
+	elif FOLLOWERS.has(boss):
+		kinds = _pieces(FOLLOWERS[boss].mix[wave % BLOCK], Balance.enemy_count(wave), FOLLOWERS[boss].share)
+		if FOLLOWERS[boss].share[0] == Balance.DIECI:
+			kinds = _dieci(kinds)
 	else:
 		kinds = _pieces(THEMES[theme].mix[wave % BLOCK], Balance.enemy_count(wave), SHARES.get(theme, [Balance.PIECES, DOG]))
 	kinds.shuffle()
@@ -208,6 +227,16 @@ static func _pieces(mix: Dictionary, dogs: int, share: Array) -> Array[String]:
 			kinds.append(kind)
 	for i in maxi(left, 0):
 		kinds.append(share[1])
+	return kinds
+
+
+## 과마다 주먹파와 열쇠파를 번갈아 정한다. 어느 쪽이 먼저인지는 무작위
+static func _dieci(sections: Array[String]) -> Array[String]:
+	var kinds: Array[String] = []
+	var turns := {}
+	for section in sections:
+		turns[section] = turns.get(section, randi() % 2) + 1
+		kinds.append("%s_%s" % [section, Balance.DIECI_WAYS[turns[section] % 2]])
 	return kinds
 
 

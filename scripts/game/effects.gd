@@ -54,6 +54,7 @@ const SHEETS := {
 	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
 	"sila_hwa": [8, 0.42], "sila_hwa_front": [8, 0.42], "sila_mist": [11, 0.6], "sila_hyeol": [9, 0.5], "sila_geom": [9, 0.55], "sila_gi": [7, 0.32], "sila_stage": [14, 1.0],
 	"shi_slash": [6, 0.26], "shi_rush": [6, 0.26], "shi_arrow": [6, 0.24], "shi_veil": [7, 0.4],
+	"dieci_jab": [6, 0.26], "dieci_thrust": [6, 0.26], "dieci_sweep": [7, 0.32], "dieci_rush": [6, 0.28], "dieci_slam": [7, 0.4], "dieci_quake": [7, 0.42], "dieci_ring": [7, 0.42], "dieci_relic": [10, 0.95], "dieci_open": [8, 0.45],
 	"ric_smash": [6, 0.26], "ric_sweep": [8, 0.34], "ric_pendant": [6, 0.3], "ric_knowledge": [8, 0.5],
 	"cal_dissect": [6, 0.26], "cal_rib": [6, 0.26], "cal_cage": [8, 0.55], "cal_bathe": [8, 0.36], "cal_melody": [8, 0.55], "cal_closing": [8, 0.6],
 	"chh_cut": [7, 0.3], "chh_cut2": [7, 0.3], "chh_song": [8, 0.5], "chh_sunsal": [7, 0.36], "chh_again": [7, 0.36], "chh_three": [8, 0.36], "chh_pacheon": [9, 0.55], "chh_sky": [10, 0.7], "chh_boom": [8, 0.42], "chh_shot": [4, 0.3],

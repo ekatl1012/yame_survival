@@ -816,6 +816,7 @@ func make_enemy(kind: String, at: Vector2) -> Enemy:
 		"pilgrim", "censer", "lancer", "bellman", "templar": enemy = _holy_mob(kind)
 		"elf_blade", "elf_archer", "elf_spirit", "high_blade", "high_archer", "high_spirit": enemy = _elf_mob(kind)
 		"shi_5", "shi_4", "shi_3", "shi_2": enemy = _shi_mob(kind)
+		"dieci_6_fist", "dieci_6_key", "dieci_5_fist", "dieci_5_key", "dieci_4_fist", "dieci_4_key", "dieci_3_fist", "dieci_3_key", "dieci_2_fist", "dieci_2_key": enemy = _dieci_mob(kind)
 		_: enemy = _seaborn(kind)
 	enemy.codex = ["%s_%s" % [enemy.look, kind] if enemy is NahiaMob else kind.trim_suffix("_hatched")]
 	enemy.kind_id = kind
@@ -899,6 +900,16 @@ func _elf_mob(kind: String) -> ElfMob:
 func _shi_mob(kind: String) -> ShiMob:
 	var enemy := ShiMob.new(kind, wave)
 	enemy.played.connect(func(sheet, at, angle, size): effects.play(sheet, at, angle, size))
+	return enemy
+
+
+func _dieci_mob(kind: String) -> DieciMob:
+	var enemy := DieciMob.new(kind, wave)
+	enemy.played.connect(func(sheet, at, angle, size):
+		if sheet in DieciMob.ON_FLOOR:
+			effects.play_behind(sheet, at, size)
+		else:
+			effects.play(sheet, at, angle, size))
 	return enemy
 
 
@@ -1055,7 +1066,7 @@ func _move_enemies(delta: float) -> void:
 			extra_hit(bite[1], Piece.dice(1, bite[0].damage) * Balance.BETRAY_POWER, Rei.PINK)
 	var reached := walkers.map(func(enemy): return enemy.position) # 밀려나기 전에 스스로 간 자리
 	# 몹끼리, 그리고 우리 편과 겹치지 않게 밀어낸다. 체스 기물은 제 칸에 선다.
-	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is NahiaMob or enemy is AyaoMob or enemy is HolyMob or enemy is ElfMob or enemy is ShiMob and not enemy.is_unseen() or enemy is RuinMob and not enemy.is_buried)
+	var dogs := enemies.filter(func(enemy): return enemy is Dog or enemy is Seaborn or enemy is AlleyMob or enemy is WebMob or enemy is NahiaMob or enemy is AyaoMob or enemy is HolyMob or enemy is ElfMob or enemy is DieciMob or enemy is ShiMob and not enemy.is_unseen() or enemy is RuinMob and not enemy.is_buried)
 	_spread(dogs.filter(func(dog): return not dog.is_airborne()), minf(delta * 12.0, 0.5)) # 뛰어오른 몹은 밀려도 제 길로 돌아와 떨린다.
 	var people := _targets().filter(func(fighter): return not fighter.dead or coop == null)
 	for dog: Enemy in dogs:
@@ -3173,7 +3184,7 @@ func begin_party() -> void:
 
 
 func _roster() -> Array[String]:
-	var list := Waves.roster(_theme, wave)
+	var list := Waves.roster(_theme, wave, _boss_kind)
 	if coop == null or not coop.shares():
 		return list
 	if _is_guest(): # 남은 수만 맞춘다. 방장이 다시 알려 준다.

@@ -633,6 +633,36 @@ const MOBS := [
 		["잠행", "어둠에 숨었다가 내 등 뒤에 나타납니다. 숨어 있는 동안에는 맞지 않지만 붉은 영역은 보입니다."],
 		["두 번 베기", "넓은 부채꼴로 두 번 벱니다. 두 번째는 나를 다시 겨눕니다. 베고 나면 1초 동안 멈추니 그때 때리세요."],
 	]},
+	{"id": "dieci_6_fist", "name": "디에치 협회 6과 주먹파", "short": "디에치6과 주먹파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_6_fist.png"), "frames": 4, "notes": [
+		["지르기", "다가와 주먹을 한 번 지릅니다. 밀려나면 끊깁니다."],
+	]},
+	{"id": "dieci_6_key", "name": "디에치 협회 6과 열쇠파", "short": "디에치6과 열쇠파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_6_key.png"), "frames": 4, "notes": [
+		["찌르기", "열쇠를 곧게 찌릅니다. 주먹파보다 멀리 닿지만 폭이 좁습니다. 밀려나면 끊깁니다."],
+	]},
+	{"id": "dieci_5_fist", "name": "디에치 협회 5과 주먹파", "short": "디에치5과 주먹파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_5_fist.png"), "frames": 4, "notes": [
+		["이어 지르기", "주먹을 두 번 지릅니다. 두 번째는 나를 다시 겨눕니다. 밀려나면 끊깁니다."],
+	]},
+	{"id": "dieci_5_key", "name": "디에치 협회 5과 열쇠파", "short": "디에치5과 열쇠파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_5_key.png"), "frames": 4, "notes": [
+		["휘두르기", "열쇠를 넓은 부채꼴로 휘두릅니다. 옆보다 뒤로 물러나세요. 밀려나면 끊깁니다."],
+	]},
+	{"id": "dieci_4_fist", "name": "디에치 협회 4과 주먹파", "short": "디에치4과 주먹파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_4_fist.png"), "frames": 4, "notes": [
+		["돌진 주먹", "한 줄로 내달리며 칩니다. 옆으로 비키세요. 구조물에 막히면 멈춥니다."],
+	]},
+	{"id": "dieci_4_key", "name": "디에치 협회 4과 열쇠파", "short": "디에치4과 열쇠파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_4_key.png"), "frames": 4, "notes": [
+		["뛰어들어 내려치기", "내가 있던 자리로 뛰어올라 열쇠로 내려칩니다. 구조물을 넘어옵니다."],
+	]},
+	{"id": "dieci_3_fist", "name": "디에치 협회 3과 주먹파", "short": "디에치3과 주먹파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_3_fist.png"), "frames": 4, "notes": [
+		["유물 건틀릿", "땅을 내려친 뒤, 그 바깥으로 고리가 한 번 더 퍼집니다. 물러났다가 바로 안쪽으로 들어가세요."],
+	]},
+	{"id": "dieci_3_key", "name": "디에치 협회 3과 열쇠파", "short": "디에치3과 열쇠파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_3_key.png"), "frames": 4, "notes": [
+		["유물 열기", "멀리서 내 자리에 모래시계를 놓습니다. 모래가 다 떨어지면 터집니다. 밀려나면 끊깁니다."],
+	]},
+	{"id": "dieci_2_fist", "name": "디에치 협회 2과 주먹파", "short": "디에치2과 주먹파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_2_fist.png"), "frames": 4, "notes": [
+		["돌진과 건틀릿", "길게 내달린 뒤 그 자리에서 땅을 내려칩니다. 마치고 나면 1초 동안 멈추니 그때 때리세요."],
+	]},
+	{"id": "dieci_2_key", "name": "디에치 협회 2과 열쇠파", "short": "디에치2과 열쇠파", "theme": "T사", "sheet": preload("res://assets/sprites/dieci_2_key.png"), "frames": 4, "notes": [
+		["세 개의 유물", "모래시계 셋을 내 자리에 잇달아 놓습니다. 멈추지 말고 계속 움직이세요. 마치고 나면 1초 동안 멈춥니다."],
+	]},
 ]
 
 ## 시테러의 단계
@@ -826,7 +856,7 @@ const POWERS := [
 	{"id": "sila_charge", "name": "기", "icon": preload("res://assets/ui/count_sila_charge.png"), "on": "나",
 		"text": "Q, E, R 스킬을 5초 쓰지 않을 때마다 1 모입니다(최대 2). 다음 혈전이나 기염혈상이 모두 써서 1마다 피해가 10% 늘어납니다."},
 	{"id": "ric_learn", "name": "지식", "icon": preload("res://assets/ui/count_ric_learn.png"), "on": "나",
-		"text": "지식 집착을 열면, 리케의 스킬이 맞을 때마다 1 얻습니다(최대 10). 1마다 숙련이 1 늘고, 지식을 담아가 모두 써서 1마다 피해가 10% 늘어납니다. 웨이브마다 사라집니다."},
+		"text": "지식 집착을 열면, 리케의 스킬이 맞을 때마다 1 얻습니다(최대 100). 1마다 숙련이 1 늘고, 지식을 담아가 모두 써서 1마다 피해가 10% 늘어납니다. 웨이브마다 사라집니다."},
 	{"id": "ric_pendant", "name": "잃은 숙련", "icon": preload("res://assets/ui/count_ric_lost.png"), "on": "나",
 		"text": "열쇠파 펜던트를 쓸 때마다 2~4 잃고, 웨이브가 끝나면 돌아옵니다. 잃은 기억을 열면 10마다 가하는 피해가 2% 늘어납니다(최대 20%)."},
 	{"id": "chh_wound", "name": "상처받은 검귀", "icon": preload("res://assets/ui/count_chh_wound.png"), "on": "나",

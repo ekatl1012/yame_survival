@@ -309,7 +309,7 @@ const LIST: Array[Dictionary] = [
 			"text": "적을 쓰러뜨렸을 때 아이템이 나올 확률이 3% 늘어납니다."},
 		{"id": "ric_kynee", "name": "[Q] 리케 옐바냐ㅡ퀴네에", "needs": ["ric_legend"], "cost": 6, "pos": Vector2(845, 75), "key": "skill_q", "skill": "ric_kynee"},
 		{"id": "ric_learn", "name": "지식 집착", "needs": ["riche"], "cost": 5, "pos": Vector2(610, 565), "passive": {"ric_learn": 1.0},
-			"text": "리케의 스킬이 맞을 때마다 [지식]을 1 얻습니다(최대 10).\n[지식]: 1마다 숙련이 1 늘어납니다. 웨이브가 끝나면 사라집니다."},
+			"text": "리케의 스킬이 맞을 때마다 [지식]을 1 얻습니다(최대 100).\n[지식]: 1마다 숙련이 1 늘어납니다. 웨이브가 끝나면 사라집니다."},
 		{"id": "ric_stole", "name": "영대", "needs": ["ric_learn"], "cost": 5, "pos": Vector2(710, 600), "passive": {"ric_stole": 0.2},
 			"text": "숙련의 1/5만큼 근력이 늘어납니다."},
 		{"id": "ric_lost", "name": "잃은 기억", "needs": ["ric_stole"], "cost": 6, "pos": Vector2(810, 650), "passive": {"ric_lost": 0.02},

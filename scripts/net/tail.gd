@@ -174,7 +174,7 @@ func alive() -> Array:
 
 func roster(list: Array[String]) -> Array[String]:
 	if is_last(_game.wave): # 10의 배수여도 보스 대신 몹이 나온다.
-		list = Waves.roster(_game.theme_name(), maxi(_game.wave - 1, 1) if Waves.is_boss(_game.wave) else _game.wave)
+		list = Waves.roster(_game.theme_name(), maxi(_game.wave - 1, 1) if Waves.is_boss(_game.wave) else _game.wave, _game._boss_kind)
 	var all: Array[String] = []
 	for i in maxi(alive().size(), 1):
 		all.append_array(list)

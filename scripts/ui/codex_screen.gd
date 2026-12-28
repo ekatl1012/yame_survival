@@ -100,10 +100,11 @@ func _entry(boss: Dictionary) -> Button:
 	face.size = PORTRAIT
 	face.position.y = 4
 	b.add_child(face)
-	var name_label := UiKit.label(boss.name, 24, UiKit.INK)
+	var called: String = boss.get("short", boss.name)
+	var name_label := UiKit.label(called, 24, UiKit.INK)
 	# 칸보다 긴 이름은 마지막 띄어쓰기에서 두 줄로 나눈다.
-	if boss.name.contains(" ") and UiKit.REGULAR.get_string_size(boss.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x > PORTRAIT.x:
-		name_label.text = " ".join(boss.name.split(" ").slice(0, -1)) + "\n" + boss.name.get_slice(" ", boss.name.count(" "))
+	if called.contains(" ") and UiKit.REGULAR.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x > PORTRAIT.x:
+		name_label.text = " ".join(called.split(" ").slice(0, -1)) + "\n" + called.get_slice(" ", called.count(" "))
 		b.custom_minimum_size.y += 28
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.position = Vector2(0, PORTRAIT.y + 6)
