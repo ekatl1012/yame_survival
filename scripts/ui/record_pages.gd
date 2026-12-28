@@ -7,6 +7,7 @@ const FEAT_WIDTH := 408.0
 const CLAIM_WIDTH := 80
 const LINES_WIDTH := 100
 const HINT_WIDTH := 204
+const FILTERS := ["전체", "깬 것", "안 깬 것"]
 
 static var _open := 0 ## 마지막으로 펼친 탭
 
@@ -14,6 +15,18 @@ var _tabs := UiKit.row(8)
 var _pages: Array[Control] = []
 var _dice := UiKit.title("", 32, UiKit.GOLD) ## 가진 YAME DICE의 수
 var _hints: Array[Button] = [] ## 숨은 업적의 조건을 여는 버튼들
+var _filter := 0 ## 고른 FILTERS의 자리
+var _filter_row := UiKit.row(6)
+var _search := LineEdit.new()
+var _cards := {} ## 업적 id -> 업적 탭의 칸
+var _groups := {} ## 소제목 -> 그 아래의 업적들
+var _nothing := UiKit.title("맞는 업적이 없습니다", 24, UiKit.MUTED)
+var _feat_scroll: ScrollContainer
+var _profile_page := _page()
+var _picks: Array[Button] = [] ## 저장한 프로필을 고르는 버튼들
+var _picked := 0 ## 펼친 프로필의 자리
+var _holder: VBoxContainer ## 펼친 프로필이 놓이는 곳
+var _name_field: LineEdit ## 펼친 프로필의 이름. 저장한 프로필이 없으면 null
 
 
 func _init() -> void:
@@ -65,36 +78,123 @@ func _scroll(inside: Control, tall: float) -> ScrollContainer:
 
 
 func _profiles() -> Control:
-	var page := _page()
+	_fill_profiles()
+	return _profile_page
+
+
+## 프로필 탭을 새로 채운다. picked번째 프로필을 펼친다.
+func _fill_profiles(picked := 0) -> void:
+	for old in _profile_page.get_children():
+		_profile_page.remove_child(old)
+		old.queue_free()
+	_name_field = null
 	if SaveData.best_wave > 0:
-		page.add_child(UiKit.title("최고 웨이브 %d" % SaveData.best_wave, 32, UiKit.GOLD))
+		_profile_page.add_child(UiKit.title("최고 웨이브 %d" % SaveData.best_wave, 32, UiKit.GOLD))
 	if SaveData.records.is_empty():
-		page.add_child(UiKit.title("아직 저장한 프로필이 없습니다", 24, UiKit.CREAM))
-		page.add_child(UiKit.title("쓰러진 뒤 캐릭터 프로필에서 저장하면 여기에 모입니다", 24, UiKit.MUTED))
-		return page
+		_profile_page.add_child(UiKit.title("아직 저장한 프로필이 없습니다", 24, UiKit.CREAM))
+		_profile_page.add_child(UiKit.title("쓰러진 뒤 캐릭터 프로필에서 저장하면 여기에 모입니다", 24, UiKit.MUTED))
+		return
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 14)
-	var scroll := _scroll(list, 400)
-	scroll.custom_minimum_size.x = 330
-	var holder := VBoxContainer.new()
-	holder.custom_minimum_size = Vector2(768, 408)
-	page.add_child(UiKit.row(20, [scroll, holder]))
-	var show_record := func(index: int):
-		for old in holder.get_children():
-			old.queue_free()
-		holder.add_child(ProfilePanel.new(SaveData.records[index]))
+	var scroll := _scroll(list, 292)
+	_holder = VBoxContainer.new()
+	_holder.custom_minimum_size = Vector2(768, 408)
+	_make_name_field()
+	var side := VBoxContainer.new()
+	side.custom_minimum_size.x = 330
+	side.add_theme_constant_override("separation", 10)
+	for one: Control in [scroll, _name_field, _erase_button()]:
+		side.add_child(one)
+	_profile_page.add_child(UiKit.row(20, [side, _holder]))
 	var group := ButtonGroup.new()
+	_picks.clear()
 	for i in SaveData.records.size():
-		var r: Dictionary = SaveData.records[i]
-		var b := UiKit.button("%s   레벨 %d\n%s" % [_place(r), int(r.get("level", 1)), str(r.get("date", ""))], show_record.bind(i))
+		var b := UiKit.button(_pick_text(SaveData.records[i]), _pick.bind(i))
 		b.add_theme_font_override("font", UiKit.REGULAR)
 		b.add_theme_font_size_override("font_size", 24)
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.toggle_mode = true
 		b.button_group = group
-		b.button_pressed = i == 0
+		b.button_pressed = i == picked
 		list.add_child(b)
-	show_record.call(0)
-	return page
+		_picks.append(b)
+	_pick(picked)
+	if picked > 0: # 지운 자리가 보이게 내린다.
+		await get_tree().process_frame
+		if is_instance_valid(scroll) and is_instance_valid(_picks[picked]):
+			scroll.ensure_control_visible(_picks[picked])
+
+
+func _pick(index: int) -> void:
+	_keep_name()
+	_picked = index
+	for old in _holder.get_children():
+		old.queue_free()
+	_holder.add_child(ProfilePanel.new(SaveData.records[index]))
+	_name_field.text = _name_of(SaveData.records[index])
+
+
+func _make_name_field() -> void:
+	_name_field = LineEdit.new()
+	_name_field.placeholder_text = "이름 붙이기"
+	_name_field.max_length = SaveData.RECORD_NAME_LENGTH
+	_name_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_field.custom_minimum_size.y = 52
+	_name_field.text = _name_of(SaveData.records[mini(_picked, SaveData.records.size() - 1)])
+	_name_field.text_submitted.connect(func(_text): _name_field.release_focus())
+	_name_field.editing_toggled.connect(func(editing: bool):
+		if not editing:
+			_keep_name())
+
+
+## 적은 이름이 저장한 것과 다르면 남긴다. 남기지 못했으면 원래 이름으로 되돌린다.
+func _keep_name() -> void:
+	if _name_field == null or _picked >= SaveData.records.size():
+		return
+	var record: Dictionary = SaveData.records[_picked]
+	if _name_field.text.strip_edges() == _name_of(record):
+		return
+	SaveData.rename_record(_picked, _name_field.text)
+	_name_field.text = _name_of(SaveData.records[_picked])
+	_picks[_picked].text = _pick_text(SaveData.records[_picked])
+
+
+## 실수로 지우지 않게 두 번 눌러야 지워지고, 다른 곳을 누르면 처음으로 돌아간다.
+func _erase_button() -> Button:
+	var erase := UiKit.button("", Callable())
+	erase.custom_minimum_size.y = 44
+	erase.add_theme_font_size_override("font_size", 24)
+	erase.add_theme_font_override("font", UiKit.REGULAR)
+	var ask := func(is_asking: bool):
+		erase.set_meta("asks", is_asking)
+		erase.text = "정말 지우기" if is_asking else "지우기"
+		erase.theme_type_variation = "PrimaryButton" if is_asking else ""
+	ask.call(false)
+	erase.focus_exited.connect(ask.bind(false))
+	erase.pressed.connect(func():
+		if not erase.get_meta("asks"):
+			ask.call(true)
+		elif SaveData.erase_record(_picked):
+			_picked = clampi(_picked, 0, maxi(SaveData.records.size() - 1, 0))
+			_fill_profiles(_picked)
+		else:
+			ask.call(false)
+			erase.text = "지우지 못했습니다")
+	return erase
+
+
+func _exit_tree() -> void:
+	_keep_name() # 이름을 적다가 바로 나가도 남긴다.
+
+
+static func _name_of(record: Dictionary) -> String:
+	return str(record.get("name", ""))
+
+
+## 목록에 적는 두 줄. 이름을 붙였으면 날짜 대신 이름이 앞에 온다. 날짜는 오른쪽 프로필에도 있다.
+static func _pick_text(record: Dictionary) -> String:
+	var where := "%s   레벨 %d" % [_place(record), int(record.get("level", 1))]
+	return "%s\n%s" % ([where, str(record.get("date", ""))] if _name_of(record) == "" else [_name_of(record), where])
 
 
 static func _place(record: Dictionary) -> String:
@@ -113,20 +213,81 @@ func _feats() -> Control:
 	var page := _page()
 	var done := Feats.LIST.filter(func(feat): return SaveData.has_feat(feat.id)).size()
 	var top := UiKit.row(10, [UiKit.title("이룬 업적 %d / %d" % [done, Feats.LIST.size()], 32, UiKit.GOLD), UiKit.icon(UiKit.YAME_DICE, 1), _dice])
-	top.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.add_child(top)
+	top.alignment = BoxContainer.ALIGNMENT_BEGIN
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_filters()
+	page.add_child(UiKit.row(14, [top, _filter_row, _search]))
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 14)
 	_group(list, "범용 업적", Feats.LIST.filter(func(feat): return Feats.people(feat).is_empty()))
 	_group(list, "캐릭터 업적", Feats.LIST.filter(func(feat): return not Feats.people(feat).is_empty()))
-	page.add_child(_scroll(list, 408))
+	_nothing.hide()
+	list.add_child(_nothing)
+	_feat_scroll = _scroll(list, 398)
+	page.add_child(_feat_scroll)
 	_count_dice()
 	return page
 
 
+func _build_filters() -> void:
+	for i in FILTERS.size():
+		var b := _small_button(100)
+		b.text = FILTERS[i]
+		b.pressed.connect(func():
+			_filter = i
+			_sift())
+		_filter_row.add_child(b)
+	_mark_filter()
+	_search.placeholder_text = "업적 찾기"
+	_search.context_menu_enabled = false
+	_search.custom_minimum_size = Vector2(260, 44)
+	_search.text_changed.connect(func(_text): _sift())
+
+
+func _mark_filter() -> void:
+	for i in FILTERS.size():
+		_filter_row.get_child(i).theme_type_variation = "SmallPrimaryButton" if i == _filter else "SmallButton"
+
+
+## 한글은 조합 중인 글자까지 넣어 바로 찾는다.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_OS_IME_UPDATE and is_node_ready() and _search.has_focus():
+		_sift()
+
+
+## 고른 필터와 찾는 말에 맞는 업적만 보인다. 남은 업적이 없는 소제목은 숨긴다.
+## 한 글자도 맞지 않으면 TABLE의 별 찾기처럼 낱자로 풀어 다시 찾는다. "거"만 적어도 "검"이 나온다.
+func _sift() -> void:
+	_feat_scroll.custom_minimum_size.x = _feat_scroll.size.x # 넓은 칸이 빠져도 화면이 옆으로 밀리지 않는다.
+	_mark_filter()
+	var composing := DisplayServer.ime_get_text() if _search.has_focus() else ""
+	var typed := Array(_search.text.insert(_search.caret_column, composing).to_lower().split(" ", false))
+	var kept := Feats.LIST.filter(func(feat): return _filter == 0 or SaveData.has_feat(feat.id) == (_filter == 1))
+	var found := kept.filter(func(feat): return typed.all(_words(feat).contains))
+	if found.is_empty():
+		found = kept.filter(func(feat): return typed.all(func(word): return Hangul.split(_words(feat)).contains(Hangul.split(word))))
+	for id: String in _cards:
+		_cards[id].visible = found.any(func(feat): return feat.id == id)
+	for head: Control in _groups:
+		head.visible = _groups[head].any(func(feat): return _cards[feat.id].visible)
+	_nothing.visible = found.is_empty()
+	_feat_scroll.scroll_vertical = 0
+
+
+## 업적을 찾을 때 견주는 글: 업적명, 인물, 보상, 조건. 아직 가린 조건으로는 찾아지지 않는다.
+static func _words(feat: Dictionary) -> String:
+	var words := [Feats.title(feat), Feats.reward_text(feat)]
+	words.append_array(Feats.people(feat).filter(func(at): return at >= 0).map(func(at): return Crests.LIST[at].name))
+	if SaveData.knows_feat(feat):
+		words.append(feat.task)
+	return "\n".join(words).to_lower()
+
+
 ## 받을 보상이 있는 업적, 이룬 업적, 아직인 업적(흐리게) 순이고, 그 안에서는 범용은 적힌 순서, 캐릭터는 TABLE의 순서다.
 func _group(list: VBoxContainer, title: String, feats: Array) -> void:
-	list.add_child(UiKit.label(title, 32, UiKit.CREAM, UiKit.BOLD))
+	var head := UiKit.label(title, 32, UiKit.CREAM, UiKit.BOLD)
+	_groups[head] = feats
+	list.add_child(head)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -141,6 +302,7 @@ func _group(list: VBoxContainer, title: String, feats: Array) -> void:
 		var one := _feat(feat)
 		one.mouse_filter = Control.MOUSE_FILTER_PASS
 		one.size_flags_vertical = Control.SIZE_FILL
+		_cards[feat.id] = one
 		grid.add_child(one)
 	list.add_child(grid)
 

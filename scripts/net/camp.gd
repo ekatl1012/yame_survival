@@ -111,6 +111,23 @@ func _kindle(share: float) -> void:
 	fire.flare()
 
 
+## 방장: 저장할 불의 모습
+func save() -> Dictionary:
+	return {"hp": hp, "hp_max": hp_max, "at": fire.position, "logs": logs.duplicate(), "rest": _rest, "due": _wood_due}
+
+
+## 방장: 저장한 불을 다시 피운다.
+func restore(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	hp_max = data.hp_max
+	hp = data.hp
+	fire.position = data.at
+	logs.assign(data.logs)
+	_rest = data.rest
+	_wood_due = data.due
+
+
 func step(delta: float) -> void:
 	fire.heat = heat
 	if not _coop.is_host() or _coop.is_over:
@@ -161,6 +178,7 @@ func _go_out() -> void:
 	hp = 0.0
 	fire.heat = 0.0
 	if not _coop.is_over:
+		_coop.keeper.drop()
 		_coop.is_over = true
 		_game.end_party("모닥불이 꺼졌습니다")
 

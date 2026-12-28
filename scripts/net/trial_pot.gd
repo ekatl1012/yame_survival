@@ -25,6 +25,9 @@ func _init(coop: Coop, game: Game) -> void:
 	coop.listen("pot", _on_pot)
 	coop.listen("pot_close", _on_close)
 	coop.listen("pot_answer", _on_answer)
+	coop.listen("pot_again", func(from: int, args: Array):
+		if from == 1:
+			_taken = args[0])
 
 
 ## 이 웨이브 앞에서 물을지. 그 보스의 시련이 없으면 묻지 않는다. 경쟁전의 마지막 웨이브에는 보스가 없다.
@@ -48,6 +51,12 @@ func take() -> String:
 	var trial := _taken
 	_taken = ""
 	return trial
+
+
+## 방장: 이어 한 판에서 전에 받아들인 시련을 다시 묻지 않고 쓴다.
+func bring_back(trial: String) -> void:
+	Party.now.tell("pot_again", [trial])
+	_taken = trial
 
 
 func total() -> int:

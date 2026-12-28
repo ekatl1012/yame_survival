@@ -126,6 +126,7 @@ var _is_cleared := false ## 시련을 끝까지 깼는지
 var _is_felling := false ## 세계수가 무너지고 있는지
 var _checkpoint := {} ## 웨이브를 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_theme_set := false ## 저장한 판을 웨이브의 처음부터 잇는다. 테마를 새로 정하지 않는다.
+var _planned_boss := "" ## 이어 한 판에서, 저장한 뒤에 이미 정해졌던 보스
 var _is_card_taken := false ## 이번 웨이브의 카드를 골랐다. 다시 고르지 않게 저장한다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
 const NO_OFFER := "-"
@@ -240,7 +241,9 @@ func _ready() -> void:
 		coop = Coop.new(self)
 		add_child(coop)
 		_emotes.join(coop, coop.friends_view())
-		if RolePlay.is_on(): # 인물을 고른 뒤에 arrive()를 부른다.
+		if coop.is_resuming():
+			coop.resume()
+		elif RolePlay.is_on(): # 인물을 고른 뒤에 arrive()를 부른다.
 			player.inventory.is_fateless = true
 			player.techs.is_loose = true
 			_open(PersonPicker.new(self))
@@ -289,14 +292,18 @@ func _fill_dev() -> void:
 		player.inventory.add(item.duplicate(true))
 
 
-## 시련은 스킬 하나를 골라 들고 시작한다.
-func _offer_gift() -> void:
+## 시련은 스킬 하나를 골라 들고 시작한다. joined: 다인전에서 이어 하는 판에 새로 온 사람이 고른 뒤 할 일
+func _offer_gift(joined := Callable()) -> void:
 	var gift := GiftPicker.new(player)
 	if coop:
 		coop.is_choosing_gift = true
 		gift.tree_exited.connect(func():
 			if is_inside_tree() and not coop.is_over:
-				coop.arrive_with_gift())
+				if joined.is_valid():
+					coop.is_choosing_gift = false
+					joined.call()
+				else:
+					coop.arrive_with_gift())
 		gift.left_trial.connect(func(): # 나가기를 묻는 창이 떠 있는 동안 뒤의 카드가 넘어가지 않게 한다.
 			gift.set_process_input(false)
 			open_pause()
@@ -333,8 +340,78 @@ func save_run() -> bool:
 
 ## 웨이브가 시작되고 끝날 때마다 저절로 남긴다. 나가거나 꺼져도 많아야 한 웨이브를 되돌아간다.
 func _autosave() -> void:
-	if can_save():
+	if coop:
+		if coop.keeper:
+			coop.keeper.note()
+	elif can_save():
 		save_run()
+
+
+## 혼자: 지금 판을 고른 칸에 남긴다. 전의 칸은 비운다.
+func save_run_to(at: int) -> bool:
+	return save_run() and RunSave.move(at)
+
+
+func is_card_taken() -> bool:
+	return _is_card_taken
+
+
+## 다인전: 저장한 판을 잇는다. 판의 모습은 방장의 것(world)으로 맞추고, 캐릭터는 저마다의 것(sheet)을 쓴다.
+## 처음 온 사람은 sheet가 비어 있고, 오래 빠졌던 사람과 함께 팀 평균(start)만큼은 자란 채로 시작한다.
+func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_raised: bool) -> void:
+	var is_new := sheet.is_empty()
+	var is_late: bool = is_new or sheet.wave < world.wave
+	if not is_new:
+		RunSave.restore(self, sheet)
+		player.friends.clear()
+		# 주운 사람이 저마다 다를 수 있으니, 바닥에 남은 경험치는 바로 받는다.
+		var rest: int = orbs._orbs.reduce(func(sum, orb): return sum + orb.amount, 0)
+		orbs._orbs.clear()
+		if rest > 0:
+			_on_xp(rest)
+	else:
+		elapsed = world.elapsed
+	wave = world.wave
+	_theme = world.theme
+	_boss_kind = world.boss_kind
+	_place = world.place
+	vigil_lot = world.vigil_lot
+	rush_order = world.rush
+	_prop_age = wave
+	_elvenheim.tree = world.tree
+	_elvenheim.is_felled = world.felled
+	coop.theme = _theme
+	coop.boss_kind = _boss_kind
+	coop.place = _place
+	if is_late:
+		_catch_up(start)
+		var ids := Party.now.members.keys()
+		var spot: Vector2 = to_land(world.at + Vector2.from_angle(TAU * ids.find(Party.now.me()) / ids.size()) * 28.0)
+		for fighter in _fighters():
+			fighter.position = spot
+	_scenery.mend(world.broken, world.worn)
+	_show_ground()
+	_camera.reset_smoothing()
+	if is_raised and player.dead:
+		player.rise()
+	if player.dead:
+		player.hero.set_tint(Color(0.6, 0.55, 0.6))
+		player.hero.rotation = PI / 2
+		_hud.visible = false
+		coop.lie_down()
+	_hud.banner("%d번째 보스까지" % (Rush.index(wave) + 1) if Rush.is_on() else "WAVE %d까지" % wave, "이어서 시작")
+	_is_card_taken = is_new or sheet.phase == "next"
+	if is_new and Waves.trial != "":
+		_offer_gift(_after_card)
+	else:
+		(_after_card if _is_card_taken else _offer_cards).call_deferred()
+
+
+## 팀 평균보다 모자란 만큼의 레벨과 운명점을 받는다.
+func _catch_up(start: Dictionary) -> void:
+	while player.stats.level < start.level:
+		player.stats.add_xp(Balance.xp_to_next(player.stats.level) - player.stats.xp)
+	player.inventory.fate_points += maxi(start.fate - PartySave._earned(player), 0)
 
 
 func _resume(data: Dictionary) -> void:
@@ -459,7 +536,10 @@ func _exit_tree() -> void:
 ## 게임 창을 벗어나면(다른 창으로 옮기거나 최소화하면) 멈추고, 창을 닫으면 저장한다.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
-		_autosave()
+		if coop == null:
+			_autosave()
+		elif coop.keeper: # 다인전은 웨이브 도중을 남기지 않는다.
+			coop.keeper.flush()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and coop == null and is_node_ready() and not player.dead and _screens.get_child_count() == 0:
 		open_pause()
 
@@ -579,6 +659,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 		var trial := Trials.find(Waves.trial)
 		_theme = (picked if picked else Waves.pick_theme()) if trial.is_empty() else str(trial.theme)
 		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
+		if _planned_boss in Waves.THEMES[_theme].bosses:
+			_boss_kind = _planned_boss
 		if Rush.is_on() and not _is_guest():
 			_theme = rush_order[Rush.index(wave)][0]
 			_boss_kind = rush_order[Rush.index(wave)][1]
@@ -636,6 +718,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 			_offer_trial()
 	else:
 		_hud.banner("WAVE %d" % wave, Trials.find(Waves.trial).get("name", Waves.THEMES[_theme].name) if is_new_theme else "")
+	if coop and coop.keeper and coop.is_host():
+		coop.keeper.plan({"wave": wave, "theme": _theme, "boss": _boss_kind, "hidden": Waves.hidden})
 
 
 ## 다인전: 함께 고른 테마로 웨이브를 연다. 방장만 부른다.
@@ -1325,6 +1409,7 @@ func _clear_rush() -> void:
 	_drop_save()
 	_hud.banner("연속 보스전", "클리어")
 	if coop:
+		coop.keeper.drop()
 		coop.finish_run()
 	await get_tree().create_timer(2.0, false).timeout
 	_close_screens()
@@ -1366,6 +1451,7 @@ func _clear_trial() -> void:
 	_drop_save()
 	_hud.banner(trial.name, "클리어")
 	if coop:
+		coop.keeper.drop()
 		coop.finish_run()
 	await get_tree().create_timer(2.0, false).timeout
 	_close_screens()
@@ -1395,6 +1481,7 @@ func _next_wave() -> void:
 	if not is_inside_tree():
 		return
 	if coop and coop.shares():
+		_autosave() # 카드를 고른 뒤에 투자한 스탯까지 남긴다.
 		coop.ready_next()
 	else:
 		_enter_wave(_wave_after())
@@ -3311,7 +3398,16 @@ func follow_finish() -> void:
 
 ## 모두 카드를 골랐다. 방장만 부른다.
 func open_next() -> void:
-	_enter_wave(_wave_after())
+	var next := _wave_after()
+	var plan := coop.keeper.take_plan(next) if coop.keeper else {}
+	if plan.is_empty():
+		_enter_wave(next)
+		return
+	if plan.hidden != "":
+		coop.pot.bring_back(plan.hidden)
+	_planned_boss = plan.boss
+	_start_wave(next, plan.theme)
+	_planned_boss = ""
 
 
 ## 히든 시련을 함께 정했다. 방장만 부른다.

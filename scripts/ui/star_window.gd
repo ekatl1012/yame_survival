@@ -17,6 +17,9 @@ const CREST := 102.0
 const BUTTON := 48.0
 const CLOSE_WIDTH := 138.0
 const LONG := 9 ## 설명이 이보다 여러 줄이면 창을 넓힌다.
+const WIDEST := 1232.0
+const WIDEN := 160.0 ## 창이 화면보다 높아질 때마다 넓히는 폭
+const TAG := 42.0 ## 즐겨찾기와 목표 버튼의 높이
 const ROOM := Rect2(24, 92, 1232, 612) ## 창이 놓일 수 있는 화면 범위
 ## 모서리마다 놓는 장식의 조각들
 const CORNER := [Rect2(9, 9, 24, 3), Rect2(9, 9, 3, 24), Rect2(15, 15, 9, 3), Rect2(15, 15, 3, 9), Rect2(39, 9, 3, 3), Rect2(9, 39, 3, 3), Rect2(-3, -3, 9, 9)]
@@ -30,8 +33,8 @@ var _split := 0.0 ## 이름과 설명을 나누는 줄의 높이
 var _time := 0.0
 
 
-## status는 지금 별의 상태나 새길 수 없는 까닭, action은 버튼의 글, 빈 글이면 [ 닫기 ]만 둔다.
-func _init(player: Player, star: Dictionary, on_right: bool, status: String, action: String, is_ready: bool, is_engraved: bool) -> void:
+## status는 지금 별의 상태나 새길 수 없는 까닭, action은 버튼의 글, 빈 글이면 [ 닫기 ]만 둔다. tags는 그 위의 작은 버튼들 [글, 켜져 있는지, 색, 할 일]
+func _init(player: Player, star: Dictionary, on_right: bool, status: String, action: String, is_ready: bool, is_engraved: bool, tags := []) -> void:
 	theme = UiKit.theme()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -41,19 +44,29 @@ func _init(player: Player, star: Dictionary, on_right: bool, status: String, act
 	_has_card = star.has("space") or star.has("skill") or star.has("summon")
 	var left := CARD_PAD if _has_card else PAD
 	var width := 760.0 if _has_card else 600.0
-	var text := SaveData.key_text(Techs.describe(star))
-	if _rows(text, width - left - PAD) > LONG:
+	var full := SaveData.key_text(Techs.describe(star))
+	if _rows(full, width - left - PAD) > LONG:
 		width += 260.0
-	text = UiKit.wrap(text, width - left - PAD)
 	var beside := left if _has_card else PAD + (CREST + 8.0 if _person >= 0 else 0.0)
-	var title := UiKit.wrap(star.name.right(-4) if star.name.begins_with("[") else star.name, width - beside - PAD, 32, UiKit.BOLD)
-	var head := maxf(0.0 if _has_card else CREST + 10.0 if _person >= 0 else 70.0, 46.0 + (title.count("\n") + 1) * 38.0 + 30.0)
-	var body := 28.0 + head + 24.0 + ((text.count("\n") + 1) * LINE if text != "" else 0.0) + 12.0
-	if _has_card:
-		body = maxf(body, 26.0 + SkillCard.SIZE.y + 14.0)
-	var note := UiKit.wrap(status, width - PAD * 2.0)
-	var height := body + ((note.count("\n") + 1) * LINE if note != "" else 0.0) + 12.0 + BUTTON + 26.0
-	var top := clampf(ROOM.get_center().y - height / 2.0, ROOM.position.y, maxf(ROOM.end.y - height, ROOM.position.y))
+	var tag_room := TAG + 12.0 if not tags.is_empty() else 0.0
+	var text := ""
+	var title := ""
+	var note := ""
+	var head := 0.0
+	var body := 0.0
+	var height := INF
+	width -= WIDEN
+	while height > ROOM.size.y and width < WIDEST: # 다 들어갈 때까지 넓힌다.
+		width = minf(width + WIDEN, WIDEST)
+		text = UiKit.wrap(full, width - left - PAD)
+		title = UiKit.wrap(star.name.right(-4) if star.name.begins_with("[") else star.name, width - beside - PAD, 32, UiKit.BOLD)
+		head = maxf(0.0 if _has_card else CREST + 10.0 if _person >= 0 else 70.0, 46.0 + (title.count("\n") + 1) * 38.0 + 30.0)
+		body = 28.0 + head + 24.0 + ((text.count("\n") + 1) * LINE if text != "" else 0.0) + 12.0
+		if _has_card:
+			body = maxf(body, 26.0 + SkillCard.SIZE.y + 14.0)
+		note = UiKit.wrap(status, width - PAD * 2.0)
+		height = body + ((note.count("\n") + 1) * LINE if note != "" else 0.0) + 12.0 + tag_room + BUTTON + 26.0
+	var top := minf(maxf(ROOM.get_center().y - height / 2.0, ROOM.position.y), ROOM.end.y - height)
 	panel = Rect2(ROOM.end.x - width if on_right else ROOM.position.x, roundf(top), width, height)
 
 	if _has_card:
@@ -73,12 +86,18 @@ func _init(player: Player, star: Dictionary, on_right: bool, status: String, act
 	_write(note, Vector2(PAD, body), 24, SOFT)
 
 	var row := height - BUTTON - 26.0
+	var tag_left := PAD
+	for tag: Array in tags:
+		var b := _tag(tag[0], tag[1], tag[2], tag[3])
+		var wide := b.get_theme_font("font").get_string_size(tag[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 28.0
+		_put(b, Rect2(tag_left, row - TAG - 12.0, wide, TAG))
+		tag_left += wide + 10.0
 	if action != "":
 		var go := _button(action, (used if is_engraved else engraved).emit, true)
 		go.disabled = not is_ready
 		if star.has("cost") and not is_engraved:
 			# 글과 운명점의 수 사이에 운명점 그림을 놓는다.
-			var words := action.split(" ")
+			var words := action.rsplit(" ", true, 1)
 			go.text = ""
 			var color := UiKit.NIGHT if is_ready else Color("8d94c8")
 			var line := UiKit.row(10, [UiKit.label(words[0], 32, color, UiKit.BOLD), UiKit.icon(TableScreen.FATE, 1, Color.WHITE if is_ready else Color(0.6, 0.6, 0.7)), UiKit.label(words[1], 32, color, UiKit.BOLD)])
@@ -117,6 +136,19 @@ func _button(text: String, action: Callable, is_main := false) -> Button:
 	for state in ["font_color", "font_hover_color"]:
 		b.add_theme_color_override(state, UiKit.NIGHT if is_main else TableScreen.LIGHT)
 	b.add_theme_color_override("font_disabled_color", Color("8d94c8"))
+	return b
+
+
+func _tag(text: String, is_on: bool, color: Color, action: Callable) -> Button:
+	var b := UiKit.button(text, action)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", UiKit.REGULAR)
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_color_override("font_color", color if is_on else TableScreen.LIGHT)
+	b.add_theme_color_override("font_hover_color", color)
+	b.add_theme_stylebox_override("normal", UiKit.box(Color("41327d") if is_on else Color("1c2150"), color if is_on else Color("4a5190"), false, Vector2(8, 2), 2))
+	for state in ["hover", "pressed"]:
+		b.add_theme_stylebox_override(state, UiKit.box(Color("41327d"), color, false, Vector2(8, 2), 2))
 	return b
 
 

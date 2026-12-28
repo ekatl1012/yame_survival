@@ -30,13 +30,17 @@ static func exists(is_trial: bool) -> bool:
 
 ## 저장한 판. 없거나 읽을 수 없으면 빈 사전. at은 보통 플레이의 칸
 static func peek(is_trial: bool, at := slot) -> Dictionary:
-	var file := FileAccess.open(SafeFile.find(_path(is_trial, at)), FileAccess.READ)
+	var data := read_at(_path(is_trial, at))
+	return data if data.get("version") == VERSION and Waves.THEMES.has(data.get("theme")) else {}
+
+
+## 파일에 적힌 사전. 없거나 읽을 수 없으면 빈 사전
+static func read_at(path: String) -> Dictionary:
+	var file := FileAccess.open(SafeFile.find(path), FileAccess.READ)
 	if file == null or file.get_length() < 4:
 		return {}
 	var data: Variant = file.get_var()
-	if data is Dictionary and data.get("version") == VERSION and Waves.THEMES.has(data.get("theme")):
-		return data
-	return {}
+	return data if data is Dictionary else {}
 
 
 static func slot_name(at: int, data: Dictionary) -> String:
@@ -50,6 +54,18 @@ static func rename(at: int, name: String) -> void:
 	if not data.is_empty():
 		data.name = name.strip_edges().left(NAME_LENGTH)
 		_store(data, _path(false, at))
+
+
+## 지금 칸에 저장한 보통 플레이를 다른 칸으로 옮긴다. 한 판은 한 칸에만 둔다. 옮기지 못하면 그대로 두고 false
+static func move(to: int) -> bool:
+	if to == slot:
+		return true
+	var data := peek(false)
+	if data.is_empty() or not _store(data, _path(false, to)):
+		return false
+	erase(false)
+	slot = to
+	return true
 
 
 ## 저장한 때(유닉스 시각)

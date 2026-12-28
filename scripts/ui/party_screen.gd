@@ -315,8 +315,12 @@ func _show_room() -> void:
 			field.caret_column = typed.length()
 	_gap(0)
 	var buttons := [UiKit.button("나가기", _ask_leave, 200)]
+	if party.is_host and not party.rules.resume.is_empty():
+		buttons.append(UiKit.button("이어하기 취소", party.drop_save_pick, 260))
+	elif party.is_host and party.rules.kind == "coop" and not PartySave.slots().is_empty():
+		buttons.append(UiKit.button("저장한 판", _open_saves, 260))
 	if party.is_host:
-		var start := UiKit.button("시작", _start, 260, true)
+		var start := UiKit.button("시작" if party.rules.resume.is_empty() else "이어서 시작", _start, 260, true)
 		start.disabled = _block() != ""
 		buttons.append(start)
 	_row(buttons)
@@ -369,7 +373,9 @@ func _low_person(id: int, wide: float) -> Control:
 		line.add_child(_team_button(id, member.team))
 	if is_me:
 		line.add_child(_small_button("꾸미기", dressing.emit, 92))
-	if id == 1 and not member.get("away", false):
+	if _kept_mark(member) != "" and not is_me and not member.get("away", false):
+		line.add_child(UiKit.label(_kept_mark(member), 24, UiKit.GOLD))
+	elif id == 1 and not member.get("away", false):
 		line.add_child(UiKit.label("방장", 24, UiKit.MUTED))
 	line.visible = line.get_child_count() > 0
 	v.add_child(line)
@@ -384,7 +390,15 @@ func _say_state() -> void:
 	if _pending:
 		_say_pending()
 	else:
-		_say(_block() if party.is_host or not party.away_names().is_empty() else "방장이 시작하기를 기다리는 중")
+		var text := _block() if party.is_host or not party.away_names().is_empty() else "방장이 시작하기를 기다리는 중"
+		_say(_full_warning() if text == "" else text)
+
+
+## 새 협력전을 저장할 칸이 없어 저절로 남긴 판을 덮어쓰게 되면 미리 알린다.
+func _full_warning() -> String:
+	if Party.now.rules.kind != "coop" or not Party.now.rules.resume.is_empty() or PartySave._free_slot() != PartySave.AUTO or PartySave.peek(PartySave.AUTO).is_empty():
+		return ""
+	return "저장 칸이 모두 찼습니다. 새로 시작하면 '자동 저장'에 있던 판을 덮어씁니다"
 
 
 ## 답장 코드를 넣은 뒤 얼마나 지났고 왜 늦어지는지
@@ -426,6 +440,8 @@ func _person(id: int) -> Control:
 		marks.append("나")
 	if member.get("away", false):
 		marks.append("결과 보는 중")
+	elif _kept_mark(member) != "":
+		marks.append(_kept_mark(member))
 	if not marks.is_empty():
 		v.add_child(UiKit.label(", ".join(marks), 24, UiKit.MUTED))
 	var buttons := UiKit.row(8)
@@ -514,7 +530,9 @@ func _rules() -> Control:
 		left.add_child(_choice([["연속 보스전", rules.play == "rush", _pick_play.bind("rush")], ["모닥불 지키기", rules.play == "camp", _pick_play.bind("camp")]]))
 	var trial := Trials.find(rules.trial) if rules.kind == "coop" and rules.play == "" else {}
 	var right: Control
-	if trial.is_empty():
+	if not rules.resume.is_empty():
+		right = _line(_resume_text(rules.resume), UiKit.CREAM)
+	elif trial.is_empty():
 		right = _duel_view() if rules.kind == "duel" and rules.play != "tag" else _line(SaveData.key_text(RULES[rules.play if rules.play else "plain"]), UiKit.CREAM)
 	else:
 		right = _trial_view(trial)
@@ -524,6 +542,32 @@ func _rules() -> Control:
 	panel.custom_minimum_size.x = WIDE
 	panel.add_child(UiKit.row(24, [left, right]))
 	return panel
+
+
+## 이어 할 판에 저장한 캐릭터가 있는지
+func _kept_mark(member: Dictionary) -> String:
+	if Party.now.rules.resume.is_empty():
+		return ""
+	return "Lv.%d" % member.kept if member.get("kept", 0) > 0 else "새로 합류"
+
+
+func _resume_text(resume: Dictionary) -> String:
+	var names: Array = resume.people.slice(0, 4)
+	var more: int = resume.people.size() - names.size()
+	return "%s  WAVE %d 다음부터 이어서 합니다\n%s%s\n처음 온 사람은 팀 평균만큼의\n레벨과 운명점을 받고 시작합니다" % [resume.mode, resume.wave, UiKit.wrap(", ".join(names), 620), " 외 %d명" % more if more > 0 else ""]
+
+
+## 저장한 협력전을 고르는 창. 방장만 연다.
+func _open_saves() -> void:
+	var saves := SaveScreen.new(true)
+	saves.picked.connect(func():
+		if is_instance_valid(Party.now):
+			Party.now.pick_save(saves.slot)
+		saves.queue_free())
+	saves.tree_exited.connect(func():
+		if is_inside_tree() and Party.is_gathered(): # 판을 지웠거나 이름을 바꿨을 수 있다.
+			_show_room())
+	add_child(saves)
 
 
 ## 경쟁전의 웨이브 수와 설명. 방장만 수를 바꾼다.
@@ -679,7 +723,7 @@ func _on_failed(reason: String) -> void:
 
 func _close_picker() -> void:
 	for child in get_children():
-		if child is TrialScreen:
+		if child is TrialScreen or child is SaveScreen:
 			child.queue_free()
 
 

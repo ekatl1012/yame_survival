@@ -17,6 +17,7 @@ const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(
 const PUNCH_GAP := 0.3
 const KEEP_GAP := 8.0 ## 공유기가 길을 닫지 않게 보내는 간격
 const JOIN_TIME := 5.0 ## 찾은 길로 이어 보는 시간
+const UID_LENGTH := 24
 const HELLO_TIME := 6.0
 const STALL_TIME := 25000 ## 이만큼(밀리초) 소식이 없으면 끊어진 것으로 본다.
 
@@ -26,10 +27,12 @@ var is_host := false
 var code: InviteCode ## 내가 보낼 코드
 var is_detoured := false ## VPN을 쓰거나 공유기가 두 겹인 것으로 보이는지
 var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. away는 지난 판의 결과를 아직 보고 있는지
-var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": ""} ## kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp이고 duel이면 빈 글, siege, tag, tail. waves: 경쟁전의 마지막 웨이브
+var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": "", "resume": {}} ## resume: 이어 할 판의 소개. 새 판이면 빈 사전. kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp이고 duel이면 빈 글, siege, tag, tail. waves: 경쟁전의 마지막 웨이브
 var is_playing := false
+var resume_slot := 0 ## 방장: 이어 할 판이 저장된 칸(PartySave)
 var coop: Coop ## 게임 쪽에서 받는 곳
 
+var _cards := {} ## 방장: 번호 -> {uid, nick}. 저장한 캐릭터의 주인을 찾는 데만 쓰고, 다른 사람에게는 알리지 않는다.
 var _port := 0
 var _hosts: Array = []
 var _door := PortDoor.new()
@@ -110,7 +113,7 @@ func others() -> Array:
 
 
 func my_card() -> Dictionary:
-	return {"name": SaveData.nickname, "look": SaveData.look.duplicate()}
+	return {"name": SaveData.nickname, "look": SaveData.look.duplicate(), "uid": SaveData.my_uid()}
 
 
 # --- 방 만들기 ---
@@ -380,12 +383,56 @@ func _add_member(id: int, card: Dictionary) -> void:
 		team += 1
 	var title := str(card.get("name", "")).left(SaveData.NICKNAME_LENGTH).strip_edges()
 	members[id] = {"name": title if title else "플레이어 %d" % (size() + 1), "look": card.get("look", {}), "color": free.pick_random(), "team": team}
+	var uid := str(card.get("uid", "")).left(UID_LENGTH)
+	if _cards.values().any(func(other): return other.uid == uid): # 한 컴퓨터에서 게임을 두 개 켰다.
+		uid = ""
+	_cards[id] = {"uid": uid, "nick": title}
 	changed.emit()
+
+
+## 방장: 저장한 캐릭터를 찾는 열쇠. 고유 번호가 없으면 이름을 쓴다.
+func key_of(id: int) -> String:
+	var card: Dictionary = _cards.get(id, {"uid": ""})
+	return card.uid if card.uid != "" else "~" + title(id)
+
+
+## 방장: 그 사람이 정한 닉네임. 정하지 않았으면 빈 문자열
+func nick_of(id: int) -> String:
+	return _cards.get(id, {"nick": ""}).nick
+
+
+## 방장: 그 칸에 저장한 판을 이어 하기로 한다. 놀이와 시련은 저장한 대로 맞춘다. 읽을 수 없으면 false
+func pick_save(at: int) -> bool:
+	var data := PartySave.peek(at)
+	if data.is_empty():
+		return false
+	resume_slot = at
+	rules.kind = "coop"
+	rules.play = data.play
+	rules.trial = data.trial
+	rules.resume = {"wave": data.wave, "theme": Waves.THEMES[data.theme].name, "mode": PartySave.mode_name(data), "people": data.people.values().map(func(one): return "%s Lv.%d" % [one.name, one.level])}
+	_share()
+	return true
+
+
+func drop_save_pick() -> void:
+	rules.resume = {}
+	_share()
+
+
+## 방장: 이어 할 판에 저장한 캐릭터가 있는 사람에게 그 레벨을 적는다.
+func _mark_kept() -> void:
+	var people: Dictionary = PartySave.peek(resume_slot).get("people", {}) if not rules.resume.is_empty() else {}
+	var found := PartySave.match_up(people, self)
+	for id: int in members:
+		members[id].kept = people[found[id]].level if found.has(id) else 0
 
 
 ## 방의 모습을 모두에게 알린다.
 func _share() -> void:
 	if is_host:
+		if not is_playing:
+			_mark_kept()
 		_room.rpc(members, rules)
 		changed.emit()
 
@@ -399,6 +446,7 @@ func _room(new_members: Dictionary, new_rules: Dictionary) -> void:
 
 func set_rule(key: String, value: String) -> void:
 	rules[key] = value
+	rules.resume = {} # 규칙을 바꾸면 새 판이다.
 	_share()
 
 
@@ -458,6 +506,7 @@ func come_back() -> void:
 	_passing.clear()
 	coop = null
 	if is_host:
+		rules.resume = {}
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = false
 		_mark_back(1)
 	else:
@@ -506,6 +555,7 @@ func _on_left(id: int) -> void:
 		return
 	var who := title(id)
 	members.erase(id)
+	_cards.erase(id)
 	if is_instance_valid(coop):
 		coop.on_left(id, who)
 	if is_host:

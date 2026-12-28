@@ -42,6 +42,7 @@ var pot: TrialPot ## 함께 정하는 히든 시련
 var theme_pot: ThemePot ## 함께 고르는 다음 테마
 var _purses := {} ## 방장: 번호 -> 가진 YAME DICE
 var duel: Duel ## 경쟁전이 아니면 null
+var keeper: PartySave ## 판을 저장하고 잇는다. 경쟁전이면 null
 var camp: Camp ## 모닥불 지키기가 아니면 null
 
 var _game: Game
@@ -96,6 +97,8 @@ func _ready() -> void:
 	if Waves.play == "camp":
 		camp = Camp.new(self, _game)
 		add_child(camp)
+	if not is_duel():
+		keeper = PartySave.new(self, _game)
 	_friends = FriendsView.new(self, _game)
 	_game.add_over_dark(_friends)
 	tossed = TossedItems.new(self, _game)
@@ -215,6 +218,8 @@ func toughen(enemy: Enemy, ratio: float) -> void:
 
 
 func _exit_tree() -> void:
+	if keeper:
+		keeper.flush()
 	for other: RemotePlayer in others.values():
 		if not other.is_inside_tree():
 			other.free()
@@ -341,6 +346,22 @@ func loot_scale() -> float:
 
 # --- 들어오고 나가기 ---
 
+## 저장한 판을 잇는 중인지
+func is_resuming() -> bool:
+	return keeper != null and not Party.now.rules.resume.is_empty()
+
+
+## 방장: 저장한 캐릭터를 나눠 준다. 다른 사람은 올 때까지 기다린다.
+func resume() -> void:
+	if is_host() and not keeper.deal(Party.now.resume_slot):
+		Party.now._fail("저장한 판을 읽지 못했습니다")
+
+
+## 저장한 판에서 쓰러져 있었다.
+func lie_down() -> void:
+	Party.now.tell("lying")
+
+
 func arrive() -> void:
 	_wait_for_others()
 	_send_gear()
@@ -390,7 +411,7 @@ func on_left(id: int, who: String) -> void:
 	if is_host():
 		_check_arrived()
 		_check_ready()
-		_check_over()
+		_check_over(true)
 
 
 func on_broken(reason: String) -> void:
@@ -499,11 +520,14 @@ func fell() -> void:
 		_check_over()
 
 
-func _check_over() -> void:
+## is_left: 누가 나가서 살피는 것이다. 연결이 끊겨 끝난 판은 저장한 것을 남긴다.
+func _check_over(is_left := false) -> void:
 	if duel:
 		duel.check()
 		return
 	if is_host() and not is_over and _game.player.dead and standing().is_empty():
+		if not is_left:
+			keeper.drop()
 		Party.now.tell("over")
 		_on_over()
 
@@ -568,6 +592,8 @@ func step(delta: float) -> void:
 		camp.step(delta)
 	if not shares():
 		return
+	if keeper:
+		keeper.step(delta)
 	condition.step(delta)
 	ally_link.step(delta)
 	news.step(delta)
@@ -1016,6 +1042,10 @@ func take(from: int, kind: String, args: Array) -> void:
 				_game.notice("%s 님이 쓰러졌습니다" % Party.now.title(from))
 				_game.watch(eye())
 				_check_over()
+		"lying":
+			if other:
+				other.fall()
+				_game.watch(eye())
 		"waiting": _chosen[from] = true
 		"arrived" when is_host():
 			_purses[from] = args[0]

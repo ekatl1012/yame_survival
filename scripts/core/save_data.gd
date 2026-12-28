@@ -18,6 +18,7 @@ const DEFAULT_LOOK := {
 	"hair_style": Styles.BASIC, "eye_style": Styles.BASIC, "outfit": Styles.BASIC, "body": Styles.BASIC,
 } ## 색(eyes2는 오드아이의 다른 쪽, dye는 옷 색이고 비면 옷마다 본래의 색)과 종류(Styles.LIST)
 const NICKNAME_LENGTH := 8
+const RECORD_NAME_LENGTH := 12
 const KEYS := { ## 조작마다 처음에 정해진 키. 첫 번째만 바꿀 수 있고, 나머지는 늘 함께 듣는다.
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
@@ -54,6 +55,7 @@ var is_dev := false ## 개발자 모드. 게임을 끄면 풀린다.
 var look: Dictionary = DEFAULT_LOOK.duplicate()
 var records: Array = []
 var nickname := ""
+var uid := "" ## 다인전에서 저장한 캐릭터의 주인을 알아보는 고유 번호. 처음 쓸 때 만든다. my_uid()로 읽을 것
 var skins: Array[String] = [] ## 얻은 스킨(Skins.LIST). 죽어도 남는다. 입은 스킨은 look.costume
 var styles: Array[String] = [] ## YAME DICE로 연 머리, 눈, 옷. "갈래/이름". 죽어도 남는다.
 var emotes := {} ## YAME DICE로 연 이모지의 칸("9", "0") -> 직접 적은 말. 죽어도 남는다.
@@ -69,6 +71,9 @@ var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일:
 var keys := {} ## 조작 -> 고른 물리 키 번호. 0이면 비어 있다. 개발자 모드와 함께 쓴다.
 var hides_hp := false ## 지혜의 왕: 적의 체력 숫자를 껐는지
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
+var star_favs: Array[String] = [] ## TABLE에서 즐겨찾기한 별. 넣은 차례대로
+var star_goal := "" ## TABLE에서 목표로 삼은 별
+var star_seen := "" ## TABLE에서 마지막에 보던 화면의 별. 첫 화면이면 ""
 var feat_hints: Array[String] = [] ## 이루기 전에 YAME DICE로 과제 내용을 연 숨은 업적. 죽어도 남는다.
 
 var _toast := FeatToast.new()
@@ -247,6 +252,16 @@ func set_nickname(text: String) -> void:
 	save_file()
 
 
+## 이 기록의 고유 번호. 없으면 만들어 적는다. 인터넷 주소나 컴퓨터와는 상관없는 무작위 글자다.
+func my_uid() -> String:
+	if uid == "" and _is_unread:
+		_read_late()
+	if uid == "":
+		uid = Crypto.new().generate_random_bytes(12).hex_encode()
+		save_file()
+	return uid
+
+
 ## 소환한 아군의 이름. 닉네임을 정하지 않았으면 무기 이름만 쓴다.
 func ally_name(weapon: String) -> String:
 	return weapon if nickname.is_empty() else "%s/%s" % [nickname, weapon]
@@ -258,6 +273,33 @@ func add_record(record: Dictionary) -> bool:
 	if save_file():
 		return true
 	records.pop_front()
+	return false
+
+
+## 저장한 프로필의 이름을 바꾼다. 비우면 이름을 뗀다. 파일에 남기지 못하면 되돌리고 false
+func rename_record(index: int, text: String) -> bool:
+	var record: Dictionary = records[index]
+	var before := str(record.get("name", ""))
+	_name_record(record, text.strip_edges().left(RECORD_NAME_LENGTH))
+	if save_file():
+		return true
+	_name_record(record, before)
+	return false
+
+
+func _name_record(record: Dictionary, name: String) -> void:
+	if name.is_empty():
+		record.erase("name")
+	else:
+		record.name = name
+
+
+## 저장한 프로필을 지운다. 최고 웨이브는 따로 적어 두어서 줄지 않는다. 파일에 남기지 못하면 되돌리고 false
+func erase_record(index: int) -> bool:
+	var record: Dictionary = records.pop_at(index)
+	if save_file():
+		return true
+	records.insert(index, record)
 	return false
 
 
@@ -435,6 +477,7 @@ static func hash_key(password: String) -> String:
 func _forget() -> void:
 	look = DEFAULT_LOOK.duplicate()
 	nickname = ""
+	uid = ""
 	records = []
 	skins.clear()
 	_later_skins = []
@@ -450,6 +493,9 @@ func _forget() -> void:
 	feats.clear()
 	feat_gifts.clear()
 	feat_hints.clear()
+	star_favs.clear()
+	star_goal = ""
+	star_seen = ""
 	deeds.clear()
 	hides_hp = false
 
@@ -465,7 +511,7 @@ func save_file() -> bool:
 
 
 func _record() -> Dictionary:
-	return {"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp, "keys": keys}
+	return {"nickname": nickname, "uid": uid, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "star_favs": star_favs, "star_goal": star_goal, "star_seen": star_seen, "deeds": deeds, "hides_hp": hides_hp, "keys": keys}
 
 
 ## 읽지 못한 기록을 비운 채 덮어쓰지 않는다. 여러 번 읽어 보고, 안 되면 다 쓰고 이름을 못 바꾼 것, 지난번의 사본 순으로 쓴다.
@@ -578,7 +624,12 @@ func _take(data: Dictionary) -> void:
 					skins.append(id)
 	if data.get("feat_hints") is Array:
 		feat_hints.assign(data.feat_hints.filter(func(id): return id is String))
+	if data.get("star_favs") is Array:
+		star_favs.assign(data.star_favs.filter(func(id): return id is String))
+	star_goal = str(data.get("star_goal", ""))
+	star_seen = str(data.get("star_seen", ""))
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)
+	uid = str(data.get("uid", "")).left(Party.UID_LENGTH)
 	if data.get("defeated") is Dictionary:
 		defeated = data.defeated
 	if data.get("trials") is Dictionary:

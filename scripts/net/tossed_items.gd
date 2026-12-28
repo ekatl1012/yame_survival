@@ -35,6 +35,20 @@ func toss(item: Dictionary) -> bool:
 	return true
 
 
+## 방장: 바닥에 놓인 것들. 저장할 때 쓴다.
+func lying() -> Array:
+	return _floor.values().map(func(thing): return {"item": thing.item, "at": thing.at})
+
+
+## 방장: 저장한 것들을 도로 놓는다. 누가 던진 것도 아니라 아무나 바로 줍는다.
+func put_back(list: Array) -> void:
+	for thing: Dictionary in list:
+		var news := [_next, thing.item, thing.at, thing.at, 0]
+		_next += 1
+		Party.now.tell("tossed", news)
+		_on_tossed(1, news)
+
+
 func _send(item: Dictionary, from: Vector2, at: Vector2) -> void:
 	Party.now.tell("toss", [item, from, at], 1)
 
