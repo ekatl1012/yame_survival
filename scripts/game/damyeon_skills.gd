@@ -98,7 +98,7 @@ func _closest() -> Array[Enemy]:
 func _cast_branch() -> void:
 	var reach := _range() * Balance.BRANCH_REACH
 	_game.note(QUOTE, LIGHT)
-	_play("branch", _middle(), _player.facing.angle(), reach / 116.0)
+	_play(_player.hero.fx("branch"), _middle(), _player.facing.angle(), reach / 116.0)
 	if not await _wait(0.22):
 		return
 	_game.shake(7.0)
@@ -192,13 +192,13 @@ func _on_unveiled(on: bool) -> void:
 func _pull_and_push() -> void:
 	var center := _middle()
 	var radius := _range() * 2.2
-	_play("ao", center)
+	_play(_player.hero.fx("ao"), center)
 	for enemy in _in_circle(center, radius):
 		_copies.office.pull(enemy)
 	if not await _wait(0.45):
 		return
 	center = _middle()
-	_play("aka", center)
+	_play(_player.hero.fx("aka"), center)
 	_game.shake(4.0)
 	for enemy in _in_circle(center, radius * 0.7):
 		_strike_extra(enemy, _stats.roll_damage("mag") * 2)

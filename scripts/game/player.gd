@@ -692,6 +692,7 @@ func open_tech(star: Dictionary) -> bool:
 		return false
 	inventory.fate_points -= star.cost
 	gain_tech(star)
+	Feats.learn(hero.skin(), star.id)
 	return true
 
 

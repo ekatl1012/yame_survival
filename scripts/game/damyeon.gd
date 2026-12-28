@@ -109,7 +109,9 @@ func start_wave() -> void:
 func finish_wave() -> void:
 	story = 0
 	_story_last = ""
-	blind_left = 0.0
+	if blind_left > 0.0: # 다시 쓰지 않으면 다음 웨이브에도 벗은 모습으로 남는다.
+		blind_left = 0.0
+		unveiled.emit(false)
 
 
 # --- 붙는 값 ---

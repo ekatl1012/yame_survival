@@ -38,7 +38,8 @@ static func enters_block(wave: int) -> bool:
 
 
 ## 다음 보스 앞에서 채워 주는 것. 건너뛴 웨이브에서 얻었을 만큼
-static func supply(player: Player, next: int) -> void:
+## is_crushed: 퀸의 마지막 판 뒤집기에 맞았다. 그 피해까지 회복해 버리면 맞지 않은 것과 같아서, 깎인 만큼은 남긴다.
+static func supply(player: Player, next: int, is_crushed := false) -> void:
 	var is_first := next <= FIRST
 	var xp := 0
 	for wave in range(1 if is_first else next - STEP + 1, next):
@@ -47,5 +48,5 @@ static func supply(player: Player, next: int) -> void:
 	player.stats.add_xp(roundi(xp))
 	for i in FIRST_ITEMS if is_first else 1:
 		player.inventory.add(Items.roll(Waves.pick_theme()))
-	player.heal(player.stats.max_hp())
+	player.heal(maxf(player.stats.max_hp() * (1.0 - Queen.LAST_RATIO if is_crushed else 1.0) - player.hp, 0.0))
 	player.restore_mp(1.0)

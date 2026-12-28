@@ -328,9 +328,9 @@ func _warn_last() -> void:
 	last_warning.emit()
 	_prepare("flip", LAST_WARNING * _tempo)
 	danger.warn(self, _board.cells().filter(func(at): return at not in safe), LAST_WARNING * _tempo, func(fighters: Array[Fighter]):
-		crushed = fighters
-		_crush(fighters, LAST_RATIO)
-		fallen.emit(_player in fighters and not _is_flip_proof(_player)), safe)
+		crushed = fighters.filter(func(f): return not _is_flip_proof(f))
+		_crush(crushed, LAST_RATIO)
+		fallen.emit(_player in crushed), safe)
 
 
 func _crush(fighters: Array[Fighter], ratio: float) -> void:

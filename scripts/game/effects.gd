@@ -62,6 +62,8 @@ const SHEETS := {
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
 	"vigil_clock": [12, 0.6], "vigil_clock_top": [12, 0.6], "vigil_ground": [12, 0.65], "vigil_harpoon": [12, 0.6], "vigil_wing": [10, 0.42], "vigil_wing2": [10, 0.42], "vigil_staff": [10, 0.5],
 	"pan_fun": [8, 0.42], "pan_unwrap2": [9, 0.6], "pan_unwrap3": [9, 0.65], "pan_dash": [8, 0.42], "pan_throw": [4, 0.24], "pan_sword": [4, 0.5],
+	"rose_ring": [6, 0.24], "rose_stab": [6, 0.24], "rose_cut": [7, 0.3], "rose_swat": [6, 0.28], "rose_throw": [8, 0.4], "rose_dance": [8, 0.5], "rose_plunge": [9, 0.5], "rose_burst": [7, 0.42], "ring_slam": [7, 0.38],
+	"contract_ao": [12, 0.5], "contract_aka": [12, 0.6], "wings_glory": [10, 0.6],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -79,6 +81,7 @@ var tells_numbers := false ## 보스가 움직이는 동안. 보스가 띄운 �
 var is_echo := false ## 다른 사람이 그린 것을 옮겨 그리는 중
 
 const PETAL := preload("res://assets/ui/petal.png")
+const ROSE := preload("res://assets/ui/petal_rose.png") ## [ 신부 ]가 새긴 매화
 const WATCHED := preload("res://assets/ui/ill_watched.png")
 const EXPOSED := preload("res://assets/ui/ill_exposed.png")
 const STAINED := {"light": preload("res://assets/ui/stain_light.png"), "dark": preload("res://assets/ui/stain_dark.png")}
@@ -116,6 +119,9 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 		var sheet := player.luna.sheet(kind)
 		if not gray and player.hero.fx(sheet) != sheet: # 커서 몸을 가리므로 뒤에 그린다.
 			sheet = player.hero.fx(sheet)
+			if kind.begins_with("yukhap"): # 부케가 몸을 가리지 않아 그대로 앞에 그린다.
+				play(sheet, at, angle, size)
+				return
 			play_behind(sheet, at, size, false, Color.WHITE, angle)
 			if SHEETS.has(sheet + "_top"): # 몸의 앞에 겹쳐 그리는 몫
 				play(sheet + "_top", at, angle, size)
@@ -440,7 +446,7 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(Rei.CUT_ICONS[kind])
 	_draw_icons(top - Vector2(0, 10.0 if ills.plum > 0 else 0.0), icons)
 	for i in ills.plum: # 매화는 꽃잎으로
-		draw_texture(PETAL, (enemy.position + Vector2((i - ills.plum / 2.0) * 9.0, -enemy.height() - 16.0)).round())
+		draw_texture(ROSE if player.hero.costume == "seolui_bride" else PETAL, (enemy.position + Vector2((i - ills.plum / 2.0) * 9.0, -enemy.height() - 16.0)).round())
 	var at := (enemy.position + Vector2(-2.5 * dots.size(), -enemy.height() - 6.0)).round()
 	for i in dots.size():
 		draw_rect(Rect2(at + Vector2(i * 5, 0), Vector2(5, 5)), UiKit.NIGHT)

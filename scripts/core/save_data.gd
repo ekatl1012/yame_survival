@@ -311,8 +311,8 @@ func claim_feat(feat: Dictionary) -> bool:
 		return false
 	feat_gifts.append(feat.id)
 	yame_dice += feat.get("dice", 0)
-	if feat.has("skin_gift"):
-		add_skin(feat.skin_gift)
+	for id: String in Feats.skin_gifts(feat):
+		add_skin(id)
 	return save_file()
 
 
@@ -573,8 +573,9 @@ func _take(data: Dictionary) -> void:
 	if data.get("feat_gifts") is Array:
 		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
 		for feat: Dictionary in Feats.LIST: # 옛 버전으로 한 번 켜면 그때 없던 스킨은 지워진다.
-			if feat.has("skin_gift") and feat.id in feat_gifts and feat.skin_gift not in skins:
-				skins.append(feat.skin_gift)
+			for id: String in Feats.skin_gifts(feat) if feat.id in feat_gifts else []:
+				if id not in skins:
+					skins.append(id)
 	if data.get("feat_hints") is Array:
 		feat_hints.assign(data.feat_hints.filter(func(id): return id is String))
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)

@@ -3,6 +3,8 @@ extends Node2D
 ## 한 판의 진행: 웨이브, 전투, 보상, 사망.
 
 const REPAY_COLOR := Color("b06cf0") ## 불의의 시련에서 돌려받는 피해
+const PAIR := ["seolui", "seonghyeon"] ## 1초 이내로 함께 쓰러뜨리면 업적이 되는 두 보스
+const PAIR_TIME := 1.0
 const COPY_STRIKE := 2.2 ## 보스 공운루가 베낀 공격의 피해(보스 공격력의 배수)
 const COPY_SKILL := 2.8
 const COPY_BLOCK := 1.4 ## 기능 차단은 약하게 베낀다.
@@ -23,6 +25,7 @@ var rush_order := [] ## 연속 보스전에서 만날 [테마, 보스]. 참가�
 var tally := Tally.new() ## 스킬마다 준 피해와 마지막에 맞은 공격
 var kills := 0
 var elapsed := 0.0
+var _pair_down := {} ## PAIR의 보스 -> 쓰러진 때
 const ILLS_AT_ONCE := 8 ## 한 프레임에 도감과 견주는 상태 이상의 수
 
 var _ill_turn := 0
@@ -1286,7 +1289,7 @@ func _finish_rush() -> void:
 		return
 	player.inventory.fate_points += Balance.WAVE_FATE_POINTS + Balance.BOSS_FATE_POINTS + Trials.extra_fate()
 	if not player.dead:
-		Rush.supply(player, wave + Rush.STEP)
+		Rush.supply(player, wave + Rush.STEP, _stagger_next)
 	_hud.banner("%d번째 보스 클리어" % beaten, "남은 보스 %d" % (rush_order.size() - beaten))
 	_cards = Cards.draw(3).map(func(card): return card.id)
 	_autosave()
@@ -1604,7 +1607,7 @@ func _start_queen() -> void:
 		_tilting.tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.boss_tempo(wave))))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.noted.connect(func(text): tally.hear(queen, text, elapsed))
-	queen.fallen.connect(_on_explosion)
+	queen.fallen.connect(func(_player_hit: bool): _on_explosion(player in queen.crushed)) # 다인전의 퀸은 다른 사람을 노리고 있을 수 있다.
 	if coop:
 		coop.meet([queen] as Array[Boss])
 
@@ -2594,6 +2597,19 @@ func on_slain(enemy: Enemy, skill: String) -> void:
 	if coop and coop.is_host() and not coop.is_duel():
 		Party.now.tell("team_slain", [kind, faction, skill])
 	credit_slain(kind, faction, skill)
+	_credit_pair(kind)
+
+
+## 유설의와 이성현이 거의 같은 때에 쓰러졌으면, 둘을 함께 쓰러뜨린 것으로도 친다.
+func _credit_pair(kind: String) -> void:
+	if kind not in PAIR:
+		return
+	var other: String = PAIR[1 - PAIR.find(kind)]
+	if elapsed - float(_pair_down.get(other, -INF)) <= PAIR_TIME:
+		if coop and coop.is_host() and not coop.is_duel():
+			Party.now.tell("team_slain", ["+".join(PAIR), "", ""])
+		credit_slain("+".join(PAIR), "", "")
+	_pair_down[kind] = elapsed
 
 
 ## 퀸이 살아 있는 동안 나이트가 쓰러졌다. 이것도 보스처럼 같은 팀 누구의 것이어도 된다.

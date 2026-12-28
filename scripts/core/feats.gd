@@ -15,9 +15,10 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## 보상은 업적 탭에서 받는다. fate: 새 판을 시작할 때마다 더 갖는 운명점, dice: 한 번 받는 YAME DICE, low와 high: 내 피해 주사위의 최솟값과 최댓값에 늘 더하는 값, elf_power와 elf_hurt: 엘프에게 가하고 받는 피해(%),
 ## index_power, finger_power, gayeomae_power, unru_power: 검지, 다른 손가락, 가여매, 공운루에게 가하는 피해(%, arganess_power부터도 같다. GROUPS의 무리도 된다). office_hurt: 피스 사무소 보스에게 받는 피해(%)가 줄어드는 만큼,
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
-## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
+## couple: 두 사람의 스킨을 다 얻었거나, 그 스킨을 하나씩 입은 두 사람이 한 팀으로 다인전을 하면 이룬다.
+## skin_gift: 받으면 얻는 스킨(둘이면 +로 잇는다), prize: 그 밖의 보상을 적은 글
 ## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
-## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서, alone이면 소환수도 팀원도 없이. also는 함께 쳐주는 스킨. deeds: 여러 판에 걸쳐 모두 해야 하는 일
+## learn: 그 스킨(skin)을 입고 새길 별(star). closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서, alone이면 소환수도 팀원도 없이. also는 함께 쳐주는 스킨. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## lose: 그 스킨(skin)을 입고 등급이 grade 이상인 아이템을 장착했거나 가방에 넣은 채, 나나 같은 팀의 누구든(소환수도) 쓰러지기
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
@@ -101,14 +102,17 @@ const LIST: Array[Dictionary] = [
 	{"id": "fall_sila", "name": "버릇 고쳐야겠지?", "task": "실라 스킨을 입고 벤시에게 사망", "deed": "fall_sila", "fall": {"skin": "sila", "foe": "banshee"}, "who": "sila", "secret": true, "skin_gift": "sila_knot"},
 	{"id": "fall_queen", "name": "가족을 위한 희생은... 아프단 걸 알기에", "task": "에카 스킨을 입고 퀸의 '받아들일 수 없는'에 사망", "deed": "fall_queen", "fall": {"skin": "eka", "foe": "queen_flip"}, "who": "eka", "secret": true, "skin_gift": "ieum_end"},
 	{"id": "fall_callisto", "name": "당신. ...예술적이지 않네요.", "task": "칼리스토 스킨을 장착한 채로 아군 없이 거미집에서 사망", "deed": "fall_callisto", "fall": {"skin": "callisto", "also": ["callisto_nohat"], "theme": "web", "alone": true}, "who": "callisto", "secret": true, "skin_gift": "callisto_arcas"},
+	{"id": "judge_damyeon", "name": "당신이 악(惡)이라 칭한다면", "task": "이담연 스킨을 장착한 채로 죄악을 보는 눈 해금, 또는 표필현 쓰러뜨리기", "deed": "judge_damyeon", "slay": [{"skins": ["damyeon"], "foes": ["pilhyeon"]}], "learn": {"skin": "damyeon", "star": "sie_eye"}, "who": "damyeon", "secret": true, "skin_gift": "damyeon_wings"},
+	{"id": "love_ways", "name": "멸망한 세계에서 사랑하는 세가지 방법", "task": "이성현, 유설의 스킨을 장착한 팀원끼리 멀티 플레이, 또는 두 사람의 별 전부 해금, 또는 보스 이성현과 유설의를 1초 이내로 함께 쓰러뜨리기", "deed": "love_ways", "couple": ["seolui", "seonghyeon"], "slay": [{"foes": ["seolui+seonghyeon"]}], "who": "seolui+seonghyeon", "item": "couple_ring", "secret": true, "skin_gift": "seolui_bride+seonghyeon_groom"},
+	{"id": "slay_sila", "name": "'신뢰'하는 동료들에게", "task": "메이블 스킨을 입고 실라 쓰러뜨리기", "deed": "slay_sila", "slay": [{"skins": ["mable"], "foes": ["sila"]}], "who": "mable", "secret": true, "terra2_power": 5},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]
 ## 보상이 함께 붙는 보스의 무리
-const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"]}
+const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
 const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low": "주사위 최솟값 +%d", "high": "주사위 최댓값 +%d", "elf_power": "엘프에게 가하는 피해 +%d%%", "elf_hurt": "엘프에게 받는 피해 +%d%%",
 	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
-	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
+	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "terra2_power": "테라기담 2 소속에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
 	"mourn_power": "사망해 있는 팀원이 있을 경우, 가하는 피해 +%d%%", "mourn_guard": "사망해 있는 팀원이 있을 경우, 받는 피해 -%d%%", "mending": "받는 회복 +%d%%"}
 const CURES: Array[String] = ["sie_heal", "sila_135", "bloom_field", "firm_bandage", "stitch"] ## 회복이 목적인 스킬. "생명의 칼날"에 쓴다.
 const STREAK := 3 ## 주사위가 이만큼 이어서 최솟값이나 최댓값이면 이룬다.
@@ -130,7 +134,7 @@ static func is_met(feat: Dictionary) -> bool:
 	if feat.has("deeds"):
 		return feat.deeds.all(func(deed): return deed in SaveData.deeds)
 	if feat.has("deed"):
-		return feat.deed in SaveData.deeds
+		return feat.deed in SaveData.deeds or feat.has("couple") and feat.couple.all(func(id): return id in SaveData.skins)
 	return feat.has("skin") and Array(feat.skin.split("+")).all(func(id): return id in SaveData.skins)
 
 
@@ -142,6 +146,7 @@ static func _chapter(chapter: String) -> Array:
 static func power_against(enemy: Enemy) -> float:
 	var sum := gift("elf_power") if Elvenheim.is_elf(enemy) else 0
 	sum += gift(enemy.faction + "_power") if enemy.faction else 0
+	sum += gift("terra2_power") if enemy is AyaoMob else 0 # 아야오도 테라기담 2 소속이다.
 	if enemy.is_boss:
 		sum += gift(enemy.kind_id + "_power") if REWARDS.has(enemy.kind_id + "_power") else 0
 		for group: String in GROUPS:
@@ -162,7 +167,7 @@ static func slay(costume: String, kind: String, faction: String, skill: String, 
 	var skin := Skins.base(costume)
 	for feat in LIST:
 		for way: Dictionary in feat.get("slay", []):
-			if skin in way.skins and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill and not way.get("closed", []).any(techs.has):
+			if skin in way.get("skins", [skin]) and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill and not way.get("closed", []).any(techs.has):
 				SaveData.do_deed(feat.deed)
 	if skin == "gayeomae" and kind in GROUPS.office and kind != skin:
 		SaveData.do_deed("parted_" + kind)
@@ -194,6 +199,23 @@ static func cast(costume: String, skill: String) -> void:
 		SaveData.do_deed("cure_rei")
 
 
+## 다인전을 하고 있다. mates는 같은 팀 사람들이 입은 스킨. 두 스킨 중 하나를 입은 사람만 이룬다.
+static func meet(costume: String, mates: Array) -> void:
+	var mine := Skins.base(costume)
+	for feat in LIST:
+		var couple: Array = feat.get("couple", [])
+		if mine in couple and mates.any(func(mate): return Skins.base(mate) in couple and Skins.base(mate) != mine):
+			SaveData.do_deed(feat.deed)
+
+
+## 별을 새겼다.
+static func learn(costume: String, star: String) -> void:
+	for feat in LIST:
+		var way: Dictionary = feat.get("learn", {})
+		if not way.is_empty() and way.skin == Skins.base(costume) and way.star == star:
+			SaveData.do_deed(feat.deed)
+
+
 static func has_stats(feat: Dictionary, stats: PlayerStats) -> bool:
 	return feat.has("stats") and stats.full().values().min() >= feat.stats
 
@@ -210,7 +232,7 @@ static func title(feat: Dictionary) -> String:
 
 static func reward_text(feat: Dictionary) -> String:
 	if feat.has("skin_gift"):
-		return "스킨 " + Skins.LIST[feat.skin_gift].name
+		return ", ".join(skin_gifts(feat).map(func(id): return "스킨 " + Skins.LIST[id].name))
 	if feat.has("prize"):
 		return feat.prize
 	return ", ".join(REWARDS.keys().filter(func(key): return feat.has(key)).map(func(key): return REWARDS[key] % feat[key]))
@@ -218,12 +240,17 @@ static func reward_text(feat: Dictionary) -> String:
 
 ## 업적에 딸린 대사: 보상으로 주는 스킨의 것. 없으면 빈 목록
 static func lines(feat: Dictionary) -> Array:
-	return Skins.LIST[feat.skin_gift].get("lines", []) if feat.has("skin_gift") else []
+	return Skins.LIST[skin_gifts(feat)[0]].get("lines", []) if feat.has("skin_gift") else []
+
+
+## 보상으로 주는 스킨들
+static func skin_gifts(feat: Dictionary) -> Array:
+	return Array(feat.get("skin_gift", "").split("+", false))
 
 
 ## 그 스킨을 보상으로 주는 업적. 없으면 빈 사전
 static func of_skin(id: String) -> Dictionary:
-	var at := LIST.find_custom(func(feat): return feat.get("skin_gift", "") == id)
+	var at := LIST.find_custom(func(feat): return id in skin_gifts(feat))
 	return LIST[at] if at >= 0 else {}
 
 

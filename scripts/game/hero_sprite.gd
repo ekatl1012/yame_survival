@@ -258,7 +258,9 @@ const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: �
 	{"sheet": preload("res://assets/sprites/boss_matthias_s3.png"), "moves": "res://assets/sprites/move_matthias_s3.png"},
 	{"sheet": preload("res://assets/sprites/boss_matthias_s4.png"), "moves": "res://assets/sprites/move_matthias_s4.png"},
 ]
-const OTHER_FORMS := {"ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
+const OPEN_WINGS := {"sheet": preload("res://assets/sprites/boss_damyeon_wings_open.png"), "moves": "res://assets/sprites/move_damyeon_wings_open.png"} ## 눈을 가린 날개를 펼친 이담연
+const OPENING := {"moves": ["unveil"], "wind": 0.4} ## 눈을 가린 날개가 펼쳐지는 동작
+const OTHER_FORMS := {"damyeon_wings": OPEN_WINGS, "ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
 signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
 
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
@@ -591,6 +593,8 @@ func set_revealed(on: bool) -> void:
 		_skin.texture = OTHER_FORMS[costume].sheet if on else Skins.LIST[costume].sheet
 		if _motion:
 			_motion.texture = load(OTHER_FORMS[costume].moves) if on else SkinMoves.sheet(costume)
+	elif costume == "damyeon_wings":
+		_spread_wings()
 	elif costume == Sienaid.ID:
 		_skin.texture = BARE_SIENAID.sheet if on else Skins.LIST.sienaid.sheet
 		if _motion:
@@ -744,8 +748,19 @@ func set_peel(stage: int) -> void:
 		_put("weapon", load(PEELED[stage]))
 
 
-## 어떤 최강의 안대를 벗으면 머리의 장비가 보이지 않는다.
+func _spread_wings() -> void:
+	_skin.texture = OPEN_WINGS.sheet if _is_unveiled else Skins.LIST.damyeon_wings.sheet
+	if _motion:
+		_motion.texture = load(OPEN_WINGS.moves) if _is_unveiled else SkinMoves.sheet("damyeon_wings")
+
+
+## 어떤 최강의 안대를 벗으면 머리의 장비가 보이지 않는다. [ 눈을 가린 날개 ]는 눈의 날개를 펼친다.
 func set_unveiled(on: bool) -> void:
+	if costume == "damyeon_wings" and on != _is_unveiled:
+		_is_unveiled = on
+		_spread_wings()
+		if on:
+			_perform(OPENING, false)
 	_is_unveiled = on
 	_sprites.head.visible = not on and _sheets.head.resource_path == WORN.blindfold
 

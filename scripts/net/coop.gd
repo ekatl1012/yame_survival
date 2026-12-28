@@ -548,6 +548,7 @@ func step(delta: float) -> void:
 	_game.player.friends.assign(standing().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)))
 	_tally_wait -= delta
 	if _tally_wait <= 0.0:
+		Feats.meet(_game.player.hero.skin(), others.values().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)).map(func(other): return other.hero.skin()))
 		_tally_wait += TALLY_TICK
 		tell_tally()
 	_state_wait -= delta

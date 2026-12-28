@@ -27,6 +27,11 @@ func _range() -> float:
 	return super() * (1.0 if _is_copy else 1.0 + _player.inventory.effect("reach", Seolui.ID))
 
 
+## 그 스킨의 그림. 베낀 스킬은 본래 그림으로 나온다.
+func _fx(sheet: String) -> String:
+	return sheet if _is_copy else _player.hero.fx(sheet)
+
+
 # --- 매화 ---
 
 ## 매화를 새긴다. 빙검매화를 열었으면 3이 되는 순간 얼어붙는다.
@@ -49,7 +54,7 @@ func burst(enemy: Enemy) -> void:
 		return
 	enemy.ills.plum = 0
 	var at := enemy.position
-	_game.effects.play("plum_burst", at + Vector2(0, -12), 0.0, 0.8 + count * 0.2)
+	_game.effects.play(_fx("plum_burst"), at + Vector2(0, -12), 0.0, 0.8 + count * 0.2)
 	var damage := 0.0
 	for i in count:
 		damage += _player.stats.roll_damage("str") * Balance.PLUM_BURST
@@ -78,7 +83,7 @@ func _thunder(enemy: Enemy, at: Vector2) -> void:
 	if ILLUSIONS[face] != "":
 		_game.effects.number(at + Vector2(0, -34), ILLUSIONS[face], THUNDER_COLOR, 0.9, 24)
 	if face == 6:
-		_game.effects.play("plum_burst", at + Vector2(0, -12), 0.0, 1.4)
+		_game.effects.play(_fx("plum_burst"), at + Vector2(0, -12), 0.0, 1.4)
 		_game.shake(3.0)
 	_game.extra_hit(enemy, _player.stats.roll_damage("str") * Balance.THUNDER[face - 1] * _player.stats.skill_mult() * _player.power(), THUNDER_COLOR)
 
@@ -88,7 +93,7 @@ func _thunder(enemy: Enemy, at: Vector2) -> void:
 ## 검집치기: 매화를 터뜨린 뒤 새로 새긴다.
 func _cast_scabbard() -> void:
 	var length := _range() * Balance.SCABBARD_REACH
-	_play("scabbard", _middle(), _player.facing.angle(), length / 50.0)
+	_play(_fx("scabbard"), _middle(), _player.facing.angle(), length / 50.0)
 	for enemy in _game.targets_in_arc(_middle(), _player.facing, length):
 		if not _hit("scabbard", enemy, _stats.roll_damage("str") * 2.0, _player.facing * 120.0) and enemy in _game.enemies:
 			enemy.stun(_time(Balance.SCABBARD_STUN_BOSS if enemy.is_boss else Balance.SCABBARD_STUN))
@@ -102,7 +107,7 @@ func _cast_sakjal() -> void:
 	targets.sort_custom(func(a, b): return a.position.distance_squared_to(_player.position) < b.position.distance_squared_to(_player.position))
 	targets = targets.slice(0, Balance.SAKJAL_HITS)
 	_game.aimed = targets.size()
-	_play("sakjal", _middle(), _player.facing.angle(), length / 120.0)
+	_play(_fx("sakjal"), _middle(), _player.facing.angle(), length / 120.0)
 	for enemy in targets:
 		var way := _player.position.direction_to(enemy.position)
 		var gap := _player.position.distance_to(enemy.position)
@@ -127,7 +132,7 @@ func _cast_wolnyeo() -> void:
 		if i > 0 and not await _wait(Balance.WOLNYEO_EVERY):
 			return
 		var radius := _range() * Balance.WOLNYEO_RADIUS
-		_play("wolnyeo", _middle(), i * 1.3, radius / 56.0, false, i % 2 == 1)
+		_play(_fx("wolnyeo"), _middle(), i * 1.3, radius / 56.0, false, i % 2 == 1)
 		for enemy in _in_circle(_middle(), radius):
 			_hit("wolnyeo", enemy, _stats.roll_damage("str") * 0.6, _player.position.direction_to(enemy.position) * 40.0)
 
@@ -144,7 +149,7 @@ func _cast_plunge() -> void:
 	if not await _wait(0.2):
 		return
 	var radius := _range() * Balance.PLUNGE_RADIUS
-	_play("plunge", _player.position + Vector2(0, -30.0 * radius / 80.0), 0.0, radius / 80.0)
+	_play(_fx("plunge"), _player.position + Vector2(0, -30.0 * radius / 80.0), 0.0, radius / 80.0)
 	_game.flash(THUNDER_COLOR, 0.2, 0.35)
 	_game.shake(9.0)
 	for enemy in _in_circle(_player.position, radius):

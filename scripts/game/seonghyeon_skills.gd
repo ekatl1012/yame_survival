@@ -52,7 +52,7 @@ func _cast_seong_slam() -> void:
 		var at := _middle() + _player.facing * size * Balance.SEONG_SLAM_FORWARD
 		var radius := size * Balance.SEONG_SLAM_RADIUS
 		var dice := _stats.roll_damage("str", 2)
-		_play("seong_slam", at, 0.0, radius / 46.0 * (1.0 + i * 0.1))
+		_play("seong_slam" if _is_copy else _player.hero.fx("seong_slam"), at, 0.0, radius / 46.0 * (1.0 + i * 0.1))
 		_game.shake(3.0 + i * 1.5)
 		for enemy in _in_circle(at, radius):
 			_hit("seong_slam", enemy, dice * 0.8, _player.facing * 120.0)
