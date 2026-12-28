@@ -5,7 +5,7 @@ extends RefCounted
 const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
 const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
 
-## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사, fx는 이 스킨을 입으면 바뀌는 연출의 그림이다.
+## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사, fx는 이 스킨을 입으면 바뀌는 연출의 그림, crown은 머리 위로 솟은 무기가 있을 때 머리끝이 그림의 위에서 몇 번째 도트인지이다.
 const LIST := {
 	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
 	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
@@ -48,6 +48,9 @@ const LIST := {
 	"valentina_fumo": {"name": "발렌치나 - [ 일 푸모 파사토 ]", "sheet": preload("res://assets/sprites/boss_valentina_fumo.png"), "frames": PEOPLE, "base": "valentina", "wisps": true,
 		"lines": ["하... 교본도 뒤지고, 티켓은 돌아올 생각도 없어보이고...", "씨발, 보냐텔리 가문의 발렌치나가, 이런 데서 죽을 거 같아!!!!!", "그래, 연기가 자욱하던 그 때, 그 때가 돌아온다면 다시 증명할 수 있다고..!"]},
 	"matthias": {"name": "마티아스", "sheet": preload("res://assets/sprites/boss_matthias.png"), "frames": PEOPLE},
+	"matthias_peterpan": {"name": "마티아스 - [ 피터팬 신드롬 ]", "sheet": preload("res://assets/sprites/boss_matthias_peterpan.png"), "frames": PEOPLE, "base": "matthias", "crown": 45,
+		"fx": {"mat_throw": "pan_throw", "mat_sword": "pan_sword", "mat_dash": "pan_dash", "mat_fun": "pan_fun", "mat_unwrap2": "pan_unwrap2", "mat_unwrap3": "pan_unwrap3"},
+		"lines": ["...이제 뭐가 됐든 상관 없어.", "이 전설의 검은 나의 것이니까.", "철의 군세 시리즈도, 이 검도, 모든게 내 꺼야...", "엄마, 이거 좀 보세요..!"]},
 	"pilhyeon": {"name": "표필현", "sheet": preload("res://assets/sprites/boss_pilhyeon.png"), "frames": PEOPLE},
 	"pilhyeon_dosal": {"name": "표필현 - [ 도살 ]", "sheet": preload("res://assets/sprites/boss_pilhyeon_dosal.png"), "frames": PEOPLE, "base": "pilhyeon",
 		"lines": ["이해한다, 싸우지 말자... 이게 지금 그 태도인가?", "하 씨발... 진짜... 그냥, 다 싫다.", "너희고 뭐고, 그냥 다 죽이는게 편할 지도."]},
@@ -155,6 +158,8 @@ static func height(id: String) -> int:
 
 ## 머리끝의 높이. 옆으로 솟은 무기는 치지 않는다.
 static func _top(id: String) -> int:
+	if find(id).has("crown"):
+		return find(id).crown
 	var image: Image = find(id).sheet.get_image()
 	var middle: int = image.get_width() / find(id).frames / 2
 	var head := image.get_region(Rect2i(middle - HEAD / 2, 0, HEAD, image.get_height()))

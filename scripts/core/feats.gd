@@ -15,6 +15,7 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
 ## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
 ## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
+## lose: 그 스킨(skin)을 입고 등급이 grade 이상인 아이템을 장착했거나 가방에 넣은 채, 나나 같은 팀의 누구든(소환수도) 쓰러지기
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
 	{"id": "wave_100", "name": "100번의 범람", "task": "WAVE 100 달성하기", "wave": 100, "fate": 1},
@@ -89,6 +90,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "fall_ruen", "name": "내게는 아무것도 없습니다. 그것 말고는...", "task": "뤼엔 스킨을 입고 검지 별을 열지 않은 채 거미집 테마에서 사망", "deed": "fall_ruen", "fall": {"skin": "ruen", "theme": "web", "closed": ["index"]}, "who": "ruen", "secret": true, "skin_gift": "ruen_marionette"},
 	{"id": "fall_valentina", "name": "다시 돌아갈 수 있을거라고... 씨발...", "task": "발렌치나 스킨을 입고 엄지 별을 열지 않은 채 거미집 테마에서 사망", "deed": "fall_valentina", "fall": {"skin": "valentina", "theme": "web", "closed": ["thumb"]}, "who": "valentina", "secret": true, "skin_gift": "valentina_fumo"},
 	{"id": "slay_knight", "name": "그 애한테, 손대지 말라고 했을 텐데...!", "task": "에카나 조감 스킨을 입고 퀸 보스전에서 나이트 쓰러뜨리기", "deed": "slay_knight", "slay": [{"skins": ["eka", "jogam"], "foes": ["queen_knight"]}], "who": "jogam", "secret": true, "skin_gift": "jogam_vigil"},
+	{"id": "lose_matthias", "name": "엄마, 이거 보세요..! 전설의 검이에요!!", "task": "마티아스 스킨을 입고 전설 등급 이상의 아이템을 가진 채 본인이나 아군(소환수 포함)이 사망", "deed": "lose_matthias", "lose": {"skin": "matthias", "grade": 4}, "who": "matthias", "secret": true, "skin_gift": "matthias_peterpan"},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]
@@ -163,6 +165,14 @@ static func fall(costume: String, foes: Array[String], theme: String, techs: Tec
 		if way.is_empty() or way.skin != Skins.base(costume) or way.get("theme", theme) != theme:
 			continue
 		if (not way.has("foe") or way.foe in foes) and not way.get("closed", []).any(techs.has):
+			SaveData.do_deed(feat.deed)
+
+
+## 나나 같은 팀의 누군가가 쓰러졌다. 소환수도 센다. items는 내가 장착했거나 가방에 넣은 것들
+static func lose(costume: String, items: Array) -> void:
+	for feat in LIST:
+		var way: Dictionary = feat.get("lose", {})
+		if not way.is_empty() and way.skin == Skins.base(costume) and items.any(func(item): return item.grade >= way.grade):
 			SaveData.do_deed(feat.deed)
 
 

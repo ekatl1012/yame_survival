@@ -58,6 +58,7 @@ const SHEETS := {
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
 	"vigil_clock": [12, 0.6], "vigil_clock_top": [12, 0.6], "vigil_ground": [12, 0.65], "vigil_harpoon": [12, 0.6], "vigil_wing": [10, 0.42], "vigil_wing2": [10, 0.42], "vigil_staff": [10, 0.5],
+	"pan_fun": [8, 0.42], "pan_unwrap2": [9, 0.6], "pan_unwrap3": [9, 0.65], "pan_dash": [8, 0.42], "pan_throw": [4, 0.24], "pan_sword": [4, 0.5],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 

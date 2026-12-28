@@ -193,7 +193,7 @@ static func _misread(text: String, read: InviteCode) -> String:
 	if text.strip_edges() == "":
 		return "코드를 넣어 주세요"
 	if read == null:
-		return "잘못된 코드입니다. YAME- 부터 끝까지 빠짐없이 복사했는지 봐 주세요"
+		return "잘못된 코드입니다. YAME- 부터 끝까지 빠짐없이 복사했는지, 두 사람의 게임이 같은 버전인지 봐 주세요"
 	if read.version != Updater.current_version():
 		return "게임의 버전이 서로 다릅니다 (상대 v%s, 나 v%s). 둘 다 최신 버전으로 맞춰 주세요" % [read.version, Updater.current_version()]
 	return ""

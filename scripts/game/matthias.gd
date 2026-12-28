@@ -7,6 +7,7 @@ signal noted(text: String)
 signal avenged(attacker: Enemy) ## 원한 갚기: 맞아서 반격한다.
 
 const ID := "matthias"
+const PETERPAN := "matthias_peterpan" ## 업적으로 얻는 다른 모습
 const UNWRAPS: Array[String] = ["mat_unwrap1", "mat_unwrap2", "mat_unwrap3"] ## 저절로 나가는 스킬. 별과 스킬의 이름이 같다.
 ## 피해를 주지 않아 봉인을 풀지 않는 스킬
 const HARMLESS: Array[String] = ["guard", "harden_up", "solid", "sharpen", "aid", "smoke", "holy_form", "kynee", "syzygy", "bookmark", "whisper", "taesan", "seolui_cqc", "seong_cqc", "shade",

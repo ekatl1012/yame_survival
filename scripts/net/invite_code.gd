@@ -1,14 +1,17 @@
 class_name InviteCode
 extends RefCounted
-## 초대 코드: 서로를 찾아갈 주소를 글자로 적은 것. 주소가 그대로 들어 있으므로 아는 사람에게만 보내야 한다.
+## 초대 코드: 서로를 찾아갈 주소를 암호로 바꿔 글자로 적은 것.
+## 열쇠가 게임 안에 있으므로 소스를 읽고 풀 수는 있다. 그래서 여전히 아는 사람에게만 보내야 한다.
 
 const PREFIX := "YAME-"
-const FORMAT := 3 ## 코드의 모양이 바뀌면 올린다.
+const FORMAT := 4 ## 코드의 모양이 바뀌면 올린다.
 const LOCAL_MOST := 4
 const VERSION_PARTS := 3
 const STRICT := 2 ## 종류를 적는 바이트에 함께 적는 표시
 const OPEN := 4
-const LEAST := 15 + VERSION_PARTS ## 안쪽 주소가 없는 코드의 바이트 수
+const SECRET := "YAME_SURVIVAL invite code" ## 바꾸면 예전 코드를 읽지 못한다.
+const SEAL := 8 ## 암호문 앞에 붙는 도장의 바이트 수. 코드가 상했는지 확인하는 데에도 쓴다.
+const LEAST := 13 + VERSION_PARTS ## 안쪽 주소가 없는 코드의, 암호로 바꾸기 전의 바이트 수
 
 enum Kind { ROOM, ANSWER }
 
@@ -25,7 +28,6 @@ var local_ips: Array[String] = []
 
 func write() -> String:
 	var data := StreamPeerBuffer.new()
-	data.put_u8(FORMAT)
 	data.put_u8(kind | (STRICT if is_strict else 0) | (OPEN if is_open else 0))
 	var numbers := version.split(".")
 	for i in VERSION_PARTS:
@@ -36,8 +38,7 @@ func write() -> String:
 	data.put_u16(local_port)
 	for ip in local_ips.slice(0, LOCAL_MOST):
 		_put_ip(data, ip)
-	var bytes := data.data_array
-	bytes.append(_sum(bytes))
+	var bytes := PackedByteArray([FORMAT]) + _lock(data.data_array)
 	return PREFIX + Marshalls.raw_to_base64(bytes).replace("+", "-").replace("/", "_").replace("=", "")
 
 
@@ -58,12 +59,14 @@ static func read(text: String) -> InviteCode:
 	while body.length() % 4 != 0:
 		body += "="
 	var bytes := Marshalls.base64_to_raw(body)
-	if bytes.size() < LEAST or (bytes.size() - LEAST) % 4 != 0 or bytes[-1] != _sum(bytes.slice(0, -1)):
+	var length := bytes.size() - 1 - SEAL
+	if length < LEAST or (length - LEAST) % 4 != 0 or bytes[0] != FORMAT:
+		return null
+	var plain := _unlock(bytes.slice(1))
+	if plain.is_empty():
 		return null
 	var data := StreamPeerBuffer.new()
-	data.data_array = bytes.slice(0, -1)
-	if data.get_u8() != FORMAT:
-		return null
+	data.data_array = plain
 	var code := InviteCode.new()
 	var marks := data.get_u8()
 	code.kind = Kind.ANSWER if marks & 1 else Kind.ROOM
@@ -144,8 +147,36 @@ static func _get_ip(data: StreamPeerBuffer) -> String:
 	return "" if ip == "0.0.0.0" else ip
 
 
-static func _sum(bytes: PackedByteArray) -> int:
-	var sum := 7
-	for b in bytes:
-		sum = (sum * 31 + b) % 251
-	return sum
+## 암호로 바꾼다. 도장은 내용으로 만들므로, 같은 내용이면 언제나 같은 코드가 나온다.
+static func _lock(plain: PackedByteArray) -> PackedByteArray:
+	var seal := _seal(plain)
+	return seal + _mix(plain, seal)
+
+
+## 암호를 푼다. 상했거나 우리 코드가 아니면 빈 배열
+static func _unlock(bytes: PackedByteArray) -> PackedByteArray:
+	var seal := bytes.slice(0, SEAL)
+	var plain := _mix(bytes.slice(SEAL), seal)
+	return plain if _seal(plain) == seal else PackedByteArray()
+
+
+static func _seal(plain: PackedByteArray) -> PackedByteArray:
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, (SECRET + " seal").sha256_buffer(), plain).slice(0, SEAL)
+
+
+## 도장마다 달라지는 AES 열쇠줄(CTR)과 섞는다. 한 번 더 섞으면 원래대로 돌아온다.
+static func _mix(bytes: PackedByteArray, seal: PackedByteArray) -> PackedByteArray:
+	var counters := PackedByteArray()
+	for i in ceili(bytes.size() / 16.0):
+		var block := seal.duplicate()
+		block.resize(16)
+		block[15] = i
+		counters.append_array(block)
+	var aes := AESContext.new()
+	aes.start(AESContext.MODE_ECB_ENCRYPT, (SECRET + " lock").sha256_buffer())
+	var stream := aes.update(counters)
+	aes.finish()
+	var mixed := bytes.duplicate()
+	for i in mixed.size():
+		mixed[i] ^= stream[i]
+	return mixed

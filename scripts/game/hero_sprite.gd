@@ -522,6 +522,8 @@ func ready_motion() -> void:
 		_kept = [_motion.texture, load(OTHER_FORMS[costume].moves)]
 	elif costume == Matthias.ID:
 		_kept.assign(MATTHIAS_SWORDS.map(func(form): return load(form.moves)))
+	elif costume == Matthias.PETERPAN:
+		_kept.assign(range(MATTHIAS_SWORDS.size()).map(func(stage): return load(_peterpan("move", stage))))
 	_motion.material = _skin_material(_motion, BossMotion.FOOT)
 	_motion.visible = false
 	add_child(_motion)
@@ -568,6 +570,13 @@ func set_sword(stage: int) -> void:
 		_fit()
 
 
+## [ 피터팬 신드롬 ]의 봉인 단계별 그림. 그 단계를 따로 그리지 않았으면 처음 모습 그대로다.
+static func _peterpan(kind: String, stage: int) -> String:
+	var path := "res://assets/sprites/%s_%s" % [kind, Matthias.PETERPAN]
+	var own := "%s_s%d.png" % [path, stage]
+	return own if ResourceLoader.exists(own) else path + ".png"
+
+
 func sword() -> int:
 	return _sword
 
@@ -586,6 +595,10 @@ func _fit() -> void:
 		_skin.texture = MATTHIAS_SWORDS[_sword].sheet
 		if _motion:
 			_motion.texture = load(MATTHIAS_SWORDS[_sword].moves)
+	elif costume == Matthias.PETERPAN:
+		_skin.texture = load(_peterpan("boss", _sword))
+		if _motion:
+			_motion.texture = load(_peterpan("move", _sword))
 	elif costume == Yehyeon.ID:
 		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
 		if _motion:

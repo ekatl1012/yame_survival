@@ -113,6 +113,8 @@ func _on_allies(from: int, args: Array) -> void:
 		if not here.has(ally.id):
 			other.allies.erase(ally)
 			ally.leave()
+			if not other.dead and not Party.now.are_foes(Party.now.me(), from): # 주인이 쓰러지면 함께 떠난 것이라 세지 않는다.
+				_game.mark_loss()
 
 
 static func _ally_of(other: RemotePlayer, id: int) -> RemoteAlly:

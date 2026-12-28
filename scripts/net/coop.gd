@@ -1004,6 +1004,8 @@ func take(from: int, kind: String, args: Array) -> void:
 		"fell":
 			if other:
 				other.fall()
+				if not Party.now.are_foes(Party.now.me(), from):
+					_game.mark_loss()
 				_game.notice("%s 님이 쓰러졌습니다" % Party.now.title(from))
 				_game.watch(eye())
 				_check_over()

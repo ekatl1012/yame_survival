@@ -123,6 +123,7 @@ var _throne: Sprite2D ## 1막 동안 판 위쪽 끝에 서 있는 퀸
 var _xp_rest := 0.0
 var _shake := 0.0 ## 화면이 흔들리는 세기
 var _tilt := 0.0 ## 판이 기우는 정도
+var _tilting: Tween ## 판이 기울어 가는 동안의 움직임
 var _sight := 0.0 ## 지금 보이는 반지름
 var _sight_material := ShaderMaterial.new()
 var _danger_material := ShaderMaterial.new()
@@ -1540,7 +1541,10 @@ func _start_queen() -> void:
 	queen.flipping.connect(func():
 		enemies.erase(boss)
 		_note_at(boss, "받아들일 수 없는"))
-	queen.last_warning.connect(func(): create_tween().tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.boss_tempo(wave))))
+	queen.last_warning.connect(func():
+		_level_board()
+		_tilting = create_tween()
+		_tilting.tween_property(self, "_tilt", 1.0, Queen.LAST_WARNING * (Trials.boss("tempo") if Trials.active() != "" else Balance.boss_tempo(wave))))
 	queen.noted.connect(func(text): _note_at(queen, text, -90.0))
 	queen.noted.connect(func(text): tally.hear(queen, text, elapsed))
 	queen.fallen.connect(_on_explosion)
@@ -1584,9 +1588,16 @@ func _on_descend() -> void:
 	_note_at(boss, "흐트러짐", -90.0)
 
 
+## 기울던 판을 바로 세운다. 다른 사람의 화면에서는 폭발 소식이 기울기가 끝나기 전에 올 수 있어, 기울이던 것부터 멈춘다.
+func _level_board() -> void:
+	if _tilting:
+		_tilting.kill()
+		_tilting = null
+	_tilt = 0.0
+
+
 ## 판이 뒤집히고 퀸도 그 폭발에 쓰러진다.
 func _on_explosion(player_hit: bool) -> void:
-	_tilt = 0.0
 	_shake = 10.0
 	var flip := BoardFlip.new(board.area())
 	flip.slammed.connect(func(): _shake = 12.0)
@@ -1634,6 +1645,7 @@ func _on_boss_fallen(player_hit := false) -> void:
 			coop.tell_down(body, true)
 	boss = null
 	duo = null
+	_level_board()
 	stains.clear()
 	mimic.stop()
 	player.facing_queen = false
@@ -2915,6 +2927,7 @@ func _on_castling(ally: Summon) -> void:
 
 func _on_ally_death(ally: Summon) -> void:
 	summons.erase(ally)
+	mark_loss()
 	player.terra.on_ally_death(ally)
 	if player.techs.passive("crowd") > 0.0:
 		player.change_stats(func():
@@ -2962,8 +2975,15 @@ func _mark_fall() -> void:
 	Feats.fall(player.hero.skin(), foes, _theme, player.techs)
 
 
+## 나나 같은 팀의 누군가, 또는 그 소환수가 쓰러졌다.
+func mark_loss() -> void:
+	if not RolePlay.is_on():
+		Feats.lose(player.hero.skin(), player.inventory.items + player.inventory.equipment.values())
+
+
 func _on_death() -> void:
 	_mark_fall()
+	mark_loss()
 	if coop == null or not coop.shares():
 		_wave_running = false
 	_drop_save()

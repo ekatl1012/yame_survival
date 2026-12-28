@@ -202,7 +202,7 @@ func _show_answer() -> void:
 	_steps(2)
 	_text("이 답장 코드를 방장에게 보내세요. 방장이 넣으면 저절로 방에 들어갑니다", UiKit.CREAM)
 	_row(_code_row(Party.now.code.write(), WIDE))
-	_text("코드에는 내 인터넷 주소(IP)가 들어 있습니다. 같이 할 친구에게만 보내세요")
+	_text("코드 속 인터넷 주소(IP)는 암호로 바뀌어 있습니다. 그래도 같이 할 친구에게만 보내세요")
 	_row([_line("내 인터넷: %s" % _line_kind(Party.now.code)), _line("방장 인터넷: %s" % _line_kind(Party.now.their_code()))])
 	_gap(0)
 	_row([UiKit.button("그만두기", _leave, 240)])
@@ -491,7 +491,7 @@ func _invite(typed: String) -> LineEdit:
 		panel.add_child(step)
 		both.add_child(panel)
 	_box.add_child(both)
-	_text("코드에는 내 인터넷 주소(IP)가 들어 있습니다. 같이 할 친구에게만 보내세요")
+	_text("코드 속 인터넷 주소(IP)는 암호로 바뀌어 있습니다. 그래도 같이 할 친구에게만 보내세요")
 	_warn_strict()
 	return field
 

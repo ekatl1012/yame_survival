@@ -53,7 +53,7 @@ func _cast_mat_fun() -> void:
 	var way := _player.facing
 	var at := _middle()
 	var radius := _range() * Balance.MAT_FUN_REACH
-	_play("mat_fun", at, way.angle(), radius / DRAWN, false, way.x < 0.0)
+	_play(_player.hero.fx("mat_fun"), at, way.angle(), radius / DRAWN, false, way.x < 0.0)
 	_game.shake(4.0)
 	var is_near := func(spot: Vector2): return spot.distance_to(at) <= Enemy.RADIUS or spot.distance_to(at) <= radius + Enemy.RADIUS and absf(way.angle_to(spot - at)) <= PI / 2.0
 	for enemy in _game.targets_in(is_near):
@@ -81,7 +81,7 @@ func _cast_mat_bullseye() -> void:
 	var way := _player.facing
 	var length := _range() * Balance.MAT_THROW_REACH
 	var foot := _player.position + way * minf(length, _player.sight() * Balance.MAT_SWORD_SIGHT)
-	_game.effects.fly("mat_throw", from + HAND, way, length, Balance.MAT_THROW_TIME)
+	_game.effects.fly(_player.hero.fx("mat_throw"), from + HAND, way, length, Balance.MAT_THROW_TIME)
 	_game.shake(4.0)
 	var struck: Array[Enemy] = []
 	for i in Balance.MAT_THROW_STEPS:
@@ -120,7 +120,7 @@ func ride() -> bool:
 	_player.dash(road, time)
 	_stop_at(matthias.sword_at, way, time)
 	_player.hero.act("mat_dash")
-	_play("mat_dash", from + way * length / 2.0, way.angle(), maxf(length / DASH_DRAWN, 0.4), false, way.x < 0.0)
+	_play(_player.hero.fx("mat_dash"), from + way * length / 2.0, way.angle(), maxf(length / DASH_DRAWN, 0.4), false, way.x < 0.0)
 	_game.shake(6.0)
 	for enemy in _on_line(from, way, length, Balance.MAT_DASH_HALF):
 		_hit("mat_bullseye", enemy, _stats.roll_damage("vit", 3) + _stats.roll_damage("str", 3), way * 200.0)
@@ -149,7 +149,7 @@ func _step_sword(delta: float) -> void:
 	_sword_wait -= delta
 	if _sword_wait <= 0.0:
 		_sword_wait += SWORD_LOOP
-		_play("mat_sword", _player.matthias.sword_at + SWORD_FOOT)
+		_play(_player.hero.fx("mat_sword"), _player.matthias.sword_at + SWORD_FOOT)
 
 
 # --- 저절로 나가는 스킬 ---
@@ -171,7 +171,7 @@ func _step_unwrap() -> void:
 func _burst(skill: String, dice: int, flat: float, reach: float) -> void:
 	var at := _middle()
 	var radius := _range() * reach
-	_play(skill, at, 0.0, radius / DRAWN)
+	_play(_player.hero.fx(skill), at, 0.0, radius / DRAWN)
 	_game.shake(3.0 + dice * 2.0)
 	for enemy in _in_circle(at, radius):
 		_hit(skill, enemy, _stats.roll_damage("str", dice) + _stats.roll_damage("vit", dice) + flat, at.direction_to(enemy.position) * 160.0)
