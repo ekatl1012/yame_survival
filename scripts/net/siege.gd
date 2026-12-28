@@ -222,11 +222,30 @@ func _judge_score() -> void:
 	var most: float = scores.values().max()
 	if most < Balance.SIEGE_GOAL and left > 0.0:
 		return
-	var best := scores.keys().filter(func(team): return is_equal_approx(scores[team], most))
-	var winner: int = best[0] if best.size() == 1 else NONE
+	var winner := _leader(scores.keys())
 	_tell_news()
 	Party.now.tell("verdict", [winner])
 	_finish(winner)
+
+
+## 점수가 가장 높은 팀. 둘 이상이면 NONE
+func _leader(teams: Array) -> int:
+	var most: float = teams.map(func(team): return scores.get(team, 0.0)).max()
+	var best := teams.filter(func(team): return is_equal_approx(scores.get(team, 0.0), most))
+	return best[0] if best.size() == 1 else NONE
+
+
+## 점수는 방장이 보낸 것만 쓰므로 남은 사람 모두가 같은 결과를 본다.
+func settle() -> bool:
+	if stage != FIGHT:
+		return false
+	var teams := {}
+	for id: int in Party.now.members:
+		if id != 1:
+			teams[Party.now.members[id].team] = true
+	is_cut = true
+	_finish(_leader(teams.keys()))
+	return true
 
 
 func _tell_news() -> void:

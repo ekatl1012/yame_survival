@@ -10,6 +10,7 @@ const NEWS_TICK := 1.0 / 15.0
 static var scale_wave := 0 ## 피해의 세기를 맞출 웨이브. 0이면 마지막 웨이브
 
 var stage := HUNT
+var is_cut := false ## 방장과 끊어져서 그때의 점수로 승패를 정했다.
 
 var _coop: Coop
 var _game: Game
@@ -447,6 +448,11 @@ func leave(id: int) -> void:
 func check() -> void:
 	if _coop.is_host() and stage != DONE and _verdict_wait <= 0.0 and _teams().size() < 2:
 		_verdict_wait = Balance.DUEL_TIE
+
+
+## 방장과 끊어졌다. 점수로 겨루는 놀이면 방장을 빼고 그때의 점수로 승패를 정한다. 정했으면 true
+func settle() -> bool:
+	return false
 
 
 func _judge() -> void:

@@ -53,6 +53,8 @@ func _ready() -> void:
 		v.add_child(UiKit.row(24, [turn, save, menu]))
 		if _coop and _coop.keeper and _coop.keeper.saved_wave > 0:
 			v.add_child(UiKit.title("WAVE %d까지 방장에게 저장되어 있습니다. 방장이 이어 하면 내 캐릭터로 다시 들어올 수 있습니다" % _coop.keeper.saved_wave, 24, UiKit.MUTED))
+		if _coop and _coop.duel and _coop.duel.is_cut:
+			v.add_child(UiKit.title("방장과 연결이 끊어져 그때의 점수로 승패를 정했습니다", 24, UiKit.MUTED))
 		menu.grab_focus()
 		return
 	var room := UiKit.button("방으로", _back_to_room, 240, true)

@@ -358,9 +358,9 @@ func claim_feat(feat: Dictionary) -> bool:
 	return save_file()
 
 
-## 마주친 것을 도감에 적는다.
+## 마주친 것을 도감에 적는다. 경쟁전에서 본 것은 적지 않는다.
 func meet(chapter: String, id: String) -> void:
-	if not has_met(chapter, id):
+	if not Party.is_rival() and not has_met(chapter, id):
 		met[chapter].append(id)
 		save_file()
 		check_feats()

@@ -128,6 +128,7 @@ var _checkpoint := {} ## 웨이브를 시작하던 때의 저장. 보스와 싸�
 var _is_theme_set := false ## 저장한 판을 웨이브의 처음부터 잇는다. 테마를 새로 정하지 않는다.
 var _planned_boss := "" ## 이어 한 판에서, 저장한 뒤에 이미 정해졌던 보스
 var _is_card_taken := false ## 이번 웨이브의 카드를 골랐다. 다시 고르지 않게 저장한다.
+var _is_newcomer := false ## 이어 하는 협력전에 처음 왔다. 웨이브를 하나 깰 때까지 최고 웨이브를 적지 않는다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
 const NO_OFFER := "-"
 
@@ -372,6 +373,7 @@ func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_ra
 	else:
 		elapsed = world.elapsed
 	wave = world.wave
+	_is_newcomer = is_new or SaveData.best_wave < wave # 와 보지 못한 웨이브까지 깬 판에 들어왔다.
 	_theme = world.theme
 	_boss_kind = world.boss_kind
 	_place = world.place
@@ -646,12 +648,18 @@ func _enter_wave(number: int) -> void:
 	_start_wave(number)
 
 
+## 도달한 웨이브를 기록에 남긴다. 시련, 연속 보스전, 경쟁전은 남기지 않는다.
+func _note_wave() -> void:
+	if Waves.trial == "" and not Rush.is_on() and not Party.is_rival():
+		SaveData.reach_wave(wave)
+
+
 ## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
 func _start_wave(number: int, picked := "", dice := 0) -> void:
 	wave = number
 	_is_stolen = false
-	if Waves.trial == "" and not Rush.is_on():
-		SaveData.reach_wave(wave)
+	if not _is_newcomer:
+		_note_wave()
 	_is_card_taken = false
 	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave) or Rush.is_on())
 	_is_theme_set = false
@@ -1368,12 +1376,14 @@ func _finish_wave() -> void:
 	if Rush.is_on():
 		_finish_rush()
 		return
-	if wave == Waves.BLOCK:
+	_is_newcomer = false
+	_note_wave()
+	if wave == Waves.BLOCK and not Party.is_rival():
 		SaveData.do_deed("wave_10")
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
 	var extra := Trials.extra_fate()
 	player.inventory.fate_points += fate + extra
-	if Waves.trial == "" and wave % Balance.DICE_WAVES == 0:
+	if Waves.trial == "" and wave % Balance.DICE_WAVES == 0 and not Party.is_rival():
 		_win_dice()
 	_hud.banner("WAVE %d 클리어" % wave, ("" if player.inventory.is_fateless else "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "")) + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
 	_dice_won = 0
@@ -1834,8 +1844,9 @@ func _on_boss_fallen(player_hit := false) -> void:
 		return
 	_stagger_next = player_hit
 	kills += 1
-	for id in _boss_kind.split("+"):
-		SaveData.add_win(id)
+	if not Party.is_rival():
+		for id in _boss_kind.split("+"):
+			SaveData.add_win(id)
 	_drop_boss_xp(body.position)
 	var loot := Items.roll_boss(_theme, wave, Waves.hidden != "", _is_stolen)
 	if _is_stolen:
@@ -2638,7 +2649,7 @@ func _step_ills(delta: float) -> void:
 	for i in ILLS_AT_ONCE: # 처음 마주한 상태 이상을 도감에 적는다. 몹이 많으면 무거우므로 조금씩 돌아가며 본다.
 		_ill_turn = (_ill_turn + 1) % (Codex.ILLS.size() + Codex.POWERS.size())
 		var ill: Dictionary = Codex.ILLS[_ill_turn] if _ill_turn < Codex.ILLS.size() else Codex.POWERS[_ill_turn - Codex.ILLS.size()]
-		if not SaveData.has_met("ill", ill.id) and Codex.has_ill(ill.id, player, enemies):
+		if not Party.is_rival() and not SaveData.has_met("ill", ill.id) and Codex.has_ill(ill.id, player, enemies):
 			SaveData.meet("ill", ill.id)
 	for enemy: Enemy in enemies.duplicate():
 		enemy.seed_slow = player.ceres.seed_slow(enemy)

@@ -56,6 +56,7 @@ var _pass_wait := 0.0
 var _gaps := {} ## 보낸 사람 -> 보통 때의 시계 차이(밀리초)
 var _beats := {} ## [보낸 사람, 종류] -> 마지막으로 받은 소식의 순서
 var _is_closed := false
+var _my_id := 1 ## 참가한 사람의 번호. 연결이 끊어지면 물어볼 수 없으므로 이어질 때 적어 둔다.
 
 
 static func open(tree: SceneTree) -> Party:
@@ -77,6 +78,11 @@ static func is_on() -> bool:
 	return is_instance_valid(now) and now.is_playing
 
 
+## 경쟁전을 하는 중인지. 경쟁전은 최고 웨이브, 도감, 시련 도전 자격에 남지 않는다.
+static func is_rival() -> bool:
+	return is_instance_valid(now) and now.rules.kind == "duel"
+
+
 ## 메뉴로 돌아왔을 때 방이 그대로 남아 있는지
 static func is_gathered() -> bool:
 	return is_instance_valid(now) and not now.is_playing and not now._is_closed and not now.members.is_empty()
@@ -93,6 +99,8 @@ func _ready() -> void:
 
 
 func me() -> int:
+	if _my_id != 1:
+		return _my_id
 	return multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
 
 
@@ -252,6 +260,7 @@ func _enter(way: Array) -> void:
 
 func _on_connected() -> void:
 	_is_joined = true
+	_my_id = multiplayer.get_unique_id()
 	_hello.rpc_id(1, _their.token, Updater.current_version(), my_card())
 
 

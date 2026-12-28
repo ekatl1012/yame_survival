@@ -7,12 +7,13 @@ const TELL_TICK := 0.25
 
 var its := {} ## 술래의 번호 -> 움직일 수 있을 때까지 남은 시간
 var safe := {} ## 번호 -> 잡히지 않는 남은 시간
-var times := {} ## 번호 -> 술래였던 시간
+var times := {} ## 번호 -> 술래였던 시간. 새 술래가 멈춰 있는 동안은 세지 않는다.
 var left := Balance.TAG_TIME
 var dash_wait := 0.0 ## 다시 고속이동할 수 있을 때까지
 
 var _area := Rect2()
 var _tell_wait := 0.0
+var _told := {} ## 방장이 마지막으로 알린 times. 그 뒤로는 저마다 세므로 조금씩 다를 수 있다.
 
 
 func _ready() -> void:
@@ -98,7 +99,8 @@ func _step_fight(delta: float) -> void:
 		for id: int in list:
 			list[id] = maxf(list[id] - delta, 0.0)
 	for id: int in its:
-		times[id] = times.get(id, 0.0) + delta
+		if its[id] <= 0.0:
+			times[id] = times.get(id, 0.0) + delta
 	_run(delta)
 	if not _coop.is_host() or _verdict_wait > 0.0:
 		return
@@ -168,6 +170,7 @@ func _take_news(args: Array) -> void:
 	its = args[1]
 	safe = args[2]
 	times = args[3]
+	_told = times.duplicate()
 	_show_times()
 
 
@@ -192,12 +195,27 @@ func leave(id: int) -> void:
 
 
 func _judge() -> void:
-	var here := _teams()
-	var least: float = here.map(func(id): return times.get(id, 0.0)).min()
-	var best := here.filter(func(id): return times.get(id, 0.0) - least < 0.05)
+	var best := _least(_teams())
 	_tell_news()
 	Party.now.tell("tag_over", [best])
 	_end(best)
+
+
+## 술래였던 시간이 가장 짧은 사람들
+func _least(ids: Array) -> Array:
+	var least: float = ids.map(func(id): return times.get(id, 0.0)).min()
+	return ids.filter(func(id): return times.get(id, 0.0) - least < 0.05)
+
+
+## 방장이 마지막으로 알린 시간으로 정하므로 남은 사람 모두가 같은 결과를 본다.
+func settle() -> bool:
+	if stage != FIGHT or _told.is_empty():
+		return false
+	times = _told
+	_show_times()
+	is_cut = true
+	_end(_least(_teams().filter(func(id): return id != 1)))
+	return true
 
 
 func _end(best: Array) -> void:

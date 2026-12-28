@@ -420,9 +420,10 @@ func on_left(id: int, who: String) -> void:
 
 
 func on_broken(reason: String) -> void:
-	if not is_over:
-		is_over = true
-		_game.end_party(reason)
+	if is_over or duel and not is_host() and duel.settle():
+		return
+	is_over = true
+	_game.end_party(reason)
 
 
 func on_look(id: int, look: Dictionary) -> void:

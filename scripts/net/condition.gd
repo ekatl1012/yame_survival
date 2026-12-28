@@ -311,6 +311,9 @@ func ask(enemy: Enemy, method: String, args: Array = []) -> void:
 ## 보스가 노리던 사람 대신 person을 상대로 하는 것처럼 부른다.
 static func as_person(enemy: Enemy, person: Player, to_do: Callable) -> Variant:
 	var was: Variant = enemy.get("_player") if enemy.is_boss else null
+	if enemy.is_boss and person and not is_instance_valid(was): # 노리던 사람이 판에서 나갔다.
+		enemy.set("_player", person)
+		was = person
 	if not was is Player or was == person or person == null:
 		return to_do.call()
 	enemy.set("_player", person)
