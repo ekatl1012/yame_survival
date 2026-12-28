@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0, "mat_come": 3.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "ric_smash": 3.0, "cal_dissect": 2.0, "chh_sword": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0, "mat_come": 3.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -1052,6 +1052,95 @@ const EAT_HEAL := 0.3
 const HUGE_MOBS: Array[String] = ["lion", "chief", "wolf", "watcher", "arms", "brute", "giant", "templar"]
 const PIECE_DAMAGE := 2.0 ## 체스 몹의 공격력(들개 피해의 배수)
 const KNIGHT_SURE_RATIO := 0.1 ## 나이트의 피해에서 보호막과 피해 감소를 무시하는 비율
+
+## 태독시: 이천혜
+const CHH_WOUND_MAX := 0.4 ## 상처받은 검귀
+const CHH_GWISAL := Vector2(0.02, 0.005) ## 귀살: 1초마다 늘어나는 주는 피해와 받는 피해
+const CHH_GWISAL_TIME := 30.0
+const CHH_IDLE := 4.0 ## 귀신 걸음걸이: 은신하기까지 공격하지 않는 시간(초)
+const CHH_HIDE := 3.0
+const CHH_DODGE_EVERY := 20.0
+const CHH_SEA_TIME := 6.0 ## 대해의 군주: 걸은 자리가 바다로 남는 시간(초)
+const CHH_SEA_STEP := 14.0 ## 이만큼 걸을 때마다 물이 번진다.
+const CHH_SEA_RADIUS := 24.0
+const CHH_SEA_SLOW := 0.15
+const CHH_SEA_SLOW_BOSS := 0.08
+const CHH_SEA_POWER := 0.1 ## 바다 위의 적이 더 받는 피해
+const CHH_CALM_EVERY := 15.0 ## 바다 위에서 흐트러짐이 풀리는 간격(초)
+const CHH_CUT_POWER := 0.6 ## 검술 연마
+const CHH_SONG_POWER := 0.4 ## 칼의 노래
+const CHH_SONG_RADIUS := 2.0 ## 공격 범위의 배수. 아래의 REACH도 같다.
+const CHH_SONG_COUNT := 3
+const CHH_SONG_GAP := 0.28
+const CHH_SONG_TIME := 8.0
+const CHH_SONG_MORE := 0.2
+const CHH_FLEET_POWER := 0.15 ## 유령 함대
+const CHH_FLEET_SHIPS := 12
+const CHH_FLEET_LENGTH := 190.0 ## 포탄이 날아가는 거리
+const CHH_FLEET_HALF := 25.0 ## 배 한 줄이 맡는 폭의 절반. 줄 사이가 비지 않는다.
+const CHH_FLEET_RADIUS := 26.0 ## 포탄이 터지는 넓이
+const CHH_FLEET_SPEED := 420.0
+const CHH_SUNSAL_REACH := 3.6 ## 순살
+const CHH_SUNSAL_HALF := 18.0
+const CHH_SUNSAL_POWER := 1.2
+const CHH_SUNSAL_LATE := 2.0
+const CHH_THREE_POWER := 0.8 ## 삼검식
+const CHH_THREE_REACH := 1.8
+const CHH_THREE_ANGLE := 75.0
+const CHH_THREE_STEP := 26.0
+const CHH_THREE_GAP := 0.24
+const CHH_PACHEON_REACH := 2.6 ## 파천검도
+const CHH_PACHEON_HALF := 34.0
+const CHH_PACHEON_POWER := 1.2
+const CHH_PACHEON_SEA := Vector2(82, 10) ## 바다의 반지름과 시간(초)
+const CHH_SKY_WAIT := 0.62 ## 삼연: 날아올라 내려칠 때까지(초)
+const CHH_SKY_POWER := 1.25
+const CHH_SKY_SEA := Vector2(110, 12)
+const CHH_STORM_TIME := 3.0
+const CHH_STORM_TICK := 0.5
+const CHH_STORM_POWER := 0.1
+const CHH_STORM_RADIUS := 46.0
+
+## 보스 이천혜
+const CHH_BOSS_HP := 0.95
+const CHH_BOSS_INTERVAL := 1.7
+const CHH_BOSS_SECOND := 0.85
+const CHH_BOSS_SEA := Vector2(20, 8) ## 걸은 자리의 반지름과 시간(초)
+const CHH_BOSS_SEA_MOST := 220
+const CHH_BOSS_SEA_SLOW := 0.15
+const CHH_BOSS_SEA_HURT := 0.1
+const CHH_BOSS_GWISAL := Vector2(0.04, 0.05) ## 10초마다 늘어나는 주는 피해와 받는 피해
+const CHH_BOSS_GWISAL_EVERY := 10.0
+const CHH_BOSS_GWISAL_MOST := 10
+const CHH_BOSS_HIDE_EVERY := 20.0
+const CHH_BOSS_HIDE := 3.0
+const CHH_BOSS_CUT := Vector3(74, 60, 0.8) ## 닿는 거리, 좌우 각도, 예고(초)
+const CHH_BOSS_CUT_POWER := 1.2
+const CHH_BOSS_SONG_TIME := 1.0
+const CHH_BOSS_SONG_WIDE := 40.0 ## 고리의 폭
+const CHH_BOSS_SONG_GAP := 0.55 ## 고리와 고리 사이(초)
+const CHH_BOSS_SONG_HOLE := 0.42 ## 고리에 난 틈의 절반(라디안)
+const CHH_BOSS_SONG_POWER := 1.2
+const CHH_BOSS_FLEET_ROWS := 14
+const CHH_BOSS_FLEET_TIME := 1.7
+const CHH_BOSS_FLEET_POWER := 1.8
+const CHH_BOSS_AIM := Vector3(25, 0.95, 0.24) ## 조준 포격의 반지름, 예고(초), 다음 포격까지(초)
+const CHH_BOSS_AIM_POWER := 1.1
+const CHH_BOSS_SUNSAL_HALF := 15.0
+const CHH_BOSS_SUNSAL_TIME := 0.95
+const CHH_BOSS_SUNSAL_POWER := 1.6
+const CHH_BOSS_THREE := Vector3(66, 14, 0.75) ## 첫 베기의 거리, 벨 때마다 넓어지는 거리, 예고(초)
+const CHH_BOSS_THREE_POWER := 1.2
+const CHH_BOSS_PACHEON := Vector2(62, 1.1) ## 반지름과 예고(초)
+const CHH_BOSS_PACHEON_POWER := 2.0
+const CHH_BOSS_SKY_EVERY := 40.0 ## 파천살-삼연
+const CHH_BOSS_SKY_TIME := 3.0
+const CHH_BOSS_SKY_POWER := 3.4
+const CHH_BOSS_EYE := 32.0 ## 폭풍의 눈
+const CHH_BOSS_STORM := 58.0
+const CHH_BOSS_STORM_POWER := 0.3 ## 폭풍의 가장자리
+const CHH_BOSS_REST := 2.5
+const CHH_BOSS_REST_HURT := 0.2
 
 
 ## 레벨 L에서 다음 레벨까지 필요한 경험치
@@ -2394,3 +2483,142 @@ const GRUDGE_HIT_TIME := 5.0 ## 불의의 시련의 보상: 피해를 받은 뒤
 
 const MAT_LEDGER_MAX := 15 ## 원한 장부가 세는 횟수
 const MAT_PAGE_RADIUS := 84.0 ## 보스 이담연의 책갈피: 원한 스탬핑의 반지름
+
+# --- 리케 옐바냐 ---
+const RIC_SWEEP_REACH := 1.7 ## 열쇠 휩쓸기: 공격 범위의 배수
+const RIC_SWEEP_ANGLE := 95.0
+const RIC_SWEEP_FLAT := 10
+const RIC_PENDANT_FORWARD := 0.9 ## 열쇠파 펜던트: 앞쪽 원의 거리와 반지름(공격 범위의 배수)
+const RIC_PENDANT_REACH := 0.8
+const RIC_PENDANT_MULT := 1.5
+const RIC_PENDANT_LOST := 5.0 ## 잃은 숙련 1마다 더하는 피해
+const RIC_PENDANT_LEAST := 10.0 ## 숙련이 이보다 많아야 쓴다.
+const RIC_KNOW_FORWARD := 1.4 ## 지식을 담아
+const RIC_KNOW_REACH := 2.0
+const RIC_KNOW_FLAT := 30
+const RIC_LEARN_MAX := 10
+const RIC_LEARN_POWER := 0.1 ## 지식 1마다 지식을 담아의 피해
+const RIC_RELIC_MAX := 0.3
+const RIC_LOST_STEP := 10.0
+const RIC_LOST_MAX := 0.2
+const RIC_BOAST := 2.0 ## 스킨: 전설이나 특이 아이템을 얻고 자랑하는 시간
+
+# --- 보스 리케 옐바냐 ---
+const RIC_BOSS_ITEM := Vector2(0.2, 0.3) ## 빼앗기: 아이템을 빼앗을 확률(보통, 시련)
+const RIC_BOSS_ITEM_WAIT := 4.0
+const RIC_BOSS_ITEM_MAX := Vector2i(5, 8)
+const RIC_BOSS_STAT := Vector2(0.7, 1.0)
+const RIC_BOSS_STAT_MAX := Vector2(0.4, 0.6) ## 싸움을 시작할 때의 값에서 빼앗을 수 있는 비율
+const RIC_BOSS_BACK := 0.3 ## 쓰러뜨리면 아이템 하나가 돌아올 확률
+const RIC_BOSS_MIGHT_ITEM := 0.03
+const RIC_BOSS_MIGHT_STAT := 0.003 ## 빼앗은 스탯 1마다
+const RIC_BOSS_MIGHT_MAX := 0.3
+const RIC_BOSS_FLEE := 3.0
+const RIC_BOSS_FLEE_SPEED := 1.6
+const RIC_BOSS_FLEE_TAKEN := 0.5
+const RIC_BOSS_FLEE_HITS := 3
+const RIC_BOSS_DAZE := 2.0
+const RIC_BOSS_DAZE_TAKEN := 0.2
+const RIC_BOSS_BOAST_EVERY := 20.0
+const RIC_BOSS_BOAST := 5.0
+const RIC_BOSS_BOAST_SHIELD := 0.05
+const RIC_BOSS_BOAST_HEAL := 0.03
+const RIC_BOSS_LOCK := 8.0
+const RIC_BOSS_LOCK_MAX := 2
+const RIC_BOSS_KEYS := Vector2i(3, 5) ## 떨어지는 열쇠의 수(보통, 시련). 하나만 진짜
+const RIC_BOSS_BAIT_EVERY := 15.0
+const RIC_BOSS_BAIT := 12.0
+const RIC_BOSS_SHUFFLE := 10.0
+const RIC_BOSS_KYNEE := 5.0
+const RIC_BOSS_KYNEE_EVERY := 28.0
+const RIC_BOSS_KYNEE_GAP := 1.3
+const RIC_BOSS_KYNEE_RADIUS := 40.0
+const RIC_BOSS_KYNEE_TIME := 1.1
+const RIC_BOSS_KYNEE_POWER := 1.5
+const RIC_BOSS_KYNEE_ZONES := Vector2i(3, 5)
+const RIC_BOSS_FAKE := Vector2(0.25, 0.4)
+const RIC_BOSS_SMILE := 0.22 ## 치기 직전에 웃는 시간
+const RIC_BOSS_LEAST := 0.35 ## 바뀐 공격도 이만큼은 예고한다.
+const RIC_BOSS_SMASH := Vector2(150, 17) ## 내려치기: 길이와 폭의 절반
+const RIC_BOSS_SMASH_TIME := 0.9
+const RIC_BOSS_SMASH_POWER := 1.7
+const RIC_BOSS_SMASH_HOLD := 0.6
+const RIC_BOSS_SWEEP := Vector2(88, 95) ## 휩쓸기: 닿는 거리와 좌우 각도
+const RIC_BOSS_SWEEP_TIME := 0.95
+const RIC_BOSS_SWEEP_POWER := 1.6
+const RIC_BOSS_SWEEP_BACK := 0.5
+const RIC_BOSS_PENDANT := Vector2(40, 46) ## 펜던트: 앞쪽 원까지의 거리와 반지름
+const RIC_BOSS_PENDANT_TIME := 0.75
+const RIC_BOSS_PENDANT_POWER := 1.4
+const RIC_BOSS_KNOW := Vector2(50, 108) ## 지식을 담아
+const RIC_BOSS_KNOW_TIME := 1.5
+const RIC_BOSS_KNOW_POWER := 2.4
+const RIC_BOSS_KNOW_BACK := Vector2(64, 0.6) ## 등 뒤에 나타나 내려칠 때의 반지름과 예고
+
+
+# --- 칼리스토 ---
+
+const CAL_VIEW_EVERY := 10.0 ## 조망이 저절로 하나 줄어드는 간격(초)
+const CAL_VIEW_HURT := 0.5 ## 맞아서 줄어드는 것은 이 시간에 한 번까지
+const CAL_VIEW_GUARD := 0.3 ## 조망이 있는 동안 줄어드는 피해
+const CAL_FLESH_MAX := 30
+const CAL_CORPSE_COST := 3
+const CAL_AUDIENCE_VIEW := 4
+const CAL_AUDIENCE_DOLLS := 5
+const CAL_ART_EVERY := 15.0
+const CAL_ART_FORWARD := 46.0 ## 미술품이 서는 자리까지의 거리
+const CAL_RIB_TIME := 10.0
+const CAL_RIB_SLOW := 0.5
+const CAL_RIB_SLOW_BOSS := 0.25
+const CAL_RIB_REACH := 1.9 ## 공격 범위의 배수. 아래의 REACH도 같다.
+const CAL_RIB_HALF := 15.0
+const CAL_BATHE_REACH := 1.95
+const CAL_BATHE_NEAR := 1.8 ## 출혈이 번지는 거리. 베는 거리의 배수
+const CAL_BATHE_SPREAD := 3
+const CAL_BLEED := 0.3
+const CAL_MELODY_REACH := 4.0
+const CAL_MELODY_HALF := 20.0
+const CAL_CLOSING_MULT := 2.5
+const CAL_CLOSING_SHOWN := 24 ## 한꺼번에 그리는 뼈 기둥의 수
+const CAL_DOLLS_MAX := 8
+const CAL_DOLL_SEEK := 230.0 ## 플레이어에게서 이보다 먼 적은 쫓지 않는다.
+## 인형: 내 최대 체력에 대한 체력, 1d숙련에 곱하는 값, 간격(초), 닿는 거리, 각도의 절반(0이면 직선), 베는 횟수, 걷는 빠르기
+const CAL_DOLLS := {
+	"blade": {"hp": 0.2, "power": 0.25, "every": 1.0, "reach": 44.0, "angle": 60.0, "hits": 1, "speed": 92.0},
+	"legs": {"hp": 0.35, "power": 0.5, "every": 1.3, "reach": 100.0, "angle": 0.0, "hits": 1, "speed": 100.0},
+	"arms": {"hp": 0.5, "power": 0.35, "every": 1.5, "reach": 74.0, "angle": 85.0, "hits": 2, "speed": 74.0},
+}
+const CAL_BOSS_HP := 0.9 ## 조망이 받는 피해를 줄이는 만큼 낮춘다.
+const CAL_BOSS_INTERVAL := 1.8
+const CAL_BOSS_SECOND := 0.85
+const CAL_BOSS_VIEW := 21
+const CAL_BOSS_VIEW_TRIAL := 10
+const CAL_BOSS_BLEED_TIME := 3.0
+const CAL_BOSS_DISSECT := Vector2(84, 62) ## 닿는 거리와 좌우 각도
+const CAL_BOSS_DISSECT_TIME := 0.8
+const CAL_BOSS_DISSECT_POWER := 1.4
+const CAL_BOSS_RIB_RADIUS := 26.0
+const CAL_BOSS_RIB_TIME := 0.9
+const CAL_BOSS_RIB_POWER := 1.0
+const CAL_BOSS_RIB_SLOW := 5.0 ## 이동속도가 절반이 되는 시간(초)
+const CAL_BOSS_BATHE_RADIUS := 104.0
+const CAL_BOSS_BATHE_TIME := 1.0
+const CAL_BOSS_BATHE_BACK := 0.6
+const CAL_BOSS_BATHE_POWER := 1.4
+const CAL_BOSS_MELODY_HALF := 17.0
+const CAL_BOSS_MELODY_SPREAD := 30.0 ## 갈래 사이의 각도
+const CAL_BOSS_MELODY_TIME := 1.2
+const CAL_BOSS_MELODY_POWER := 1.9
+const CAL_BOSS_CLOSE_TIME := 2.5
+const CAL_BOSS_CLOSE_POWER := 3.2
+const CAL_BOSS_CLOSE_SAFE := 36.0 ## 안전한 원의 반지름
+const CAL_BOSS_CLOSE_NEAR := Vector2(50, 120) ## 첫 안전한 원까지의 거리
+const CAL_BOSS_REST := 2.5
+const CAL_BOSS_MAKE_EVERY := 20.0
+const CAL_BOSS_DOLLS_MAX := 6
+const CAL_BOSS_TAUNT := 6.0
+const CAL_STATUE_HP := 0.15
+const CAL_STATUE_EVERY := 4.0
+const CAL_STATUE_TIME := 1.2
+const CAL_STATUE_RADIUS := 88.0
+const CAL_STATUE_POWER := 1.2

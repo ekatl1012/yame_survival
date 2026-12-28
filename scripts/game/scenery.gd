@@ -15,6 +15,7 @@ const SAMPLES: Array[Vector2] = [Vector2(0.5, 0.15), Vector2(0.2, 0.4), Vector2(
 
 signal struck(name: Vector3i, amount: float, by_iron: bool) ## 참가자: 내 공격이 구조물에 닿았다. 얼마나 다쳤는지는 방장이 정한다.
 signal worn(name: Vector3i, total: float) ## 구조물이 다쳤다. total은 지금까지 다친 양
+signal crushed(name: Vector3i) ## 때려서 부순 구조물. 함께 떨어지는 줄은 세지 않는다.
 signal fell(at: Vector2, wide: float) ## 구조물이 부서졌다.
 
 var broken := {} ## 부서진 구조물의 이름
@@ -176,6 +177,7 @@ func settle(name: Vector3i, total: float) -> void:
 			prop.shiver()
 		return
 	_break(name)
+	crushed.emit(name)
 	for other in _backdrop.hangs_on(name.z, Vector2(name.x, name.y)):
 		_break(other)
 	_lay_grid()

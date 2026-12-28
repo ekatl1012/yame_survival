@@ -21,6 +21,8 @@ func _init(coop: Coop, game: Game) -> void:
 	_game = game
 	coop.listen("allies", _on_allies)
 	coop.listen("ally_pose", _on_pose)
+	coop.listen("dolls", func(from: int, args: Array): game.callisto_skills.on_told(from, args))
+	coop.listen("chh_news", func(from: int, args: Array): game.cheonhye_skills.on_told(from, args))
 	coop.listen("ally_suffer", _on_suffer)
 
 

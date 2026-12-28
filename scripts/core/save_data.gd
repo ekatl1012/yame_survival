@@ -72,6 +72,8 @@ var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는�
 var feat_hints: Array[String] = [] ## 이루기 전에 YAME DICE로 과제 내용을 연 숨은 업적. 죽어도 남는다.
 
 var _toast := FeatToast.new()
+var _later_skins: Array = [] ## 이 버전이 모르는 스킨. 더 새로운 버전에서 얻은 것이라 그대로 다시 적는다.
+var _is_unread := false ## 기록 파일이 있는데 아직 열지 못했다. 읽기 전에는 덮어쓰지 않는다.
 
 
 func _ready() -> void:
@@ -435,6 +437,7 @@ func _forget() -> void:
 	nickname = ""
 	records = []
 	skins.clear()
+	_later_skins = []
 	styles.clear()
 	emotes = {}
 	met = {"mob": [], "boss": [], "item": [], "ill": []}
@@ -452,18 +455,95 @@ func _forget() -> void:
 
 
 func save_file() -> bool:
-	return SafeFile.write(_path(), JSON.stringify({"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "skins": skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp, "keys": keys}, "\t").to_utf8_buffer())
+	if _is_unread and not _read_late():
+		return false
+	var bytes := JSON.stringify(_record(), "\t").to_utf8_buffer()
+	if not SafeFile.write(_path(), bytes):
+		return false
+	SafeFile.keep_spare(_path(), bytes)
+	return true
 
 
+func _record() -> Dictionary:
+	return {"nickname": nickname, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "deeds": deeds, "hides_hp": hides_hp, "keys": keys}
+
+
+## 읽지 못한 기록을 비운 채 덮어쓰지 않는다. 여러 번 읽어 보고, 안 되면 다 쓰고 이름을 못 바꾼 것, 지난번의 사본 순으로 쓴다.
 func load_file() -> void:
-	if not FileAccess.file_exists(SafeFile.find(_path())):
+	var path := SafeFile.find(_path())
+	var data := {}
+	_is_unread = false
+	if FileAccess.file_exists(path):
+		data = SafeFile.read(path, SafeFile.READ_TRIES)
+		if not data.is_empty():
+			_fill(data, SafeFile.read(path + SafeFile.SPARE))
+		elif SafeFile.is_held(path):
+			_is_unread = true
+			push_error("저장 파일을 열 수 없습니다: %s" % path)
+		else:
+			_set_aside(path)
+	for name: String in [SafeFile.FRESH, SafeFile.SPARE]:
+		if data.is_empty() and FileAccess.file_exists(path + name):
+			data = SafeFile.read(path + name)
+	# 예전에 잠깐 못 읽어서 옮겨 둔 기록이 멀쩡하면 되돌려 넣는다.
+	var lost := SafeFile.read(path + SafeFile.BROKEN) if FileAccess.file_exists(path + SafeFile.BROKEN) else {}
+	if not lost.is_empty():
+		data = _blend(lost, data)
+	if data.is_empty():
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(_path()))
-	if not data is Dictionary:
-		# 손상된 파일을 덮어쓰지 않도록 따로 남겨 둔다.
-		DirAccess.rename_absolute(_path(), _path() + ".broken")
-		push_error("저장 파일을 읽을 수 없어 %s.broken으로 옮겼습니다." % _path())
-		return
+	_take(data)
+	if not lost.is_empty() and save_file():
+		DirAccess.rename_absolute(path + SafeFile.BROKEN, path + SafeFile.MENDED)
+
+
+## 예전 버전의 게임은 모르는 스킨과 업적을 빼고 저장한다. 줄어들 일이 없는 목록에서 빠진 것과, 아예 없는 갈래를 사본에서 채운다.
+static func _fill(data: Dictionary, spare: Dictionary) -> void:
+	for key: String in spare:
+		if not data.has(key):
+			data[key] = spare[key]
+		elif key in ["skins", "styles", "feats", "feat_gifts", "feat_hints", "deeds"] and data[key] is Array and spare[key] is Array:
+			data[key].append_array(spare[key].filter(func(one): return one not in data[key]))
+
+
+## 손상된 파일을 덮어쓰지 않도록 따로 남겨 둔다.
+func _set_aside(path: String) -> void:
+	DirAccess.rename_absolute(path, path + SafeFile.BROKEN)
+	push_error("저장 파일을 읽을 수 없어 %s로 옮겼습니다." % (path + SafeFile.BROKEN))
+
+
+## 켤 때 열지 못한 기록을 이제 읽어, 그동안의 기록과 합친다. 아직 열 수 없으면 false
+func _read_late() -> bool:
+	var path := _path()
+	if SafeFile.is_held(path):
+		return false
+	_is_unread = false
+	var late := SafeFile.read(path)
+	if not late.is_empty():
+		var data := _blend(late, JSON.parse_string(JSON.stringify(_record())))
+		_forget()
+		_take(data)
+	elif FileAccess.file_exists(path):
+		_set_aside(path)
+	return true
+
+
+## 잃었던 기록 old에 그 뒤에 새로 쌓은 now를 합친다. 목록은 모두 모으고, 수는 큰 쪽을 남긴다.
+static func _blend(old: Dictionary, now: Dictionary) -> Dictionary:
+	var both := old.duplicate(true)
+	for key: String in now:
+		if both.get(key) is Array and now[key] is Array:
+			both[key] = now[key] + both[key].filter(func(one): return one not in now[key])
+		elif both.get(key) is Dictionary and now[key] is Dictionary:
+			if key not in ["look", "keys"]: # 모습과 키는 잃기 전에 고른 것을 따른다.
+				both[key] = _blend(both[key], now[key])
+		elif both.get(key) is float and now[key] is float:
+			both[key] = maxf(both[key], now[key])
+		elif not both.has(key) or now[key] is String and now[key] != "":
+			both[key] = now[key]
+	return both
+
+
+func _take(data: Dictionary) -> void:
 	if data.get("keys") is Dictionary:
 		_read_keys(data.keys)
 	if data.get("styles") is Array:
@@ -482,6 +562,7 @@ func load_file() -> void:
 				look[part] = Styles.BASIC
 	if data.get("skins") is Array:
 		skins.assign(data.skins.filter(func(id): return Skins.LIST.has(id)))
+		_later_skins = data.skins.filter(func(id): return id is String and not Skins.LIST.has(id))
 	if saved_look is Dictionary and saved_look.get("costume", "") in skins:
 		look.costume = saved_look.costume
 	if data.get("feats") is Array:
@@ -491,6 +572,9 @@ func load_file() -> void:
 	hides_hp = data.get("hides_hp") == true
 	if data.get("feat_gifts") is Array:
 		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
+		for feat: Dictionary in Feats.LIST: # 옛 버전으로 한 번 켜면 그때 없던 스킨은 지워진다.
+			if feat.has("skin_gift") and feat.id in feat_gifts and feat.skin_gift not in skins:
+				skins.append(feat.skin_gift)
 	if data.get("feat_hints") is Array:
 		feat_hints.assign(data.feat_hints.filter(func(id): return id is String))
 	nickname = str(data.get("nickname", "")).left(NICKNAME_LENGTH)

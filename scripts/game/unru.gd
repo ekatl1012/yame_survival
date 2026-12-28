@@ -106,6 +106,8 @@ func on_evade(attacker: Enemy, shape: String) -> void:
 	if _p.inventory.effect("shawl") > 0.0:
 		_shawl_left = Balance.SHAWL_TIME
 	if not _p.techs.has("unru") or _p.is_staggered():
+		if _p.techs.has("ric_kynee") and not _p.is_staggered():
+			_stack()
 		return
 	evaded.emit()
 	_stack()
@@ -135,7 +137,7 @@ func has_true_heaven() -> bool:
 
 
 func has_true_kynee() -> bool:
-	return _p.inventory.effect("ambush") > 0.0 and _p.techs.has("kynee")
+	return _p.inventory.effect("ambush") > 0.0 and (_p.techs.has("kynee") or _p.techs.has("ric_kynee"))
 
 
 func on_hurt() -> void:
@@ -206,7 +208,7 @@ func on_cast(skill := "") -> void:
 	cast_power = 1.0 + (Balance.OMEN_DODGE if _is_lifted else 0.0)
 	_is_lifted = false
 	cast_power *= _p.ruen.take_lesson()
-	if ambush > 0 and hidden_left <= 0.0 and skill not in ["kynee", "syzygy"]:
+	if ambush > 0 and hidden_left <= 0.0 and skill not in ["kynee", "ric_kynee", "syzygy"]:
 		cast_power *= pow(2.0, ambush)
 		noted.emit("퀴네에 x%d" % int(pow(2.0, ambush)))
 		ambush = 0

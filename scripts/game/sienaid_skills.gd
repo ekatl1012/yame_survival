@@ -189,7 +189,7 @@ func _on_do_struck(enemy: Enemy, way: Vector2) -> void:
 	_game.aimed = 1
 	_play("do_slash", _do.position + Vector2(0, -12), way.angle(), Balance.DO_SLASH_SIZE, false, way.x < 0.0)
 	var power := _player.sienaid.spend_stacks(true) if _player.passive("do_stack") > 0.0 else 1.0
-	_hit("do_call", enemy, _stats.roll_damage("vit+agi", 1, 0.5) * 1.2 * power, way * 90.0)
+	_hit("do_call", enemy, _stats.roll_damage("vit+agi", 1, 0.5) * 1.2 * power * (1.0 + _player.callisto.ally_power()), way * 90.0)
 
 
 func _process(delta: float) -> void:

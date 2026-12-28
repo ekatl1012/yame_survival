@@ -5,7 +5,7 @@ extends RefCounted
 ## 여러 사람이 같은 것을 걸었으면 가장 센 것 하나만 남긴다. 경쟁전의 다른 팀에게는 보내지도 받지도 않는다.
 
 const TICK := 0.15 ## 달라진 것을 모아 보내는 간격(초)
-const FLAGS: Array[String] = ["bleed", "burn", "burst", "sink", "slime", "wet", "exposed", "scar", "rust", "foretold", "watched", "panic", "collapse", "weak", "hushed", "blocked", "no_boost", "chaos", "swan"] ## 걸려 있는지만 알린다. 양과 남은 시간은 보내지 않는다.
+const FLAGS: Array[String] = ["bleed", "burn", "burst", "sink", "slime", "wet", "exposed", "scar", "rust", "foretold", "watched", "panic", "collapse", "weak", "hushed", "blocked", "no_boost", "chaos", "swan", "sea"] ## 걸려 있는지만 알린다. 양과 남은 시간은 보내지 않는다.
 const COUNTS: Array[String] = ["bind", "fear", "evil", "crescendo", "decrescendo", "scorch", "crumble"] ## 쌓인 수까지 알린다.
 const HEAD := 6 ## 몹 하나의 번호(2)와 걸린 것의 표(4). 뒤에 COUNTS가 표에 있는 만큼 1바이트씩 붙는다.
 

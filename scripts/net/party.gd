@@ -10,7 +10,7 @@ signal missed ## 답장 코드를 넣었는데 시간 안에 아무도 들어오
 const MOST := 8
 const COLORS: Array[Color] = [Color("ffb347"), Color("6fd0ff"), Color("9be36b"), Color("ff8fc7"), Color("c9a2ff"), Color("ffe66b"), Color("5fe0c0"), Color("ff7a6b")]
 const PACKING := ENetConnection.COMPRESS_RANGE_CODER ## 주고받는 것을 줄이는 방법. 방장과 참가자가 같아야 한다.
-const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose", "camp"] ## 묶어서 보내는 소식
+const SMALL: Array[String] = ["state", "allies", "draw", "pose", "ally_pose", "camp", "dolls"] ## 묶어서 보내는 소식
 const BUNDLE := 1100 ## 한 묶음의 바이트 수. 넘으면 조각나서 더 잘 잃어버린다.
 const PASS_GAP := 1.0 / 30.0 ## 방장이 모은 소식을 나눠 주는 간격(초)
 const PUNCH_TIME := 90.0 ## 답장 코드를 넣은 뒤 두드려 보는 시간(초)

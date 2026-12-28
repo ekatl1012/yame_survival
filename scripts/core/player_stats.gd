@@ -23,6 +23,7 @@ var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
 var gear_katana := false ## 시 협회의 일본도를 들었다. 민첩 주사위를 다르게 굴린다.
 var tattoo := false ## 마티아스의 원한 문신: 근력과 체력이 4마다 1씩 더 오른다.
+var emperor := 0 ## 제왕귀환: 스탯이 이만큼마다 1씩 더 오른다. 0이면 없다.
 var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
 var stature := 1.0 ## 소인화와 전인화: 모든 스탯에 곱한다. 최대 MP는 그대로다.
 var diagonal := 0.0 ## 대각선 행마: 짝수 스탯은 이만큼 높게, 홀수 스탯은 낮게 계산한다.
@@ -43,6 +44,9 @@ var rerolls := 0 ## 아집: 이번 스킬에서 낮게 나온 주사위를 더 �
 var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
 
+var stole := 0.0 ## 영대: 숙련의 이 비율만큼 근력이 늘어난다. Riche가 채운다.
+var shift := {} ## 스탯 -> 지식과 펜던트, 보스 리케의 빼앗기로 달라진 값. Riche가 채운다.
+
 var _thrown := Vector2.ZERO ## 허세: 이번에 나온 피해 주사위의 합과, 두 번 굴려 높은 쪽만 썼을 때의 합
 
 
@@ -59,8 +63,10 @@ func base(stat: String) -> int:
 ## base()에 잠시 더해진 값과 강화로 오른 값을 더한 스탯.
 ## 체력과 마력은 최대 HP, MP가 출렁이지 않도록 흐트러져도 그대로 둔다.
 func raw(stat: String) -> float:
-	var value: float = base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0)
-	return value if _is_sealed(stat) else value + _inked(stat, value)
+	var value: float = base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0) + shift.get(stat, 0.0)
+	if stat == "str" and stole > 0.0:
+		value += floorf(raw("pro") * stole)
+	return value if _is_sealed(stat) else value + _inked(stat, value) + _crowned(stat)
 
 
 ## 원한 문신으로 더 오르는 값. 이렇게 오른 값은 다시 세지 않는다.
@@ -68,12 +74,19 @@ func _inked(stat: String, value: float) -> float:
 	return floorf(value / Balance.MAT_TATTOO) if tattoo and stat in ["str", "vit"] else 0.0
 
 
+## 제왕귀환으로 더 오르는 값. 레벨, 별, 아이템으로 오른 것만 세고, 잠시 오른 값과 이렇게 오른 값은 세지 않는다.
+func _crowned(stat: String) -> float:
+	return floorf((base(stat) + enhanced.get(stat, 0)) / float(emperor)) if emperor > 0 else 0.0
+
+
 ## 흐트러졌더라도 별, 효과, 강화를 모두 더한 스탯. 최종 프로필에 적는다.
 func full() -> Dictionary:
 	var list := {}
 	for stat in ORDER:
-		var value: float = base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0)
-		list[stat] = roundi(value + _inked(stat, value))
+		var value: float = base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0) + shift.get(stat, 0.0)
+		if stat == "str" and stole > 0.0:
+			value += floorf(raw("pro") * stole)
+		list[stat] = roundi(value + _inked(stat, value) + _crowned(stat))
 	return list
 
 

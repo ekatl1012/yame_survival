@@ -34,6 +34,7 @@ func _init(new_id: int, coop: Coop) -> void:
 	siren = RemoteSiren.new(self)
 	werna = RemoteWerna.new(self)
 	bond = RemoteBond.new(self)
+	riche = RemoteRiche.new(self)
 
 
 func _ready() -> void:
@@ -248,6 +249,10 @@ func drench(time: float) -> void:
 
 func trap(time: float) -> void:
 	_pass("trap", [time])
+
+
+func cage(time: float) -> void:
+	_pass("cage", [time])
 
 
 func charm(who: Node2D, time: float) -> void:

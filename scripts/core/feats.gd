@@ -17,7 +17,7 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
 ## skin_gift: 받으면 얻는 스킨, prize: 그 밖의 보상을 적은 글
 ## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
-## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서. deeds: 여러 판에 걸쳐 모두 해야 하는 일
+## closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서, alone이면 소환수도 팀원도 없이. also는 함께 쳐주는 스킨. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## lose: 그 스킨(skin)을 입고 등급이 grade 이상인 아이템을 장착했거나 가방에 넣은 채, 나나 같은 팀의 누구든(소환수도) 쓰러지기
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
@@ -27,6 +27,9 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_tanu", "name": "불스아이네요!!!", "task": "타누 스킨 해금", "skin": "tanu", "dice": 1},
 	{"id": "skin_sienaid", "name": "선인이면 태우고 치료하면 됩니다.", "task": "시에나이드 스킨 해금", "skin": "sienaid", "dice": 1},
 	{"id": "skin_sila", "name": "AI에게 미움 받는", "task": "실라 스킨 해금", "skin": "sila", "dice": 1},
+	{"id": "skin_riche", "name": "예? 지랄의 시작이 여기라고요?", "task": "리케 옐바냐 스킨 해금", "skin": "riche", "dice": 1},
+	{"id": "skin_callisto", "name": "절!! 호의!!! 찬!! 스!! 잖아요!!!", "task": "칼리스토 스킨 해금", "skin": "callisto", "dice": 1},
+	{"id": "skin_cheonhye", "name": "누군가의 첫사랑?", "task": "이천혜 스킨 해금", "skin": "cheonhye", "dice": 1},
 	{"id": "skin_remiel", "name": "누가 붉은 안개와 합을 이겼다고?", "task": "레밀 레미엘 스킨 해금", "skin": "remiel", "dice": 1},
 	{"id": "skin_matthias", "name": "중버러지", "task": "마티아스 스킨 해금", "skin": "matthias", "dice": 1},
 	{"id": "skin_yami", "name": "이걸 참네", "task": "야미 스킨 해금", "skin": "yami", "dice": 1},
@@ -97,6 +100,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "fall_trent", "name": "바다로의 회귀", "task": "트렌트 스킨을 입고 시테러에게 사망", "deed": "fall_trent", "fall": {"skin": "trent", "foe": "seaborn"}, "who": "trent", "secret": true, "skin_gift": "trent_seaborn"},
 	{"id": "fall_sila", "name": "버릇 고쳐야겠지?", "task": "실라 스킨을 입고 벤시에게 사망", "deed": "fall_sila", "fall": {"skin": "sila", "foe": "banshee"}, "who": "sila", "secret": true, "skin_gift": "sila_knot"},
 	{"id": "fall_queen", "name": "가족을 위한 희생은... 아프단 걸 알기에", "task": "에카 스킨을 입고 퀸의 '받아들일 수 없는'에 사망", "deed": "fall_queen", "fall": {"skin": "eka", "foe": "queen_flip"}, "who": "eka", "secret": true, "skin_gift": "ieum_end"},
+	{"id": "fall_callisto", "name": "당신. ...예술적이지 않네요.", "task": "칼리스토 스킨을 장착한 채로 아군 없이 거미집에서 사망", "deed": "fall_callisto", "fall": {"skin": "callisto", "also": ["callisto_nohat"], "theme": "web", "alone": true}, "who": "callisto", "secret": true, "skin_gift": "callisto_arcas"},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]
@@ -165,12 +169,12 @@ static func slay(costume: String, kind: String, faction: String, skill: String, 
 
 
 ## 쓰러졌다. foes는 쓰러뜨린 보스의 이름과 소속(시테러면 seaborn)
-static func fall(costume: String, foes: Array[String], theme: String, techs: TechTree) -> void:
+static func fall(costume: String, foes: Array[String], theme: String, techs: TechTree, is_alone := false) -> void:
 	if foes.any(BANSHEES.has):
 		foes.append("banshee")
 	for feat in LIST:
 		var way: Dictionary = feat.get("fall", {})
-		if way.is_empty() or way.skin != Skins.base(costume) or way.get("theme", theme) != theme:
+		if way.is_empty() or way.skin != Skins.base(costume) and costume not in way.get("also", []) or way.has("alone") and not is_alone or way.get("theme", theme) != theme:
 			continue
 		if (not way.has("foe") or way.foe in foes) and not way.get("closed", []).any(techs.has):
 			SaveData.do_deed(feat.deed)

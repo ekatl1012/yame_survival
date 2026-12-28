@@ -13,7 +13,7 @@ const GRIP_TURNS := 3 ## 몹에게 건 것을 이만큼의 프레임에 나눠 �
 const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지 않는다.
 const JUMP := 120.0
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
-const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "ward", "sila_ward", "sila_shelter"]
+const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
@@ -627,6 +627,8 @@ func _spec(enemy: Enemy) -> Array:
 		return ["egg"]
 	if enemy is TaleTv:
 		return ["tv"]
+	if enemy is CalStatue:
+		return ["statue"]
 	if enemy is RedLily:
 		return ["lily"]
 	if enemy is RinDouble:
@@ -757,6 +759,7 @@ func _on_spawn(id: int, spec: Array, at: Vector2, hp: float, max_hp: float) -> v
 		"egg": enemy = Egg.new(_game.wave)
 		"tv": enemy = TaleTv.new(_game.wave)
 		"lily": enemy = RedLily.new()
+		"statue": enemy = CalStatue.new()
 		"double", "shade":
 			var master: Boss = link.boss_of(spec[1]) if link else null
 			if master is BossRin:
@@ -1055,6 +1058,7 @@ func _pose(hero: HeroSprite, skill: String) -> void:
 	match skill:
 		"": hero.strike()
 		"-": hero.stop_motion()
+		_ when skill.begins_with(HeroSprite.BOAST): hero.boast(skill.trim_prefix(HeroSprite.BOAST))
 		_: hero.act(skill)
 
 

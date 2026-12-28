@@ -52,6 +52,21 @@ const ICONS := {
 	"sila_hydrangea": preload("res://assets/ui/item_sila_hydrangea.png"),
 	"sila_scarf": preload("res://assets/ui/item_sila_scarf.png"),
 	"sila_shoes": preload("res://assets/ui/item_sila_shoes.png"),
+	"ric_hwatu": preload("res://assets/ui/item_ric_hwatu.png"),
+	"ric_gloves": preload("res://assets/ui/item_ric_gloves.png"),
+	"ric_fang": preload("res://assets/ui/item_ric_fang.png"),
+	"ric_robe": preload("res://assets/ui/item_ric_robe.png"),
+	"ric_key": preload("res://assets/ui/item_ric_key.png"),
+	"cal_ticket": preload("res://assets/ui/item_cal_ticket.png"),
+	"cal_hat": preload("res://assets/ui/item_cal_hat.png"),
+	"cal_robe": preload("res://assets/ui/item_cal_robe.png"),
+	"cal_tibia": preload("res://assets/ui/item_cal_tibia.png"),
+	"cal_unfinished": preload("res://assets/ui/item_cal_unfinished.png"),
+	"chh_cap": preload("res://assets/ui/item_chh_cap.png"),
+	"chh_hoodie": preload("res://assets/ui/item_chh_hoodie.png"),
+	"chh_gloves": preload("res://assets/ui/item_chh_gloves.png"),
+	"chh_anchor": preload("res://assets/ui/item_chh_anchor.png"),
+	"chh_tassel": preload("res://assets/ui/item_chh_tassel.png"),
 	"remi_sword": preload("res://assets/ui/item_remi_sword.png"),
 	"remi_shoes": preload("res://assets/ui/item_remi_shoes.png"),
 	"remi_cape": preload("res://assets/ui/item_remi_cape.png"),
@@ -228,6 +243,7 @@ const ICONS := {
 ## effects는 {효과: [값, 주인(owner)의 스킬일 때 대신 쓰는 값]}이고 Inventory.effect()로 읽는다.
 ## elf는 엘프로 취급될 때(시에나이드의 별을 열었을 때) 더해지는 {효과: 값}이다.
 const RESTING: Array[String] = ["hairal_proof"] ## 주인이 아직 없어 효과가 없는 물건. 그 인물이 나올 때까지 떨어지지 않는다.
+const SHARED := {"tsa": ["kynee_eye"]} ## 테마 -> 다른 테마의 것이지만 여기서도 나오는 아이템
 const THEMES := {
 	"chess": [
 		{"id": "shard_sword", "name": "파편::검.P", "slot": "accessory", "owner": "chess", "grade": 0, "effects": {"space_power": [0.05, 0.1]},
@@ -301,9 +317,19 @@ const THEMES := {
 		{"id": "heaven_blade", "name": "천이성도", "slot": "weapon", "owner": "unru", "grade": 4, "raises": {"pro": 10}, "effects": {"space_power": [0.15, 0.15], "heaven_stack": [0.3, 0.3]},
 			"text": "숙련 +10, SPACE 스킬 공격력 +15%\n공운루의 별 천이성도를 열면 진가가 깨어남:\n회피할 때마다 반격 피해가 1.3배씩 곱해짐(10번까지)\n피해를 받거나 웨이브가 끝나면 처음부터"},
 		{"id": "kynee_eye", "name": "퀴네에", "slot": "head", "owner": "unru", "grade": 5, "raises": {"agi": 15, "pro": 15}, "effects": {"ambush": [3.0, 3.0]},
-			"text": "민첩, 숙련 +15\n웨이브를 시작할 때 3초 동안 은신\n공운루의 별 퀴네에를 열면 진가가 깨어남:\n은신 중 회피할 때마다 은신이 0.8초 늘어나고,\n은신이 끝난 뒤 5초 안에 쓰는 첫 스킬의 피해가 2배씩 곱해짐(4번까지)"},
+			"text": "민첩, 숙련 +15\n웨이브를 시작할 때 3초 동안 은신\n공운루나 리케의 별 퀴네에를 열면 진가가 깨어남:\n은신 중 회피할 때마다 은신이 0.8초 늘어나고,\n은신이 끝난 뒤 5초 안에 쓰는 첫 스킬의 피해가 2배씩 곱해짐(4번까지)"},
 	],
 	"taedok": [
+		{"id": "chh_cap", "name": "하얀 볼캡", "slot": "head", "owner": "cheonhye", "grade": 0, "effects": {"speed": [0.03, 0.03]},
+			"text": "이동속도 +3%"},
+		{"id": "chh_hoodie", "name": "남색 후드 집업", "slot": "clothes", "owner": "cheonhye", "grade": 1, "effects": {"guard": [0.04, 0.04], "chh_hood": [0.04, 0.04]},
+			"text": "받는 피해 4% 감소\n바다 위에서는 8% 감소"},
+		{"id": "chh_gloves", "name": "손가락 없는 장갑", "slot": "accessory", "owner": "cheonhye", "grade": 2, "effects": {"space_cooldown": [0.05, 0.1]},
+			"text": "SPACE 스킬 쿨타임 -5%\n이천혜의 스킬이면 -10%"},
+		{"id": "chh_anchor", "name": "열두 번째 배의 닻", "slot": "accessory", "owner": "cheonhye", "grade": 3, "raises": {"str": 8}, "effects": {"chh_anchor": [0.2, 0.2]},
+			"text": "근력 +8\n유령 함대의 쿨타임 -20%"},
+		{"id": "chh_tassel", "name": "붉은 술의 검", "slot": "weapon", "owner": "cheonhye", "grade": 4, "raises": {"str": 10}, "effects": {"space_power": [0.15, 0.15], "chh_storm": [2.0, 2.0]},
+			"text": "근력 +10\nSPACE 스킬 공격력 +15%\n파천살-삼연의 폭풍이 2초 더 남음"},
 		{"id": "primer_book", "name": "기초 마법서", "slot": "weapon", "owner": "damyeon", "grade": 0, "effects": {"primer": [0.2, 0.2]},
 			"text": "SPACE 스킬이 맞으면 20% 확률로\n가장 가까운 적에게 1d마력 피해를 더 줌"},
 		{"id": "clover", "name": "세잎클로버", "slot": "accessory", "owner": "damyeon", "grade": 0, "effects": {"clover": [1.0, 1.0]},
@@ -450,6 +476,16 @@ const THEMES := {
 			"text": "모든 스탯 +8\n웨이브를 마칠 때마다 운명점 +1"},
 	],
 	"web": [
+		{"id": "cal_ticket", "name": "전시회 입장권", "slot": "accessory", "owner": "callisto", "grade": 0, "raises": {"pro": 2}, "effects": {},
+			"text": "숙련 +2"},
+		{"id": "cal_hat", "name": "구멍 뚫린 챙 모자", "slot": "head", "owner": "callisto", "grade": 1, "raises": {"pro": 4}, "effects": {"cal_hat": [1.0, 1.0]},
+			"text": "숙련 +4\n조망이 1 늘어난 채 시작"},
+		{"id": "cal_robe", "name": "마에스트로의 예복", "slot": "clothes", "owner": "callisto", "grade": 2, "effects": {"guard": [0.05, 0.05], "cal_robe": [0.03, 0.03]},
+			"text": "받는 피해 -5%\n조망이 있는 동안에는 -8%"},
+		{"id": "cal_tibia", "name": "작품명 티비아", "slot": "weapon", "owner": "callisto", "grade": 4, "raises": {"pro": 10}, "effects": {"space_power": [0.1, 0.2], "key_power": [0.1, 0.2], "bleed": [0.0, 0.1]},
+			"text": "숙련 +10\n스킬 피해 +10%\n칼리스토의 스킬이면 +20%, 출혈 +10%p"},
+		{"id": "cal_unfinished", "name": "미완성 걸작", "slot": "accessory", "owner": "callisto", "grade": 5, "raises": {"vit": 8, "str": 8, "agi": 8, "mag": 8, "pro": 8}, "effects": {"ally_power": [0.3, 0.3], "cal_crowd": [4.0, 4.0]},
+			"text": "모든 스탯 +8\n소환된 아군의 피해 +30%\n칼리스토의 인형 한도 +4"},
 		{"id": "torn_primer", "name": "찢어진 교본의 옷", "slot": "clothes", "owner": "", "grade": 1, "effects": {"lesson": [0.05, 0.05]},
 			"text": "공격으로 적을 쓰러뜨리면 다음 스킬의 피해 +5%"},
 		{"id": "messy_pin", "name": "부스스한 머리핀", "slot": "head", "owner": "", "grade": 1, "effects": {"speed": [0.05, 0.05]},
@@ -602,6 +638,16 @@ const THEMES := {
 			"text": "민첩, 마력, 숙련 +18씩\n엘프면 모든 스킬 공격력 +20%\n별 \"세계수의 자식\"으로 되살아날 때 체력을 모두 되찾음"},
 	],
 	"tsa": [
+		{"id": "ric_hwatu", "name": "모서리가 닳은 화투", "slot": "accessory", "owner": "riche", "grade": 0, "effects": {"luck": [0.001, 0.001]},
+			"text": "아이템 드랍율 +0.1%"},
+		{"id": "ric_gloves", "name": "열쇠를 쥐는 흰 장갑", "slot": "accessory", "owner": "riche", "grade": 1, "effects": {"space_cooldown": [0.05, 0.1]},
+			"text": "SPACE 스킬 쿨타임 -5%\n리케의 스킬이면 대신 -10%"},
+		{"id": "ric_fang", "name": "웨어울프의 이빨", "slot": "weapon", "owner": "riche", "grade": 2, "raises": {"agi": 5}, "effects": {"power": [0.1, 0.1]},
+			"text": "민첩 +5\n가하는 피해 +10%"},
+		{"id": "ric_robe", "name": "디에치 협회 영대", "slot": "clothes", "owner": "riche", "grade": 3, "raises": {"pro": 6}, "effects": {"ric_robe": [0.05, 0.05]},
+			"text": "숙련 +6\n별 \"영대\"를 열면 근력이 숙련의 1/5 대신 1/4만큼 오름"},
+		{"id": "ric_key", "name": "열쇠파 열쇠 펜던트", "slot": "accessory", "owner": "riche", "grade": 4, "raises": {"pro": 10}, "effects": {"ric_key": [0.5, 0.5]},
+			"text": "숙련 +10\n열쇠파 펜던트로 잃는 숙련이 절반, 늘어나는 위력은 그대로"},
 		{"id": "remi_lolly", "name": "붉은 막대사탕", "slot": "accessory", "owner": "remiel", "grade": 0, "effects": {"rest": [0.02, 0.02], "remi_candy": [3.0, 3.0]},
 			"text": "웨이브 종료 회복량 +2%\n갈증이 13초 뒤에 생김(원래 10초)"},
 		{"id": "remi_pin", "name": "X자 머리핀", "slot": "head", "owner": "remiel", "grade": 1, "raises": {"agi": 3, "pro": 3}, "effects": {},
@@ -623,6 +669,20 @@ const MATCHBOX := {"id": "matchbox", "name": "이어져가는 성냥갑", "slot"
 ## 얻을 수 있는, 모든 테마의 아이템
 static func all() -> Array:
 	return every().filter(func(item): return item.id not in RESTING)
+
+
+## id로 찾은 아이템. 없으면 빈 사전
+static func find(id: String) -> Dictionary:
+	for list: Array in THEMES.values():
+		for item: Dictionary in list:
+			if item.id == id:
+				return item
+	return {}
+
+
+## 그 테마에서 나오는 것들. 다른 테마의 것이 함께 나오기도 한다.
+static func _pool(theme: String) -> Array:
+	return THEMES[theme] + SHARED.get(theme, []).map(find)
 
 
 ## 지금은 나오지 않는 것까지. 전에 얻은 물건을 찾을 때 쓴다.
@@ -653,19 +713,25 @@ static func roll_boss(theme: String, wave: int, is_hidden := false) -> Array[Dic
 
 
 static func _make(theme: String, grade: int) -> Dictionary:
-	return THEMES[theme].filter(func(item): return item.grade == _kept_grade(theme, grade) and item.id not in RESTING).pick_random().duplicate()
+	return _pool(theme).filter(func(item): return item.grade == _kept_grade(theme, grade) and item.id not in RESTING).pick_random().duplicate()
+
+
+## 그 테마에서 grade보다 높은 가장 가까운 등급의 아이템. 없으면 빈 사전
+static func better(theme: String, grade: int) -> Dictionary:
+	var higher := _pool(theme).map(func(item): return item.grade).filter(func(kept): return kept > grade)
+	return {} if higher.is_empty() else _make(theme, higher.min())
 
 
 ## 그 등급의 아이템이 없는 테마에서는 가장 가까운 아래 등급이, 아래에도 없으면 가장 낮은 등급이 대신 나온다.
 static func _kept_grade(theme: String, grade: int) -> int:
-	var grades: Array = THEMES[theme].map(func(item): return item.grade)
+	var grades: Array = _pool(theme).map(func(item): return item.grade)
 	var lower := grades.filter(func(kept): return kept <= grade)
 	return grades.min() if lower.is_empty() else lower.max()
 
 
 ## 받아들인 시련을 깼을 때 줄 수 있는 등급들
 static func hidden_grades(theme: String) -> Array:
-	return HIDDEN_WEIGHTS.keys().filter(func(grade): return THEMES[theme].any(func(item): return item.grade == grade))
+	return HIDDEN_WEIGHTS.keys().filter(func(grade): return _pool(theme).any(func(item): return item.grade == grade))
 
 
 ## 받아들인 시련을 깼을 때 그 등급이 나올 확률(%)

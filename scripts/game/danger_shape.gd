@@ -63,6 +63,36 @@ static func between(rect: Rect2, lanes: Array[Rect2]) -> DangerShape:
 	return _make(outline, from)
 
 
+## rect에서 원 여럿만 빼고 모두. 가운데 줄에서 위아래로 차오른다.
+static func spared(rect: Rect2, centers: Array, radius: float) -> DangerShape:
+	var middle := rect.get_center().y
+	var outline: Array[PackedVector2Array] = [PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])]
+	for center: Vector2 in centers:
+		outline.append(_circle(center, radius))
+	var from: Array[PackedVector2Array] = []
+	for points in outline:
+		var flat := PackedVector2Array()
+		for point in points:
+			flat.append(Vector2(point.x, middle))
+		from.append(flat)
+	return _make(outline, from)
+
+
+## 가로로 뻗은 줄 여럿. start쪽 끝에서부터 차오른다.
+static func lanes(rects: Array[Rect2], start: float) -> DangerShape:
+	var outline: Array[PackedVector2Array] = []
+	var from: Array[PackedVector2Array] = []
+	for box in rects:
+		outline.append(PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]))
+		from.append(PackedVector2Array([Vector2(start, box.position.y), Vector2(start, box.position.y), Vector2(start, box.end.y), Vector2(start, box.end.y)]))
+	return _make(outline, from)
+
+
+## 윤곽선 하나와, 그것이 차오르기 시작할 때의 윤곽선. 두 줄의 점의 수가 같아야 한다.
+static func formed(points: PackedVector2Array, from: PackedVector2Array) -> DangerShape:
+	return _make([points], [from])
+
+
 static func _make(outline: Array[PackedVector2Array], from: Array[PackedVector2Array], kind := "other") -> DangerShape:
 	var shape := DangerShape.new()
 	shape.kind = kind

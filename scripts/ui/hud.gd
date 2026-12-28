@@ -33,6 +33,9 @@ const BOSS_ICONS := {
 	"sila_blood": preload("res://assets/ui/count_sila_blood.png"),
 	"remi_thirst": preload("res://assets/ui/count_remi_thirst.png"),
 	"mat_ledger": preload("res://assets/ui/count_mat_ledger.png"),
+	"ric_loot": preload("res://assets/ui/count_ric_loot.png"),
+	"cal_view": preload("res://assets/ui/count_cal_view.png"),
+	"chh_gwisal": preload("res://assets/ui/count_chh_gwisal.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
 const COUNTERS := {
@@ -45,6 +48,12 @@ const COUNTERS := {
 	"sila_stained": ["사염", preload("res://assets/ui/count_sila_stained.png")],
 	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
+	"ric_learn": ["지식", preload("res://assets/ui/count_ric_learn.png")],
+	"ric_pendant": ["열쇠파 펜던트로 잃은 숙련", preload("res://assets/ui/count_ric_lost.png")],
+	"cal_view": ["조망", preload("res://assets/ui/count_cal_view.png")],
+	"cal_tibia": ["생체 재료", preload("res://assets/ui/count_cal_flesh.png")],
+	"chh_wound": ["상처받은 검귀", preload("res://assets/ui/count_chh_wound.png")],
+	"chh_gwisal": ["이천혜ㅡ귀살", preload("res://assets/ui/count_chh_gwisal.png")],
 	"remi_thirst": ["갈증", preload("res://assets/ui/count_remi_thirst.png")],
 	"remi_best": ["최강", preload("res://assets/ui/count_remi_best.png")],
 	"mat_seal": ["마검의 봉인", preload("res://assets/ui/count_mat_seal.png")],
@@ -474,7 +483,7 @@ func _is_counted(id: String) -> bool:
 		return p.bond.power() > 0.0
 	if id == "bond_guard":
 		return p.bond.guard() > 0.0
-	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out()
+	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id == "ric_pendant" and p.techs.has(id)
 
 
 func _count(id: String) -> String:
@@ -492,6 +501,12 @@ func _count(id: String) -> String:
 		"sila_stained": return str(_game.player.sila.stain)
 		"sila_charge": return str(_game.player.sila.charge)
 		"sila_burst": return str(_game.player.sila.resist)
+		"ric_learn": return str(_game.player.riche.knowledge)
+		"ric_pendant": return String.num(_game.player.riche.lost, 1).trim_suffix(".0")
+		"cal_view": return str(_game.player.callisto.view)
+		"cal_tibia": return str(_game.player.callisto.flesh)
+		"chh_wound": return "+%d%%" % roundi(_game.player.cheonhye.wound_power() * 100.0)
+		"chh_gwisal": return "%d초" % int(_game.player.cheonhye.frenzy())
 		"remi_thirst": return "갈증" if _game.player.remiel.is_thirsty() else "%d초" % ceili(_game.player.remiel.thirst_left())
 		"remi_best": return _game.player.remiel.slot_text()
 		"mat_seal": return str(_game.player.matthias.seal)

@@ -301,7 +301,7 @@ func _step_hold(delta: float) -> void:
 	if _holding.is_empty():
 		return
 	_held += delta
-	_is_long = Input.is_action_pressed("skill_r")
+	_is_long = Input.is_action_pressed(_player.riche.key_for("skill_r"))
 	if _is_long and _held < Balance.TALE_HOLD:
 		return
 	var star := _holding
@@ -402,7 +402,7 @@ func _step_stage(delta: float) -> void:
 		return
 	var pilhyeon := _player.pilhyeon
 	pilhyeon.stage_left -= delta
-	if pilhyeon.stage == "" or pilhyeon.stage_left <= 0.0 or not Input.is_action_pressed("skill_r"):
+	if pilhyeon.stage == "" or pilhyeon.stage_left <= 0.0 or not Input.is_action_pressed(_player.riche.key_for("skill_r")):
 		_close_stage()
 		return
 	if pilhyeon.stage == "night":

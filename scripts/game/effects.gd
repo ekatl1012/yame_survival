@@ -54,6 +54,9 @@ const SHEETS := {
 	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
 	"sila_hwa": [8, 0.42], "sila_hwa_front": [8, 0.42], "sila_mist": [11, 0.6], "sila_hyeol": [9, 0.5], "sila_geom": [9, 0.55], "sila_gi": [7, 0.32], "sila_stage": [14, 1.0],
 	"shi_slash": [6, 0.26], "shi_rush": [6, 0.26], "shi_arrow": [6, 0.24], "shi_veil": [7, 0.4],
+	"ric_smash": [6, 0.26], "ric_sweep": [8, 0.34], "ric_pendant": [6, 0.3], "ric_knowledge": [8, 0.5],
+	"cal_dissect": [6, 0.26], "cal_rib": [6, 0.26], "cal_cage": [8, 0.55], "cal_bathe": [8, 0.36], "cal_melody": [8, 0.55], "cal_closing": [8, 0.6],
+	"chh_cut": [7, 0.3], "chh_cut2": [7, 0.3], "chh_song": [8, 0.5], "chh_sunsal": [7, 0.36], "chh_again": [7, 0.36], "chh_three": [8, 0.36], "chh_pacheon": [9, 0.55], "chh_sky": [10, 0.7], "chh_boom": [8, 0.42], "chh_shot": [4, 0.3],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -117,7 +120,7 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 			if SHEETS.has(sheet + "_top"): # 몸의 앞에 겹쳐 그리는 몫
 				play(sheet + "_top", at, angle, size)
 			return
-		play(sheet, at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura", "remi_harpoon", "mat_come"] and direction.x < 0.0)
+		play(sheet, at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura", "remi_harpoon", "mat_come", "cal_dissect"] and direction.x < 0.0)
 		return
 	match data.shape:
 		"line":

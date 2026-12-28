@@ -36,6 +36,21 @@ const WORN := {
 	"sila_hydrangea": "res://assets/sprites/worn_sila_hydrangea.png",
 	"sila_scarf": "res://assets/sprites/worn_sila_scarf.png",
 	"sila_shoes": "res://assets/sprites/worn_sila_shoes.png",
+	"ric_hwatu": "res://assets/sprites/worn_ric_hwatu.png",
+	"ric_gloves": "res://assets/sprites/worn_ric_gloves.png",
+	"ric_fang": "res://assets/sprites/worn_ric_fang.png",
+	"ric_robe": "res://assets/sprites/worn_ric_robe.png",
+	"ric_key": "res://assets/sprites/worn_ric_key.png",
+	"cal_ticket": "res://assets/sprites/worn_cal_ticket.png",
+	"cal_hat": "res://assets/sprites/worn_cal_hat.png",
+	"cal_robe": "res://assets/sprites/worn_cal_robe.png",
+	"cal_tibia": "res://assets/sprites/worn_cal_tibia.png",
+	"cal_unfinished": "res://assets/sprites/worn_cal_unfinished.png",
+	"chh_cap": "res://assets/sprites/worn_chh_cap.png",
+	"chh_hoodie": "res://assets/sprites/worn_chh_hoodie.png",
+	"chh_gloves": "res://assets/sprites/worn_chh_gloves.png",
+	"chh_anchor": "res://assets/sprites/worn_chh_anchor.png",
+	"chh_tassel": "res://assets/sprites/worn_chh_tassel.png",
 	"remi_sword": "res://assets/sprites/worn_remi_sword.png",
 	"remi_shoes": "res://assets/sprites/worn_remi_shoes.png",
 	"remi_cape": "res://assets/sprites/worn_remi_cape.png",
@@ -215,6 +230,7 @@ const PEELED: Array[String] = [
 const BARE := "bare" ## 웃옷을 벗은 몸
 const HAT_ROOM := Rect2i(14, 0, 8, 4) ## 앞모습의 이 자리를 덮는 머리 장비는 모자로 보고, 위로 솟은 머리를 숨긴다.
 const TATTOO := "grudge_tattoo"
+const BOAST := "boast:" ## posed로 자랑하기를 알릴 때 아이템의 id 앞에 붙인다.
 const EYE := "kynee_eye" ## 퀴네에는 쓰지 않고, 머리 뒤에 눈이 떠다닌다.
 const EYE_SHEET := preload("res://assets/sprites/worn_kynee_eye.png")
 const EYE_HEIGHT := 42.0 ## 발에서 눈까지
@@ -268,6 +284,8 @@ var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
+var _boast_left := 0.0
+var _trophy: Sprite2D ## 자랑하는 아이템
 var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들고 있는 두 모습의 동작 그림
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
 var _sways := false ## 서 있거나 걸을 때도 움직이는 스킨인지. 먹이나 연기가 바람에 날린다.
@@ -490,6 +508,7 @@ func act(skill: String, is_quick := false) -> bool:
 
 
 func _perform(data: Dictionary, is_quick: bool) -> void:
+	_end_boast()
 	ready_motion()
 	_moves_left.clear()
 	_motion.flip_h = _skin.flip_h
@@ -509,6 +528,31 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 		for i in range(1, data.moves.size()):
 			_moves_left.append({"move": data.moves[i], "wait": data.gap})
 	_show_motion()
+
+
+## 리케 스킨: 귀한 아이템을 얻으면 머리 위에 띄우고 자랑한다. 움직이거나 공격하면 끝난다.
+func boast(id: String) -> void:
+	if costume != Riche.ID or not Items.ICONS.has(id):
+		return
+	ready_motion()
+	posed.emit(BOAST + id)
+	_moves_left.clear()
+	_motion.flip_h = _skin.flip_h
+	_motion.play("boast", 1.0, 6, true)
+	_boast_left = Balance.RIC_BOAST
+	if _trophy == null:
+		_trophy = Sprite2D.new()
+		_trophy.position = Vector2(0, -62)
+		add_child(_trophy)
+	_trophy.texture = Items.ICONS[id]
+	_trophy.visible = true
+	_show_motion()
+
+
+func _end_boast() -> void:
+	_boast_left = 0.0
+	if _trophy:
+		_trophy.visible = false
 
 
 ## 동작 그림을 미리 불러 둔다. 싸우는 중에 처음 부르면 잠깐 멈칫할 수 있다.
@@ -614,6 +658,7 @@ func set_slaying(on: bool) -> void:
 
 
 func stop_motion() -> void:
+	_end_boast()
 	posed.emit("-")
 	if _motion:
 		_moves_left.clear()
@@ -622,6 +667,11 @@ func stop_motion() -> void:
 
 
 func _step_motion(delta: float, moving: bool) -> void:
+	if _boast_left > 0.0:
+		_boast_left -= delta
+		_trophy.offset.y = roundf(sin(_boast_left * 5.0) * 1.5)
+		if moving or _boast_left <= 0.0:
+			stop_motion()
 	if _sways:
 		ready_motion()
 		if not _motion.is_acting():

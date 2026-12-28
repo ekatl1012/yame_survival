@@ -47,6 +47,8 @@ var ills := Ills.new()
 var shared := CALM ## 같은 팀 사람들이 건 것 가운데 가장 센 것. 읽기만 하고, 다인전에서 IllShare만 새것으로 바꾼다.
 var net_id := 0 ## 다인전에서 방장이 붙인 번호
 var lure := randf() ## 모닥불 지키기에서 피로 물든 자에게 이끌리는지 정하는 값. CAMP_LURE보다 작으면 이끌린다.
+var quarry: Fighter ## 한동안 이 사람만 노린다.
+var quarry_left := 0.0
 var grips := {} ## 다인전에서 다른 사람이 건 것들. 번호 -> {pace, force, bits}
 
 var _sprite := Sprite2D.new()
@@ -109,6 +111,7 @@ func chase(_target: Fighter, _delta: float) -> void:
 
 ## 색과 기절 시간을 처리한다. 움직일 수 있으면 true.
 func _tick(delta: float) -> bool:
+	quarry_left = maxf(quarry_left - delta, 0.0)
 	_flash = maxf(_flash - delta, 0.0)
 	_stun = maxf(_stun - delta, 0.0)
 	_sprite.modulate = Color(4, 4, 4) if _flash > 0.0 else STUN_COLOR if _stun > 0.0 else BURST_COLOR if ills.burst > 0.0 else Color.WHITE
@@ -195,6 +198,8 @@ func pace() -> float:
 		slow = maxf(slow, ills.heel_slow)
 	if ills.new_moon > 0.0:
 		slow = maxf(slow, Balance.NEW_MOON_SLOW_BOSS if is_boss else Balance.NEW_MOON_SLOW)
+	if ills.rib > 0.0:
+		slow = maxf(slow, Balance.CAL_RIB_SLOW_BOSS if is_boss else Balance.CAL_RIB_SLOW)
 	if ills.rust > 0.0:
 		slow = maxf(slow, Balance.DUST_SLOW)
 	if ills.powder > 0.0:
@@ -219,6 +224,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.SRN_SONG_SLOW_BOSS if is_boss else Balance.SRN_SONG_SLOW)
 	if ills.strait > 0.0:
 		slow = maxf(slow, Balance.SRN_STRAIT_SLOW)
+	if ills.sea > 0.0:
+		slow = maxf(slow, Balance.CHH_SEA_SLOW_BOSS if is_boss else Balance.CHH_SEA_SLOW)
 	if ills.panic > 0.0 and is_boss:
 		slow = maxf(slow, Balance.PANIC_SLOW_BOSS)
 	return minf(1.0 - slow, outer_pace())

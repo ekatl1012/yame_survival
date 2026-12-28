@@ -54,6 +54,10 @@ const LIST := {
 	"ceres": {"bang": "bang", "holy_bang": "holy", "bang_bang": {"moves": ["pop", "pop"], "gap": 0.24}, "fireworks": {"moves": ["works", "works"], "gap": 0.36}, "bang_rapid": {"moves": ["rapid", "rapid2"]}},
 	"mable": {"mab_split": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "mab_parry": "parry", "mab_shred": {"moves": ["shred", "shred2", "shred"], "gap": Balance.MAB_SHRED_ROUND}},
 	"sila": {"sila_hwa": "hwa", "sila_hyeol": "hyeol", "sila_geom": "geom", "sila_gi": "gi", "sila_135": "stage"},
+	"riche": {"ric_smash": "smash", "ric_sweep": "sweep", "ric_pendant": {"moves": ["pendant", "pendant2"]}, "ric_knowledge": "knowledge"},
+	"callisto": CALLISTO,
+	"callisto_nohat": CALLISTO,
+	"cheonhye": {"chh_sword": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "chh_song": "song", "chh_fleet": "fleet", "chh_sunsal": "dash", "chh_samgeom": {"moves": ["three", "three2", "three3"], "gap": Balance.CHH_THREE_GAP}, "chh_samyeon": {"moves": ["three", "three2", "sky"], "gap": Balance.CHH_THREE_GAP * 1.4}, "chh_pacheon": "pacheon"},
 	"remiel": {"remi_cut": {"moves": ["cut", "cut2"]}, "remi_flash": {"moves": ["flash"], "level": true}, "remi_blood": "blood", "remi_family": {"moves": ["family"], "level": true}, "remi_harpoon": {"moves": ["harpoon"], "level": true}, "remi_border": "border", "remi_exist": "exist"},
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
@@ -62,13 +66,15 @@ const LIST := {
 	"vector": {"water_blade": "blade", "water_spear": "spear", "vector_shot": "shot", "water_prison": "prison", "vector_ripper": {"moves": ["ripper", "ripper2", "ripper", "ripper2", "ripper"], "gap": Balance.RIPPER_GAP}},
 	"dabi": {"dabi_toss": "toss", "dabi_spread": "spread", "dabi_run": "run", "dabi_inferno": "inferno", "dabi_unstable": "unstable"},
 }
+const CALLISTO := {"cal_dissect": "dissect", "cal_rib": "rib", "cal_bathe": "bathe", "cal_melody": {"moves": ["melody", "melody2", "melody3"], "gap": 0.16}, "cal_closing": "closing"}
+const SAME_ROWS := {"rin_mask": "rin", "callisto_nohat": "callisto"} ## 겉모습만 다른 스킨 -> 동작의 줄을 함께 쓰는 스킨
 const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", "iron_beads": "beads", "chain_spike": "spike", "iron_recall": "recall", "crush_iron": {"moves": ["crush"], "wind": Balance.CRUSH_WAIT}, "girders": "girder", "silver_stage": "sweep"}
 
 
 ## 박자를 느리게 그린 스킨. wind: 힘을 모으는 시간, hold: 휘두른 자세로 멈추는 시간, rest: 거두는 장면 하나의 시간(초)
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}}
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}}
 
 ## 기본 공격과 다른 인물의 스킬까지, 무엇을 하든 번갈아 하는 동작
 const ALWAYS := {"jogam_vigil": {"moves": ["wing", "wing2", "staff"]}}
@@ -95,4 +101,4 @@ static func rows(costume: String) -> Array:
 		return BossMotion.ROWS[costume]
 	if Skins.LENT.has(costume):
 		return BossMotion.ROWS.vigil_follower
-	return BossMotion.ROWS["rin" if costume == "rin_mask" else Skins.base(costume)]
+	return BossMotion.ROWS[SAME_ROWS.get(costume, Skins.base(costume))]

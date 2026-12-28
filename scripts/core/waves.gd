@@ -146,13 +146,13 @@ const THEMES := {
 	"terra": {"name": "테라기담 1", "ground": "res://assets/sprites/shore.png", "mix": SEABORN_MIX,
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
 	"china": {"name": "홍원", "ground": "res://assets/sprites/china.png", "mix": ALLEY_MIX, "bosses": ["unru"]},
-	"taedok": {"name": "태독시", "ground": "res://assets/sprites/seoul.png", "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon"]},
-	"web": {"name": "거미집", "ground": "res://assets/sprites/web.png", "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias"]},
+	"taedok": {"name": "태독시", "ground": "res://assets/sprites/seoul.png", "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon", "cheonhye"]},
+	"web": {"name": "거미집", "ground": "res://assets/sprites/web.png", "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias", "callisto"]},
 	"nahia": {"name": "나히아", "ground": "res://assets/sprites/tokyo.png", "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
 	"garden": {"name": "계원", "ground": "res://assets/sprites/garden.png", "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila"]},
 	"holy_land": {"name": "성국", "ground": "res://assets/sprites/holy_land.png", "mix": HOLY_MIX, "bosses": ["luna"]},
 	"elvenheim": {"name": "엘븐하임", "ground": "res://assets/sprites/elven.png", "mix": ELF_MIX, "bosses": ["sienaid+do", "siren_yukino"]},
-	"tsa": {"name": "T사", "ground": "res://assets/sprites/tsa.png", "mix": SHI_MIX, "bosses": ["remiel"]},
+	"tsa": {"name": "T사", "ground": "res://assets/sprites/tsa.png", "mix": SHI_MIX, "bosses": ["remiel", "riche"]},
 }
 
 

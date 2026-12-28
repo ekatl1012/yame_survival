@@ -35,6 +35,9 @@ const SHEETS: Array[Array] = [
 	["sila_hwa", "sila_hyeol", "sila_geom", "sila_gi", "sila_stage"],
 	["remiel_cut", "remiel_cut2", "remiel_flash", "remiel_blood", "remiel_family", "remiel_harpoon"],
 	["matthias_come", "matthias_spin", "matthias_fun", "matthias_stamp", "matthias_throw"],
+	["riche_smash", "riche_sweep", "riche_pendant", "riche_pendant2", "riche_knowledge"],
+	["callisto_dissect", "callisto_rib", "callisto_bathe", "callisto_melody", "callisto_melody2", "callisto_melody3", "callisto_closing"],
+	["cheonhye_cut", "cheonhye_cut2", "cheonhye_song", "cheonhye_fleet", "cheonhye_dash", "cheonhye_three", "cheonhye_three2", "cheonhye_three3", "cheonhye_pacheon", "cheonhye_sky"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -71,6 +74,9 @@ const MOVES := {
 	"mab_split": ["mable_cut", "mable_cut2"], "mab_parry": ["mable_parry"], "mab_shred": ["mable_shred", "mable_shred2"],
 	"srn_flow": ["siren_flow"], "srn_cut": ["siren_cut"], "srn_tide": ["siren_tide"], "srn_teleport": ["siren_teleport"], "srn_requiem": ["siren_requiem"], "srn_strait": ["siren_strait"], "srn_spear": ["siren_spear"],
 	"sila_hwa": ["sila_hwa"], "sila_hyeol": ["sila_hyeol"], "sila_geom": ["sila_geom"], "sila_gi": ["sila_gi"], "sila_135": ["sila_stage"],
+	"ric_smash": ["riche_smash"], "ric_sweep": ["riche_sweep"], "ric_pendant": ["riche_pendant", "riche_pendant2"], "ric_knowledge": ["riche_knowledge"],
+	"cal_dissect": ["callisto_dissect"], "cal_rib": ["callisto_rib"], "cal_bathe": ["callisto_bathe"], "cal_melody": ["callisto_melody", "callisto_melody2", "callisto_melody3"], "cal_closing": ["callisto_closing"],
+	"chh_sword": ["cheonhye_cut", "cheonhye_cut2"], "chh_song": ["cheonhye_song"], "chh_fleet": ["cheonhye_fleet"], "chh_sunsal": ["cheonhye_dash"], "chh_samgeom": ["cheonhye_three", "cheonhye_three2", "cheonhye_three3"], "chh_samyeon": ["cheonhye_three", "cheonhye_three2", "cheonhye_sky"], "chh_pacheon": ["cheonhye_pacheon"],
 	"remi_cut": ["remiel_cut", "remiel_cut2"], "remi_flash": ["remiel_flash"], "remi_blood": ["remiel_blood"], "remi_family": ["remiel_family"], "remi_harpoon": ["remiel_harpoon"],
 	"mat_come": ["matthias_come"], "mat_spin": ["matthias_spin"], "mat_fun": ["matthias_fun"], "mat_stamp": ["matthias_stamp"], "mat_bullseye": ["matthias_throw"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],

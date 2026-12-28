@@ -10,7 +10,7 @@ const NAME_LENGTH := 12
 const DEV_PATHS := {false: "user://dev_run.save", true: "user://dev_run_trial.save"}
 const PATHS := {false: "user://run.save", true: "user://run_trial.save"}
 ## 되살리지 않는 값: 다른 곳에서 채우거나 보스전에만 쓰는 것
-const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed", "shaded", "is_entranced", "stage", "whisper", "is_aided"]
+const SKIPPED: Array[String] = ["allies", "facing_queen", "slowed", "shaded", "is_entranced", "stage", "whisper", "is_aided", "look"]
 
 static var slot := 1 ## 지금 하는(또는 곧 시작할) 보통 플레이가 저장되는 칸. 1부터
 static var is_resuming := false ## 다음에 열리는 판을 저장한 판으로 시작한다.
@@ -93,7 +93,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
 		"tally": game.tally.save(), "rush": game.rush_order.duplicate(true),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "riche": _state(player.riche), "callisto": _state(player.callisto), "cheonhye": _state(player.cheonhye), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -167,6 +167,9 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.yehyeon, data.get("yehyeon", {}))
 	_apply(player.mable, data.get("mable", {}))
 	_apply(player.sila, data.get("sila", {}))
+	_apply(player.riche, data.get("riche", {}))
+	_apply(player.callisto, data.get("callisto", {}))
+	_apply(player.cheonhye, data.get("cheonhye", {}))
 	_apply(player.remiel, data.get("remiel", {}))
 	_apply(player.matthias, data.get("matthias", {}))
 	_apply(player.taehyeon, data.get("taehyeon", {}))

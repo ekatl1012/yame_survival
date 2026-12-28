@@ -17,6 +17,11 @@ func drop(at: Vector2, item: Dictionary) -> void:
 	_drops.append({"pos": at, "item": item, "pull": 0.0})
 
 
+## 딸려 오는 중이라 아직 가방에 들어가지 않은 아이템들
+func coming() -> Array:
+	return _drops.filter(func(d): return d.pull > 0.0).map(func(d): return d.item)
+
+
 func step(target: Vector2, pickup_range: float, delta: float, inventory: Inventory) -> void:
 	var blocked := false
 	for i in range(_drops.size() - 1, -1, -1):

@@ -3,7 +3,8 @@ extends Backdrop
 ## 보스전에서 테마의 배경을 대신하는 방. 벽 앞의 가구는 Scenery가 세우고, 부서진다.
 ## 발렌치나는 붉은 방(무늬가 새겨진 기둥, 술 장식장, 벽에 걸린 무기, 안락의자),
 ## 뤼엔은 잿빛 홀(안개 낀 도시가 보이는 높은 창, 창살문, 검은 기둥, 먹 가시 더미)에서 싸운다.
-## 마티아스는 어두운 서고(양옆의 높은 책장, 안쪽의 푸른 형광등과 보랏빛)에서 싸운다.
+## 마티아스는 어두운 서고(양옆의 높은 서류 책장, 안쪽에 매달린 보라색 천의 기계와 그 위의 등)에서 싸운다.
+## 칼리스토는 흰 창과 네모 기둥, 살로 만든 조각이 늘어선 잿빛 전시장에서 싸운다.
 ## 벡터와 다비는 폐창고(한쪽만 그을린 벽, 깨진 천창의 푸른 빛, 낡은 경고판, 새는 물)에서 싸운다.
 ## 세이렌::유키노는 달이 뜬 해협의 얕은 물에서 싸운다. 앞은 바다로 끊어진 낭떠러지, 나머지는 바위가 막는다.
 ## 성국의 루나는 둥근 천장이 있는 신전, 시에나이드와 도는 세계수의 밑동 앞 이끼 낀 석단에서 싸운다.
@@ -24,7 +25,7 @@ const TEMPLE := {
 	strong = [90.0, 60.0, 50.0, 200.0],
 }
 ## 보스마다 방 하나. props는 무대 위쪽 가장자리에 놓인 것들이다. [그림 번호, 무대에서의 가로 자리(비율)] corner는 바닥의 오른쪽 위에 얹는 얼룩, ripples는 바닥을 천천히 흐르는 잔물결의 수,
-## side는 벽이 양옆으로 더 이어지는 길이, around는 무대를 둘러싸는 그림(가운데가 비어 있음)이다. strong은 가구마다 부서지는 피해, irons는 철제 가구의 번호. rimmed면 붉은 바닥에 묻히지 않게 예고에 밝은 테두리를 두른다.
+## side는 벽이 양옆으로 더 이어지는 길이, around는 바닥 위에 얹는 그림(무대를 둘러싸는 물이나, 벽에서 드는 옅은 빛)이다. strong은 가구마다 부서지는 피해, irons는 철제 가구의 번호. rimmed면 붉은 바닥에 묻히지 않게 예고에 밝은 테두리를 두른다.
 const ROOMS := {
 	"valentina": {
 		floor = "res://assets/sprites/red_room.png",
@@ -48,6 +49,16 @@ const ROOMS := {
 		props = [[0, 0.05], [2, 0.19], [1, 0.34], [3, 0.67], [2, 0.82], [0, 0.95]],
 		strong = [120.0, 70.0, 20.0, 60.0],
 		irons = [0, 3],
+		around = "res://assets/sprites/archive_light.png",
+	},
+	"callisto": {
+		floor = "res://assets/sprites/gallery.png",
+		wall = "res://assets/sprites/gallery_wall.png",
+		furniture = "res://assets/sprites/gallery_props.png",
+		props = [[0, 0.06], [1, 0.25], [2, 0.76], [3, 0.93]],
+		strong = [80.0, 30.0, 60.0, 120.0],
+		irons = [1],
+		around = "res://assets/sprites/gallery_light.png",
 	},
 	"luna": TEMPLE,
 	"vector+dabi": {
@@ -76,6 +87,14 @@ const ROOMS := {
 		ripples = 26,
 		side = 320.0,
 		around = "res://assets/sprites/strait_edge.png",
+	},
+	"riche": {
+		floor = "res://assets/sprites/library.png",
+		wall = "res://assets/sprites/library_wall.png",
+		furniture = "res://assets/sprites/library_props.png",
+		props = [[0, 0.08], [1, 0.3], [2, 0.7], [3, 0.92]],
+		strong = [70.0, 20.0, 40.0, 80.0],
+		corner = "res://assets/sprites/library_light.png",
 	},
 	"remiel": {
 		floor = "res://assets/sprites/tsa_floor.png",

@@ -124,6 +124,31 @@ func give_away(item: Dictionary) -> bool:
 	return true
 
 
+## 보스에게 빼앗긴다. 장착하고 있던 칸을 돌려주고, 가방에 있었으면 빈 문자열
+func lose(item: Dictionary) -> String:
+	for slot: String in equipment:
+		if is_same(equipment[slot], item):
+			equipment.erase(slot)
+			_apply_enhance()
+			changed.emit()
+			return slot
+	var index := _find(item)
+	if index >= 0:
+		items.remove_at(index)
+		changed.emit()
+	return ""
+
+
+## 빼앗겼던 것이 돌아온다. 끼고 있던 칸이 비어 있으면 그 칸으로, 아니면 가방으로
+func regain(item: Dictionary, slot: String) -> void:
+	if slot != "" and not equipment.has(slot):
+		equipment[slot] = item
+		_apply_enhance()
+	else:
+		items.append(item)
+	changed.emit()
+
+
 ## 잠그거나 푼다. 푼 아이템에는 표시를 남기지 않는다.
 func toggle_lock(item: Dictionary) -> void:
 	if Items.is_locked(item):
