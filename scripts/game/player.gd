@@ -865,7 +865,7 @@ func start_wave(wave: int) -> void:
 	_bleed = 0.0
 	radiance = 0
 	_castling_used = false
-	if Waves.starts_block(wave):
+	if Waves.starts_block(wave) or Rush.enters_block(wave):
 		_stand_ready = true
 	if wave % 10 != 0: # 은신: 10의 배수 웨이브에는 앞 웨이브의 처치 수가 이어진다.
 		wave_kills = 0
@@ -874,7 +874,7 @@ func start_wave(wave: int) -> void:
 ## 웨이브를 마칠 때 오른 스탯의 이름들을 돌려준다.
 func finish_wave(wave: int) -> Array[String]:
 	var raised: Array[String] = []
-	if wave % 10 == 1:
+	if wave % 10 == 1 or Rush.is_on(): # 연속 보스전에서는 보스를 잡을 때마다 오른다.
 		if techs.passive("fianchetto") > 0.0:
 			raised.append("agi")
 		if techs.passive("castling") > 0.0:

@@ -142,7 +142,7 @@ func start_wave(wave: int) -> void:
 	despair_shield = _p.stats.max_hp() * _p.techs.passive("despair")
 	_corpse_used = false
 	_old_lady_used = false
-	if Waves.starts_block(wave) and _p.techs.passive("apocalypse") > 0.0:
+	if (Waves.starts_block(wave) or Rush.enters_block(wave)) and _p.techs.passive("apocalypse") > 0.0:
 		eggs = Balance.EGGS
 
 

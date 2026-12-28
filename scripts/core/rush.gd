@@ -32,6 +32,11 @@ static func index(wave: int) -> int:
 	return maxi((wave - FIRST) / STEP, 0)
 
 
+## 이 보스 앞에서 새 묶음이 시작되었는지. 첫 보스는 1웨이브부터 온 것으로 친다.
+static func enters_block(wave: int) -> bool:
+	return is_on() and (wave <= FIRST or range(wave - STEP + 1, wave + 1).any(Waves.starts_block))
+
+
 ## 다음 보스 앞에서 채워 주는 것. 건너뛴 웨이브에서 얻었을 만큼
 static func supply(player: Player, next: int) -> void:
 	var is_first := next <= FIRST
