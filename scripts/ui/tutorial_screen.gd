@@ -1,6 +1,8 @@
 class_name TutorialScreen
 extends BookScreen
-## 튜토리얼: 왼쪽 쪽은 조작 키, 오른쪽 쪽은 게임 방법.
+## 튜토리얼: 왼쪽의 책갈피로 기본 / 모드 / 다인전을 넘긴다. 기본은 왼쪽 쪽에 조작 키, 오른쪽 쪽에 게임 방법을 적는다.
+
+const CHAPTERS := {"basic": "기본", "modes": "모드", "party": "다인전"}
 
 const KEYS := [ ## [조작이나 키의 글자들, 설명]
 	[["move_up", "move_left", "move_down", "move_right"], "이동 (방향키도 됩니다)"],
@@ -15,17 +17,80 @@ const KEYS := [ ## [조작이나 키의 글자들, 설명]
 ]
 const RULES := [
 	["빨간 영역을 피하세요", "적의 공격은 모두 떨어질 자리가 먼저 붉어집니다."],
-	["웨이브", "적을 모두 쓰러뜨리면 다음 웨이브로 넘어갑니다. 10웨이브마다 보스가 나옵니다."],
-	["성장", "레벨이 오르면 프로필에서 스탯을 올리고, 웨이브를 넘길 때마다 받는 운명점으로 TABLE의 별을 엽니다."],
+	["웨이브", "적을 모두 쓰러뜨리면 카드를 한 장 고르고 다음 웨이브로 넘어갑니다. 10웨이브마다 보스가 나옵니다."],
+	["성장", "레벨이 오르면 프로필에서 스탯을 올리고, 웨이브를 넘길 때마다 받는 운명점으로 TABLE의 별을 엽니다. TABLE에서는 이름이나 설명으로 별을 찾을 수 있습니다."],
 	["흐트러짐", "체력이 70%, 40%, 10% 아래로 내려가거나 MP가 0이 되면 5초간 느려지고 스킬을 쓸 수 없습니다."],
 	["아이템", "프로필에서 장착하거나, 추출해서 운명점이나 강화 주사위로 바꿉니다. 등급이 낮은 아이템을 바쳐 합성하면 웨이브 보상 가운데 하나가 약하게 붙습니다."],
-	["YAME DICE", "시련을 깨거나 30, 60, 90...웨이브를 깨면 하나씩 받습니다. 보상 카드를 다시 굴리거나, 다음 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 숨은 업적의 조건을 열 때 씁니다."],
-	["죽으면 처음부터", "레벨, 아이템, 운명점, 테크가 모두 사라집니다. 도감, 스킨, 커스터마이징, YAME DICE는 남습니다."],
+	["가방", "아이템에 마우스를 올리면 장착 중인 것과 비교합니다. 오른쪽 클릭으로 잠그면 추출하거나 바칠 수 없습니다. 가방 책에서는 등급, 부위, 인물 순으로 정렬합니다."],
+	["저장", "혼자 하는 판은 저절로 저장되고, 플레이에서 이어 할 수 있습니다. 보스전은 그 웨이브의 처음부터 다시 시작합니다."],
+	["YAME DICE", "시련을 깨거나 30, 60, 90...웨이브를 깨면 하나씩 받습니다. 보상 카드를 다시 굴리거나, 다음 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징, 저장 칸, 숨은 업적의 조건을 열 때 씁니다."],
+	["업적", "전적 보기의 업적에서 과제를 보고, 이룬 업적의 보상을 받습니다."],
+	["바탕화면 모닥불", "메뉴의 모닥불을 누르면 바탕화면에 피울 수 있습니다. 게임을 꺼도 남고, 손님이 쉬고 가면 YAME DICE를 받습니다."],
+	["죽으면 처음부터", "레벨, 아이템, 운명점, 테크가 모두 사라집니다. 도감, 업적, 스킨, 커스터마이징, YAME DICE는 남습니다."],
+]
+const ALONE := [
+	["일반전", "웨이브를 넘기며 어디까지 갈 수 있는지 도전합니다. 테마와 보스는 10웨이브마다 바뀝니다."],
+	["시련", "한 번 잡은 보스의 시련이 열립니다. %d웨이브에서 훨씬 강해진 보스를 쓰러뜨리면 영구 보상과 YAME DICE를 받고, 깰 때마다 쌓입니다." % Trials.LAST],
+	["히든 시련", "일반전의 보스 앞에서 가끔 도전할지 묻는 창이 뜹니다. YAME DICE를 쓰면 더 자주 나옵니다."],
+	["연속 보스전", "잡아 본 보스와 무작위 순서로 이어서 싸웁니다. 보스를 잡을 때마다 카드를 고르고, 다음 보스는 더 강합니다."],
+]
+const TOGETHER := [
+	["협력전", "함께 웨이브를 넘깁니다. 쓰러지면 지켜보다가 보스를 잡으면 다시 일어납니다. 시련과 연속 보스전도 함께 할 수 있습니다."],
+	["모닥불 지키기", "협력전입니다. 몹이 모닥불을 노리고, 불은 저절로도 줄어듭니다. 떨어진 장작을 주워(%d개까지) 불에 가져가거나 아이템을 땔감으로 추출해 살립니다. 불이 꺼지면 끝납니다." % Balance.CAMP_CARRY],
+	["결투", "경쟁전입니다. 몹을 나눠 잡으며 강해지고, 마지막 웨이브에 서로 싸웁니다. RP를 고르면 인물의 테크를 모두 열고 시작합니다."],
+	["점령전", "경쟁전입니다. 마지막 웨이브에 땅에 서서 차지합니다. 차지한 땅이 점수를 주고, %d점을 먼저 모은 팀이 이깁니다." % Balance.SIEGE_GOAL],
+	["술래잡기", "경쟁전입니다. 술래에게 닿으면 술래가 됩니다. SPACE로 고속이동하고, 술래였던 시간이 가장 짧은 사람이 이깁니다."],
+]
+const JOINING := [
+	["1. 방 만들기", "멀티 플레이에서 한 사람이 방을 만들고 초대 코드를 친구에게 보냅니다. 최대 %d명까지 모입니다." % Party.MOST],
+	["2. 참가하기", "친구는 참가하기에서 초대 코드를 넣고, 나온 답장 코드를 방장에게 보냅니다."],
+	["3. 연결", "방장이 답장 코드를 넣으면 이어집니다. 친구마다 한 번씩 합니다."],
+	["코드는 친구에게만", "코드에는 내 인터넷 주소(IP)가 들어 있습니다. 같이 할 친구에게만 보내세요."],
+	["이어지지 않으면", "모두 같은 버전인지, VPN을 껐는지 확인하고 새 코드로 다시 해 보세요. 인터넷에 따라 안 될 수도 있습니다."],
+]
+const PARTY_RULES := [
+	["멈추지 않습니다", "창을 열어 둔 동안에도 맞을 수 있습니다. 다인전은 저장되지 않습니다."],
+	["성장", "경험치는 모두 똑같이 받고, 아이템과 운명점은 각자 받습니다."],
+	["아이템 건네기", "가방 책에서 아이템을 고르고 던지기를 누르면 친구가 주울 수 있습니다."],
+	["팀", "경쟁전에서는 방에서 이름 아래의 팀을 눌러 바꿉니다."],
+	["친구 찾기", "멀리 있는 친구는 화면 가장자리의 화살표와 이름으로 보입니다."],
+	["이모지", "숫자키로 이모지를 띄웁니다. 멀리 있는 친구에게도 보입니다."],
+	["방장", "방장이 나가면 모두의 판이 끝납니다."],
+	["결과표", "판이 끝나면 준 피해, 회복, 처치를 함께 봅니다."],
 ]
 
 
+var _marks := VBoxContainer.new()
+
+
 func _fill() -> void:
-	write(self)
+	_marks.add_theme_constant_override("separation", 8)
+	_marks.position = Vector2(-112, 40)
+	_book.add_child(_marks)
+	_turn("basic")
+
+
+## 갈래를 펼친다.
+func _turn(chapter: String) -> void:
+	_clear([left, right, _marks])
+	for id: String in CHAPTERS:
+		_marks.add_child(mark(CHAPTERS[id], id == chapter, _turn.bind(id)))
+	match chapter:
+		"basic":
+			write(self)
+		"modes":
+			_write_page(self, left, "혼자", ALONE)
+			_write_page(self, right, "함께", TOGETHER)
+		"party":
+			_write_page(self, left, "친구와 모이기", JOINING)
+			_write_page(self, right, "다인전 규칙", PARTY_RULES)
+
+
+static func _clear(pages: Array) -> void:
+	for page: Control in pages:
+		for old in page.get_children():
+			page.remove_child(old)
+			old.queue_free()
 
 
 ## 책의 두 쪽을 조작과 게임 방법으로 채운다. 도감의 조작 갈래에서도 쓴다.
@@ -54,23 +119,25 @@ static func write(book: BookScreen) -> void:
 			v.add_child(words)
 		lines.add_child(v)
 	book._scroll(left, lines) # 키 이름이 길어 줄이 늘어도 쪽을 넘지 않는다.
-	book._heading(book.right, "게임 방법")
+	_write_page(book, book.right, "게임 방법", RULES)
+
+
+## 한 쪽을 제목과 [굵은 글, 설명]들로 채운다.
+static func _write_page(book: BookScreen, page: VBoxContainer, title: String, list: Array) -> void:
+	book._heading(page, title)
 	var rules := VBoxContainer.new()
 	rules.add_theme_constant_override("separation", 6)
-	for rule: Array in RULES:
+	for rule: Array in list:
 		rules.add_child(book._text(rule[0], UiKit.INK, UiKit.BOLD))
 		rules.add_child(book._text(rule[1]))
-	book._scroll(book.right, rules)
+	book._scroll(page, rules)
 
 
 ## 키를 바꾸는 창을 띄우고, 닫으면 두 쪽을 새로 적는다.
 static func _change_keys(book: BookScreen) -> void:
 	var screen := KeyScreen.new()
 	screen.closed.connect(func():
-		for page: Control in [book.left, book.right]:
-			for old in page.get_children():
-				page.remove_child(old)
-				old.queue_free()
+		_clear([book.left, book.right])
 		write(book))
 	book.add_child(screen)
 

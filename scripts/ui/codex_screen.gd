@@ -33,12 +33,7 @@ func _turn(chapter: String) -> void:
 			page.remove_child(old)
 			old.queue_free()
 	for id: String in CHAPTERS:
-		var mark := UiKit.paper_button(CHAPTERS[id], _turn.bind(id), Vector2(118, 46))
-		mark.disabled = id == chapter
-		if mark.disabled:
-			mark.add_theme_stylebox_override("disabled", UiKit.box(UiKit.GOLD, UiKit.INK, false, Vector2(7, 5), 2))
-			mark.add_theme_color_override("font_disabled_color", UiKit.INK)
-		_marks.add_child(mark)
+		_marks.add_child(mark(CHAPTERS[id], id == chapter, _turn.bind(id)))
 	left.add_theme_constant_override("separation", 10)
 	if chapter == "controls":
 		TutorialScreen.write(self)

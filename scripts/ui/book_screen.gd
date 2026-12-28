@@ -58,6 +58,16 @@ static func bookmarks(current: String, pick: Callable) -> VBoxContainer:
 	return v
 
 
+## 책 왼쪽에 꽂는 갈래의 책갈피. 펼친 갈래는 금색이고 눌리지 않는다.
+static func mark(text: String, is_open: bool, pick: Callable) -> Button:
+	var b := UiKit.paper_button(text, pick, Vector2(118, 46))
+	b.disabled = is_open
+	if is_open:
+		b.add_theme_stylebox_override("disabled", UiKit.box(UiKit.GOLD, UiKit.INK, false, Vector2(7, 5), 2))
+		b.add_theme_color_override("font_disabled_color", UiKit.INK)
+	return b
+
+
 func _heading(page: VBoxContainer, text: String) -> void:
 	page.add_child(UiKit.label(text, 32, UiKit.INK, UiKit.BOLD))
 	var line := ColorRect.new()
