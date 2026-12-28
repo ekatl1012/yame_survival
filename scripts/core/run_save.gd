@@ -168,6 +168,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.mable, data.get("mable", {}))
 	_apply(player.sila, data.get("sila", {}))
 	_apply(player.riche, data.get("riche", {}))
+	player.riche.knowledge = mini(player.riche.knowledge, Balance.RIC_LEARN_MAX) # 한도가 100이던 v2.0.29의 저장
 	_apply(player.callisto, data.get("callisto", {}))
 	_apply(player.cheonhye, data.get("cheonhye", {}))
 	_apply(player.remiel, data.get("remiel", {}))

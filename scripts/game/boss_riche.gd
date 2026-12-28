@@ -172,6 +172,12 @@ func _passive_step(delta: float) -> void:
 				person.riche.drop_bait(_scatter(person.position, 1)[0], trial)
 
 
+## 체력이 낮을수록 빨라진다.
+func stride() -> float:
+	var most: float = Balance.RIC_BOSS_HASTE.y if trial else Balance.RIC_BOSS_HASTE.x
+	return super() * (1.0 + most * (1.0 - clampf(hp / max_hp, 0.0, 1.0)))
+
+
 func _walk(delta: float) -> bool:
 	if _flee <= 0.0:
 		return super(delta)

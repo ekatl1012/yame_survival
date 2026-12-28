@@ -2522,11 +2522,12 @@ const RIC_PENDANT_LEAST := 10.0 ## 숙련이 이보다 많아야 쓴다.
 const RIC_KNOW_FORWARD := 1.4 ## 지식을 담아
 const RIC_KNOW_REACH := 2.0
 const RIC_KNOW_FLAT := 30
-const RIC_LEARN_MAX := 100
+const RIC_LEARN_MAX := 20
 const RIC_LEARN_POWER := 0.1 ## 지식 1마다 지식을 담아의 피해
 const RIC_RELIC_MAX := 0.3
 const RIC_LOST_STEP := 10.0
 const RIC_LOST_MAX := 0.2
+const RIC_BRANCH := {"pro": 15, "agi": 10} ## 신성한 지식의 가지
 const RIC_BOAST := 2.0 ## 스킨: 전설이나 특이 아이템을 얻고 자랑하는 시간
 
 # --- 보스 리케 옐바냐 ---
@@ -2539,6 +2540,7 @@ const RIC_BOSS_BACK := 0.3 ## 쓰러뜨리면 아이템 하나가 돌아올 확�
 const RIC_BOSS_MIGHT_ITEM := 0.03
 const RIC_BOSS_MIGHT_STAT := 0.003 ## 빼앗은 스탯 1마다
 const RIC_BOSS_MIGHT_MAX := 0.3
+const RIC_BOSS_HASTE := Vector2(0.6, 0.9) ## 잃은 체력에 비례해 빨라지는 이동속도의 최대(보통, 시련)
 const RIC_BOSS_FLEE := 3.0
 const RIC_BOSS_FLEE_SPEED := 1.6
 const RIC_BOSS_FLEE_TAKEN := 0.5

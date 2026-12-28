@@ -955,6 +955,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("endless_hunt") > 0.0:
 			for stat: String in Balance.ENDLESS_HUNT:
 				change_stats(stats.raise.bind(stat, Balance.ENDLESS_HUNT[stat]))
+		if techs.passive("ric_branch") > 0.0:
+			for stat: String in Balance.RIC_BRANCH:
+				change_stats(stats.raise.bind(stat, Balance.RIC_BRANCH[stat]))
 	calm()
 	office.finish_wave()
 	terra.finish_wave()
