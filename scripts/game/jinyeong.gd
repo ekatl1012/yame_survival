@@ -18,6 +18,8 @@ var has_wheeled := false ## 이번 전인화에 청륜을 썼다.
 var is_whole := false ## 이진영의 별을 모두 열어 깎인 스탯을 돌려받았다.
 var vanish_left := 0.0 ## 청륜을 놓고 피해를 받지 않는 동안
 
+var turns := 0 ## 이번 판에 소인화와 전인화를 쓴 수. 업적에 쓴다.
+
 var _p: Player
 
 
@@ -54,6 +56,7 @@ func finish_wave() -> void:
 
 ## 마지막 양심: 이진영의 별을 모두 열면 첫 별이 깎은 숙련과 민첩이 돌아온다.
 func on_open(star: Dictionary) -> void:
+	_check_feat()
 	if is_whole or star.id not in STARS or not has_all():
 		return
 	is_whole = true
@@ -96,6 +99,11 @@ func cast_block(skill: String) -> String:
 
 # --- SPACE ---
 
+## 백청검법: 별을 모두 열면 천살강기와 기본 공격이 바뀐다.
+func form(strike: String) -> String:
+	return "jin_baek" if strike in ["jin_aura", Techs.BASIC] and has_all() else strike
+
+
 ## SPACE 공격을 할 때마다 부른다. 빗나간 것도 센다. 이번에 파성이 터지면 true.
 func on_space() -> bool:
 	draw_rest = Balance.IAI_REST
@@ -124,11 +132,13 @@ func is_giant() -> bool:
 
 
 func shrink() -> void:
+	_count_turn()
 	small_left = Balance.SMALL_TIME
 	_resize(Balance.SMALL_STATS)
 
 
 func enlarge() -> void:
+	_count_turn()
 	giant_left = Balance.GIANT_TIME + _p.inventory.effect("giant_more")
 	has_wheeled = false
 	_resize(Balance.SMALL_STATS * Balance.GIANT_STATS)
@@ -136,6 +146,7 @@ func enlarge() -> void:
 
 ## 전인화-진: 남은 소인화 동안 이어지고, 줄어든 스탯을 없던 일로 한다.
 func enlarge_true() -> void:
+	_count_turn()
 	giant_left = small_left + _p.inventory.effect("giant_more")
 	has_wheeled = false
 	_resize(Balance.TRUE_STATS)
@@ -149,6 +160,19 @@ func end() -> void:
 	_p.hero.set_small(false)
 	_p.start_cooldown("jin_small")
 	grown.emit()
+
+
+# --- 업적 ---
+
+func _count_turn() -> void:
+	turns += 1
+	_check_feat()
+
+
+## 한 판에 충분히 커지고 작아졌고 별도 모두 열었으면 이룬다. 어느 쪽을 나중에 채워도 된다.
+func _check_feat() -> void:
+	if turns >= Balance.JIN_FEAT_TURNS and has_all() and not RolePlay.is_on(): # RP 모드는 별을 처음부터 거저 준다.
+		SaveData.do_deed("jin_forms")
 
 
 # --- 필연쇄 ---

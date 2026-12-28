@@ -26,6 +26,7 @@ const GRADE_WEIGHTS: Array[float] = [60.0, 25.0, 10.0, 4.0, 0.997, 0.003] ## 나
 const BOSS_WEIGHTS := {2: [25.0, 1.5], 3: [10.0, 2.0], 4: [1.99, 1.0], 5: [0.01, 0.11]}
 const BOSS_MAX_STEP := 9
 const BOSS_EXTRA_CHANCES: Array[float] = [0.25, 0.01] ## 하나씩 더 나올 확률. 서로 따로 굴린다.
+const STEAL_WEIGHTS: Array[float] = [0.0, 0.0, 40.0, 30.0, 25.0, 5.0] ## 유물 도벽으로 보스를 쓰러뜨렸을 때. 확률은 게임 안에 알리지 않는다.
 const HIDDEN_WEIGHTS := {4: 80.0, 5: 20.0} ## 보스전에서 받아들인 시련을 깼을 때: 전설, 특이
 
 ## 장착 칸. 순서대로 프로필 창에 나온다.
@@ -703,12 +704,13 @@ static func roll(theme: String) -> Dictionary:
 
 ## 보스를 처치했을 때 나오는 아이템들. 1개는 반드시, 나머지는 확률로 더 나온다.
 ## 보스전에서 받아들인 시련을 깼으면 그 1개가 HIDDEN_WEIGHTS대로 나온다.
-static func roll_boss(theme: String, wave: int, is_hidden := false) -> Array[Dictionary]:
-	var weights := _hidden_weights(theme) if is_hidden else with_trials(boss_weights(wave))
+static func roll_boss(theme: String, wave: int, is_hidden := false, is_stolen := false) -> Array[Dictionary]:
+	var usual := STEAL_WEIGHTS if is_stolen else with_trials(boss_weights(wave))
+	var weights := _hidden_weights(theme) if is_hidden else usual
 	var items: Array[Dictionary] = [_make(theme, _pick_grade(weights))]
 	for chance in BOSS_EXTRA_CHANCES:
 		if randf() < chance:
-			items.append(_make(theme, _pick_grade(with_trials(boss_weights(wave)))))
+			items.append(_make(theme, _pick_grade(usual)))
 	return items
 
 

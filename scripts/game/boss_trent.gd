@@ -52,7 +52,7 @@ func _accelerando() -> void:
 				_motion.strike("accel_end" if i == CUTS.size() - 1 else "accel2" if i % 2 else "accel")
 				_effects.line(from, way, 148.0, COLOR)
 				_effects.play("accel_end" if i == CUTS.size() - 1 else "accel", from + way * 74.0, way.angle(), 1.4),
-				func(_fighter: Fighter): hp = minf(hp + max_hp * CUT_HEAL, max_hp)))
+				func(_fighter: Fighter): recover(max_hp * CUT_HEAL)))
 		start += CUTS[i] * 0.8
 
 

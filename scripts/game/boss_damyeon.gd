@@ -365,7 +365,7 @@ func _cast_page(page: String) -> void:
 		"tanu":
 			_warn_circle(at, 42.0, 0.85, 2.4, func(): _effects.play("tanu_slam", at + Vector2(0, 6)))
 		"taesun":
-			hp = minf(hp + max_hp * 0.03, max_hp)
+			recover(max_hp * 0.03)
 			_effects.play("aid", from + Vector2(0, -24))
 			_warn(DangerShape.arc(from, way, 100.0, deg_to_rad(40)), 0.8, 1.8, func(): _effects.play("holy", from + CHEST, way.angle(), 1.9))
 		"ruhen":
@@ -701,7 +701,7 @@ func _step_heal(delta: float) -> void:
 	var before := _heal_left
 	_heal_left = maxf(_heal_left - delta, 0.0)
 	_busy = maxf(_busy, 0.1)
-	hp = minf(hp + max_hp * HEAL * delta / HEAL_TIME, max_hp)
+	recover(max_hp * HEAL * delta / HEAL_TIME)
 	if _heal_left <= 0.0:
 		_motion.land()
 	if int(before / 0.4) != int(_heal_left / 0.4):

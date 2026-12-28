@@ -11,6 +11,7 @@ signal evaded(owner: Enemy, shape: String) ## 플레이어가 붉은 자리에 �
 const FLASH_TIME := 0.12
 const SMALL_EDGES: Array[Vector2] = [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)] ## 소인화하면 이만큼 안쪽까지 들어가야 맞는다.
 
+var only: Enemy = null ## 있으면 이 적의 공격만 이어지고 나머지는 멈춘다.
 var zones: Array[Dictionary] = [] ## {owner, cells, center, radius, shape, safe, left, total, land, touched}. touched는 플레이어가 들어온 적이 있는지
 var moving: Array[Dictionary] = [] ## 움직이는 자리 {shape, center, radius, warned}. shape이 null이면 원. 닿았는지는 만든 쪽이 확인한다. warned면 아직 예고일 뿐이다.
 var is_rimmed := false ## 붉은 바닥에 묻히지 않게 예고에 밝은 테두리를 두른다.
@@ -77,6 +78,8 @@ func step(delta: float, fighters: Array[Fighter]) -> void:
 		flash.left -= delta
 	flashes = flashes.filter(func(flash): return flash.left > 0.0)
 	for zone in zones:
+		if only and zone.owner != only:
+			continue
 		zone.left -= delta
 		if not zone.touched and covers(zone, player.position):
 			zone.touched = true

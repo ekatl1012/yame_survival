@@ -8,6 +8,7 @@ const IAI_DRAWN := 190.0
 const BURST_DRAWN := 66.0
 const SCAR_DRAWN := 192.0
 const RIFT_DRAWN := 160.0
+const SPACE_DRAWN := 220.0
 const CRESCENT_TIME := 0.32
 
 var _time_passed := 0.0
@@ -18,12 +19,17 @@ func _init(game: Game, is_copy := false) -> void:
 	if is_copy:
 		return
 	_player.jinyeong.noted.connect(func(text): game.note(text, STAR))
-	_player.jinyeong.grown.connect(func(): game.effects.play("jin_shrink", _middle(), 0.0, 1.2))
+	_player.jinyeong.grown.connect(func(): _play("jin_shrink", _middle(), 0.0, 1.2))
+
+
+## 스킨이 바꿔 끼운 그림이 있으면 그것으로 그린다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(_player.hero.fx(sheet), at, angle, size, gray, mirrored)
 
 
 # --- 천살강기 ---
 
-## 천살강기가 적에게 맞을 때마다 부른다. 5초마다 긴 검흔을 남겨 한 줄의 적을 모두 벤다.
+## 천살강기와 백청검법이 적에게 맞을 때마다 부른다. 5초마다 긴 검흔을 남겨 한 줄의 적을 모두 벤다.
 func scar() -> void:
 	if _player.jinyeong.scar_wait > 0.0:
 		return
@@ -87,7 +93,7 @@ func _cast_jin_iai() -> void:
 ## 검기 날리기: 초승달 검기가 닿은 적을 모두 지나간다.
 func _cast_jin_crescent() -> void:
 	var length := _range() * Balance.JIN_CRESCENT_REACH
-	_game.effects.fly("jin_crescent", _middle() + _player.facing * 14.0, _player.facing, length - 24.0, CRESCENT_TIME, COPY_TINT if _is_copy else Color.WHITE)
+	_game.effects.fly(_player.hero.fx("jin_crescent"), _middle() + _player.facing * 14.0, _player.facing, length - 24.0, CRESCENT_TIME, COPY_TINT if _is_copy else Color.WHITE)
 	_game.shake(2.0)
 	for enemy in _in_front(length, Balance.JIN_CRESCENT_HALF):
 		_hit("jin_crescent", enemy, _stats.roll_damage("str") * 0.5 + _stats.roll_damage("pro"), _player.facing * 120.0)
@@ -139,6 +145,25 @@ func _cast_jin_wheel() -> void:
 	for enemy in _game.targets_in(func(at: Vector2):
 			return rifts.any(func(rift): return _game.in_line(at - rift.at + rift.line * length / 2.0, rift.line, length, Balance.WHEEL_HALF * size))):
 		_hit("jin_wheel", enemy, _stats.throw_damage(3, sides), center.direction_to(enemy.position) * 160.0)
+
+
+## 공간참: 겨눈 자리의 공간을 통째로 가른다. 피해 감소를 무시하고, 맞은 적은 한동안 덜 회복한다.
+func _cast_jin_space() -> void:
+	var way := _player.facing
+	var length := _range() * Balance.SPACE_REACH
+	var sides := _stats.die("str+pro+agi")
+	_play("jin_space_line", _middle() + way * length / 2.0, way.angle(), length / SPACE_DRAWN)
+	if not await _wait(Balance.SPACE_WIND):
+		return
+	var from := _middle()
+	_play("jin_space", from + way * length / 2.0, way.angle(), length / SPACE_DRAWN)
+	_game.note("공간참", STAR)
+	_game.shake(8.0)
+	for enemy in _game.targets_in(func(at: Vector2): return _game.in_line(at - from, way, length, Balance.SPACE_HALF)):
+		if not is_instance_valid(enemy):
+			continue
+		enemy.ills.unheal = maxf(enemy.ills.unheal, _time(Balance.UNHEAL_TIME))
+		_hit("jin_space", enemy, _stats.throw_damage(Balance.SPACE_DICE, sides), way * 140.0, {"pierce": true})
 
 
 # --- 발밑의 별빛 ---

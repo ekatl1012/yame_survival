@@ -35,6 +35,7 @@ static func stars_of(id: String) -> Array[Dictionary]:
 	_add_road(_root(id), stars, list)
 	for next in Skins.branch_of(_root(id)).slice(1):
 		list.append(stars[next])
+	list.append_array(stars.values().filter(func(star): return star.has("extra") and star.needs.all(func(need): return stars[need] in list)))
 	return list
 
 

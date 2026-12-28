@@ -250,6 +250,7 @@ const FREE_SILA := {"sheet": preload("res://assets/sprites/boss_sila_free.png"),
 const FREE_KNOT := {"sheet": preload("res://assets/sprites/boss_sila_knot_free.png"), "moves": "res://assets/sprites/move_sila_knot_free.png"} ## 날염에 든 [ 푸른 생쪽매듭 ]
 const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.png"), "moves": "res://assets/sprites/move_sienaid_bare.png"} ## 도를 내보내 빈손인 시에나이드
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": "res://assets/sprites/move_jinyeong_s.png"} ## 소인화한 이진영
+const SMALL_BAEKCHEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_baekcheong_s.png"), "moves": "res://assets/sprites/move_jinyeong_baekcheong_s.png"} ## 소인화해 머리가 백청색으로 길어지고 온몸이 빛나는 [ 백청문주 ]
 const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": "res://assets/sprites/move_yehyeon_s.png"} ## 도살의 시간이나 강림 동안의 이예현
 const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: 봉인, 1단계, 2단계, 다 풀린 모습, 던져서 등에 없는 모습
 	{"sheet": preload("res://assets/sprites/boss_matthias.png"), "moves": "res://assets/sprites/move_matthias.png"},
@@ -260,7 +261,7 @@ const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: �
 ]
 const OPEN_WINGS := {"sheet": preload("res://assets/sprites/boss_damyeon_wings_open.png"), "moves": "res://assets/sprites/move_damyeon_wings_open.png"} ## 눈을 가린 날개를 펼친 이담연
 const OPENING := {"moves": ["unveil"], "wind": 0.4} ## 눈을 가린 날개가 펼쳐지는 동작
-const OTHER_FORMS := {"damyeon_wings": OPEN_WINGS, "ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
+const OTHER_FORMS := {"damyeon_wings": OPEN_WINGS, "ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "jinyeong_baekcheong": SMALL_BAEKCHEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
 signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
 
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
@@ -499,7 +500,9 @@ func strike() -> void:
 func act(skill: String, is_quick := false) -> bool:
 	var data := SkinMoves.find(costume, skill)
 	if data.is_empty():
-		if not SkinMoves.always(costume).is_empty():
+		if costume == Baekcheong.ID: # 동작은 없어도 백청색 검기가 더해진다.
+			posed.emit(skill)
+		elif not SkinMoves.always(costume).is_empty():
 			posed.emit(skill)
 			if _strike_left < STRIKE_TIME: # 방금 strike()로 시작한 동작이면 그대로 이어 간다.
 				_perform(SkinMoves.always(costume), is_quick)
@@ -631,15 +634,15 @@ func sword() -> int:
 
 
 func _fit() -> void:
-	var is_drawn := costume == Jinyeong.ID
+	var is_drawn := Skins.base(costume) == Jinyeong.ID
 	var size := Vector2.ONE * (SMALL_SIZE if _is_small and not is_drawn else 1.0)
 	for part: Node2D in [_layers, _skin, _motion, _eye, _embers]:
 		if part:
 			part.scale = size
 	if is_drawn:
-		_skin.texture = SMALL_JINYEONG.sheet if _is_small else Skins.LIST.jinyeong.sheet
+		_skin.texture = OTHER_FORMS[costume].sheet if _is_small else Skins.LIST[costume].sheet
 		if _motion:
-			_motion.texture = load(SMALL_JINYEONG.moves) if _is_small else SkinMoves.sheet(Jinyeong.ID)
+			_motion.texture = load(OTHER_FORMS[costume].moves) if _is_small else SkinMoves.sheet(costume)
 	elif costume == Matthias.ID:
 		_skin.texture = MATTHIAS_SWORDS[_sword].sheet
 		if _motion:

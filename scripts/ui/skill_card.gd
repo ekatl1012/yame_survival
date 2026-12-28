@@ -28,11 +28,11 @@ const COLORS := {
 	"knife": Color("b8b4c4"), "throw": Color("b8b4c4"), "space_dagger": Color("b8b4c4"), "shade": Color("b8b4c4"), "whisper": Color("b8b4c4"), "tale": Color("b8b4c4"), "arayasaki": Color("b8b4c4"),
 	"yukhap": Color("e8a4d0"), "scabbard": Color("e8a4d0"), "sakjal": Color("e8a4d0"), "taesan": Color("e8a4d0"), "wolnyeo": Color("e8a4d0"), "plunge": Color("8cc8ff"), "seolui_cqc": Color("e8a4d0"),
 	"crush": Color("7fd8d0"), "seong_slam": Color("7fd8d0"), "guard_up": Color("7fd8d0"), "suplex": Color("7fd8d0"), "seong_cqc": Color("7fd8d0"),
-	"jin_aura": Color("a8a8ec"), "jin_iai": Color("a8a8ec"), "jin_crescent": Color("a8a8ec"), "jin_small": Color("a8a8ec"), "jin_giant": Color("a8a8ec"), "jin_true": Color("a8a8ec"), "jin_wheel": Color("a8a8ec"),
+	"jin_aura": Color("a8a8ec"), "jin_baek": Color("a8a8ec"), "jin_space": Color("a8a8ec"), "jin_iai": Color("a8a8ec"), "jin_crescent": Color("a8a8ec"), "jin_small": Color("a8a8ec"), "jin_giant": Color("a8a8ec"), "jin_true": Color("a8a8ec"), "jin_wheel": Color("a8a8ec"),
 	"yeh_sword": Color("d8dcf0"), "yeh_flame": Color("d8dcf0"), "yeh_verdict": Color("d8dcf0"), "yeh_judge_time": Color("d8dcf0"), "yeh_rampage": Color("e82c40"), "yeh_butcher": Color("e82c40"), "yeh_slay_time": Color("e82c40"), "yeh_myeol": Color("f07a80"), "yeh_sal": Color("f07a80"), "yeh_advent": Color("f07a80"),
 	"mab_split": Color("e4d49c"), "mab_parry": Color("e4d49c"), "mab_shred": Color("e4d49c"),
 	"sila_hwa": Color("b01c26"), "sila_hyeol": Color("b01c26"), "sila_geom": Color("b01c26"), "sila_gi": Color("b01c26"), "sila_135": Color("b01c26"),
-	"ric_smash": Color("e8b23c"), "ric_sweep": Color("e8b23c"), "ric_kynee": Color("e8b23c"), "ric_pendant": Color("e8b23c"), "ric_knowledge": Color("e8b23c"),
+	"ric_smash": Color("e8b23c"), "ric_sweep": Color("e8b23c"), "ric_steal": Color("e8b23c"), "ric_pendant": Color("e8b23c"), "ric_knowledge": Color("e8b23c"),
 	"cal_dissect": Color("d8303c"), "cal_rib": Color("d8303c"), "cal_bathe": Color("d8303c"), "cal_melody": Color("d8303c"), "cal_closing": Color("d8303c"),
 	"chh_sword": Color("5c8ce0"), "chh_song": Color("5c8ce0"), "chh_fleet": Color("5c8ce0"), "chh_sunsal": Color("5c8ce0"), "chh_samgeom": Color("5c8ce0"), "chh_pacheon": Color("5c8ce0"), "chh_samyeon": Color("5c8ce0"),
 	"remi_cut": Color("c4182c"), "remi_harpoon": Color("c4182c"), "remi_flash": Color("c4182c"), "remi_blood": Color("c4182c"), "remi_family": Color("c4182c"), "remi_border": Color("e4e2e6"), "remi_exist": Color("c4182c"),
@@ -91,7 +91,7 @@ func _init(player: Player, new_star: Dictionary, is_offer := false) -> void:
 	var lines: Array[String] = []
 	if star.has("space"):
 		var bounds := player.stats.strike_range(star.space)
-		lines.append("피해 %d~%d" % [roundi(bounds[0]), roundi(bounds[1])])
+		lines.append("피해 %d~%d" % [maxi(roundi(bounds[0]), 1), roundi(bounds[1])])
 		lines.append("쿨타임 %s초" % _short(Balance.STRIKE_COOLDOWN[star.space]))
 	elif star.has("skill"):
 		lines.append(info.get("card_cost", "MP %s" % _short(info.mp)))

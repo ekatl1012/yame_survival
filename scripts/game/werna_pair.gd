@@ -83,7 +83,7 @@ func mend(ratio: float) -> void:
 	if hp <= 0.0:
 		return
 	var before := hp
-	hp = minf(hp + max_hp * ratio, max_hp)
+	recover(max_hp * ratio)
 	if hp > before:
 		_effects.number(position + Vector2(0, -34), "+%d" % ceili(hp - before), HEALED)
 

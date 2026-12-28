@@ -354,6 +354,10 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
+	if attacker and amount > 0.0 and riche.dodges():
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		unru.on_evade(attacker, "")
+		return false
 	if attacker and amount > 0.0 and mable.dodges(attacker):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
@@ -747,7 +751,7 @@ func strike() -> String:
 		return "yap"
 	if terra.holy_left > 0.0:
 		return "manifest"
-	return pilhyeon.knife() if techs.strike == "knife" else taehyeon.lance() if techs.strike == Taehyeon.FORMS[0] else siren.form(sienaid.form(techs.strike))
+	return pilhyeon.knife() if techs.strike == "knife" else taehyeon.lance() if techs.strike == Taehyeon.FORMS[0] else jinyeong.form(siren.form(sienaid.form(techs.strike)))
 
 
 ## 주화입마에 빠졌거나 몸을 숨기고 기다리는 동안에는 스킬을 쓸 수 없다.

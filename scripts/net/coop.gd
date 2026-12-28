@@ -13,7 +13,7 @@ const GRIP_TURNS := 3 ## 몹에게 건 것을 이만큼의 프레임에 나눠 �
 const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지 않는다.
 const JUMP := 120.0
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
-const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "ward", "sila_ward", "sila_shelter"]
+const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
@@ -130,6 +130,9 @@ func _join_props() -> void:
 		var foe: Enemy = enemy_of(args[0])
 		if from == 1 and is_instance_valid(foe):
 			_game.on_slain(foe, args[1]))
+	listen("last_blow", func(from: int, args: Array):
+		if from == 1 and not is_host():
+			_game.mark_theft(args[1], args[0] == Party.now.me()))
 	listen("team_slain", func(from: int, args: Array):
 		if from == 1 and not is_host():
 			_game.credit_slain(args[0], args[1], args[2]))
@@ -713,7 +716,7 @@ func _count_blow(enemy: Enemy, blow: Array, from: int) -> void:
 			if is_duel():
 				Party.now.tell("slain", [enemy.net_id, blow[4]], from)
 			else:
-				_game.on_slain(enemy, blow[4])
+				_game.on_slain(enemy, blow[4], from)
 		_fall(enemy, from)
 
 

@@ -307,7 +307,7 @@ func _say_skill(action: String) -> void:
 
 
 func _say_strike() -> void:
-	var strike := _player.techs.strike
+	var strike := _player.jinyeong.form(_player.techs.strike)
 	var s := _player.stats
 	var power := _player.power() * _player.space_power()
 	var bounds := s.strike_range(strike, 1.0 + _player.strike_gear("space_stat"))
@@ -572,7 +572,7 @@ func _refresh() -> void:
 			b.disabled = s.points == 0 or s.values[stat] >= s.cap(stat)
 
 	var strike_icon: TextureRect = _strike.get_node("Content").get_child(1)
-	strike_icon.texture = UiKit.scaled(Techs.icon(Techs.STRIKES[_player.techs.strike].picture), 2)
+	strike_icon.texture = UiKit.scaled(Techs.icon(Techs.STRIKES[_player.jinyeong.form(_player.techs.strike)].picture), 2)
 	strike_icon.modulate = Color.WHITE
 	_fate.text = str(_inventory.fate_points)
 	# 추출하는 동안에는 운명점과 주사위 버튼을 같은 크기로 나란히 보여준다.

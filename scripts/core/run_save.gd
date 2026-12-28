@@ -203,7 +203,7 @@ static func _restore_techs(techs: TechTree, data: Dictionary) -> void:
 		if opened.has(id):
 			techs._opened[id] = opened[id]
 	for id: String in data.chosen:
-		if opened.has(id) and not techs._chosen.has(opened[id].key):
+		if opened.has(id) and opened[id].has("key") and not techs._chosen.has(opened[id].key): # 스킬이던 별이 패시브로 바뀌었을 수 있다.
 			techs._chosen[opened[id].key] = opened[id]
 	# 저장한 뒤에 스킬의 키가 바뀌어 빈 칸이 생겼으면, 그 키의 연 스킬을 넣는다.
 	for star: Dictionary in opened.values():

@@ -163,6 +163,13 @@ func reduce(amount: float) -> float:
 	return amount
 
 
+## 체력을 회복하고 실제로 회복한 양을 돌려준다. 공간참에 베였으면 덜 회복한다. 적의 회복은 모두 이것을 거친다.
+func recover(amount: float) -> float:
+	var before := hp
+	hp = minf(hp + amount * (1.0 - Balance.UNHEAL_CUT if ill("unheal") > 0.0 else 1.0), max_hp)
+	return hp - before
+
+
 ## 이번 공격을 피했는지
 func dodges() -> bool:
 	return false

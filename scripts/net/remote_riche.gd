@@ -19,5 +19,13 @@ func shuffle() -> void:
 	(_p as RemotePlayer)._pass("riche_shuffle")
 
 
+func litter(at: Vector2, is_trial: bool) -> void:
+	(_p as RemotePlayer)._pass("riche_litter", [at, is_trial])
+
+
 func drop_bait(at: Vector2, is_trial: bool) -> void:
 	(_p as RemotePlayer)._pass("riche_bait", [at, is_trial])
+
+
+func pick_up(at: Vector2) -> void:
+	(_p as RemotePlayer)._pass("riche_pick", [at])

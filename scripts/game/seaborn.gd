@@ -306,7 +306,7 @@ func _go_eat(delta: float) -> void:
 	if _eating < Balance.EAT_TIME:
 		return
 	ate = food.family
-	hp = minf(hp + max_hp * Balance.EAT_HEAL, max_hp)
+	recover(max_hp * Balance.EAT_HEAL)
 	if ate == "swirler":
 		ills.haste = 2.0
 	food.vanish()

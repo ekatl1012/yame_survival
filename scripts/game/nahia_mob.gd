@@ -124,7 +124,7 @@ func _mend(delta: float) -> void:
 		return
 	_quiet += delta
 	if _quiet >= REGEN_WAIT and hp < max_hp:
-		hp = minf(hp + max_hp * REGEN * delta, max_hp)
+		recover(max_hp * REGEN * delta)
 		_sprite.modulate *= Color.WHITE.lerp(REGEN_TINT, 0.6 + 0.4 * sin(_time * 1.6))
 
 

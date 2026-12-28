@@ -408,7 +408,7 @@ func _stage() -> void:
 	_after(Balance.VBOSS_STAGE_TIME / tempo, func():
 		_healing = 0.0
 		_motion.stop()
-		hp = minf(hp + max_hp * Balance.VBOSS_STAGE_HEAL, max_hp))
+		recover(max_hp * Balance.VBOSS_STAGE_HEAL))
 
 
 # --- 맞을 때와 정리 ---

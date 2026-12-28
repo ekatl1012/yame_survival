@@ -39,6 +39,7 @@ var yeh_sin := 0 ## 이예현의 죄를 묻는 검이 새긴 죄
 var yeh_sin_left := 0.0
 var scar := 0.0 ## 메이블의 흉터
 var afterimage := 0.0 ## 필연쇄의 잔영: 다음에 베일 때까지. 0이면 잔영이 없다. Game이 센다.
+var unheal := 0.0 ## 공간참에 베여 덜 회복하는 시간
 var despair := 0 ## 세이렌::유키노의 [절망]. 시간이 지나도 줄지 않는다.
 var swan := false ## 흑조가 스쳤다. 주는 피해가 계속 줄어든다.
 var song := 0.0 ## 잠의 노래로 느려진 시간
@@ -183,6 +184,7 @@ func step(delta: float) -> float:
 	ptsd = maxf(ptsd - delta, 0.0)
 	strait = maxf(strait - delta * haste, 0.0)
 	sea = maxf(sea - delta, 0.0)
+	unheal = maxf(unheal - delta, 0.0)
 	crumble_left -= delta
 	if crumble_left <= 0.0:
 		crumble = 0

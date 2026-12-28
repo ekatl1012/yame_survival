@@ -5,6 +5,9 @@ extends RefCounted
 
 signal noted(text: String)
 signal robbed(item: String, amount: int) ## 보스에게 빼앗겼다. 아이템의 id(없으면 빈 문자열)와 스탯의 양
+signal spilled(item: Dictionary) ## 가방의 칸이 줄어 아이템이 넘쳤다.
+signal picked(at: Vector2) ## 보스가 바닥의 아이템을 주우려 한다.
+signal hid ## 리케 옐바냐ㅡ퀴네에: 맞는 순간 숨는다.
 signal burst(at: Vector2) ## 가짜를 건드려 터졌다.
 
 const ID := "riche"
@@ -23,8 +26,10 @@ var shuffle_left := 0.0 ## 칸 바꿔치기
 var slots := {} ## 칸 -> 그 칸에서 나가는 스킬의 원래 칸
 var traps: Array = [] ## 바닥에 놓인 것 {kind: key, fake, bait / at, left, slot, item}
 
+var hide_wait := 0.0 ## 리케 옐바냐ㅡ퀴네에: 다시 숨을 수 있을 때까지
+
 var _first := {} ## 싸움을 시작할 때의 스탯
-var _rob_wait := 0.0
+var is_dark := false ## 야바위의 어둠 속. 바닥의 것이 보이지 않으니 그동안 멈춘다.
 var _is_fresh := false ## 이번 스킬이 아직 아무도 맞히지 않았다.
 var _p: Player
 
@@ -34,7 +39,7 @@ func _init(player: Player) -> void:
 
 
 func step(delta: float) -> void:
-	_rob_wait = maxf(_rob_wait - delta, 0.0)
+	hide_wait = maxf(hide_wait - delta, 0.0)
 	if shuffle_left > 0.0:
 		shuffle_left -= delta
 		if shuffle_left <= 0.0:
@@ -43,8 +48,10 @@ func step(delta: float) -> void:
 		locks[key] -= delta
 		if locks[key] <= 0.0:
 			_unlock(key)
-	for trap: Dictionary in traps.duplicate():
+	for trap: Dictionary in [] if is_dark else traps.duplicate():
 		trap.left -= delta
+		if trap.kind == "bait" and not _p.dead: # 슬금슬금 다가온다.
+			trap.at = trap.at.move_toward(_p.position, Balance.RIC_BOSS_CRAWL * delta)
 		if trap.left <= 0.0:
 			traps.erase(trap)
 		elif not _p.dead and trap in traps and trap.at.distance_to(_p.position) <= TOUCH:
@@ -69,6 +76,7 @@ func _forget() -> void:
 	stolen.clear()
 	loot.clear()
 	_first.clear()
+	hide_wait = 0.0
 	_let_go()
 
 
@@ -103,6 +111,22 @@ func _weigh() -> void:
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다.
 func ready() -> void:
 	_is_fresh = true
+
+
+## 리케 옐바냐ㅡ퀴네에: 이번 공격을 피했는지. 가끔은 피하면서 숨는다.
+func dodges() -> bool:
+	var chance := _p.passive("ric_kynee")
+	if chance <= 0.0:
+		return false
+	if hide_wait <= 0.0 and randf() < Balance.RIC_KYNEE_CHANCE:
+		hide_wait = Balance.RIC_KYNEE_REST
+		noted.emit("퀴네에")
+		hid.emit()
+		return true
+	if randf() >= chance:
+		return false
+	noted.emit("회피")
+	return true
 
 
 ## 지식 집착: 리케의 스킬 한 번이 누구든 맞히면 지식을 얻는다.
@@ -176,7 +200,7 @@ func dig() -> Array[Dictionary]:
 ## 빼앗기: 맞았을 때 아이템과 스탯을 빼앗긴다.
 func rob(is_trial: bool) -> void:
 	var id := ""
-	if _rob_wait <= 0.0 and randf() < _pick(Balance.RIC_BOSS_ITEM, is_trial):
+	if randf() < (Balance.RIC_BOSS_ITEM if _relics().is_empty() else Balance.RIC_BOSS_RELIC):
 		id = _snatch(is_trial)
 	var amount := _drain(is_trial) if randf() < _pick(Balance.RIC_BOSS_STAT, is_trial) else 0
 	if id != "" or amount > 0:
@@ -193,31 +217,59 @@ func _snatch(is_trial: bool) -> String:
 		return ""
 	var worn: Array = _p.inventory.equipment.values()
 	var bag: Array = _p.inventory.items
-	var picks := (worn + bag).filter(func(item): return item.get("id", "") in RELICS)
+	var picks := _relics()
 	if picks.is_empty():
 		picks = worn if not worn.is_empty() else bag
 	if picks.is_empty():
 		return ""
-	_rob_wait = Balance.RIC_BOSS_ITEM_WAIT
 	var item: Dictionary = picks.pick_random()
 	loot.append({"item": item, "slot": _p.inventory.lose(item)})
 	noted.emit("빼앗김: " + item.name)
 	return item.get("id", "")
 
 
+## 가지고 있는 유물들
+func _relics() -> Array:
+	return (_p.inventory.equipment.values() + _p.inventory.items).filter(func(item): return item.get("id", "") in RELICS)
+
+
+## 싸움을 시작할 때의 값에 비례해 빼앗긴다.
 func _drain(is_trial: bool) -> int:
 	if _first.is_empty():
 		for stat in PlayerStats.ORDER:
 			_first[stat] = _p.stats.raw(stat)
 	var stat: String = PlayerStats.ORDER.pick_random()
 	var most := floori(_first[stat] * _pick(Balance.RIC_BOSS_STAT_MAX, is_trial))
-	var amount: int = mini(randi_range(1, 6), most - stolen.get(stat, 0))
+	var amount: int = mini(maxi(roundi(_first[stat] * _pick(Balance.RIC_BOSS_STAT_SHARE, is_trial)), 1), most - stolen.get(stat, 0))
 	if amount <= 0:
 		return 0
 	stolen[stat] = stolen.get(stat, 0) + amount
 	_weigh()
+	if stat == "vit":
+		_spill()
 	noted.emit("%s -%d" % [PlayerStats.NAMES[stat], amount])
 	return amount
+
+
+## 가방의 칸이 줄어, 나중에 얻은 것부터 바닥에 쏟아진다. 잠근 것은 마지막까지 남는다.
+func _spill() -> void:
+	var bag := _p.inventory
+	while bag.items.size() > bag.capacity():
+		var loose := bag.items.filter(func(item): return not Items.is_locked(item))
+		var item: Dictionary = (bag.items if loose.is_empty() else loose).back()
+		bag.lose(item)
+		spilled.emit(item)
+
+
+## 보스가 at에 떨어진 내 아이템을 주우려 한다.
+func pick_up(at: Vector2) -> void:
+	picked.emit(at)
+
+
+## 바닥에서 주워 간 것도 빼앗긴 것과 같이 돌려받는다.
+func keep(item: Dictionary) -> void:
+	loot.append({"item": item, "slot": ""})
+	noted.emit("빼앗김: " + item.name)
 
 
 ## 자물쇠: Q, E, R 가운데 하나가 잠기고 spots에 열쇠가 떨어진다. 하나만 진짜다.
@@ -231,6 +283,11 @@ func lock(spots: Array, is_trial: bool) -> void:
 	for i in spots.size():
 		traps.append({"kind": "key" if i == real else "fake", "slot": key, "at": spots[i], "left": Balance.RIC_BOSS_LOCK, "trial": is_trial})
 	noted.emit("자물쇠: " + LETTERS[key])
+
+
+## 도망치며 흘린 가짜 열쇠. 어느 칸의 것도 아니다.
+func litter(at: Vector2, is_trial: bool) -> void:
+	traps.append({"kind": "fake", "slot": "", "at": at, "left": Balance.RIC_BOSS_LITTER, "trial": is_trial})
 
 
 func _unlock(key: String) -> void:
@@ -273,6 +330,7 @@ func _touch(trap: Dictionary) -> void:
 			noted.emit("열림: " + LETTERS[trap.slot])
 		"fake":
 			burst.emit(trap.at)
+			_swap_keys(trap.slot)
 			robbed.emit("", _drain(trap.trial))
 		"bait":
 			burst.emit(trap.at)
@@ -280,6 +338,15 @@ func _touch(trap: Dictionary) -> void:
 			var id := _snatch(trap.trial)
 			if id != "":
 				robbed.emit(id, 0)
+
+
+## 가짜를 밟으면 남은 열쇠들의 자리가 뒤섞인다.
+func _swap_keys(slot: String) -> void:
+	var keys := traps.filter(func(trap): return slot != "" and trap.get("slot", "") == slot)
+	var spots := keys.map(func(trap): return trap.at)
+	spots.shuffle()
+	for i in keys.size():
+		keys[i].at = spots[i]
 
 
 ## 보스를 쓰러뜨렸다. 스탯은 모두, 아이템은 하나마다 30%로 돌아온다.

@@ -44,7 +44,7 @@ const LIST := {
 	"seolui": {"yukhap": {"moves": ["yuk1", "yuk2", "yuk3"], "gap": Balance.HIT_GAP}, "scabbard": "scabbard", "sakjal": "sakjal", "taesan": "breath", "seolui_cqc": "petals",
 		"wolnyeo": {"moves": ["dance", "dance2", "dance", "dance2", "dance"], "gap": Balance.WOLNYEO_EVERY}, "plunge": {"moves": ["plunge"], "wind": Balance.PLUNGE_CHARGE + 0.2}},
 	"seonghyeon": {"crush": "crush", "seong_slam": "slam", "suplex": "suplex", "guard_up": "guard", "seong_cqc": "quake"},
-	"jinyeong": {"jin_aura": "aura", "jin_iai": "iai", "jin_crescent": {"moves": ["crescent", "crescent2"]}, "jin_small": "shrink", "jin_giant": "call", "jin_true": "call", "jin_wheel": "wheel"},
+	"jinyeong": {"jin_aura": "aura", "jin_baek": {"moves": ["fan", "crescent2"], "gap": Balance.HIT_GAP}, "jin_space": {"moves": ["burst"], "wind": Balance.SPACE_WIND}, "jin_iai": "iai", "jin_crescent": {"moves": ["crescent", "crescent2"]}, "jin_small": "shrink", "jin_giant": "call", "jin_true": "call", "jin_wheel": "wheel"},
 	"yehyeon": {"yeh_sword": {"moves": ["cut", "stab"], "gap": Balance.HIT_GAP}, "yeh_flame": "flame", "yeh_verdict": "verdict", "yeh_judge_time": "time", "yeh_rampage": {"moves": ["rampage", "rampage2", "rampage", "rampage2"], "gap": Balance.YEH_RAMPAGE_GAP}, "yeh_butcher": "butcher", "yeh_slay_time": "rage", "yeh_myeol": "myeol", "yeh_sal": "sal", "yeh_advent": "advent"},
 	"taehyeon": {"blood_lance": "stab", "blood_sweep": "sweep", "blood_bite": "bite", "blood_thorn": "thorn", "blood_chain": "chain", "blood_rain": {"moves": ["rain", "rain"], "gap": Balance.RAIN_GAP * 3.0}, "false_don": "charge", "blood_veil": "veil"},
 	"rin": RIN,
@@ -54,7 +54,7 @@ const LIST := {
 	"ceres": {"bang": "bang", "holy_bang": "holy", "bang_bang": {"moves": ["pop", "pop"], "gap": 0.24}, "fireworks": {"moves": ["works", "works"], "gap": 0.36}, "bang_rapid": {"moves": ["rapid", "rapid2"]}},
 	"mable": {"mab_split": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "mab_parry": "parry", "mab_shred": {"moves": ["shred", "shred2", "shred"], "gap": Balance.MAB_SHRED_ROUND}},
 	"sila": {"sila_hwa": "hwa", "sila_hyeol": "hyeol", "sila_geom": "geom", "sila_gi": "gi", "sila_135": "stage"},
-	"riche": {"ric_smash": "smash", "ric_sweep": "sweep", "ric_pendant": {"moves": ["pendant", "pendant2"]}, "ric_knowledge": "knowledge"},
+	"riche": {"ric_smash": "smash", "ric_sweep": "sweep", "ric_steal": "pendant2", "ric_pendant": {"moves": ["pendant", "pendant2"]}, "ric_knowledge": "knowledge"},
 	"callisto": CALLISTO,
 	"callisto_nohat": CALLISTO,
 	"cheonhye": {"chh_sword": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "chh_song": "song", "chh_fleet": "fleet", "chh_sunsal": "dash", "chh_samgeom": {"moves": ["three", "three2", "three3"], "gap": Balance.CHH_THREE_GAP}, "chh_samyeon": {"moves": ["three", "three2", "sky"], "gap": Balance.CHH_THREE_GAP * 1.4}, "chh_pacheon": "pacheon"},
@@ -74,7 +74,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## 박자를 느리게 그린 스킨. wind: 힘을 모으는 시간, hold: 휘두른 자세로 멈추는 시간, rest: 거두는 장면 하나의 시간(초)
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}}
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}}
 
 ## 기본 공격과 다른 인물의 스킬까지, 무엇을 하든 번갈아 하는 동작
 const ALWAYS := {"jogam_vigil": {"moves": ["wing", "wing2", "staff"]}}

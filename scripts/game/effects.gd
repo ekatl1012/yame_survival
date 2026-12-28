@@ -49,13 +49,13 @@ const SHEETS := {
 	"water_blade": [7, 0.32], "water_spear": [8, 0.42], "vector_muzzle": [5, 0.22], "vector_hit": [6, 0.28], "water_prison": [10, 2.0], "vector_ripper": [6, 0.26], "vector_dash": [5, 0.24], "steam": [8, 0.5],
 	"dabi_toss": [8, 0.4], "dabi_spread": [7, 0.36], "dabi_catch": [6, 0.32], "dabi_run": [7, 0.42], "dabi_inferno": [9, 0.6], "dabi_unstable": [9, 0.55],
 	"paleer_blade": [7, 0.32], "paleer_spear": [7, 0.36], "paleer_bubble": [7, 0.42], "paleer_slash": [6, 0.26], "paleer_splash": [7, 0.36], "paleer_steam": [8, 0.5], "paleer_fire": [8, 0.45],
-	"jin_aura": [7, 0.3], "jin_scar": [9, 0.6], "jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
+	"jin_aura": [7, 0.3], "jin_baek": [7, 0.3], "jin_baek2": [7, 0.3], "jin_space_line": [6, Balance.SPACE_WIND], "jin_space": [10, 0.6], "jin_scar": [9, 0.6], "jin_iai": [7, 0.32], "jin_spin": [7, 0.36], "jin_crescent": [6, 0.32], "jin_cut": [7, 0.34], "jin_burst": [9, 0.55], "jin_call": [10, 0.7], "jin_rift": [14, Balance.WHEEL_TIME], "jin_rift_burst": [8, 0.45], "jin_trail": [8, 0.42], "jin_shrink": [9, 0.5], "jin_giant": [10, 0.65], "jin_turn": [7, 0.36],
 	"yeh_sword": [7, 0.3], "yeh_stab": [7, 0.3], "yeh_flame": [8, 0.45], "yeh_blade": [9, 0.55], "yeh_rampage": [6, 0.26], "yeh_spin": [8, 0.4], "yeh_spin2": [8, 0.4], "yeh_dash": [8, 0.4], "yeh_pillar": [9, 0.5], "yeh_pillar_w": [9, 0.5], "yeh_judge": [10, 0.7], "yeh_rage": [10, 0.7], "yeh_advent": [10, 0.75], "yeh_execute": [7, 0.4],
 	"mab_cut": [7, 0.3], "mab_cut2": [7, 0.3], "mab_stab": [6, 0.28], "mab_shred": [6, 0.24], "mab_nick": [6, 0.26], "mab_parry": [7, 0.36], "mab_rise": [7, 0.4], "mab_awe": [8, 0.55], "mab_grass": [6, 0.36], "mab_dodge": [7, 0.36],
 	"sila_hwa": [8, 0.42], "sila_hwa_front": [8, 0.42], "sila_mist": [11, 0.6], "sila_hyeol": [9, 0.5], "sila_geom": [9, 0.55], "sila_gi": [7, 0.32], "sila_stage": [14, 1.0],
 	"shi_slash": [6, 0.26], "shi_rush": [6, 0.26], "shi_arrow": [6, 0.24], "shi_veil": [7, 0.4],
 	"dieci_jab": [6, 0.26], "dieci_thrust": [6, 0.26], "dieci_sweep": [7, 0.32], "dieci_rush": [6, 0.28], "dieci_slam": [7, 0.4], "dieci_quake": [7, 0.42], "dieci_ring": [7, 0.42], "dieci_relic": [10, 0.95], "dieci_open": [8, 0.45],
-	"ric_smash": [6, 0.26], "ric_sweep": [8, 0.34], "ric_pendant": [6, 0.3], "ric_knowledge": [8, 0.5],
+	"ric_smash": [6, 0.26], "ric_sweep": [8, 0.34], "ric_steal": [7, 0.34], "ric_pendant": [6, 0.3], "ric_knowledge": [8, 0.5],
 	"cal_dissect": [6, 0.26], "cal_rib": [6, 0.26], "cal_cage": [8, 0.55], "cal_bathe": [8, 0.36], "cal_melody": [8, 0.55], "cal_closing": [8, 0.6],
 	"chh_cut": [7, 0.3], "chh_cut2": [7, 0.3], "chh_song": [8, 0.5], "chh_sunsal": [7, 0.36], "chh_again": [7, 0.36], "chh_three": [8, 0.36], "chh_pacheon": [9, 0.55], "chh_sky": [10, 0.7], "chh_boom": [8, 0.42], "chh_shot": [4, 0.3],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
@@ -64,6 +64,7 @@ const SHEETS := {
 	"vigil_clock": [12, 0.6], "vigil_clock_top": [12, 0.6], "vigil_ground": [12, 0.65], "vigil_harpoon": [12, 0.6], "vigil_wing": [10, 0.42], "vigil_wing2": [10, 0.42], "vigil_staff": [10, 0.5],
 	"pan_fun": [8, 0.42], "pan_unwrap2": [9, 0.6], "pan_unwrap3": [9, 0.65], "pan_dash": [8, 0.42], "pan_throw": [4, 0.24], "pan_sword": [4, 0.5],
 	"rose_ring": [6, 0.24], "rose_stab": [6, 0.24], "rose_cut": [7, 0.3], "rose_swat": [6, 0.28], "rose_throw": [8, 0.4], "rose_dance": [8, 0.5], "rose_plunge": [9, 0.5], "rose_burst": [7, 0.42], "ring_slam": [7, 0.38],
+	"baek_aura": [7, 0.3], "baek_sword": [7, 0.3], "baek_sword2": [7, 0.3], "baek_space_line": [6, Balance.SPACE_WIND], "baek_space": [10, 0.6], "baek_scar": [9, 0.6], "baek_iai": [7, 0.32], "baek_crescent": [6, 0.32], "baek_cut": [7, 0.34], "baek_burst": [9, 0.55], "baek_rift": [14, Balance.WHEEL_TIME], "baek_rift_burst": [8, 0.45], "baek_shrink": [9, 0.5], "baek_giant": [10, 0.65], "baek_slash": [7, 0.3],
 	"contract_ao": [12, 0.5], "contract_aka": [12, 0.6], "wings_glory": [10, 0.6],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
@@ -91,6 +92,7 @@ const EVIL := preload("res://assets/ui/ill_evil.png")
 const SOAKED := preload("res://assets/ui/ill_soaked.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
 const AFTERIMAGE := preload("res://assets/ui/ill_afterimage.png")
+const UNHEAL := preload("res://assets/ui/ill_unheal.png")
 const WET := preload("res://assets/ui/ill_wet.png")
 const SCAR := preload("res://assets/effects/mab_scar.png") ## 다섯 장면. 마지막 장면이 남아 있는 모습
 const JUDGED := preload("res://assets/ui/ill_yeh_sin.png")
@@ -112,7 +114,8 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 	var size := reach / Balance.ATTACK_RANGE # 그림은 data.reach까지 넣은 크기로 그려져 있다.
 	reach *= data.reach
 	if data.has("sheets"): # 베기마다 그림이 따로 있다.
-		play(data.sheets[turn % data.sheets.size()], origin, direction.angle(), size, gray, direction.x < 0.0)
+		var each: String = data.sheets[turn % data.sheets.size()]
+		play(each if gray else player.hero.fx(each), origin, direction.angle(), size, gray, direction.x < 0.0)
 		return
 	if SHEETS.has(kind):
 		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
@@ -120,8 +123,8 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 		var sheet := player.luna.sheet(kind)
 		if not gray and player.hero.fx(sheet) != sheet: # 커서 몸을 가리므로 뒤에 그린다.
 			sheet = player.hero.fx(sheet)
-			if kind.begins_with("yukhap"): # 부케가 몸을 가리지 않아 그대로 앞에 그린다.
-				play(sheet, at, angle, size)
+			if kind.begins_with("yukhap") or kind == "jin_aura": # 몸을 가리지 않아 그대로 앞에 그린다.
+				play(sheet, at, angle, size, false, kind == "jin_aura" and direction.x < 0.0)
 				return
 			play_behind(sheet, at, size, false, Color.WHITE, angle)
 			if SHEETS.has(sheet + "_top"): # 몸의 앞에 겹쳐 그리는 몫
@@ -431,6 +434,8 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(Remiel.HOOK_ICON)
 	if ills.afterimage > 0.0:
 		icons.append(AFTERIMAGE)
+	if ills.unheal + team.unheal > 0.0:
+		icons.append(UNHEAL)
 	if ills.swan or team.swan:
 		icons.append(Siren.SWAN_ICON)
 	if ills.song > 0.0:

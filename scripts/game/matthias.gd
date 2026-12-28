@@ -10,7 +10,7 @@ const ID := "matthias"
 const PETERPAN := "matthias_peterpan" ## 업적으로 얻는 다른 모습
 const UNWRAPS: Array[String] = ["mat_unwrap1", "mat_unwrap2", "mat_unwrap3"] ## 저절로 나가는 스킬. 별과 스킬의 이름이 같다.
 ## 피해를 주지 않아 봉인을 풀지 않는 스킬
-const HARMLESS: Array[String] = ["guard", "harden_up", "solid", "sharpen", "aid", "smoke", "holy_form", "kynee", "ric_kynee", "syzygy", "bookmark", "whisper", "taesan", "seolui_cqc", "seong_cqc", "shade",
+const HARMLESS: Array[String] = ["guard", "harden_up", "solid", "sharpen", "aid", "smoke", "holy_form", "kynee", "syzygy", "bookmark", "whisper", "taesan", "seolui_cqc", "seong_cqc", "shade",
 	"jin_small", "jin_giant", "jin_true", "yeh_judge_time", "yeh_slay_time", "sila_135", "sila_geom", "mab_parry", "warm_wool", "luna_medusa", "luna_unseal", "sie_guard", "sie_heal", "srn_requiem"]
 
 var seal := -1 ## 마검의 봉인. 유적 속 검의 봉인을 열지 않았으면 -1

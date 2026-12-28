@@ -68,4 +68,4 @@ func _land(fighters: Array[Fighter], count: int, ratio: float) -> void:
 		var rolled := dice(count, damage * ratio)
 		var amount := rolled * (EVEN_MULT if rolled % 2 == 0 else ODD_MULT) * (UNFOLD_MULT if _age >= UNFOLD_TIME else 1.0)
 		if fighter.take_damage(amount, self):
-			hp = minf(hp + amount * HEAL_RATIO, max_hp)
+			recover(amount * HEAL_RATIO)

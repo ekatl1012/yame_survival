@@ -355,9 +355,9 @@ func sight() -> float:
 	return Balance.SIGHT_RADIUS * (1.0 + total("agi") * 0.005)
 
 
-## 인벤토리 칸 수. 체력 스탯 1마다 1칸이고 아공간 코트로 늘어난다.
+## 인벤토리 칸 수. 체력 스탯 1마다 1칸이고 아공간 코트로 늘어난다. 보스 리케에게 체력을 빼앗긴 만큼 줄어든다.
 func bag_size() -> int:
-	return base("vit") + gear_bag
+	return maxi(base("vit") + mini(int(shift.get("vit", 0.0)), 0), 1) + gear_bag
 
 
 ## 스킬 피해량에 곱한다. 근력으로 늘고, 쿨타임을 한계까지 줄이고 남은 숙련도 더해진다.

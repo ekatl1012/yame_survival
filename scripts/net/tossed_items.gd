@@ -59,6 +59,26 @@ func _on_grab(from: int, args: Array) -> void:
 	_on_taken(1, [args[0], from])
 
 
+## 보스 리케가 볼 수 있는, 땅에 떨어진 것 가운데 at에서 가장 가까운 자리. 없으면 Vector2.INF
+func nearest(at: Vector2, is_open: Callable) -> Vector2:
+	var best := Vector2.INF
+	for thing: Dictionary in _floor.values():
+		if thing.time >= Balance.TOSS_FLIGHT and is_open.call(thing.at) and (best == Vector2.INF or thing.at.distance_to(at) < best.distance_to(at)):
+			best = thing.at
+	return best
+
+
+## 보스 리케가 그 자리의 것을 줍는다. 주운 아이템을 돌려주고, 이미 없으면 빈 사전
+func take(at: Vector2) -> Dictionary:
+	for id: int in _floor:
+		if _floor[id].at.distance_to(at) < 2.0:
+			var item: Dictionary = _floor[id].item
+			Party.now.tell("taken", [id, 0])
+			_on_taken(1, [id, 0])
+			return item
+	return {}
+
+
 static func _is_item(item: Variant) -> bool:
 	return item is Dictionary and item.get("slot") in Items.SLOTS and item.get("grade") is int and item.grade >= 0 and item.grade < Items.GRADES.size() \
 			and item.get("name") is String and item.get("effects", {}) is Dictionary
@@ -80,6 +100,10 @@ func _on_taken(from: int, args: Array) -> void:
 	var thing: Dictionary = _floor[args[0]]
 	_floor.erase(args[0])
 	_asked.erase(args[0])
+	if args[1] == 0: # 보스 리케가 주워 갔다. 던진 사람이 빼앗긴 것으로 친다.
+		if thing.by == Party.now.me():
+			_game.player.riche.keep(thing.item)
+		return
 	if args[1] != Party.now.me():
 		_taken.append({"item": thing.item, "at": thing.at, "who": args[1], "pull": Balance.TOSS_PULL})
 	elif _game.player.dead or _game.player.inventory.is_full(): # 답을 기다리는 사이에 쓰러졌거나 가방이 찼다. 그 자리에 도로 놓는다.

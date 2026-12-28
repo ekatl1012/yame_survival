@@ -71,6 +71,9 @@ const LIST := {
 		"fx": {"seong_slam": "ring_slam"},
 		"lines": ["멸망한 세계일 지라도,", "마음만은 남아있기에.", "재회를 약속하고, 또 단심을 약속하고, 영원을 약속할 수 있어."]},
 	"jinyeong": {"name": "이진영", "sheet": preload("res://assets/sprites/boss_jinyeong.png"), "frames": PEOPLE},
+	"jinyeong_baekcheong": {"name": "이진영 - [ 백청문주 ]", "sheet": preload("res://assets/sprites/boss_jinyeong_baekcheong.png"), "frames": PEOPLE, "base": "jinyeong", "wisps": true,
+		"fx": {"jin_aura": "baek_aura", "jin_scar": "baek_scar", "jin_iai": "baek_iai", "jin_crescent": "baek_crescent", "jin_cut": "baek_cut", "jin_burst": "baek_burst", "jin_rift": "baek_rift", "jin_rift_burst": "baek_rift_burst", "jin_shrink": "baek_shrink", "jin_giant": "baek_giant", "jin_baek": "baek_sword", "jin_baek2": "baek_sword2", "jin_space_line": "baek_space_line", "jin_space": "baek_space"},
+		"lines": ["작디 작은 곳에서 만나신 나의 스승.", "그 길을 제가 이을 테니,", "한 없이 작은 문파더라도, 가장 위대하도록."]},
 	"yehyeon": {"name": "이예현", "sheet": preload("res://assets/sprites/boss_yehyeon.png"), "frames": PEOPLE},
 	"taehyeon": {"name": "이태현", "sheet": preload("res://assets/sprites/boss_taehyeon.png"), "frames": PEOPLE},
 	"rin": {"name": "시로가네 린", "sheet": preload("res://assets/sprites/boss_rin.png"), "frames": PEOPLE},
@@ -157,7 +160,7 @@ static func branch_of(root: String) -> Array[String]:
 
 
 static func _continues(star: Dictionary, branch: Array[String]) -> bool:
-	return star.has("cost") and not star.has("waits_for") and not star.needs.is_empty() and star.needs.all(func(id): return id in branch)
+	return star.has("cost") and not star.has("waits_for") and not star.has("extra") and not star.needs.is_empty() and star.needs.all(func(id): return id in branch)
 
 
 ## 서 있는 그림에서 머리 둘레만

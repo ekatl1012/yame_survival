@@ -140,7 +140,7 @@ func _drink(fighter: Fighter) -> void:
 	_fill()
 	if _fed_at != Engine.get_process_frames():
 		_fed_at = Engine.get_process_frames()
-		hp = minf(hp + max_hp * Balance.REMI_BOSS_DRINK, max_hp)
+		recover(max_hp * Balance.REMI_BOSS_DRINK)
 
 
 func _fall_to_knees() -> void:
@@ -578,8 +578,8 @@ func _exist() -> void:
 			_drink(fighter)
 			if fighter is Player and not fed[0]:
 				fed[0] = true
-				hp = minf(hp + max_hp * Balance.REMI_BOSS_EXIST_HEAL, max_hp)
-				_effects.number(at + Vector2(0, -50), "+%d" % ceili(max_hp * Balance.REMI_BOSS_EXIST_HEAL), WernaPair.HEALED))
+				var healed := recover(max_hp * Balance.REMI_BOSS_EXIST_HEAL)
+				_effects.number(at + Vector2(0, -50), "+%d" % ceili(healed), WernaPair.HEALED))
 
 
 # --- 가족의 시련 ---

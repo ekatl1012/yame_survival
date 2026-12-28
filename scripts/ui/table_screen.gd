@@ -245,7 +245,7 @@ func _show_tech(index: int) -> void:
 		places[star.id] = star.pos
 	for star: Dictionary in stars + tech.get("blends", []):
 		var text: String = SaveData.key_text(star.name) + (" (%d)" % star.cost if star.has("cost") else "")
-		_add_star(star.pos, star.get("needs", star.get("near", [])).filter(func(id): return places.has(id)).map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
+		_add_star(star.pos, star.get("near", star.get("needs", [])).filter(func(id): return places.has(id)).map(func(id): return places[id]), text, star.get("big", false), _press_star.bind(star), star)
 		var half := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x / 2.0 if star.get("big", false) \
 				else UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / 2.0
 		var around := Rect2(star.pos - Vector2(half, 36), Vector2(half * 2.0, 98)) # 별과 그 아래 이름

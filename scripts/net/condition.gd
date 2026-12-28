@@ -24,13 +24,13 @@ const INNER := {
 	"rei_suffer": ["rei", "suffer"], "rei_expose": ["rei", "expose"], "rei_block": ["rei", "block"], "rei_clear": ["rei", "clear"],
 	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"],
 	"siren_despair": ["siren", "add_despair"], "siren_weaken": ["siren", "weaken"], "siren_lull": ["siren", "lull"], "siren_sink": ["siren", "sink_down"],
-	"riche_rob": ["riche", "rob"], "riche_lock": ["riche", "lock"], "riche_shuffle": ["riche", "shuffle"], "riche_bait": ["riche", "drop_bait"], "ward": ["werna", "wards"], "sila_ward": ["sila", "wards"], "sila_shelter": ["sila", "shelter"],
+	"riche_rob": ["riche", "rob"], "riche_lock": ["riche", "lock"], "riche_shuffle": ["riche", "shuffle"], "riche_bait": ["riche", "drop_bait"], "riche_litter": ["riche", "litter"], "riche_pick": ["riche", "pick_up"], "ward": ["werna", "wards"], "sila_ward": ["sila", "wards"], "sila_shelter": ["sila", "shelter"],
 	"bond_wool": ["bond", "take_wool"], "bond_aid": ["bond", "take_aid"], "bond_bless": ["bond", "take_bless"], "bond_domain": ["bond", "take_domain"],
 	"bond_over": ["bond", "take_over"], "bond_share": ["bond", "take_share"],
 }
 
 ## 다른 사람이 방장의 보스에게 시킬 수 있는 것
-const ASKED: Array[String] = ["turn_back", "lock_skill", "on_skilled", "glimpses", "dodges", "strike_iron", "riche_took"]
+const ASKED: Array[String] = ["turn_back", "lock_skill", "on_skilled", "glimpses", "dodges", "strike_iron", "riche_took", "riche_sees", "riche_got", "hide_away"]
 
 var pushed := 0 ## 받는 쪽: 방장이 민 것을 어디까지 옮겼는지
 var to_push := Vector2.ZERO ## 받는 쪽: 아직 옮기지 못한 거리
@@ -350,6 +350,11 @@ func _boss_of(id: int) -> Boss:
 func dodges(enemy: Enemy) -> bool:
 	if _coop.is_host():
 		return as_person(enemy, _game.player, enemy.dodges)
+	if enemy is BossRiche:
+		var way := (enemy as BossRiche).roll_dodge()
+		if way == BossRiche.Dodge.HIDE:
+			ask(enemy, "hide_away")
+		return way != BossRiche.Dodge.NONE
 	if not enemy is BossMable:
 		return enemy.dodges()
 	if not (enemy as BossMable).can_dodge():

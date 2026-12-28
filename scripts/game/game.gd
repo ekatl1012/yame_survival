@@ -77,6 +77,9 @@ var dabi_skills: DabiSkills
 var _ground := Ground.new()
 var _actors := Node2D.new()
 var _camera := Camera2D.new()
+var _was_dealt := false
+var _find := Vector2.INF ## 보스 리케에게 알린, 바닥에 떨어진 아이템의 자리
+var _find_wait := 0.0
 var _hud := Hud.new()
 var _screens := CanvasLayer.new()
 var _emotes := EmoteView.new(self)
@@ -113,6 +116,7 @@ const PROP_MEMORY := 1000 ## 참가자가 때린 구조물을 기억하는 시�
 var _struck_props := {} ## 참가자: 때린 구조물의 이름 -> 때린 때(ms)
 var _is_my_strike := false ## 지금 내 공격이 구조물에 닿는지 보고 있다.
 var _smashing := "" ## 지금 닿는 자리를 찾고 있는 SPACE 공격. 구조물의 피해를 정할 때 쓴다.
+var _is_stolen := false ## 보스의 마지막 일격을 내가 유물 도벽으로 넣었다.
 var _last_skill := "" ## 지금 때리는 스킬. 마지막 일격이 무엇인지 볼 때 쓴다.
 var _tree_mark := _make_tree_mark() ## 세계수를 때린 피해를 재는 허수아비. 적의 목록에는 없다.
 var _is_in_iron := false ## 철제 구조물 속에 서 있는지
@@ -405,12 +409,17 @@ func _process(delta: float) -> void:
 	player.lit = mini(seen.size(), Balance.LANTERN_MAX)
 	_step_ills(delta)
 	_step_repaid()
+	_face_cups()
+	_show_finds(delta)
 	if _is_guest(): # 몹은 방장이 움직인다.
 		_step_as_guest(delta)
 		return
 	_spawn(delta)
 	var enemy_delta := delta * player.office.enemy_rate()
-	_move_enemies(enemy_delta)
+	var dealer := boss as BossRiche
+	danger.only = dealer if dealer and dealer.phase != BossRiche.Cups.NONE else null
+	if danger.only == null: # 야바위의 어둠 속에서는 보이지 않는 몹이 멈춘다.
+		_move_enemies(enemy_delta)
 	mimic.step(enemy_delta)
 	if boss:
 		_step_boss(enemy_delta)
@@ -560,6 +569,7 @@ func _enter_wave(number: int) -> void:
 ## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
 func _start_wave(number: int, picked := "", dice := 0) -> void:
 	wave = number
+	_is_stolen = false
 	if Waves.trial == "" and not Rush.is_on():
 		SaveData.reach_wave(wave)
 	_is_card_taken = false
@@ -1543,6 +1553,7 @@ func _start_office_boss() -> void:
 		if person is BossRiche:
 			person.shaken.connect(shake)
 			person.walled = board.is_walled
+			_over_dark.add_child(RicheCups.new(person, player))
 			person.vanished.connect(func(): enemies.erase(person))
 			person.returned.connect(func(): if person not in enemies: enemies.append(person))
 		if person is BossCallisto:
@@ -1739,7 +1750,10 @@ func _on_boss_fallen(player_hit := false) -> void:
 	for id in _boss_kind.split("+"):
 		SaveData.add_win(id)
 	_drop_boss_xp(body.position)
-	var loot := Items.roll_boss(_theme, wave, Waves.hidden != "")
+	var loot := Items.roll_boss(_theme, wave, Waves.hidden != "", _is_stolen)
+	if _is_stolen:
+		note("유물 도벽!", Riche.LIGHT)
+	_is_stolen = false
 	if Waves.hidden != "": # 보통 플레이에서 뜬 시련도 시련이다.
 		_win_dice()
 	Waves.hidden = ""
@@ -1811,6 +1825,60 @@ func flash(color: Color, time: float, depth: float) -> void:
 	var tween := layer.create_tween()
 	tween.tween_property(sheet, "color:a", 0.0, time)
 	tween.tween_callback(layer.queue_free)
+
+
+## 가방에서 넘친 아이템이 조금 떨어진 곳에 쏟아진다.
+func scatter_item(item: Dictionary) -> void:
+	var thief := boss as BossRiche
+	var at := player.position
+	if thief: # 저절로 딸려 오지 않을 만큼 먼 자리를 고른다.
+		for spot: Vector2 in thief.scatter(player.position, 3):
+			at = spot if spot.distance_to(player.position) > at.distance_to(player.position) else at
+	drops.drop(at, item, true)
+	note("넘침: " + item.name, Riche.LIGHT)
+
+
+## 바닥에 떨어진 내 아이템을 보스 리케에게 알린다. 다인전에서 던진 것은 방장이 알린다.
+func _show_finds(delta: float) -> void:
+	var thief := boss as BossRiche
+	if thief == null:
+		_find = Vector2.INF
+		return
+	_find_wait -= delta
+	if _find_wait > 0.0:
+		return
+	_find_wait = 0.15
+	var at := drops.nearest(thief.position, thief.can_reach)
+	if coop and coop.is_host():
+		var thrown: Vector2 = coop.tossed.nearest(thief.position, thief.can_reach)
+		if thrown != Vector2.INF and (at == Vector2.INF or thrown.distance_to(thief.position) < at.distance_to(thief.position)):
+			at = thrown
+	if at != _find:
+		_find = at
+		ask(thief, "riche_sees", [at])
+
+
+## 보스 리케가 at의 아이템을 주웠다.
+func lose_drop(at: Vector2) -> void:
+	var item := drops.take(at)
+	if not item.is_empty():
+		player.riche.keep(item)
+	elif coop and coop.is_host():
+		item = coop.tossed.take(at)
+	_find = Vector2.INF
+	if not item.is_empty() and boss is BossRiche:
+		ask(boss, "riche_got", [item.get("id", "")])
+
+
+## 열쇠 구멍 야바위 동안에는 구멍이 모두 보이도록 가운데를 비춘다.
+func _face_cups() -> void:
+	var dealer := boss as BossRiche
+	var is_dealt := dealer != null and dealer.phase != BossRiche.Cups.NONE
+	if is_dealt:
+		_camera.position = dealer.middle - (_camera.get_parent() as Node2D).position
+	elif _was_dealt:
+		_camera.position = Vector2(0, -12)
+	_was_dealt = is_dealt
 
 
 func _shake_camera(delta: float) -> void:
@@ -2039,7 +2107,7 @@ func _swing(fighter: Fighter, outer: Array) -> void:
 			werna_skills.on_space(strike, targets.size())
 			if strike == "luna_dagger":
 				luna_skills.bless(struck)
-			if strike == "jin_aura" and not struck.is_empty():
+			if strike in ["jin_aura", "jin_baek"] and not struck.is_empty():
 				jinyeong_skills.scar()
 			siren_skills.pierce(struck)
 			player.dabi.add_heat(Balance.HEAT_TOSS if strike == "dabi_toss" else 0.0)
@@ -2114,6 +2182,8 @@ func _on_posed(skill: String) -> void:
 func _wing() -> void:
 	if Vigil.has_wings(player.hero.costume, _posed[0]):
 		Vigil.adorn(self)
+	elif Baekcheong.has_slash(player.hero.costume, _posed[0]):
+		Baekcheong.adorn(self)
 	_posed = []
 
 
@@ -2400,8 +2470,10 @@ func _is_dodged(enemy: Enemy) -> bool:
 func _land_blow(enemy: Enemy, damage: float, push: Vector2, blow: Dictionary, note_at := Vector2.ZERO) -> bool:
 	if enemy not in enemies:
 		return false
-	damage *= enemy.resist(blow.get("magic", false)) * (1.0 + Balance.COLLAPSE_POWER if enemy.ill("collapse") > 0.0 else 1.0) * (1.0 + enemy.ill("crumble") * Balance.REMI_CRUMBLE_POWER) * (1.0 + Balance.CHH_SEA_POWER if enemy.ill("sea") > 0.0 else 1.0)
-	var ignores: bool = blow.has("skill") and player.passive("ignore_reduce") > 0.0
+	var pierces: bool = blow.get("pierce", false) # 공간참: 줄어드는 것만 무시하고, 무적은 뚫지 못한다.
+	var taken := enemy.resist(blow.get("magic", false))
+	damage *= (maxf(taken, 1.0) if pierces and taken > 0.0 else taken) * (1.0 + Balance.COLLAPSE_POWER if enemy.ill("collapse") > 0.0 else 1.0) * (1.0 + enemy.ill("crumble") * Balance.REMI_CRUMBLE_POWER) * (1.0 + Balance.CHH_SEA_POWER if enemy.ill("sea") > 0.0 else 1.0)
+	var ignores: bool = pierces or blow.has("skill") and player.passive("ignore_reduce") > 0.0
 	var dealt := maxf(enemy.reduce(damage), damage) if ignores else enemy.reduce(damage)
 	if coop.condition.glimpses(enemy, dealt) if coop else enemy.glimpses(dealt):
 		_note_at(enemy, "순간포착", -56.0)
@@ -2597,8 +2669,8 @@ func last_skill() -> String:
 	return _last_skill
 
 
-## 내가 마지막 일격을 넣었다. 협력전에서는 누가 넣었든 방장이 불러 모두에게 알린다.
-func on_slain(enemy: Enemy, skill: String) -> void:
+## 내가 마지막 일격을 넣었다. 협력전에서는 누가 넣었든 방장이 불러 모두에게 알린다. from은 협력전에서 넣은 사람
+func on_slain(enemy: Enemy, skill: String, from := 1) -> void:
 	if not enemy.is_boss or enemy is Rival:
 		return
 	if enemy is Egg and enemies.any(func(other): return other is Egg and other != enemy):
@@ -2607,8 +2679,15 @@ func on_slain(enemy: Enemy, skill: String) -> void:
 	var faction := "" if enemy is Egg else enemy.faction
 	if coop and coop.is_host() and not coop.is_duel():
 		Party.now.tell("team_slain", [kind, faction, skill])
+		Party.now.tell("last_blow", [from, skill])
+	mark_theft(skill, from == 1)
 	credit_slain(kind, faction, skill)
 	_credit_pair(kind)
+
+
+## 유물 도벽으로 마지막 일격을 넣은 사람만 보상이 좋아진다. 여럿인 보스는 마지막에 쓰러진 쪽으로 본다.
+func mark_theft(skill: String, is_mine: bool) -> void:
+	_is_stolen = is_mine and skill == "ric_steal"
 
 
 ## 유설의와 이성현이 거의 같은 때에 쓰러졌으면, 둘을 함께 쓰러뜨린 것으로도 친다.

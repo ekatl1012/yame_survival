@@ -394,7 +394,7 @@ func _strike_down(fighters: Array[Fighter], ratio: float, show: Callable, after:
 	super(fighters, ratio, show, after)
 	var dealt := before - _player.hp
 	if second and dealt > 0.0 and _player.is_low():
-		hp = minf(hp + minf(dealt * SCORN, max_hp * SCORN_CAP), max_hp)
+		recover(minf(dealt * SCORN, max_hp * SCORN_CAP))
 
 
 ## 약자 멸시: 2막부터 체력이 절반 아래인 상대를 더 아프게 벤다.

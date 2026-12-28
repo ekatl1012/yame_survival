@@ -327,7 +327,7 @@ func _step_breath(delta: float) -> void:
 	_breath -= delta
 	_busy = 0.1
 	if _breath <= 0.0:
-		hp = minf(hp + max_hp * BREATH_HEAL, max_hp)
+		recover(max_hp * BREATH_HEAL)
 		_motion.land()
 		_effects.play("breathe", position + CHEST)
 		_effects.number(position + Vector2(0, -34), "+%d" % ceili(max_hp * BREATH_HEAL), Color("8fe08a"))

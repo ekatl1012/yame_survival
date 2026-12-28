@@ -173,7 +173,7 @@ func _bite() -> void:
 		_dash(at - way * 20.0, 900.0)
 		_strike_down(fighters, 2.4, func(): _effects.play("blood_bite", at + Vector2(0, -12), 0.0, 1.2), func(_fighter: Fighter): bitten[0] = true)
 		if bitten[0]:
-			hp = minf(hp + max_hp * BITE_HEAL, max_hp)
+			recover(max_hp * BITE_HEAL)
 			_effects.number(position + Vector2(0, -56), "+", BLOOD, 0.8, 32)
 			_steal()
 		else:
@@ -266,7 +266,7 @@ func _step_shield(delta: float) -> void:
 	if _shield_left > 0.0:
 		return
 	if _shield_kind == "rise":
-		hp = minf(hp + max_hp * RISE_HEAL, max_hp)
+		recover(max_hp * RISE_HEAL)
 		noted.emit("체력 회복")
 	_drop_shield()
 
@@ -475,7 +475,7 @@ func _step_pools(delta: float) -> void:
 		pool.left -= delta
 		var is_drunk: bool = pool.position.distance_to(position) < BloodPool.RADIUS
 		if is_drunk:
-			hp = minf(hp + max_hp * POOL_HEAL, max_hp)
+			recover(max_hp * POOL_HEAL)
 			_effects.number(position + Vector2(0, -56), "+", BLOOD, 0.8, 32)
 		if is_drunk or pool.left <= 0.0 or _player.people().any(func(person): return pool.position.distance_to(person.position) < BloodPool.RADIUS):
 			_effects.play("blood_spill", pool.position)

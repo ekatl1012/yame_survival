@@ -1,9 +1,10 @@
 class_name RicheSkills
 extends SkillCaster
-## 리케 옐바냐의 스킬: 열쇠 휩쓸기, 리케 옐바냐ㅡ퀴네에, 열쇠파 펜던트, 지식을 담아.
+## 리케 옐바냐의 스킬: 열쇠 휩쓸기, 유물 도벽, 열쇠파 펜던트, 지식을 담아.
 ## 보스 리케가 내 발밑에 떨어뜨린 열쇠와 미끼도 여기서 그린다.
 
 const SWEEP_DRAWN := 78.0 ## 그림 속 반지름
+const STEAL_DRAWN := 60.0
 const PENDANT_DRAWN := 56.0
 const KNOW_DRAWN := 96.0
 const REAL_KEY := preload("res://assets/ui/ric_real_key.png")
@@ -17,9 +18,12 @@ func _init(game: Game, is_copy := false) -> void:
 	if is_copy:
 		return
 	_player.riche.noted.connect(func(text): game.note(text, Riche.LIGHT))
+	_player.riche.hid.connect(func(): game.unru_skills.hide_player(Balance.RIC_KYNEE_TIME))
 	_player.riche.burst.connect(func(at):
 		game.effects.play("ric_pendant", at, 0.0, 0.5)
 		game.shake(3.0))
+	_player.riche.spilled.connect(game.scatter_item)
+	_player.riche.picked.connect(game.lose_drop)
 	_player.riche.robbed.connect(func(item, amount):
 		if game.boss is BossRiche:
 			game.ask(game.boss, "riche_took", [item, amount]))
@@ -38,9 +42,16 @@ func _cast_ric_sweep() -> void:
 		_hit("ric_sweep", enemy, _stats.roll_damage("str") + _stats.roll_damage("pro") + Balance.RIC_SWEEP_FLAT, at.direction_to(enemy.position) * 190.0)
 
 
-## 리케 옐바냐ㅡ퀴네에: 공운루의 퀴네에와 같다.
-func _cast_ric_kynee() -> void:
-	_game.unru_skills.hide_player(_time(Balance.HIDE_TIME))
+## 유물 도벽: 손을 뻗어 앞쪽을 낚아챈다. 보스를 쓰러뜨리면 보상이 좋아지는 것은 Game.mark_theft가 정한다.
+func _cast_ric_steal() -> void:
+	var at := _middle()
+	var way := _player.facing
+	var radius := _range() * Balance.RIC_STEAL_REACH
+	_play("ric_steal", at, way.angle(), radius / STEAL_DRAWN, false, way.x < 0.0)
+	var angle := deg_to_rad(Balance.RIC_STEAL_ANGLE)
+	var targets := _game.targets_in(func(spot: Vector2): return spot.distance_to(at) <= radius + Enemy.RADIUS and (spot.distance_to(at) <= 14.0 or absf(way.angle_to(spot - at)) <= angle))
+	for enemy in targets:
+		_hit("ric_steal", enemy, _stats.roll_damage("str") + _stats.roll_damage("pro", 2) + Balance.RIC_STEAL_FLAT, enemy.position.direction_to(at) * 60.0)
 
 
 ## 열쇠파 펜던트: 숙련을 잃고 앞쪽 원을 내려찍는다.

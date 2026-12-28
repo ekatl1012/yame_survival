@@ -208,7 +208,7 @@ func on_cast(skill := "") -> void:
 	cast_power = 1.0 + (Balance.OMEN_DODGE if _is_lifted else 0.0)
 	_is_lifted = false
 	cast_power *= _p.ruen.take_lesson()
-	if ambush > 0 and hidden_left <= 0.0 and skill not in ["kynee", "ric_kynee", "syzygy"]:
+	if ambush > 0 and hidden_left <= 0.0 and skill not in ["kynee", "syzygy"]:
 		cast_power *= pow(2.0, ambush)
 		noted.emit("퀴네에 x%d" % int(pow(2.0, ambush)))
 		ambush = 0
