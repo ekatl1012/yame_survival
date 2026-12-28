@@ -3,6 +3,7 @@ extends Fighter
 ## 소환된 아군. 플레이어 스탯의 1/3을 가지고 플레이어의 입력대로 함께 움직인다.
 
 const FADE_TIME := 0.8
+const APART := {"sword": Vector2(-36, 0), "spear": Vector2(36, 0), "hammer": Vector2(0, -12)} ## 사도의 모습일 때 벌려 그리는 거리
 
 var kind: String
 var title: String
@@ -31,6 +32,25 @@ func _init(master: Player, summon: String) -> void:
 	hero.set_weapon(data.sheet)
 	hero.set_gray()
 	died.connect(_fade)
+
+
+## 백야상주를 따르는 사도(Vigil)의 모습이 된다. 몸집이 커서 주인을 가리지 않게 뒤에 벌려 그린다. 실제로 서 있는 자리는 그대로이다.
+func follow(id: String) -> void:
+	if id == hero.lent():
+		return
+	hero.follow(id)
+	z_index = -1 if id else 0
+	for child: Node2D in get_children():
+		child.position = apart()
+
+
+func apart() -> Vector2:
+	return APART.get(kind, Vector2.ZERO) if hero.lent() else Vector2.ZERO
+
+
+## 이름을 적을 자리
+func name_spot() -> Vector2:
+	return position.round() + apart() + Vector2(0, -68 if hero.lent() else -31)
 
 
 ## 진형과 박자가 흩어지지 않도록 플레이어와 같은 속도로 움직이고 같은 쿨타임으로 공격한다.

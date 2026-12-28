@@ -85,7 +85,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
 		"theme": game._theme, "tree": game._elvenheim.tree, "felled": game._elvenheim.is_felled, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
-		"summoned": game._summoned.duplicate(), "split_used": game.split_used, "broken": game.prop_state().broken, "worn": game.prop_state().worn, "place": game._place,
+		"summoned": game._summoned.duplicate(), "vigil_lot": game.vigil_lot, "split_used": game.split_used, "broken": game.prop_state().broken, "worn": game.prop_state().worn, "place": game._place,
 		"cards": game._cards.duplicate(), "stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
 		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
 		"player": _fighter(player),

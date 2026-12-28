@@ -221,6 +221,7 @@ func _step_shades(delta: float) -> void:
 	while _shades.size() < count:
 		var shade := HeroSprite.new()
 		shade.set_look(_player.look)
+		shade.follow(_player.hero.lent())
 		shade.set_equipment(_player.inventory.equipment, _player.inventory.hidden)
 		shade.modulate = SHADE_TINT
 		shade.position = _player.position

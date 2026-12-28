@@ -5,7 +5,7 @@ extends RefCounted
 const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
 const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
 
-## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사이다.
+## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사, fx는 이 스킨을 입으면 바뀌는 연출의 그림이다.
 const LIST := {
 	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
 	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
@@ -21,6 +21,8 @@ const LIST := {
 	"eka_rook": {"name": "에카 - [ 룩 ]", "sheet": preload("res://assets/sprites/boss_eka_rook.png"), "frames": PEOPLE, "base": "eka",
 		"lines": ["... 제 이름이요? 룩은 룩이죠.", "... ... ... 아무것도 기억나지 않아.", "아무것도 생각하지 않아도 돼."]},
 	"jogam": {"name": "조감", "sheet": preload("res://assets/sprites/boss_jogam.png"), "frames": PEOPLE},
+	"jogam_vigil": {"name": "조감 - [ 백야상주 ]", "sheet": preload("res://assets/sprites/boss_jogam_vigil.png"), "frames": PEOPLE, "base": "jogam", "wisps": true,
+		"fx": {"clock": "vigil_clock", "ground": "vigil_ground", "harpoon": "vigil_harpoon", "barrage": "vigil_wing"}},
 	"gayeomae": {"name": "가여매", "sheet": preload("res://assets/sprites/boss_gayeomae.png"), "frames": PEOPLE},
 	"gayeomae_red": {"name": "가여매 - [ 붉은 인연 ]", "sheet": preload("res://assets/sprites/boss_gayeomae_red.png"), "frames": PEOPLE, "base": "gayeomae",
 		"lines": ["내게서 나의 가족을 앗아갈 뿐인 사대 세가를,", "단 한 명만을 남기고 모두 죽여라.", "그들 또한 나와 같아지도록.", "만난 이는 떠나갈 뿐, 떠나간 이는 이별할 뿐."]},
@@ -84,6 +86,19 @@ static var _faces := {}
 
 
 ## 업적으로 얻는 다른 모습이면 본래 스킨의 id, 아니면 그대로
+## 얻거나 고를 수 없고, 다른 사람의 스킨 때문에 잠깐 입는 모습(Vigil)
+const LENT := {
+	"vigil_follower_guard": {"name": "사도(호위)", "sheet": preload("res://assets/sprites/boss_vigil_follower_guard.png"), "frames": PEOPLE, "wisps": true},
+	"vigil_follower_scythe": {"name": "사도(낫)", "sheet": preload("res://assets/sprites/boss_vigil_follower_scythe.png"), "frames": PEOPLE, "wisps": true},
+	"vigil_follower_spear": {"name": "사도(창)", "sheet": preload("res://assets/sprites/boss_vigil_follower_spear.png"), "frames": PEOPLE, "wisps": true},
+	"vigil_follower_staff": {"name": "사도(봉)", "sheet": preload("res://assets/sprites/boss_vigil_follower_staff.png"), "frames": PEOPLE, "wisps": true},
+}
+
+
+static func find(id: String) -> Dictionary:
+	return LIST.get(id, LENT.get(id, {}))
+
+
 static func base(id: String) -> String:
 	return LIST.get(id, {}).get("base", id)
 
@@ -135,15 +150,15 @@ static func face(id: String) -> AtlasTexture:
 
 ## 서 있는 그림의 키(도트)
 static func height(id: String) -> int:
-	return LIST[id].sheet.get_height() - 3 - _top(id)
+	return find(id).sheet.get_height() - 3 - _top(id)
 
 
 ## 머리끝의 높이. 옆으로 솟은 무기는 치지 않는다.
 static func _top(id: String) -> int:
-	var image: Image = LIST[id].sheet.get_image()
-	var middle: int = image.get_width() / LIST[id].frames / 2
+	var image: Image = find(id).sheet.get_image()
+	var middle: int = image.get_width() / find(id).frames / 2
 	var head := image.get_region(Rect2i(middle - HEAD / 2, 0, HEAD, image.get_height()))
-	if LIST[id].has("wisps"): # 머리 위에 떠 있는 것은 머리가 아니다.
+	if find(id).has("wisps"): # 머리 위에 떠 있는 것은 머리가 아니다.
 		for y in head.get_height():
 			if range(HEAD).any(func(x): return head.get_pixel(x, y).a > 0.99):
 				return y

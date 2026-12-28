@@ -57,6 +57,7 @@ const SHEETS := {
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
+	"vigil_clock": [12, 0.6], "vigil_clock_top": [12, 0.6], "vigil_ground": [12, 0.65], "vigil_harpoon": [12, 0.6], "vigil_wing": [10, 0.42], "vigil_wing2": [10, 0.42], "vigil_staff": [10, 0.5],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 }
 
@@ -108,7 +109,14 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 	if SHEETS.has(kind):
 		var at := origin + direction * reach * Balance.SLAM_FORWARD if data.shape == "circle" else origin
 		var angle := 0.0 if data.shape == "circle" else direction.angle()
-		play(player.luna.sheet(kind), at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura", "remi_harpoon", "mat_come"] and direction.x < 0.0)
+		var sheet := player.luna.sheet(kind)
+		if not gray and player.hero.fx(sheet) != sheet: # 커서 몸을 가리므로 뒤에 그린다.
+			sheet = player.hero.fx(sheet)
+			play_behind(sheet, at, size, false, Color.WHITE, angle)
+			if SHEETS.has(sheet + "_top"): # 몸의 앞에 겹쳐 그리는 몫
+				play(sheet + "_top", at, angle, size)
+			return
+		play(sheet, at, angle, size, gray, turn % 2 == 1 or kind in ["luna_dagger", "do_slash", "water_blade", "jin_aura", "remi_harpoon", "mat_come"] and direction.x < 0.0)
 		return
 	match data.shape:
 		"line":
@@ -154,6 +162,12 @@ func play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, 
 	s.scale = Vector2.ONE * size
 	s.flip_v = mirrored
 	_play(s, gray, data[1])
+
+
+## 스킬의 연출 위에 덧붙이는 꾸밈. 공운루가 베끼는 연출(Mimic)에는 섞이지 않는다.
+func adorn(sheet: String, at: Vector2, angle: float, mirrored: bool) -> void:
+	_tell("play", [sheet, at, angle, 1.0, false, mirrored, Color.WHITE])
+	draw_apart(play.bind(sheet, at, angle, 1.0, false, mirrored))
 
 
 ## 캐릭터의 뒤에 그리는 연출
@@ -486,7 +500,7 @@ func _draw_watcher(enemy: RuinMob) -> void:
 
 
 func _draw_ally(ally: Summon) -> void:
-	var at := ally.position.round() + Vector2(0, -31)
+	var at := ally.name_spot()
 	_draw_text(at, ally.title, 24, Color("cfe0ff"))
 	if player.inventory.effect("brooch") > 0.0:
 		_draw_text(at + Vector2(0, -9), " ".join(PlayerStats.ORDER.map(func(stat): return "%s%d" % [PlayerStats.NAMES[stat].left(1), int(ally.stats.total(stat))])), 24, UiKit.CREAM)

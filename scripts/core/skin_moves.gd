@@ -68,7 +68,11 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## 박자를 느리게 그린 스킨. wind: 힘을 모으는 시간, hold: 휘두른 자세로 멈추는 시간, rest: 거두는 장면 하나의 시간(초)
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}}
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}}
+
+## 기본 공격과 다른 인물의 스킬까지, 무엇을 하든 번갈아 하는 동작
+const ALWAYS := {"jogam_vigil": {"moves": ["wing", "wing2", "staff"]}}
+const LENT := {"moves": ["stab", "stab2"]} ## 사도(Skins.LENT)는 무엇을 하든 이것이다.
 
 
 ## 그 스킨이 그 스킬을 쓸 때의 동작. 자기 스킬이 아니면 비어 있다.
@@ -77,10 +81,18 @@ static func find(costume: String, skill: String) -> Dictionary:
 	return {"moves": [entry]} if entry is String else entry
 
 
+static func always(costume: String) -> Dictionary:
+	return LENT if Skins.LENT.has(costume) else ALWAYS.get(costume, {})
+
+
 static func sheet(costume: String) -> Texture2D:
 	return load("res://assets/sprites/%s.png" % SHEETS.get(costume, "move_" + costume))
 
 
 ## 그림의 줄 순서대로 적은 동작의 이름
 static func rows(costume: String) -> Array:
+	if BossMotion.ROWS.has(costume):
+		return BossMotion.ROWS[costume]
+	if Skins.LENT.has(costume):
+		return BossMotion.ROWS.vigil_follower
 	return BossMotion.ROWS["rin" if costume == "rin_mask" else Skins.base(costume)]

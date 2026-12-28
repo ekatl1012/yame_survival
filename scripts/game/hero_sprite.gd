@@ -254,6 +254,9 @@ const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초
 
 static var _hats := {} ## 머리 장비의 그림 -> 모자인지
 
+var _own := "" ## 본래 입은 스킨
+var _last_move := "" ## 가장 최근에 시작한 동작
+var _lent := "" ## 백야상주를 따르는 동안 빌린 사도의 모습(Skins.LENT)
 var costume := "" ## 입은 스킨. 기본 모습이면 빈 문자열
 
 var _sprites := {}
@@ -321,7 +324,36 @@ func set_look(look: Dictionary) -> void:
 	for layer in LAYERS: # 체격이 바뀌었을 수 있다.
 		_put(layer, _sheets[layer])
 	_dress()
-	_wear(look.get("costume", ""))
+	_own = str(look.get("costume", ""))
+	_wear(_lent if _lent else _own)
+
+
+## 백야상주를 입은 사람을 따르는 동안에는 자기 스킨 대신 사도의 모습이 된다. 겉모습만 바뀐다.
+func follow(id: String) -> void:
+	if id == _lent:
+		return
+	_lent = id
+	_wear(_lent if _lent else _own)
+	if not costume.is_empty():
+		ready_motion()
+
+
+func lent() -> String:
+	return _lent
+
+
+## 사도의 모습이어도, 본래 입은 스킨
+func skin() -> String:
+	return _own
+
+
+func last_move() -> String:
+	return _last_move
+
+
+## 입은 스킨에 맞는 연출의 그림
+func fx(sheet: String) -> String:
+	return Skins.find(costume).get("fx", {}).get(sheet, sheet)
 
 
 ## 겹의 그림을 체격에 맞춰 바꾼다. 그림이 없으면 null
@@ -369,7 +401,7 @@ static func _is_hat(sheet: Texture2D) -> bool:
 
 ## 스킨을 입으면 그림이 통째로 바뀌고, 장비는 보이지 않는다.
 func _wear(id: String) -> void:
-	costume = id if Skins.LIST.has(id) else ""
+	costume = id if not Skins.find(id).is_empty() else ""
 	_moves_left.clear()
 	_kept.clear()
 	if _motion:
@@ -380,11 +412,11 @@ func _wear(id: String) -> void:
 	_fit()
 	if costume.is_empty():
 		return
-	_skin.texture = Skins.LIST[costume].sheet
-	_skin.hframes = Skins.LIST[costume].frames
+	_skin.texture = Skins.find(costume).sheet
+	_skin.hframes = Skins.find(costume).frames
 	_skin.offset = Vector2(0, SKIN_FOOT - _skin.texture.get_height() / 2.0)
 	_skin.material = _skin_material(_skin, SKIN_FOOT)
-	_sways = SkinMoves.PACES.get(costume, {}).get("sways", false)
+	_sways = Skins.LENT.has(costume) or SkinMoves.PACES.get(costume, {}).get("sways", false)
 	set_revealed(_is_revealed)
 	_fit()
 
@@ -399,7 +431,7 @@ func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
 	made.set_shader_parameter("cracks", SKIN_CRACKS)
 	made.set_shader_parameter("threads", costume == "sila")
 	made.set_shader_parameter("inky", costume == "ruen_marionette")
-	made.set_shader_parameter("wisps", Skins.LIST[costume].has("wisps"))
+	made.set_shader_parameter("wisps", Skins.find(costume).has("wisps"))
 	return made
 
 
@@ -433,9 +465,12 @@ func _tell_height(s: Sprite2D) -> void:
 
 ## 공격한 자세를 잠깐 보여준다. 기본 모습에는 그런 그림이 없다.
 func strike() -> void:
-	if _strike_left < STRIKE_TIME * 0.5:
+	var is_new := _strike_left < STRIKE_TIME * 0.5
+	if is_new:
 		posed.emit("")
 	_strike_left = STRIKE_TIME
+	if is_new and not SkinMoves.always(costume).is_empty():
+		_perform(SkinMoves.always(costume), false)
 
 
 ## 입은 스킨의 인물이 쓰던 스킬이면 그 동작을 한다. 했으면 true. SPACE는 공격의 이름을 준다.
@@ -443,18 +478,28 @@ func strike() -> void:
 func act(skill: String, is_quick := false) -> bool:
 	var data := SkinMoves.find(costume, skill)
 	if data.is_empty():
+		if not SkinMoves.always(costume).is_empty():
+			posed.emit(skill)
+			if _strike_left < STRIKE_TIME: # 방금 strike()로 시작한 동작이면 그대로 이어 간다.
+				_perform(SkinMoves.always(costume), is_quick)
 		return false
 	posed.emit(skill)
+	_perform(data, is_quick)
+	return true
+
+
+func _perform(data: Dictionary, is_quick: bool) -> void:
 	ready_motion()
 	_moves_left.clear()
 	_motion.flip_h = _skin.flip_h
 	if data.has("hold"):
 		_motion.hold(data.moves[0])
-		return true
+		return
 	var first := 0
 	if not data.has("gap"):
 		first = _turn % data.moves.size()
 		_turn += 1
+	_last_move = data.moves[first]
 	var pace: float = DRAW_TIME if is_quick or _motion.is_acting() else SkinMoves.PACES.get(costume, {}).get("wind", DRAW_TIME)
 	var wind: float = data.get("wind", pace)
 	_motion.wind(data.moves[first], wind)
@@ -463,12 +508,11 @@ func act(skill: String, is_quick := false) -> bool:
 		for i in range(1, data.moves.size()):
 			_moves_left.append({"move": data.moves[i], "wait": data.gap})
 	_show_motion()
-	return true
 
 
 ## 동작 그림을 미리 불러 둔다. 싸우는 중에 처음 부르면 잠깐 멈칫할 수 있다.
 func ready_motion() -> void:
-	if _motion or not SkinMoves.LIST.has(Skins.base(costume)):
+	if _motion or not SkinMoves.LIST.has(Skins.base(costume)) and SkinMoves.always(costume).is_empty():
 		return
 	_motion = BossMotion.new(SkinMoves.sheet(costume), SkinMoves.rows(costume))
 	var pace: Dictionary = SkinMoves.PACES.get(costume, {})

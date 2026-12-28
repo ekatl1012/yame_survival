@@ -83,6 +83,8 @@ var split_used := false ## 이번 웨이브에 좌우로 갈라 내려찍기를 
 var _cards: Array = [] ## 이번 웨이브의 보상으로 나온 카드들(Cards.LIST)
 var _dice_won := 0 ## 이번 웨이브에서 얻은 YAME DICE
 var _theme := "" ## 이번 10웨이브 묶음의 테마(Waves.THEMES)
+var vigil_lot := randi() ## 누가 어느 사도가 되는지 정하는 제비(Vigil). 다인전에서는 방장의 것을 쓴다.
+var _posed: Array[String] = [] ## 이번 프레임에 내가 한 동작
 var _boss_kind := "" ## 그 묶음의 끝에 나올 보스. 둘이 함께면 +로 잇는다.
 var _city := City.new() ## 피스 사무소 테마의 거리
 var _veil := HurtVeil.new()
@@ -189,6 +191,7 @@ func _ready() -> void:
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
 	player.attacked.connect(_on_attack)
 	player.flamed.connect(_on_flamed)
+	player.hero.posed.connect(_on_posed)
 	player.died.connect(_on_death)
 	player.struck.connect(func(amount: float, foe: Enemy): tally.be_hurt(amount, foe, elapsed))
 	# 몹들이 움직이는 도중에 목록이 바뀌지 않도록 한 박자 늦게 돌려준다.
@@ -320,6 +323,7 @@ func _resume(data: Dictionary) -> void:
 	RunSave.restore(self, data)
 	_camera.reset_smoothing()
 	_place = data.get("place", player.position)
+	vigil_lot = int(data.get("vigil_lot", vigil_lot))
 	_scenery.mend(data.get("broken", []), data.get("worn", {}))
 	_show_ground()
 	if data.phase == "start":
@@ -353,6 +357,7 @@ func _process(delta: float) -> void:
 	if floori(elapsed + delta) > floori(elapsed) and not RolePlay.is_on(): # RP 모드의 인물은 처음부터 다 자라 있다.
 		SaveData.check_feats(false, player.stats)
 	elapsed += delta
+	Vigil.step(self)
 	var center := _eye().position
 	_ground.follow(center)
 	_city.follow(center, delta)
@@ -583,7 +588,7 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	to_spawn = _roster()
 	roster_size = to_spawn.size()
 	if coop and coop.shares() and coop.is_host():
-		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena(), "bosses": rush_order.size()})
+		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena(), "bosses": rush_order.size(), "lot": vigil_lot})
 	_spawn_interval = Balance.SPAWN_DURATION / maxi(to_spawn.size(), 1)
 	_spawn_timer = 1.0
 	_wave_running = true
@@ -2006,6 +2011,19 @@ func _on_flamed(is_beat: bool) -> void:
 		_player_hit(enemy, (player.stats.roll_strike(Player.FLAME, 1.0 + player.strike_gear("space_stat")) + amp) * power, player.facing * Balance.FLAME_PUSH * player.passive("vile"), blow)
 
 
+## 한 번의 공격이 기본 자세와 스킬의 동작을 잇달아 알릴 수 있어, 그 프레임의 마지막 것만 본다.
+func _on_posed(skill: String) -> void:
+	if _posed.is_empty():
+		_wing.call_deferred()
+	_posed = [skill]
+
+
+func _wing() -> void:
+	if Vigil.has_wings(player.hero.costume, _posed[0]):
+		Vigil.adorn(self)
+	_posed = []
+
+
 ## 이제부터 나가는 공격을 베끼는지 지켜보게 한다.
 func _watch(id: String, data: Dictionary, ratio: float, is_strike: bool) -> void:
 	if id in ["remi_border", "remi_exist"] + Matthias.UNWRAPS: # 베낄 수 없는 스킬
@@ -2494,9 +2512,18 @@ func on_slain(enemy: Enemy, skill: String) -> void:
 	credit_slain(kind, faction, skill)
 
 
+## 퀸이 살아 있는 동안 나이트가 쓰러졌다. 이것도 보스처럼 같은 팀 누구의 것이어도 된다.
+func credit_knight(enemy: Enemy) -> void:
+	if not enemy is Knight or not boss is Queen or boss.hp <= 0.0:
+		return
+	if coop and coop.is_host() and coop.shares():
+		Party.now.tell("team_slain", ["queen_knight", "", ""])
+	credit_slain("queen_knight", "", "")
+
+
 ## 보스 처치 업적. 쓰러져 있어도 스킨의 조건이 맞으면 이룬다. skill은 마지막 일격의 스킬로, 같은 팀 누구의 것이어도 된다.
 func credit_slain(kind: String, faction: String, skill: String) -> void:
-	Feats.slay(player.hero.costume, kind, faction, skill, player.techs)
+	Feats.slay(player.hero.skin(), kind, faction, skill, player.techs)
 
 
 ## is_told: 쓰러진 것을 방장이 먼저 알려 주었다.
@@ -2516,6 +2543,8 @@ func _defeat(enemy: Enemy, is_told := false) -> void:
 			coop.tell_kill(enemy)
 		else:
 			coop.tell_fallen(enemy)
+	elif not is_told:
+		credit_knight(enemy)
 	kills += 1
 	player.count_kill()
 	player.damyeon.on_kill(enemy)
@@ -2726,7 +2755,7 @@ func use_skill(star: Dictionary) -> void:
 	_watch(star.skill, Techs.SKILLS[star.skill], COPY_SKILL * (1.4 if star.key == "skill_r" else 1.0), false)
 	_caster(owner).cast(star.skill)
 	player.remiel.after_cast(star.key)
-	Feats.cast(player.hero.costume, star.skill)
+	Feats.cast(player.hero.skin(), star.skill)
 	player.ruen.on_used(owner)
 	player.seonghyeon.on_used(owner)
 	mimic.finish()
@@ -2781,7 +2810,7 @@ func _use_bookmark(mp: float) -> void:
 	player.terra.throw_bomb(player.skill_gear("bomb", "bookmark"))
 	_watch(skill, Techs.SKILLS[skill], COPY_SKILL, false)
 	damyeon_skills.cast_page(skill)
-	Feats.cast(player.hero.costume, skill)
+	Feats.cast(player.hero.skin(), skill)
 	player.ruen.on_used("damyeon")
 	mimic.finish()
 	damyeon.turn_page()
@@ -2831,7 +2860,7 @@ func cast_free(skill: String) -> void:
 	_watch(skill, data, 0.0, false)
 	_caster(data.owner).cast(skill)
 	player.remiel.after_cast(key)
-	Feats.cast(player.hero.costume, skill)
+	Feats.cast(player.hero.skin(), skill)
 	player.ruen.on_used(data.owner)
 	player.seonghyeon.on_used(data.owner)
 	player.office.on_skill()
@@ -2930,7 +2959,7 @@ func _mark_fall() -> void:
 	for enemy: Enemy in killers:
 		if enemy.is_boss and enemy is not Rival:
 			foes.append_array([enemy.kind_id, enemy.faction])
-	Feats.fall(player.hero.costume, foes, _theme, player.techs)
+	Feats.fall(player.hero.skin(), foes, _theme, player.techs)
 
 
 func _on_death() -> void:

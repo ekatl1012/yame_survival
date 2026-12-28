@@ -88,7 +88,11 @@ func pull(enemy: Enemy) -> void:
 ## 땅다지기: 주변 바닥을 내리친다.
 func _cast_ground() -> void:
 	var radius := _range() * Balance.AROUND_RADIUS
-	_play("ground", _middle() + Vector2(0, 8), 0.0, radius / 78.0)
+	var sheet := _player.hero.fx("ground")
+	if sheet == "ground":
+		_play(sheet, _middle() + Vector2(0, 8), 0.0, radius / 78.0)
+	else: # 백야상주의 것은 커서 몸을 가리므로 뒤에 그린다.
+		_game.effects.play_behind(sheet, _middle() + Vector2(0, 8), radius / 78.0)
 	_game.shake(4.0)
 	for enemy in _in_circle(_middle(), radius):
 		_hit("ground", enemy, _stats.roll_damage("str", 2, 0.5) * 3, _middle().direction_to(enemy.position) * 90.0)
@@ -101,16 +105,16 @@ func _cast_harpoon() -> void:
 		if target == null or enemy.hp > target.hp:
 			target = enemy
 	if target == null:
-		_play("harpoon", _middle() + _player.facing * _range())
+		_play(_player.hero.fx("harpoon"), _middle() + _player.facing * _range())
 		return
-	_play("barrage", target.position + Vector2(0, -12))
+	_play(_player.hero.fx("barrage"), target.position + Vector2(0, -12))
 	var gap := target.position - _player.position
 	_player.dash(gap - gap.limit_length(Enemy.BODY_GAP + 8.0), Balance.HARPOON_TIME)
 	if not await _wait(Balance.HARPOON_TIME):
 		return
 	if not is_instance_valid(target) or target not in _game.enemies:
 		return
-	_play("harpoon", target.position + Vector2(0, -12))
+	_play(_player.hero.fx("harpoon"), target.position + Vector2(0, -12))
 	_game.shake(4.0)
 	var dice := _stats.total("str") + _stats.roll_damage("str") * 2
 	_hit("harpoon", target, dice * (1.0 + Balance.HARPOON_SINK if target.ill("sink") > 0.0 else 1.0), gap.normalized() * 120.0)

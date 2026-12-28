@@ -51,6 +51,11 @@ func _process(delta: float) -> void:
 			_face(_target.position.x - position.x)
 			_motion.wind("draw", WIND)
 	_motion.step(delta, position != from)
+	hero.visible = not hero.lent().is_empty()
+	_motion.visible = not hero.visible
+	if hero.visible:
+		hero.modulate = _motion.modulate
+		hero.animate(Vector2.LEFT if _motion.flip_h else Vector2.RIGHT, position != from, delta)
 
 
 ## 플레이어에게서 가장 가까운 적이 아니라, 도에게서 가장 가까운 적을 고른다. 너무 먼 적은 쫓지 않는다.
@@ -84,6 +89,8 @@ func _face(side: float) -> void:
 
 func _strike() -> void:
 	_motion.land()
+	if hero.visible:
+		hero.strike()
 	if is_instance_valid(_target) and _target in _enemies:
 		struck.emit(_target, position.direction_to(_target.position))
 

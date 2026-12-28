@@ -730,6 +730,7 @@ func _fall(enemy: Enemy, from: int) -> void:
 
 ## 방장: 몹이 쓰러졌다. from은 쓰러뜨린 사람
 func tell_fallen(enemy: Enemy, from := 1) -> void:
+	_game.credit_knight(enemy)
 	if camp:
 		camp.on_fallen(enemy)
 	if enemy.net_id == 0: # 알리기도 전에 쓰러졌다.
@@ -1026,6 +1027,7 @@ func take(from: int, kind: String, args: Array) -> void:
 			place = args[1].place
 			arena = args[1].arena
 			_game.rush_order.resize(args[1].bosses)
+			_game.vigil_lot = args[1].lot
 			_stop_waiting()
 			_game.follow_wave(args[0])
 		"finish": _game.follow_finish()

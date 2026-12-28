@@ -28,6 +28,8 @@ const ROWS := {
 	"gayeomae": ["cut", "cut2", "cut3", "curtain", "pierce", "cage"],
 	"ieum": ["gold", "crossing", "shot", "carry", "beat", "beat2", "swell", "finale", "arpeggio"],
 	"jogam": ["slam", "stomp", "stomp2", "jab", "jab2", "jab3", "clock", "tick", "tock"],
+	"jogam_vigil": ["slam", "stomp", "stomp2", "jab", "jab2", "jab3", "wing", "wing2", "staff"],
+	"vigil_follower": ["stab", "stab2"],
 	"luna": ["slash", "beam", "burst", "shards", "unlock", "mirror", "warp", "stab", "unveil", "medusa", "gaze"],
 	"sienaid": ["slash", "slash2", "wave", "seal", "breath", "bless", "inferno", "gungnir", "heal", "field", "catch", "stun", "fall", "rise"],
 	"do": ["draw", "release", "step", "turn", "appear"],
