@@ -315,7 +315,7 @@ const LIST: Array[Dictionary] = [
 		{"id": "ric_lost", "name": "잃은 기억", "needs": ["ric_stole"], "cost": 6, "pos": Vector2(810, 650), "passive": {"ric_lost": 0.02},
 			"text": "이번 웨이브에 열쇠파 펜던트로 잃은 숙련 10마다 가하는 피해가 2% 늘어납니다(최대 20%)."},
 		{"id": "ric_branch", "name": "신성한 지식의 가지", "needs": ["ric_lost"], "cost": 8, "pos": Vector2(810, 750), "passive": {"ric_branch": 1.0},
-			"text": "1의 자리가 1인 웨이브를 마칠 때마다 숙련이 15, 민첩이 10 증가합니다."},
+			"text": "1의 자리가 1인 웨이브를 마칠 때마다 숙련이 15, 근력이 10 증가합니다."},
 		{"id": "ric_smash", "name": "열쇠 내려치기", "needs": ["riche"], "cost": 3, "pos": Vector2(700, 430), "space": "ric_smash"},
 		{"id": "ric_sweep", "name": "[Q] 열쇠 휩쓸기", "needs": ["ric_smash"], "cost": 5, "pos": Vector2(825, 475), "key": "skill_q", "skill": "ric_sweep"},
 		{"id": "ric_pendant", "name": "[E] 열쇠파 펜던트", "needs": ["ric_sweep"], "cost": 7, "pos": Vector2(850, 265), "key": "skill_e", "skill": "ric_pendant"},

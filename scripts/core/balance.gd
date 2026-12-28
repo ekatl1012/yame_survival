@@ -2527,7 +2527,7 @@ const RIC_LEARN_POWER := 0.1 ## 지식 1마다 지식을 담아의 피해
 const RIC_RELIC_MAX := 0.3
 const RIC_LOST_STEP := 10.0
 const RIC_LOST_MAX := 0.2
-const RIC_BRANCH := {"pro": 15, "agi": 10} ## 신성한 지식의 가지
+const RIC_BRANCH := {"pro": 15, "str": 10} ## 신성한 지식의 가지
 const RIC_BOAST := 2.0 ## 스킨: 전설이나 특이 아이템을 얻고 자랑하는 시간
 
 # --- 보스 리케 옐바냐 ---
