@@ -7,6 +7,8 @@ enum { HUNT, READY, FIGHT, DONE }
 
 const NEWS_TICK := 1.0 / 15.0
 
+static var scale_wave := 0 ## 피해의 세기를 맞출 웨이브. 0이면 마지막 웨이브
+
 var stage := HUNT
 
 var _coop: Coop
@@ -34,6 +36,7 @@ var _verdict_wait := -1.0 ## 방장: 한 팀만 남은 뒤 결과를 정할 때�
 func _init(coop: Coop, game: Game) -> void:
 	_coop = coop
 	_game = game
+	scale_wave = 0
 
 
 func _ready() -> void:
@@ -76,6 +79,35 @@ static func last() -> int:
 
 func is_last(number: int) -> bool:
 	return number >= last()
+
+
+static func scale() -> int:
+	return scale_wave if scale_wave > 0 else last()
+
+
+## 모두 들어왔다. 정할 것이 있으면 정한 뒤에 go를 부른다. 방장만 부른다.
+func prepare(go: Callable) -> void:
+	go.call()
+
+
+## 웨이브가 시작됐다.
+func start_wave(_number: int) -> void:
+	pass
+
+
+## 몹을 다 잡아도 끝나지 않는 웨이브인지
+func holds(_number: int) -> bool:
+	return false
+
+
+## 쓰러져 있어도 다른 사람을 관전하지 않는지
+func stays() -> bool:
+	return false
+
+
+## 보스를 잡았을 때 그 사람이 다시 일어나는지
+func may_rise(_id: int) -> bool:
+	return true
 
 
 # --- 마지막 웨이브 전 ---
@@ -352,7 +384,7 @@ func _count_loss(blow: Callable) -> void:
 	blow.call()
 	var share := maxf(before - player.hp, 0.0) / player.stats.max_hp()
 	_bled += share
-	_lost += share / _power() * Balance.duel_power(last())
+	_lost += share / _power() * Balance.duel_power(scale())
 
 
 ## 상대가 내 아군에게 준 것 [아군의 번호, 피해, 기절]
@@ -382,7 +414,7 @@ func _settle() -> void:
 
 ## 상대가 준 피해에 곱하는 값. 싸움이 길어지면 점점 커진다.
 func _power() -> float:
-	return Balance.duel_power(last()) * _weight * (1.0 + (_fight_time - Balance.DUEL_LIMIT) * Balance.DUEL_LATE if _is_late() else 1.0)
+	return Balance.duel_power(scale()) * _weight * (1.0 + (_fight_time - Balance.DUEL_LIMIT) * Balance.DUEL_LATE if _is_late() else 1.0)
 
 
 # --- 결과 ---

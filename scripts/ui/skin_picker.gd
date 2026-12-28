@@ -8,6 +8,7 @@ const COLUMNS := 7
 const HEIGHT := 232.0 ## 한눈에 보이는 높이. 나머지는 굴려서 본다.
 const CELL := 72.0
 const HINT_HEIGHT := 150.0 ## 이름과 대사 네 줄. 대사의 수가 달라도 칸이 움직이지 않게 비워 둔다.
+const HINT_WIDTH := 760.0 ## 이보다 긴 글은 줄을 바꾼다.
 const UNKNOWN := Color("0c0a10")
 
 var _cells := {} ## 스킨 id -> 칸. 기본 모습은 빈 문자열
@@ -49,8 +50,8 @@ func _cell(id: String) -> Button:
 			SaveData.wear(id)
 			refresh()
 			picked.emit())
-	b.mouse_entered.connect(func(): _hint.text = _describe(id))
-	b.mouse_exited.connect(func(): _hint.text = _describe(SaveData.look.get("costume", "")))
+	b.mouse_entered.connect(func(): _hint.text = UiKit.wrap(_describe(id), HINT_WIDTH))
+	b.mouse_exited.connect(func(): _hint.text = UiKit.wrap(_describe(SaveData.look.get("costume", "")), HINT_WIDTH))
 	return b
 
 
@@ -70,4 +71,4 @@ func refresh() -> void:
 	var worn: String = SaveData.look.get("costume", "")
 	for id: String in _cells:
 		UiKit.style_cell(_cells[id], UiKit.COAL, UiKit.GOLD if id == worn else UiKit.INK)
-	_hint.text = _describe(worn)
+	_hint.text = UiKit.wrap(_describe(worn), HINT_WIDTH)

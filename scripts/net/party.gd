@@ -26,7 +26,7 @@ var is_host := false
 var code: InviteCode ## 내가 보낼 코드
 var is_detoured := false ## VPN을 쓰거나 공유기가 두 겹인 것으로 보이는지
 var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. away는 지난 판의 결과를 아직 보고 있는지
-var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": ""} ## kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp이고 duel이면 빈 글, siege, tag. waves: 경쟁전의 마지막 웨이브
+var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": ""} ## kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp이고 duel이면 빈 글, siege, tag, tail. waves: 경쟁전의 마지막 웨이브
 var is_playing := false
 var coop: Coop ## 게임 쪽에서 받는 곳
 
@@ -444,7 +444,7 @@ func title(id: int) -> String:
 
 
 func are_foes(a: int, b: int) -> bool:
-	return rules.kind == "duel" and a != b and members.has(a) and members.has(b) and members[a].team != members[b].team
+	return rules.kind == "duel" and a != b and members.has(a) and members.has(b) and (members[a].team != members[b].team or rules.play == "tail")
 
 
 func start() -> void:

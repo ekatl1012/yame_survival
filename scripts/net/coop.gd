@@ -91,7 +91,7 @@ func _ready() -> void:
 	news = TeamNews.new(self, _game)
 	add_child(WaitBar.new(self))
 	if is_duel():
-		duel = Tag.new(self, _game) if Waves.play == "tag" else Siege.new(self, _game) if Waves.play == "siege" else Duel.new(self, _game)
+		duel = Tail.new(self, _game) if Waves.play == "tail" else Tag.new(self, _game) if Waves.play == "tag" else Siege.new(self, _game) if Waves.play == "siege" else Duel.new(self, _game)
 		add_child(duel)
 	if Waves.play == "camp":
 		camp = Camp.new(self, _game)
@@ -352,7 +352,10 @@ func _on_arrived(from: int) -> void:
 func _check_arrived() -> void:
 	if not _arrived.is_empty() and Party.now.members.keys().all(func(id): return _arrived.has(id)):
 		_arrived.clear()
-		_game.begin_party()
+		if duel:
+			duel.prepare(_game.begin_party)
+		else:
+			_game.begin_party()
 
 
 func on_left(id: int, who: String) -> void:
@@ -402,7 +405,7 @@ func on_look(id: int, look: Dictionary) -> void:
 
 ## 화면의 한가운데에 둘 사람
 func eye() -> Player:
-	if not _game.player.dead or not shares():
+	if not _game.player.dead or not shares() or duel and duel.stays():
 		return _game.player
 	var alive := standing()
 	if alive.is_empty():
@@ -523,9 +526,9 @@ func raise_all() -> void:
 
 func _on_rise() -> void:
 	for other: RemotePlayer in others.values():
-		if other.dead:
+		if other.dead and (duel == null or duel.may_rise(other.id)):
 			other.rise()
-	if _game.player.dead:
+	if _game.player.dead and (duel == null or duel.may_rise(Party.now.me())):
 		_game.revive()
 		Party.now.tell("risen")
 

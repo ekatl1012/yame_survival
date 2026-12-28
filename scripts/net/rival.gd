@@ -4,7 +4,7 @@ extends Enemy
 ## 체력은 보스만큼 부풀려 두어 스킬의 피해와 비율이 보스를 때릴 때와 같게 나오고, 그 사람에게 닿을 때 power만큼 줄어든다.
 
 var remote: Fighter
-var power := Balance.duel_power(Duel.last()) ## 보스에게 줄 피해를 사람에게 줄 피해로 바꾸는 배수
+var power := Balance.duel_power(Duel.scale()) ## 보스에게 줄 피해를 사람에게 줄 피해로 바꾸는 배수
 
 var _hits := 0.0 ## 아직 알리지 않은, 때린 피해
 var _drops := 0.0 ## 아직 알리지 않은, 출혈처럼 스며드는 피해

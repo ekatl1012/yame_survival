@@ -5,7 +5,7 @@ extends Control
 signal closed
 
 const COLUMNS := [
-	[["move_up", "위로"], ["move_down", "아래로"], ["move_left", "왼쪽"], ["move_right", "오른쪽"], ["attack", "공격"], ["item_skill", "깃털"]],
+	[["move_up", "위로"], ["move_down", "아래로"], ["move_left", "왼쪽"], ["move_right", "오른쪽"], ["attack", "공격"], ["item_skill", "깃털, 꼬리"]],
 	[["skill_q", "스킬 1"], ["skill_e", "스킬 2"], ["skill_r", "스킬 3"], ["profile", "프로필"], ["table", "TABLE"], ["emotes", "이모지 목록"], ["capture", "화면 캡처"]],
 ]
 

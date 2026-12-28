@@ -68,7 +68,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## 박자를 느리게 그린 스킨. wind: 힘을 모으는 시간, hold: 휘두른 자세로 멈추는 시간, rest: 거두는 장면 하나의 시간(초)
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}}
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}}
 
 
 ## 그 스킨이 그 스킬을 쓸 때의 동작. 자기 스킬이 아니면 비어 있다.

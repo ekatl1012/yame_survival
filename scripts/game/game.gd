@@ -414,15 +414,15 @@ func _process(delta: float) -> void:
 	_shake_camera(delta)
 	if coop:
 		coop.step(delta)
-	if _wave_running and boss == null and to_spawn.is_empty() and foes_left() == 0 and (not player.dead or coop):
+	if _wave_running and boss == null and to_spawn.is_empty() and foes_left() == 0 and (not player.dead or coop) and not (coop and coop.duel and coop.duel.holds(wave)):
 		if coop and coop.shares():
 			coop.finish_wave()
 		_finish_wave()
 
 
-## 필드에 살아 있는 적의 수. 유해처럼 몹이 아닌 것은 세지 않는다.
+## 필드에 살아 있는 적의 수. 유해처럼 몹이 아닌 것과, 꼬리잡기의 다른 사람은 세지 않는다.
 func foes_left() -> int:
-	return enemies.reduce(func(count, enemy): return count + (0 if enemy.is_thing else 1), 0)
+	return enemies.reduce(func(count, enemy): return count + (0 if enemy.is_thing or enemy is Rival and Waves.play == "tail" else 1), 0)
 
 
 func _exit_tree() -> void:
@@ -463,7 +463,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for key: String in ["skill_q", "skill_e", "skill_r"]:
 			if event.is_action_pressed(key):
 				_cast(key)
-		if event.is_action_pressed("item_skill"):
+		if event.is_action_pressed("item_skill") and not (coop and coop.duel is Tail and (coop.duel as Tail).press_cut()):
 			taehyeon_skills.scatter_feathers()
 
 
@@ -596,6 +596,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	if _stagger_next:
 		_stagger_next = false
 		player.stagger()
+	if coop and coop.duel:
+		coop.duel.start_wave(wave)
 	if coop and coop.duel and coop.duel.is_last(wave):
 		coop.duel.open()
 	elif Waves.is_boss(wave):
@@ -1278,6 +1280,9 @@ func _offer_cards() -> void:
 		if coop.is_over:
 			return
 		_close_screens()
+		if coop.duel is Tail and (coop.duel as Tail).is_out(Party.now.me()): # 탈락한 사람은 고르지 않고 지켜본다.
+			_next_wave()
+			return
 	if _cards.is_empty(): # 카드를 적어 두지 않던 때에 저장한 판
 		_cards = Cards.draw(3).map(func(card): return card.id)
 	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used, wave)
@@ -2997,6 +3002,10 @@ func has_screen() -> bool:
 	return _screens.get_child_count() > 0
 
 
+func theme_name() -> String:
+	return _theme
+
+
 ## 웨이브가 진행되는 중인지
 func is_fighting() -> bool:
 	return _wave_running
@@ -3111,6 +3120,11 @@ func enter_arena(bounds: Rect2i) -> void:
 	board.bounds = bounds
 	_boss_kind = "" # 보스의 방이 아니라 테마의 바닥을 깐다.
 	_show_ground()
+	_camera.reset_smoothing()
+
+
+## 멀리 옮긴 뒤 화면이 미끄러지지 않고 바로 따라오게 한다.
+func settle_view() -> void:
 	_camera.reset_smoothing()
 
 

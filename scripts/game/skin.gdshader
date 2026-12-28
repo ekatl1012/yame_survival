@@ -7,6 +7,7 @@ uniform float lift = 0.0; // 서 있는 그림보다 발밑의 여백이 더 넓
 uniform bool cracked = false;
 uniform bool threads = false; // 실라처럼 가는 실을 두르는 모습. 실에는 외곽선을 두르지 않는다.
 uniform bool inky = false; // 라 마리오네트 데 헤르메스처럼 먹이 흩날리는 모습. 먹에는 외곽선을 두르지 않는다.
+uniform bool wisps = false; // 일 푸모 파사토처럼 연기를 두르는 모습. 살짝 비치게 그린 것(연기, 머리 위의 붉은 눈, 칼 자국)에는 외곽선을 두르지 않는다.
 uniform bool eyes_open = false; // 공운루가 삭망을 써서 앞머리에 가린 눈이 보인다.
 uniform sampler2D cracks : filter_nearest;
 uniform vec4 gold : source_color = vec4(0.94, 0.85, 0.46, 1.0);
@@ -36,6 +37,9 @@ void fragment() {
 				if (inky) { // 먹의 가장자리에는 잿빛도 섞여 있어 안쪽의 두 도트까지 본다.
 					vec2 on = way * TEXTURE_PIXEL_SIZE;
 					thick = texture(TEXTURE, at + on * 2.0).a > 0.5 && texture(TEXTURE, at + on * 3.0).a > 0.5 && !is_ink(texture(TEXTURE, at)) && !is_ink(texture(TEXTURE, at + on)) && !is_ink(texture(TEXTURE, at + on * 2.0));
+				}
+				if (wisps) {
+					thick = texture(TEXTURE, at).a > 0.99;
 				}
 				if (thick) {
 					COLOR = gold;

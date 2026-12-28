@@ -36,12 +36,17 @@ func _draw() -> void:
 	var center := _game.screen_center()
 	var half := get_viewport_rect().size / 2.0 / Balance.BASE_ZOOM - Vector2.ONE * EDGE
 	for other: RemotePlayer in _coop.others.values():
+		if not other.visible: # 꼬리잡기에서 탈락한 사람
+			continue
 		var color := Party.now.color(other.id)
 		var head := other.position + Vector2(0, -8.0 - other.hero.height())
 		var gap := other.position + Vector2(0, -12) - center
 		if absf(gap.x) > half.x + 12.0 or absf(gap.y) > half.y + 12.0:
-			_draw_arrow(center + _to_edge(gap, half), gap.angle(), color, other)
-			continue
+			if Waves.play != "tail":
+				_draw_arrow(center + _to_edge(gap, half), gap.angle(), color, other)
+				continue
+			if absf(gap.x) > half.x + EDGE + 12.0 or absf(gap.y) > half.y + EDGE + 24.0: # 꼬리잡기에서는 화면 밖의 어디에 있는지 알려 주지 않는다.
+				continue
 		if other.position.distance_to(eye.position) > eye.sight() and not other.dead: # 어둠 속에서도 옅게 보인다.
 			for s: Sprite2D in other.hero.parts():
 				if s.is_visible_in_tree():

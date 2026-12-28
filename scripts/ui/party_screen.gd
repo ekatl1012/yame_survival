@@ -13,7 +13,7 @@ const ME := Vector2(340, 146) ## 내 칸은 더 넓고, 캐릭터도 더 크다.
 const PERSON := Vector2(257, 146)
 const FEW := 4 ## 이보다 많이 모이면 칸을 줄여 두 줄로 늘어놓는다.
 const LOW := 92.0 ## 두 줄일 때 칸의 높이
-const CHOICES := 400.0 ## 규칙을 고르는 버튼 한 줄의 폭
+const CHOICES := 440.0 ## 규칙을 고르는 버튼 한 줄의 폭
 const SLOW_TIME := 45.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
 const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀", "5팀", "6팀", "7팀", "8팀"]
 const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff"), Color("ffd84f"), Color("5fe0c0"), Color("ff8fc7"), Color("d8c8b0")]
@@ -24,6 +24,7 @@ const RULES := {
 	"siege": "%d웨이브까지 한곳에서 몹을 나눠 잡고,\n%d웨이브에는 팀끼리 땅을 뺏습니다",
 	"siege_now": "몹 없이 바로 팀끼리 땅을 뺏습니다",
 	"tag": "술래에게 닿으면 술래가 됩니다. 공격은 없고, \nSPACE로 고속이동해 달아나세요. 다 끝났을 때\n술래였던 시간이 가장 짧은 사람이 이깁니다",
+	"tail": "꼬리의 두 색 가운데 하나만 진짜입니다. 다음 색을 추리해\n쓰러뜨리고 %s 키로 자르세요. 틀리면 내가 탈락합니다.\n%d웨이브는 한 사람만 남을 때까지 끝나지 않습니다",
 	"duel": "%d웨이브까지 한곳에서 몹을 나눠 잡고,\n%d웨이브에는 서로 싸웁니다",
 	"at_once": "몹 없이 바로 서로 싸웁니다",
 	"boss": "그 사이 보스는 함께 잡고, 보상은 각자 받습니다",
@@ -364,7 +365,7 @@ func _low_person(id: int, wide: float) -> Control:
 	line.alignment = BoxContainer.ALIGNMENT_BEGIN
 	if member.get("away", false):
 		line.add_child(UiKit.label("결과 보는 중", 24, UiKit.MUTED))
-	elif party.rules.kind == "duel" and party.rules.play != "tag":
+	elif party.rules.kind == "duel" and party.rules.play not in ["tag", "tail"]:
 		line.add_child(_team_button(id, member.team))
 	if is_me:
 		line.add_child(_small_button("꾸미기", dressing.emit, 92))
@@ -429,7 +430,7 @@ func _person(id: int) -> Control:
 		v.add_child(UiKit.label(", ".join(marks), 24, UiKit.MUTED))
 	var buttons := UiKit.row(8)
 	buttons.alignment = BoxContainer.ALIGNMENT_BEGIN
-	if party.rules.kind == "duel" and party.rules.play != "tag":
+	if party.rules.kind == "duel" and party.rules.play not in ["tag", "tail"]:
 		buttons.add_child(_team_button(id, member.team))
 	if is_me:
 		buttons.add_child(_small_button("꾸미기", dressing.emit, 100))
@@ -505,7 +506,7 @@ func _rules() -> Control:
 	left.add_theme_constant_override("separation", 6)
 	left.add_child(_choice([["협력전", rules.kind == "coop", _pick_kind.bind("coop")], ["경쟁전", rules.kind == "duel", _pick_kind.bind("duel")]]))
 	if rules.kind == "duel":
-		left.add_child(_choice([["결투", rules.play == "", _pick.bind("play", "")], ["점령전", rules.play == "siege", _pick.bind("play", "siege")], ["술래잡기", rules.play == "tag", _pick.bind("play", "tag")]]))
+		left.add_child(_choice([["결투", rules.play == "", _pick.bind("play", "")], ["점령전", rules.play == "siege", _pick.bind("play", "siege")], ["술래잡기", rules.play == "tag", _pick.bind("play", "tag")], ["꼬리잡기", rules.play == "tail", _pick.bind("play", "tail")]]))
 		if rules.play != "tag":
 			left.add_child(_choice([["일반", rules.mode == "plain", _pick.bind("mode", "plain")], ["RP", rules.mode == "rp", _pick.bind("mode", "rp")]]))
 	else:
@@ -534,11 +535,13 @@ func _duel_view() -> Control:
 	v.add_theme_constant_override("separation", 4)
 	v.add_child(counts)
 	var is_siege: bool = party.rules.play == "siege"
+	var is_tail: bool = party.rules.play == "tail"
 	var words: String = RULES.siege if is_siege else RULES.duel
-	v.add_child(_line(words % [last - 1, last] if last > 1 else RULES.siege_now if is_siege else RULES.at_once, UiKit.CREAM))
+	v.add_child(_line(RULES.tail % [SaveData.key_name("item_skill"), last], UiKit.CREAM) if is_tail else _line(words % [last - 1, last] if last > 1 else RULES.siege_now if is_siege else RULES.at_once, UiKit.CREAM))
 	if last > 10: # 10의 배수 웨이브가 마지막 앞에 있을 때만 보스가 나온다.
 		v.add_child(_line(RULES.boss))
-	v.add_child(_line(RULES.rp if party.rules.mode == "rp" else RULES.team))
+	if party.rules.mode == "rp" or not is_tail:
+		v.add_child(_line(RULES.rp if party.rules.mode == "rp" else RULES.team))
 	return v
 
 
@@ -576,6 +579,8 @@ func _choice(list: Array) -> Control:
 	var row := UiKit.row(8)
 	for one: Array in list:
 		var b := _side_button(one[0], one[2], (CHOICES - 8 * (list.size() - 1)) / list.size(), one[1])
+		if list.size() > 3: # 버튼이 많으면 글자 옆의 빈 곳을 줄인다.
+			b.theme_type_variation = "SmallButton"
 		b.custom_minimum_size.y = 42
 		b.add_theme_font_size_override("font_size", 24)
 		b.focus_mode = Control.FOCUS_NONE
@@ -633,7 +638,9 @@ func _block() -> String:
 		return "방장이 잡아 본 보스가 없어 연속 보스전을 할 수 없습니다"
 	if party.size() < 2:
 		return "친구가 들어오면 시작할 수 있습니다"
-	if party.rules.kind == "duel" and party.rules.play != "tag" and party.members.values().all(func(member): return member.team == party.members[1].team):
+	if party.rules.play == "tail" and party.size() < Tail.FEWEST:
+		return "꼬리잡기는 %d명부터 할 수 있습니다" % Tail.FEWEST
+	if party.rules.kind == "duel" and party.rules.play not in ["tag", "tail"] and party.members.values().all(func(member): return member.team == party.members[1].team):
 		return "모두 같은 팀입니다. 팀을 나눠 주세요"
 	return ""
 

@@ -1,9 +1,9 @@
 class_name CodexScreen
 extends BookScreen
 ## 도감: 책 왼쪽의 책갈피로 갈래를 넘기고, 왼쪽 쪽에서 고르면 오른쪽 쪽에 설명이 펼쳐진다.
-## 마주한 적이 있는 것만 적힌다. 보스의 기믹은 쓰러뜨려야 보인다.
+## 마주한 적이 있는 것만 적힌다. 보스의 기믹은 쓰러뜨려야 보인다. 조작과 패치노트는 처음부터 보인다.
 
-const CHAPTERS := {"controls": "조작", "mob": "몹", "boss": "보스", "item": "아이템", "ill": "상태 이상"}
+const CHAPTERS := {"controls": "조작", "mob": "몹", "boss": "보스", "item": "아이템", "ill": "상태 이상", "patch": "패치노트"}
 const PORTRAIT := Vector2(112, 88)
 const CELL := 66
 
@@ -46,12 +46,13 @@ func _turn(chapter: String) -> void:
 		"boss": _list(Codex.BOSSES, 3, "마주한 보스", "보스를 만나면 여기에 적힙니다", _entry, _open)
 		"item": _list(Items.all(), 5, "발견한 아이템", "아이템을 발견하면 여기에 적힙니다", _item_entry, _open_item)
 		"ill": _list(Codex.ILLS + Codex.POWERS, 1, "겪은 상태 이상", "전투에서 겪은 상태 이상이 여기에 적힙니다", _ill_entry, _open_ill)
+		"patch": _list(PatchNotes.LIST, 1, "지금까지의 버전", "", _patch_entry, _open_patch)
 	_scroll(right, _notes)
 
 
 ## 마주한 것만 늘어놓고 첫 번째 것을 펼친다. entry(항목, 묶음)는 버튼을 만들고 open(항목)은 오른쪽 쪽을 채운다.
 func _list(all: Array, columns: int, title: String, empty: String, entry: Callable, open: Callable) -> void:
-	var met := all.filter(func(one): return SaveData.has_met(_chapter, one.id))
+	var met := all.filter(func(one): return _chapter == "patch" or SaveData.has_met(_chapter, one.id))
 	left.add_child(UiKit.label("%s %d" % [title, met.size()], 24, UiKit.FADED))
 	if met.is_empty():
 		_notes.add_child(_text(empty, UiKit.FADED))
@@ -219,3 +220,23 @@ func _open_ill(ill: Dictionary) -> void:
 	_notes.add_child(_text(ill.text))
 	if ill.has("color"):
 		_notes.add_child(UiKit.row(10, [_dot(ill), _text("적의 머리 위에 뜨는 점", UiKit.FADED)]))
+
+
+# --- 패치노트 ---
+
+func _patch_entry(patch: Dictionary) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(PAGE.x - 20, 40)
+	_choose_style(b, UiKit.PAPER_SLOT)
+	var words := UiKit.label("v%s  %s" % [patch.version, patch.title], 24, UiKit.INK)
+	words.position = Vector2(12, 6)
+	b.add_child(words)
+	return b
+
+
+func _open_patch(patch: Dictionary) -> void:
+	_notes.add_child(UiKit.label("v" + patch.version, 32, UiKit.INK, UiKit.BOLD))
+	_notes.add_child(_text(patch.date + ("  지금 버전" if patch.version == Updater.current_version() else ""), UiKit.FADED))
+	_notes.add_child(_text(patch.title, UiKit.INK, UiKit.BOLD))
+	for note: String in patch.notes:
+		_notes.add_child(_text("- " + note))

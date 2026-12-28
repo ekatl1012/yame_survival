@@ -266,7 +266,7 @@ var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
 var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들고 있는 두 모습의 동작 그림
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
-var _sways := false ## 서 있거나 걸을 때도 움직이는 스킨인지. 먹이 바람에 날린다.
+var _sways := false ## 서 있거나 걸을 때도 움직이는 스킨인지. 먹이나 연기가 바람에 날린다.
 var _is_upright := false ## 위나 아래를 보고 있는지
 var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
@@ -399,6 +399,7 @@ func _skin_material(s: Sprite2D, foot: float) -> ShaderMaterial:
 	made.set_shader_parameter("cracks", SKIN_CRACKS)
 	made.set_shader_parameter("threads", costume == "sila")
 	made.set_shader_parameter("inky", costume == "ruen_marionette")
+	made.set_shader_parameter("wisps", Skins.LIST[costume].has("wisps"))
 	return made
 
 

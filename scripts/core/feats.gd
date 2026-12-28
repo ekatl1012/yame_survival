@@ -87,6 +87,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_taesun", "name": "야만의 극", "task": "타누 스킨을 입고 마검 스킬을 열지 않은 채 오태순 쓰러뜨리기", "deed": "slay_taesun", "slay": [{"skins": ["tanu"], "foes": ["taesun"], "closed": ["bloody", "unpack1", "unpack2", "unpack3"]}], "who": "tanu", "secret": true, "skin_gift": "tanu_savage"},
 	{"id": "fall_yami", "name": "지령의 뜻대로", "task": "야미 스킨을 입고 검지에게 사망", "deed": "fall_yami", "fall": {"skin": "yami", "foe": "index"}, "who": "yami", "secret": true, "skin_gift": "yami_index"},
 	{"id": "fall_ruen", "name": "내게는 아무것도 없습니다. 그것 말고는...", "task": "뤼엔 스킨을 입고 검지 별을 열지 않은 채 거미집 테마에서 사망", "deed": "fall_ruen", "fall": {"skin": "ruen", "theme": "web", "closed": ["index"]}, "who": "ruen", "secret": true, "skin_gift": "ruen_marionette"},
+	{"id": "fall_valentina", "name": "다시 돌아갈 수 있을거라고... 씨발...", "task": "발렌치나 스킨을 입고 엄지 별을 열지 않은 채 거미집 테마에서 사망", "deed": "fall_valentina", "fall": {"skin": "valentina", "theme": "web", "closed": ["thumb"]}, "who": "valentina", "secret": true, "skin_gift": "valentina_fumo"},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
 ]

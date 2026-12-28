@@ -43,6 +43,8 @@ const LIST := {
 	"ruen_marionette": {"name": "뤼엔 - [ 라 마리오네트 데 헤르메스 ]", "sheet": preload("res://assets/sprites/boss_ruen_marionette.png"), "frames": PEOPLE, "base": "ruen",
 		"lines": ["지령조차 나를 버리고 떠나가고, 딸은 날 갈라냈으니...", "나에겐 그 무엇도 남지 않은거지...", "...지키지 못한 자에게 무엇이 남을 거 같니.", "껍데기란다."]},
 	"valentina": {"name": "발렌치나", "sheet": preload("res://assets/sprites/boss_valentina.png"), "frames": PEOPLE},
+	"valentina_fumo": {"name": "발렌치나 - [ 일 푸모 파사토 ]", "sheet": preload("res://assets/sprites/boss_valentina_fumo.png"), "frames": PEOPLE, "base": "valentina", "wisps": true,
+		"lines": ["하... 교본도 뒤지고, 티켓은 돌아올 생각도 없어보이고...", "씨발, 보냐텔리 가문의 발렌치나가, 이런 데서 죽을 거 같아!!!!!", "그래, 연기가 자욱하던 그 때, 그 때가 돌아온다면 다시 증명할 수 있다고..!"]},
 	"matthias": {"name": "마티아스", "sheet": preload("res://assets/sprites/boss_matthias.png"), "frames": PEOPLE},
 	"pilhyeon": {"name": "표필현", "sheet": preload("res://assets/sprites/boss_pilhyeon.png"), "frames": PEOPLE},
 	"pilhyeon_dosal": {"name": "표필현 - [ 도살 ]", "sheet": preload("res://assets/sprites/boss_pilhyeon_dosal.png"), "frames": PEOPLE, "base": "pilhyeon",
@@ -140,4 +142,9 @@ static func height(id: String) -> int:
 static func _top(id: String) -> int:
 	var image: Image = LIST[id].sheet.get_image()
 	var middle: int = image.get_width() / LIST[id].frames / 2
-	return image.get_region(Rect2i(middle - HEAD / 2, 0, HEAD, image.get_height())).get_used_rect().position.y
+	var head := image.get_region(Rect2i(middle - HEAD / 2, 0, HEAD, image.get_height()))
+	if LIST[id].has("wisps"): # 머리 위에 떠 있는 것은 머리가 아니다.
+		for y in head.get_height():
+			if range(HEAD).any(func(x): return head.get_pixel(x, y).a > 0.99):
+				return y
+	return head.get_used_rect().position.y
