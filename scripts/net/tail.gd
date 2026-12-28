@@ -118,7 +118,7 @@ func _step_picks(delta: float) -> void:
 	var shown := {}
 	for id: int in _truth:
 		var pair := [_truth[id], _picks.get(id, ring.filter(func(color): return color != _truth[id]).pick_random())]
-		pair.sort() # 어느 쪽이 진짜인지 드러나지 않게 한다.
+		pair.shuffle() # 어느 쪽이 진짜인지 순서로 드러나지 않게 한다. 이름의 글씨와 테두리도 이 순서를 따른다.
 		shown[id] = pair
 	Party.now.tell("tail_set", [shown])
 	_show_tails(shown)
@@ -137,7 +137,7 @@ func _show_tails(shown: Dictionary) -> void:
 	for id: int in tails:
 		var person := _coop.person(id)
 		if person:
-			person.add_child(Plume.new(self, person, id))
+			person.add_child(Ghosts.new(self, person, id) if person.hero.costume else Plume.new(self, person, id))
 	_game.add_child(Field.new(self))
 	_game.add_over_dark(Marks.new(self))
 	_game.add_under_watch(Order.new(self))
@@ -158,6 +158,11 @@ func target_of(color: int) -> int:
 		if next not in gone:
 			return next
 	return NONE
+
+
+## 꼬리와 이름에 보이는 두 색. 순서는 사람마다 무작위이고, 진짜를 아는 사람에게는 둘 다 진짜 색이다. 색을 정하기 전이면 비어 있다.
+func look_of(id: int) -> Array:
+	return [known[id], known[id]] if known.has(id) else tails.get(id, [])
 
 
 ## 아직 탈락하지 않은 사람들의 번호
@@ -514,11 +519,12 @@ func _write_scores() -> void:
 	_coop.results_changed.emit()
 
 
-## 캐릭터의 등 뒤에서 흔들리는 꼬리 하나. 두 색이 번갈아 섞인 줄무늬이고, 진짜를 아는 사람에게는 진짜 색만 보인다.
+## 캐릭터의 옆에서 흔들리는 꼬리 하나. 장비의 옷자락에 가려지지 않게 몸의 앞에 그린다. 스킨에는 꼬리 대신 위아래 두 색으로 나뉜 테두리 발광과 잔상(Ghosts)을 둔다. 두 색이 번갈아 섞인 줄무늬이고, 진짜를 아는 사람에게는 진짜 색만 보인다.
 class Plume:
 	extends Node2D
 
 	const DOTS := 16
+	const ROOT := 7.0 ## 몸의 가운데에서 꼬리가 나오는 자리까지
 	const BAND := 2 ## 한 색이 이어지는 마디의 수
 
 	var _tail: Tail
@@ -537,19 +543,16 @@ class Plume:
 		var facing := _person.facing
 		if absf(facing.x) > 0.1:
 			_side = -signf(facing.x)
-		show_behind_parent = _person.dead or facing.y >= 0.0 or absf(facing.x) > absf(facing.y)
 		modulate.a = _person.hero.modulate.a
 		queue_redraw()
 
-	## 허리에서 뒤로 나와 위로 휘어 올라간다. 쓰러져 있으면 바닥에 늘어진다. 테두리를 먼저 깔고 색을 얹는다.
+	## 허리 옆으로 나와 위로 휘어 올라간다. 쓰러져 있으면 바닥에 늘어진다. 테두리를 먼저 깔고 색을 얹는다.
 	func _draw() -> void:
-		var pair: Array = _tail.tails[_id]
-		if _tail.known.has(_id):
-			pair = [_tail.known[_id], _tail.known[_id]]
+		var pair := _tail.look_of(_id)
 		for is_line: bool in [true, false]:
 			for dot in DOTS:
 				var part := float(dot) / (DOTS - 1)
-				var at := Vector2(_side * (3.0 + 17.0 * sin(part * 1.9)), -8.0 + 4.0 * sin(part * PI) - 19.0 * part * part + sin(_time + part * 3.0) * 2.0 * part)
+				var at := Vector2(_side * (ROOT + 17.0 * sin(part * 1.9)), -8.0 + 4.0 * sin(part * PI) - 19.0 * part * part + sin(_time + part * 3.0) * 2.0 * part)
 				if _person.dead:
 					at = Vector2(-4.0 - 20.0 * part, -2.0 + 3.0 * sin(part * TAU))
 				var size := 3.0 if dot < 2 or dot == DOTS - 1 else 5.0 if dot < 5 or dot == DOTS - 2 else 7.0
@@ -558,6 +561,85 @@ class Plume:
 					draw_rect(spot.grow(1.0), UiKit.NIGHT)
 				else:
 					draw_rect(spot, Tail.COLORS[pair[dot / BAND % 2]])
+
+
+## 스킨을 입은 사람의 테두리 발광과 움직일 때 잠깐 남는 잔상. 위와 아래의 색이 꼬리의 두 색이다.
+class Ghosts:
+	extends Node2D
+
+	const TICK := 0.05 ## 잔상을 하나 남기는 간격(초)
+	const LIFE := 0.25
+	const STEP := 3.0 ## 이만큼은 움직여야 새로 남긴다.
+	const RINGS := [[5.0, 0.12], [3.0, 1.0]] ## 테두리 발광의 [몸에서 떨어진 거리, 진하기]. 옅은 바깥부터
+	const JUMP := 120.0 ## 웨이브마다 자리를 옮길 때는 이어 남기지 않는다.
+
+	var _tail: Tail
+	var _person: Player
+	var _id := 0
+	var _time := 0.0
+	var _wait := 0.0
+	var _list: Array[Dictionary] = [] ## 남긴 잔상 {at, age, sprites}. sprites는 [그림, 놓을 곳, 그림에서 쓸 곳]들
+
+	func _init(tail: Tail, person: Player, id: int) -> void:
+		_tail = tail
+		_person = person
+		_id = id
+		show_behind_parent = true
+		material = ShaderMaterial.new()
+		(material as ShaderMaterial).shader = preload("res://scripts/net/tail_ghost.gdshader")
+
+	func _process(delta: float) -> void:
+		_time += delta
+		modulate.a = _person.hero.modulate.a
+		for ghost in _list:
+			ghost.age += delta
+		_list = _list.filter(func(ghost): return ghost.age < LIFE)
+		_wait -= delta
+		if _wait <= 0.0:
+			_wait = TICK
+			leave_one()
+		queue_redraw()
+
+	func leave_one() -> void:
+		var last: Vector2 = _list[-1].at if not _list.is_empty() else Vector2.INF
+		var gap := _person.position.distance_to(last)
+		if gap > JUMP:
+			_list.clear()
+		if gap >= STEP and not _person.dead:
+			_list.append({"at": _person.position, "age": 0.0, "sprites": _shapes()})
+
+	## 지금 모습을 그리는 데 드는 것들. 자리는 발을 기준으로 한다.
+	func _shapes() -> Array:
+		var list := []
+		for s: Sprite2D in _person.hero.parts():
+			var cell := s.texture.get_size() / Vector2(s.hframes, s.vframes)
+			var spot := Rect2(s.position + (s.offset - (cell / 2.0 if s.centered else Vector2.ZERO)) * s.scale, cell * s.scale)
+			list.append([s.texture, spot, Rect2(Vector2(s.frame_coords) * cell, cell), s.flip_h])
+		return list
+
+	func _draw() -> void:
+		var pair := _tail.look_of(_id)
+		for ghost in _list:
+			_draw_one(ghost.sprites, ghost.at - _person.position, 0.0, 0.6 * (1.0 - ghost.age / LIFE), pair)
+		var shapes := _shapes()
+		for ring: Array in RINGS:
+			for i in 8:
+				_draw_one(shapes, Vector2.from_angle(TAU * i / 8.0) * ring[0], _person.hero.rotation, ring[1] * (0.85 + 0.15 * sin(_time * 4.0)), pair)
+
+	## 몸의 한가운데에서 위아래로 나눠 칠한다.
+	func _draw_one(shapes: Array, at: Vector2, angle: float, alpha: float, pair: Array) -> void:
+		var waist := -_person.hero.height() * _person.hero.scale.y / 2.0
+		draw_set_transform(at.round(), angle, _person.hero.scale)
+		for shape: Array in shapes:
+			var spot: Rect2 = shape[1]
+			var cell: Rect2 = shape[2]
+			var part := clampf((waist - spot.position.y) / spot.size.y, 0.0, 1.0)
+			for i in 2:
+				var from := 0.0 if i == 0 else part
+				var share := part if i == 0 else 1.0 - part
+				var to := Rect2(spot.position + Vector2(0, spot.size.y * from), Vector2(-spot.size.x if shape[3] else spot.size.x, spot.size.y * share))
+				draw_texture_rect_region(shape[0], to, Rect2(cell.position + Vector2(0, cell.size.y * from), Vector2(cell.size.x, cell.size.y * share)), Color(Tail.COLORS[pair[i]], alpha))
+		draw_set_transform(Vector2.ZERO)
 
 
 ## 싸움터의 테두리와 바닥의 상자

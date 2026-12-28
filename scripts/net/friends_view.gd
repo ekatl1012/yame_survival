@@ -38,7 +38,7 @@ func _draw() -> void:
 	for other: RemotePlayer in _coop.others.values():
 		if not other.visible: # 꼬리잡기에서 탈락한 사람
 			continue
-		var color := Party.now.color(other.id)
+		var color := _name_color(other.id)
 		var head := other.position + Vector2(0, -8.0 - other.hero.height())
 		var gap := other.position + Vector2(0, -12) - center
 		if absf(gap.x) > half.x + 12.0 or absf(gap.y) > half.y + 12.0:
@@ -54,7 +54,7 @@ func _draw() -> void:
 		_draw_name(head, color, other)
 	if _coop.is_watching(): # 화면을 보여주는 사람의 이름은 위에서 이미 그렸다.
 		return
-	_draw_text(_game.player.position + Vector2(0, -8.0 - _game.player.hero.height()), Party.now.title(Party.now.me()), Party.now.color(Party.now.me()))
+	_draw_text(_game.player.position + Vector2(0, -8.0 - _game.player.hero.height()), Party.now.title(Party.now.me()), _name_color(Party.now.me()), _edge_of(Party.now.me()))
 
 
 ## 화면 가장자리로 옮긴 자리
@@ -63,7 +63,7 @@ static func _to_edge(gap: Vector2, half: Vector2) -> Vector2:
 
 
 func _draw_name(head: Vector2, color: Color, other: RemotePlayer) -> void:
-	_draw_text(head + Vector2(0, -5), Party.now.title(other.id) + (" (쓰러짐)" if other.dead else ""), color)
+	_draw_text(head + Vector2(0, -5), Party.now.title(other.id) + (" (쓰러짐)" if other.dead else ""), color, _edge_of(other.id))
 	if other.dead or Waves.play == "tag":
 		return
 	var from := (head + Vector2(-BAR.x / 2.0, -3)).round()
@@ -97,12 +97,25 @@ func _make_room(at: Vector2, half: float) -> Vector2:
 	return box.position + Vector2(half, 10)
 
 
-func _draw_text(at: Vector2, text: String, color: Color) -> void:
+## 꼬리잡기에서는 이름의 글씨와 테두리가 그 사람의 꼬리에 섞인 두 색이다.
+func _name_color(id: int) -> Color:
+	var pair := (_coop.duel as Tail).look_of(id) if _coop.duel is Tail else []
+	return Party.now.color(id) if pair.is_empty() else Tail.COLORS[pair[0]]
+
+
+func _edge_of(id: int) -> Color:
+	var pair := (_coop.duel as Tail).look_of(id) if _coop.duel is Tail else []
+	return UiKit.NIGHT if pair.is_empty() or pair[0] == pair[1] else Tail.COLORS[pair[1]]
+
+
+func _draw_text(at: Vector2, text: String, color: Color, edge := UiKit.NIGHT) -> void:
 	var size := 24
 	var part := 1.0 / Balance.BASE_ZOOM
 	var wide := UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	draw_set_transform(at, 0.0, Vector2.ONE * part)
 	var from := Vector2(roundf(-wide / 2.0), 0)
-	draw_string_outline(UiKit.REGULAR, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, UiKit.NIGHT)
+	if edge != UiKit.NIGHT: # 색 테두리의 바깥을 어둡게 둘러 바닥과 구분한다.
+		draw_string_outline(UiKit.REGULAR, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 14, UiKit.NIGHT)
+	draw_string_outline(UiKit.REGULAR, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, edge)
 	draw_string(UiKit.REGULAR, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	draw_set_transform(Vector2.ZERO)
