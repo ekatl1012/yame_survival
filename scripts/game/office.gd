@@ -7,6 +7,7 @@ signal noted(text: String)
 signal touched(attacker: Enemy) ## 만지지 마: 나를 맞힌 적을 되때린다.
 signal finale ## 고요한 오케스트라
 signal refracted ## 차원 굴절 변이체
+signal departed(spent: int) ## 철도를 걷는 부츠: 티켓을 쓰면 열차가 달린다.
 
 const PEOPLE: Array[String] = ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"]
 
@@ -41,6 +42,8 @@ var _watch_left := 0.0
 var _watch_wait := 0.0
 var _slow_left := 0.0
 var _slow_wait := 0.0
+var _gale := 0.0 ## 가속신발을 신고 이어서 움직인 시간(초)
+var _gale_rest := 0.0 ## 멈춰 있는 시간(초)
 var _grudge_left := 0.0
 var _corpse_used := false
 var _old_lady_used := false
@@ -61,6 +64,7 @@ func step(delta: float, in_danger: bool) -> void:
 		grudge = 0
 	_step_restraint(delta)
 	_step_watch(delta, in_danger)
+	_step_gale(delta)
 	_chance_wait = maxf(_chance_wait - delta, 0.0)
 	if _p.passive("second_chance") > 0.0 and _chance_wait <= 0.0 and not _p.stats.second_chance:
 		_p.stats.second_chance = true
@@ -81,7 +85,7 @@ func step(delta: float, in_danger: bool) -> void:
 			_refraction_wait += Balance.REFRACTION_EVERY
 			refracted.emit()
 	if faith > 0.0:
-		faith = maxf(faith - delta, 0.0)
+		faith = maxf(faith - delta * (Balance.GALE_FAITH if is_full_gale() else 1.0), 0.0)
 		if faith <= 0.0:
 			advent = true
 			noted.emit("강림")
@@ -114,6 +118,33 @@ func _step_watch(delta: float, in_danger: bool) -> void:
 		_slow_left = Balance.SLOW_TIME
 		_slow_wait = Balance.SLOW_TIME_WAIT
 		noted.emit("회중시계")
+
+
+## 화이트나이트 공방제 가속신발: 움직이는 동안 가속이 쌓이고, 멈춰 있으면 사라진다. 강림한 동안에는 멈춰도 남는다.
+func _step_gale(delta: float) -> void:
+	if _p.inventory.effect("gale") <= 0.0:
+		_gale = 0.0
+		return
+	if _p.is_moving:
+		_gale_rest = 0.0
+		_gale = minf(_gale + delta, Balance.GALE_MAX)
+		return
+	_gale_rest += delta
+	if _gale_rest > Balance.GALE_REST and not (advent and _p.techs.passive("white_night") > 0.0):
+		_gale = 0.0
+
+
+func gale() -> int:
+	return floori(_gale + 0.001)
+
+
+func is_full_gale() -> bool:
+	return gale() >= Balance.GALE_MAX
+
+
+## 가속이 최대일 때 스킬 피해에 곱하는 값. ratio는 그 스킬에 붙는 장비 효과
+func gale_power(ratio: float) -> float:
+	return 1.0 + ratio if is_full_gale() else 1.0
 
 
 ## 적의 시간이 흐르는 빠르기
@@ -223,7 +254,7 @@ func speed() -> float:
 		total += Balance.WOLF_SPEED
 	if is_true_patience():
 		total += restraint * Balance.TRUE_RESTRAINT_SPEED
-	return total
+	return total + gale() * _p.inventory.effect("gale")
 
 
 ## 늘 붙어 있는 SPACE 스킬 피해의 증가율
@@ -388,7 +419,10 @@ func on_stagger() -> void:
 	if tickets > 2:
 		_p.restore_mp(ratio)
 	noted.emit("티켓 %d장" % tickets)
+	var spent := tickets
 	tickets = 0
+	if _p.inventory.effect("rail") > 0.0:
+		departed.emit(spent)
 
 
 func on_stagger_end() -> void:

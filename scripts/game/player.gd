@@ -1078,7 +1078,7 @@ func space_power() -> float:
 	if strike() == Techs.BASIC:
 		return 1.0
 	return (1.0 + passive("space_power") + cheonhye.space_power() + office.space_power() + seolui.space_power()) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * terra.owner_power(Techs.STRIKES[strike()].owner) * luna.skill_power(Techs.STRIKES[strike()].owner) * dabi.skill_power(Techs.STRIKES[strike()].owner) * sila.skill_power(Techs.STRIKES[strike()].owner) * remiel.skill_power(Techs.STRIKES[strike()].owner) * siren.sword_power(strike()) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.STRIKES[strike()].owner) * cheonhye.skill_power()
+			* (1.0 + strike_gear("space_power")) * (1.0 + office.grudge * strike_gear("grudge")) * office.gale_power(strike_gear("gale_power")) * terra.owner_power(Techs.STRIKES[strike()].owner) * luna.skill_power(Techs.STRIKES[strike()].owner) * dabi.skill_power(Techs.STRIKES[strike()].owner) * sila.skill_power(Techs.STRIKES[strike()].owner) * remiel.skill_power(Techs.STRIKES[strike()].owner) * siren.sword_power(strike()) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.STRIKES[strike()].owner) * cheonhye.skill_power()
 
 
 ## Q/E/R 스킬 피해의 배수
@@ -1086,7 +1086,7 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.owners(Techs.SKILLS[skill])) * cheonhye.skill_power()
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * office.gale_power(skill_gear("gale_power", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.owners(Techs.SKILLS[skill])) * cheonhye.skill_power()
 
 
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
@@ -1242,7 +1242,7 @@ func use_mp(amount: float) -> bool:
 ## 스킬을 추가할 때는 is_staggered()가 true이면 발동하지 않게 하고, 패시브는 passive()로 읽는다.
 ## 캐슬링으로 아군과 자리를 바꾸거나, 얼룩진 파편을 쓰면 흐트러지지 않는다.
 func stagger() -> void:
-	if taehyeon.unbroken_left > 0.0 or remiel.steady_left > 0.0: # 꺾이지 않는 마음, 마지막 슬롯
+	if taehyeon.unbroken_left > 0.0 or remiel.steady_left > 0.0 or terra.steady_left > 0.0: # 꺾이지 않는 마음, 마지막 슬롯, 부숴지지 않는 옷
 		return
 	if luna.is_holding: # 이미 흐트러져 있고, 무엇으로도 벗어나지 못한다.
 		return
@@ -1340,7 +1340,7 @@ func move_speed() -> float:
 		return 0.0
 	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + sila.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace * Ember.pace()
 	if is_staggered():
-		return base * Balance.STAGGER_SPEED_MULT
+		return base if inventory.effect("rail") > 0.0 else base * Balance.STAGGER_SPEED_MULT
 	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
 	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed() + vector.speed() + dabi.speed() + cheonhye.speed()) * rei.drag() * mable.drag() * siren.drag() * cheonhye.drag() * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * (1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed

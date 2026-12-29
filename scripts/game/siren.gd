@@ -21,17 +21,18 @@ var holy := 0 ## 신성 - 절망
 var free_left := 0.0 ## 소녀의 첫 번째 비밀로 MP를 쓰지 않는 시간
 var has_secret := true ## 이번 웨이브에 아직 흐트러짐을 되돌릴 수 있다.
 var is_fighting := false ## 필드에 적이 있는지. SirenSkills가 매 프레임 채운다.
-var despair := 0 ## 보스가 내게 새긴 [절망]
+var despair := 0 ## 보스가 내게 건 <절망>이 풀릴 때까지 남은 시간(초, 올림). 0이면 없다.
+var despair_left := 0.0
 var weak_left := 0.0 ## 보스의 흑조로 피해가 줄어든 시간
 var lull_left := 0.0 ## 보스의 노래로 느려진 시간
 var sink_left := 0.0 ## 보스의 해협으로 느려진 시간
+var spear_left := 0.0 ## 보스의 청정투척창으로 느려진 시간
 
 var _p: Player
 var _form_left := 0.0
 var _gained := 0 ## 이번 1초 동안 얻은 [신성 - 절망]
 var _gain_left := 0.0
 var _sip_left := 0.0 ## 이번 공격으로 영겁의 회귀자가 더 회복할 수 있는 양
-var _sorrow_wait := 0.0
 
 
 func _init(player: Player) -> void:
@@ -44,6 +45,9 @@ func step(delta: float) -> void:
 	weak_left = maxf(weak_left - delta, 0.0)
 	lull_left = maxf(lull_left - delta, 0.0)
 	sink_left = maxf(sink_left - delta, 0.0)
+	spear_left = maxf(spear_left - delta, 0.0)
+	despair_left = maxf(despair_left - delta, 0.0)
+	despair = ceili(despair_left)
 	_form_left -= delta
 	if _form_left <= 0.0:
 		step_at = 0
@@ -52,11 +56,6 @@ func step(delta: float) -> void:
 		_gained = 0
 	if _p.passive("undefined") > 0.0:
 		_heal_wounds()
-	elif despair > 0:
-		_sorrow_wait -= delta
-		if _sorrow_wait <= 0.0:
-			_sorrow_wait += Balance.SRN_SORROW_EVERY
-			despair -= 1
 	if is_draining():
 		_p.lose_hp(minf(_p.stats.max_hp() * Balance.SRN_RETURN_DRAIN * delta, _p.hp - _p.stats.max_hp() * Balance.SRN_RETURN_LINE))
 
@@ -193,12 +192,17 @@ func _resists() -> bool:
 	return _p.passive("undefined") > 0.0 or _p.werna.wards()
 
 
-func add_despair(count: int) -> void:
-	if _resists():
-		return
-	if despair <= 0:
-		_sorrow_wait = Balance.SRN_SORROW_EVERY
-	despair = mini(despair + count, Balance.SRN_SORROW_MAX)
+## <절망>: 다시 걸리면 처음부터 다시 센다.
+func add_despair(time: float) -> void:
+	if not _resists():
+		despair_left = maxf(despair_left, time * _p.werna.harm_time())
+		despair = ceili(despair_left)
+
+
+## 최대 체력의 ratio만큼을 보호막과 피해 감소로 막을 수 없게 잃는다. only_despair면 <절망>이 있을 때만.
+func grieve(ratio: float, only_despair: bool) -> void:
+	if not only_despair or despair > 0:
+		_p.take_sure_damage(_p.stats.max_hp() * ratio)
 
 
 ## 흑조: 내가 주는 피해가 줄어든다.
@@ -219,8 +223,16 @@ func sink_down(time: float) -> void:
 		sink_left = maxf(sink_left, time * _p.werna.harm_time())
 
 
+## 청정투척창(3페이즈): 창에 꿰여 느려진다.
+func pin(time: float) -> void:
+	if not _resists():
+		spear_left = maxf(spear_left, time * _p.werna.harm_time())
+
+
 func _heal_wounds() -> void:
 	despair = 0
+	despair_left = 0.0
+	spear_left = 0.0
 	weak_left = 0.0
 	lull_left = 0.0
 	sink_left = 0.0
@@ -233,4 +245,4 @@ func hindered() -> float:
 
 ## 이동속도에 곱하는 값
 func drag() -> float:
-	return (1.0 - Balance.SRN_HINDER_LULL if lull_left > 0.0 else 1.0) * (1.0 - Balance.SRN_HINDER_SINK if sink_left > 0.0 else 1.0)
+	return (1.0 - Balance.SRN_HINDER_LULL if lull_left > 0.0 else 1.0) * (1.0 - Balance.SRN_HINDER_SINK if sink_left > 0.0 else 1.0) * (1.0 - Balance.SRN_HINDER_SPEAR if spear_left > 0.0 else 1.0)

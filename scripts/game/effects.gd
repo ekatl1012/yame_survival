@@ -89,6 +89,7 @@ const EXPOSED := preload("res://assets/ui/ill_exposed.png")
 const STAINED := {"light": preload("res://assets/ui/stain_light.png"), "dark": preload("res://assets/ui/stain_dark.png")}
 const RADIANT := preload("res://assets/ui/ill_radiance.png")
 const EVIL := preload("res://assets/ui/ill_evil.png")
+const SNARED := preload("res://assets/ui/ill_snare.png")
 const SOAKED := preload("res://assets/ui/ill_soaked.png")
 const WEAKENED := preload("res://assets/ui/ill_frail.png")
 const AFTERIMAGE := preload("res://assets/ui/ill_afterimage.png")
@@ -512,6 +513,8 @@ func _draw_wounds() -> void:
 		icons.append(Siren.SWAN_ICON)
 	if player.siren.lull_left > 0.0:
 		icons.append(Siren.SONG_ICON)
+	if player.siren.spear_left > 0.0:
+		icons.append(SNARED)
 	if player.siren.despair > 0:
 		var at := player.position + Vector2(0, -50)
 		draw_texture(Siren.DESPAIR_ICON, (at + Vector2(-10, -7)).round())

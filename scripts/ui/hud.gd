@@ -59,6 +59,7 @@ const COUNTERS := {
 	"mat_seal": ["마검의 봉인", preload("res://assets/ui/count_mat_seal.png")],
 	"jin_form": ["소인화, 전인화", preload("res://assets/ui/count_jin_form.png")],
 	"restraint": ["억누름", preload("res://assets/ui/count_restraint.png")],
+	"gale": ["가속", preload("res://assets/ui/count_gale.png")],
 	"anger": ["분함", preload("res://assets/ui/count_anger.png")],
 	"train": ["티켓", preload("res://assets/ui/count_ticket.png")],
 	"blue_star": ["푸른 별", preload("res://assets/ui/count_blue_star.png")],
@@ -498,7 +499,7 @@ func _is_counted(id: String) -> bool:
 		return p.bond.power() > 0.0
 	if id == "bond_guard":
 		return p.bond.guard() > 0.0
-	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id == "ric_pendant" and p.techs.has(id)
+	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id == "ric_pendant" and p.techs.has(id) or id == "plate" and p.inventory.effect("unbreakable") > 0.0
 
 
 func _count(id: String) -> String:
@@ -507,6 +508,7 @@ func _count(id: String) -> String:
 	match id:
 		"shard": return str(_game.player.shards)
 		"harden": return str(_game.player.harden)
+		"gale": return str(office.gale())
 		"train": return str(office.tickets)
 		"star_break": return "%d/%d" % [_game.player.jinyeong.strikes, _game.player.jinyeong.burst_every()]
 		"jin_form": return "%d초" % ceili(_game.player.jinyeong.giant_left if _game.player.jinyeong.is_giant() else _game.player.jinyeong.small_left) if _game.player.jinyeong.is_small() else "-"

@@ -11,6 +11,7 @@ func _init(game: Game, is_copy := false) -> void:
 	_player.office.touched.connect(_on_touched, CONNECT_DEFERRED)
 	_player.office.finale.connect(_on_finale)
 	_player.office.refracted.connect(_on_refracted)
+	_player.office.departed.connect(_on_departed)
 
 
 # --- 야미 ---
@@ -220,6 +221,14 @@ func _on_refracted() -> void:
 	_play("refraction", _middle())
 	for enemy in targets:
 		_strike_extra(enemy, _stats.roll_damage("str", 2, 0.5))
+
+
+## 철도를 걷는 부츠: 바라보는 방향으로 열차가 달려 길 위의 적을 친다.
+func _on_departed(spent: int) -> void:
+	_game.effects.fly("train", _middle(), _player.facing, Balance.RAIL_LENGTH, Balance.RAIL_TIME)
+	_game.shake(4.0)
+	for enemy in _in_front(Balance.RAIL_LENGTH, Balance.RAIL_WIDTH):
+		_strike_extra(enemy, _stats.roll_damage("vit") * spent)
 
 
 func _on_touched(attacker: Enemy) -> void:

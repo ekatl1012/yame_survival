@@ -44,6 +44,8 @@ var _p: Player
 var _bomb_power := 0.0
 var _horn := 0.0 ## 방패 가운데 결연한 사슴의 뿔로 얻은 몫
 var _has_endured := false
+var steady_left := 0.0 ## 부숴지지 않는 옷으로 흐트러지지 않는 시간(초)
+var _has_mended := false ## 이번 웨이브에 부숴지지 않는 옷으로 방패를 다시 채웠다.
 var _idle := 0.0 ## 적을 보면서 피해를 주지 못한 시간(초)
 var _counter_wait := 0.0
 var _stand_wait := 0.0
@@ -73,6 +75,7 @@ func step(delta: float, sees_enemy: bool) -> void:
 	bomb_left = maxf(bomb_left - delta, 0.0)
 	ring_left = maxf(ring_left - delta, 0.0)
 	endure_left = maxf(endure_left - delta, 0.0)
+	steady_left = maxf(steady_left - delta, 0.0)
 	if blessed and (not is_instance_valid(blessed) or blessed.dead):
 		blessed = null
 	if _legacy_left > 0.0:
@@ -104,6 +107,9 @@ func start_wave() -> void:
 	_idle = 0.0
 	seal = Balance.SEAL - int(_p.inventory.effect("seal_start")) if _p.techs.passive("seal") > 0.0 else 0
 	_has_endured = false
+	_has_mended = false
+	steady_left = 0.0
+	add_plate(_p.stats.max_hp() * _p.inventory.effect("unbreakable", "ruhen" if _p.techs.has("ruhen") else ""))
 	for skill in UNSEALS:
 		_p.reset_cooldown(skill)
 	if _p.techs.passive("souls") > 0.0:
@@ -327,7 +333,27 @@ func deflect(amount: float, attacker: Enemy) -> float:
 
 func add_plate(amount: float) -> void:
 	if amount > 0.0:
-		plate = minf(plate + amount, _p.stats.max_hp() * Balance.PLATE_MAX)
+		plate = minf(plate + amount, plate_max())
+
+
+func plate_max() -> float:
+	return _p.stats.max_hp() * (Balance.UNBREAKABLE_MAX if is_unbreakable() else Balance.PLATE_MAX)
+
+
+## 부숴지지 않는 옷의 진가가 깨어났는지
+func is_unbreakable() -> bool:
+	return _p.inventory.effect("true_plate") > 0.0 and _p.techs.passive("stand") > 0.0
+
+
+## 부숴지지 않는 옷: 웨이브마다 한 번, 깨진 방패가 한도까지 다시 찬다.
+func _mend() -> bool:
+	if _has_mended or not is_unbreakable():
+		return false
+	_has_mended = true
+	steady_left = Balance.UNBREAKABLE_STEADY
+	plate = plate_max()
+	noted.emit("부숴지지 않는 옷")
+	return true
 
 
 ## 방패가 막아 준 피해
@@ -344,7 +370,12 @@ func block(amount: float, attacker: Enemy) -> float:
 		_is_solo = false
 		if attacker:
 			solo_broken.emit(attacker)
+	var is_mended := _mend()
 	if _p.passive("stand") <= 0.0 or _stand_wait > 0.0:
+		if is_mended: # 넘친 피해는 다시 찬 방패가 막는다.
+			var rest := minf(plate, amount - blocked)
+			plate -= rest
+			blocked += rest
 		return blocked
 	_stand_wait = Balance.STAND_WAIT
 	_p.heal(maxf(_p.stats.roll("vit") - (amount - blocked) / 5.0, 1.0))
