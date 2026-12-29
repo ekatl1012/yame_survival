@@ -88,6 +88,7 @@ var _find := Vector2.INF ## 보스 리케에게 알린, 바닥에 떨어진 아�
 var _find_wait := 0.0
 var _hud := Hud.new()
 var _screens := CanvasLayer.new()
+var song := SkinSong.new(self) ## 스킨의 노래
 var _emotes := EmoteView.new(self)
 var _honors := HonorView.new(self) ## 머리 위에 띄운 업적명
 var _watch_bar := WatchBar.new() ## 관전하는 동안 뜨는 이름과 화살표 버튼
@@ -252,6 +253,7 @@ func _ready() -> void:
 	add_child(_emotes)
 	add_over_dark(_honors)
 	add_child(ScreenCapture.new())
+	add_child(song)
 	Ember.forget()
 	if Ember.is_here():
 		ember_pot = EmberPot.new(self)
@@ -653,6 +655,7 @@ func quit_life() -> void:
 	_has_quit = true
 	player.give_up()
 	_has_quit = false
+	SaveData.do_deed("quit_life")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -3493,6 +3496,8 @@ func _mark_fall() -> void:
 	if _has_quit:
 		Feats.fall(player.hero.skin(), [], _theme, player.techs, coop == null and _is_alone())
 		return
+	if wave >= Feats.TRIUMPH_WAVE and Waves.trial == "" and not Rush.is_on() and not Modes.is_apart() and not Party.is_rival(): # 최고 웨이브로 남는 판만
+		SaveData.do_deed("fall_300")
 	var killers := [player.last_foe] if is_instance_valid(player.last_foe) else enemies.filter(func(enemy): return enemy.is_boss)
 	var foes: Array[String] = []
 	for enemy: Enemy in killers:

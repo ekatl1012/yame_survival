@@ -8,6 +8,8 @@ signal veiled ## 장막이 끝나거나 깨졌다.
 signal charged ## 찐돈 흉내의 마지막 돌진
 
 const ID := "taehyeon"
+const HELL := "taehyeon_hell" ## [ 영원불멸의 지옥도(진) ]
+const HELL_WAVE := 30 ## 이 웨이브를 넘기면 [ 영원불멸의 지옥도(진) ]의 모습이 피폐해진다.
 const FORMS: Array[String] = ["blood_lance", "blood_lance", "blood_sweep"] ## 찌르기, 찌르기, 휩쓸기
 
 var form := 0 ## 다음에 나갈 혈창의 동작
@@ -32,6 +34,7 @@ func _init(player: Player) -> void:
 
 
 func step(delta: float) -> void:
+	_p.hero.set_worn(Ember.wave > HELL_WAVE)
 	borrowed_left = maxf(borrowed_left - delta, 0.0)
 	feather_wait = maxf(feather_wait - delta, 0.0)
 	if _flow_left > 0.0:

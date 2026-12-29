@@ -7,6 +7,8 @@ const REMIL := ["remiel"]
 ## 벤시인 보스. 과제 내용에는 누구인지 적지 않는다(은숙님).
 const BANSHEES := ["sila", "yukino"]
 
+const TRIUMPH_WAVE := 300 ## "인간승리"를 이루는, 쓰러진 웨이브
+const QUIT_SINCE := 1798536000 ## 즉사 단축키가 나온 때(v2.0.41, 유닉스 시각). 이보다 앞서 저장한 프로필은 단축키로 쓰러진 것일 수 없다.
 const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 
 ## id: 저장에 쓰는 이름(바꾸지 않는다), name: 업적명({nickname}은 플레이어의 닉네임, 정하지 않았으면 nameless), task: 과제 내용
@@ -74,6 +76,8 @@ const LIST: Array[Dictionary] = [
 	{"id": "party", "name": "TRPG는 친구와 함께", "task": "처음으로 멀티 플레이 하기", "deed": "party", "dice": 1},
 	{"id": "dice_low", "name": "불운의 아이콘!", "task": "3연속 주사위 최솟값", "deed": "dice_low", "low": 1},
 	{"id": "dice_high", "name": "행운의 아이콘!", "task": "3연속 주사위 최댓값", "deed": "dice_high", "high": 1},
+	{"id": "quit_life", "name": "1구 7,045간 9,505자 1,221해 7,489경", "task": "즉사 단축키로 즉사", "deed": "quit_life", "dice": 1},
+	{"id": "fall_300", "name": "인간승리", "task": "WAVE %d 이상에서 즉사 단축키 없이 사망" % TRIUMPH_WAVE, "deed": "fall_300", "dice": 1},
 	{"id": "fell_tree_elf", "name": "패륜아", "task": "엘프인 상태로 세계수 부수기", "deed": "fell_tree_elf", "secret": true, "elf_power": 15, "elf_hurt": 5},
 	{"id": "fell_tree", "name": "엘프들의 부모킬러", "task": "엘프가 아닌 상태로 세계수 부수기", "deed": "fell_tree", "secret": true, "elf_power": 10},
 	{"id": "slay_eka", "name": "잘했다, 딸램!", "task": "이음 스킨을 입고 에카 쓰러뜨리기", "deed": "slay_eka", "slay": [{"skins": ["ieum"], "foes": ["eka"]}], "who": "ieum", "secret": true, "mourn_power": 10},
@@ -117,6 +121,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "stars_nahia", "name": "이곳이 나의, 히어로 아카데미아니까.", "task": "한 판에 나히아의 별 전부 열기", "stars": "nahia"},
 	{"id": "stars_taedok", "name": "쌓은 설화와 이야기, 그것들이 너가 되는 것.", "task": "한 판에 태독시의 별 전부 열기", "stars": "taedok"},
 	{"id": "stars_all", "name": "우리의 TRPG", "task": "한 판에 모든 테크의 모든 별 전부 열기", "stars": "all", "fate": 1},
+	{"id": "hell_true", "name": "영원불멸의 지옥도", "task": "업적 \"1구 7,045간 9,505자 1,221해 7,489경\"과 \"인간승리\" 달성", "deeds": ["quit_life", "fall_300"], "who": "taehyeon", "skin_gift": "taehyeon_hell"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
@@ -235,6 +240,16 @@ static func has_stars(feat: Dictionary, techs: TechTree) -> bool:
 	if not feat.has("stars") or not (feat.stars == "all" or techs.has(feat.stars)):
 		return false
 	return _has_all(feat, techs.opened().size(), techs.has)
+
+
+## 업적이 생기기 전에 저장한 프로필에 "인간승리"를 이룬 판이 있는지
+static func has_old_fall() -> bool:
+	return SaveData.records.any(func(record):
+		var wave := int(record.get("wave", 0))
+		if wave < TRIUMPH_WAVE or wave > SaveData.best_wave or record.get("trial", "") != "" or record.get("play", "") != "": # 최고 웨이브로 남은 판만
+			return false
+		var date := str(record.get("date", ""))
+		return date.length() == 16 and Time.get_unix_time_from_datetime_string(date + ":00") - int(Time.get_time_zone_from_system().bias) * 60 < QUIT_SINCE)
 
 
 ## 업적이 생기기 전에 저장한 프로필 가운데 그 업적의 별을 모두 연 것이 있는지. 게임을 켤 때만 본다.

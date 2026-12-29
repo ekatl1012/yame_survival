@@ -67,6 +67,7 @@ const SHEETS := {
 	"baek_aura": [7, 0.3], "baek_sword": [7, 0.3], "baek_sword2": [7, 0.3], "baek_space_line": [6, Balance.SPACE_WIND], "baek_space": [10, 0.6], "baek_scar": [9, 0.6], "baek_iai": [7, 0.32], "baek_crescent": [6, 0.32], "baek_cut": [7, 0.34], "baek_burst": [9, 0.55], "baek_rift": [14, Balance.WHEEL_TIME], "baek_rift_burst": [8, 0.45], "baek_shrink": [9, 0.5], "baek_giant": [10, 0.65], "baek_slash": [7, 0.3],
 	"contract_ao": [12, 0.5], "contract_aka": [12, 0.6], "wings_glory": [10, 0.6],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
+	"hell_lance": [7, 0.3], "hell_sweep": [7, 0.32], "hell_dash": [6, 0.26], "hell_bite": [7, 0.36], "hell_spill": [6, 0.34], "hell_thorn": [8, 0.45], "hell_chain": [8, 0.45], "hell_spear": [8, 0.42], "hell_veil": [8, 0.5], "hell_burst": [7, 0.4], "hell_charge": [8, 0.45], "hell_allure": [8, 0.7], "hell_feather": [2, 0.35],
 }
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
@@ -124,8 +125,8 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 		var sheet := player.luna.sheet(kind)
 		if not gray and player.hero.fx(sheet) != sheet: # 커서 몸을 가리므로 뒤에 그린다.
 			sheet = player.hero.fx(sheet)
-			if kind.begins_with("yukhap") or kind == "jin_aura": # 몸을 가리지 않아 그대로 앞에 그린다.
-				play(sheet, at, angle, size, false, kind == "jin_aura" and direction.x < 0.0)
+			if kind.begins_with("yukhap") or kind == "jin_aura" or kind in Taehyeon.FORMS: # 몸을 가리지 않아 그대로 앞에 그린다.
+				play(sheet, at, angle, size, false, turn % 2 == 1 if kind in Taehyeon.FORMS else kind == "jin_aura" and direction.x < 0.0)
 				return
 			play_behind(sheet, at, size, false, Color.WHITE, angle)
 			if SHEETS.has(sheet + "_top"): # 몸의 앞에 겹쳐 그리는 몫

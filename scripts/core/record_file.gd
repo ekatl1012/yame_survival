@@ -7,7 +7,7 @@ const NAME := "yame_record.json"
 const BEFORE := ".before_import" ## 불러오기 직전의 기록을 남겨 두는 이름
 const SALT := "yame-record"
 ## 옮기지 않는 것: 이 컴퓨터에서 고른 설정
-const LEFT_OUT: Array[String] = ["keys", "hides_hp", "auto_extract", "star_seen"]
+const LEFT_OUT: Array[String] = ["keys", "hides_hp", "song_volume", "auto_extract", "star_seen"]
 
 
 ## 파일에 적을 글

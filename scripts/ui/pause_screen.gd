@@ -25,6 +25,8 @@ func _ready() -> void:
 	var resume := UiKit.button("계속하기", queue_free, 360, true)
 	v.add_child(resume)
 	v.add_child(UiKit.button("키 바꾸기", _change_keys, 360))
+	if _game.song.song:
+		v.add_child(_game.song.button(360))
 	if _game.can_save():
 		v.add_child(UiKit.button("저장하고 나가기", _save_and_leave, 360))
 		_note.text = _hint()
@@ -59,6 +61,8 @@ func _ask_party(is_leaving: bool) -> void:
 	_page.add_child(stay)
 	if not is_leaving:
 		_page.add_child(UiKit.button("키 바꾸기", _change_keys, 360))
+		if _game.song.song:
+			_page.add_child(_game.song.button(360))
 	var can_save := _game.coop.keeper != null and _game.coop.keeper.can_save()
 	if is_leaving and can_save:
 		_page.add_child(UiKit.button("저장하고 나가기", _pick_slot, 360))

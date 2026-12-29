@@ -18,6 +18,15 @@ func _init(game: Game, is_copy := false) -> void:
 	taehyeon.charged.connect(_charge)
 
 
+## 입은 스킨에 맞는 연출. 공운루가 베낀 것은 본래 모습이다.
+func _look(sheet: String) -> String:
+	return sheet if _is_copy else _player.hero.fx(sheet)
+
+
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(_look(sheet), at, angle, size, gray, mirrored)
+
+
 # --- SPACE ---
 
 ## SPACE 공격을 할 때마다 부른다.
@@ -69,7 +78,7 @@ func _open_vein(skill: String) -> Array[float]:
 
 ## 체력을 치른다. 맞은 적이 있으면 흐르는 피로 되찾는다.
 func _pay(spent: float, has_hit: bool) -> void:
-	_game.effects.play("blood_spill", _middle())
+	_game.effects.play(_look("blood_spill"), _middle())
 	_player.lose_hp(spent)
 	if has_hit and not _is_copy:
 		_player.taehyeon.flow_back(spent)
@@ -117,11 +126,11 @@ func _cast_blood_rain() -> void:
 
 func _cast_blood_veil() -> void:
 	var spent := _player.taehyeon.blood_cost("blood_veil")
-	_game.effects.play("blood_spill", _middle())
+	_game.effects.play(_look("blood_spill"), _middle())
 	_player.lose_hp(spent)
 	_player.raise_shield(spent * Balance.VEIL_SHIELD, Balance.VEIL_TIME)
 	_player.taehyeon.veil_left = Balance.VEIL_TIME
-	_game.effects.play("blood_veil", _middle())
+	_game.effects.play(_look("blood_veil"), _middle())
 
 
 func _burst_veil() -> void:
@@ -142,7 +151,7 @@ func _cast_false_don() -> void:
 	if _player.is_staggered():
 		return
 	_player.taehyeon.start_don()
-	_game.flash(Color("6c0c18"), 0.3, 0.35)
+	_game.flash(Color("0a0206") if _is_dark() else Color("6c0c18"), 0.3, 0.35)
 	_play("blood_burst", _middle(), 0.0, 0.9)
 
 
@@ -159,6 +168,11 @@ func _charge() -> void:
 		_hit("false_don", enemy, _stats.roll_damage("str") * power, _player.facing * 260.0)
 
 
+## [ 영원불멸의 지옥도(진) ]을 입으면 피가 검다.
+func _is_dark() -> bool:
+	return not _is_copy and _player.hero.costume == Taehyeon.HELL
+
+
 # --- 이카로스의 날개 ---
 
 ## F: 깃털을 사방에 흩뿌린다. 테크 없이도 쓸 수 있다.
@@ -168,7 +182,7 @@ func scatter_feathers() -> void:
 		return
 	taehyeon.feather_wait = Balance.FEATHER_EVERY
 	for i in Balance.FEATHERS:
-		_game.effects.fly("feather", _middle(), Vector2.from_angle(TAU * i / Balance.FEATHERS), Balance.FEATHER_REACH, 0.35)
+		_game.effects.fly(_look("feather"), _middle(), Vector2.from_angle(TAU * i / Balance.FEATHERS), Balance.FEATHER_REACH, 0.35)
 	var best: String = "str"
 	for stat: String in ["agi", "mag"]:
 		if _player.stats.total(stat) > _player.stats.total(best):
@@ -194,7 +208,7 @@ func _process(delta: float) -> void:
 	if enemy:
 		_allure_wait = Balance.ALLURE_EVERY
 		enemy.stun(Balance.ALLURE_TIME)
-		_game.effects.play("allure", enemy.position + Vector2(0, -enemy.height() - 6.0))
+		_game.effects.play(_look("allure"), enemy.position + Vector2(0, -enemy.height() - 6.0))
 
 
 func _draw() -> void:
@@ -202,7 +216,9 @@ func _draw() -> void:
 	if _is_copy or _player.taehyeon.don_left <= 0.0:
 		return
 	# 발밑을 도는 피바람
+	var dark := Color("050207") if _is_dark() else Color("7a0c1c")
+	var bright := Color("4a0914") if _is_dark() else BLOOD
 	for i in 14:
 		var turn := _game.elapsed * 5.0 + TAU * i / 14.0
 		var at := _player.position + Vector2.from_angle(turn) * Vector2(15.0 + i % 3 * 3.0, 6.0 + i % 3)
-		draw_rect(Rect2(at.round(), Vector2(3, 1) if i % 2 == 0 else Vector2(2, 2)), Color("7a0c1c") if i % 2 == 0 else BLOOD)
+		draw_rect(Rect2(at.round(), Vector2(3, 1) if i % 2 == 0 else Vector2(2, 2)), dark if i % 2 == 0 else bright)

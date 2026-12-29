@@ -5,7 +5,7 @@ extends RefCounted
 const PEOPLE := 5 ## 사람 그림의 장면 수. 서기, 걷기, 준비, 공격, 흐트러짐
 const PIECES := 3 ## 체스 기물 그림의 장면 수. 서기, 준비, 공격
 
-## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사(*별표*로 감싸면 기울임), fx는 이 스킨을 입으면 바뀌는 연출의 그림, crown은 머리 위로 솟은 무기가 있을 때 머리끝이 그림의 위에서 몇 번째 도트인지, face는 얼굴이 가운데에 없을 때 얼굴 칸의 왼쪽 위, threads는 가는 실이나 오선에 외곽선을 두르지 않을지이다.
+## 갈래의 첫 별 id -> 스킨. id가 별과 다르면 star에 적는다. base는 업적으로 얻는 다른 모습의 본래 스킨이고, 동작과 인물은 그것을 따른다. lines는 얻으면 스킨 탭에 보이는 대사(*별표*로 감싸면 기울임), fx는 이 스킨을 입으면 바뀌는 연출의 그림, song은 입은 사람이 있는 판에서 모두에게 들리는 노래(SkinSong), crown은 머리 위로 솟은 무기가 있을 때 머리끝이 그림의 위에서 몇 번째 도트인지, face는 얼굴이 가운데에 없을 때 얼굴 칸의 왼쪽 위, threads는 가는 실이나 오선에 외곽선을 두르지 않을지이다.
 const LIST := {
 	"sword": {"name": "폰(검)", "sheet": preload("res://assets/sprites/pawn_sword.png"), "frames": PIECES},
 	"spear": {"name": "폰(창)", "sheet": preload("res://assets/sprites/pawn_spear.png"), "frames": PIECES},
@@ -76,6 +76,8 @@ const LIST := {
 		"lines": ["작디 작은 곳에서 만나신 나의 스승.", "그 길을 제가 이을 테니,", "한 없이 작은 문파더라도, 가장 위대하도록."]},
 	"yehyeon": {"name": "이예현", "sheet": preload("res://assets/sprites/boss_yehyeon.png"), "frames": PEOPLE},
 	"taehyeon": {"name": "이태현", "sheet": preload("res://assets/sprites/boss_taehyeon.png"), "frames": PEOPLE},
+	"taehyeon_hell": {"name": "이태현 - [ 영원불멸의 지옥도(진) ]", "sheet": preload("res://assets/sprites/boss_taehyeon_hell.png"), "frames": PEOPLE, "base": "taehyeon", "wisps": true, "song": "res://assets/music/last_survivor.ogg",
+		"fx": {"blood_lance": "hell_lance", "blood_sweep": "hell_sweep", "blood_dash": "hell_dash", "blood_bite": "hell_bite", "blood_spill": "hell_spill", "blood_thorn": "hell_thorn", "blood_chain": "hell_chain", "blood_spear": "hell_spear", "blood_veil": "hell_veil", "blood_burst": "hell_burst", "blood_charge": "hell_charge", "allure": "hell_allure", "feather": "hell_feather"}},
 	"rin": {"name": "시로가네 린", "sheet": preload("res://assets/sprites/boss_rin.png"), "frames": PEOPLE},
 	"rin_mask": {"name": "시로가네 린(가면)", "sheet": preload("res://assets/sprites/boss_rin_mask.png"), "frames": PEOPLE, "star": "rin"},
 	"rei": {"name": "키리사키 레이", "sheet": preload("res://assets/sprites/skin_rei.png"), "frames": PEOPLE},

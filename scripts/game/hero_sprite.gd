@@ -265,6 +265,11 @@ const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: �
 const OPEN_WINGS := {"sheet": preload("res://assets/sprites/boss_damyeon_wings_open.png"), "moves": "res://assets/sprites/move_damyeon_wings_open.png"} ## 눈을 가린 날개를 펼친 이담연
 const OPENING := {"moves": ["unveil"], "wind": 0.4} ## 눈을 가린 날개가 펼쳐지는 동작
 const OTHER_FORMS := {"damyeon_wings": OPEN_WINGS, "ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "jinyeong_baekcheong": SMALL_BAEKCHEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
+const HELL_FORMS := { ## [ 영원불멸의 지옥도(진) ]의 다른 모습. w: 30웨이브를 넘긴 모습, s: 이진영의 소인화로 작아진 모습
+	"w": {"sheet": preload("res://assets/sprites/boss_taehyeon_hell_w.png"), "moves": "res://assets/sprites/move_taehyeon_hell_w.png"},
+	"s": {"sheet": preload("res://assets/sprites/boss_taehyeon_hell_s.png"), "moves": "res://assets/sprites/move_taehyeon_hell_s.png"},
+	"ws": {"sheet": preload("res://assets/sprites/boss_taehyeon_hell_ws.png"), "moves": "res://assets/sprites/move_taehyeon_hell_ws.png"},
+}
 signal posed(skill: String) ## 자세를 바꿨다. 다인전에서 다른 사람에게 알린다. 그냥 공격이면 "", 멈췄으면 "-"
 
 const SMALL_SIZE := 0.4 ## 소인화한 다른 모습의 크기
@@ -308,6 +313,7 @@ var _is_slaying := false ## 도살의 시간이나 강림 동안인지
 var _swords := {} ## 마티아스가 들고 있는 검의 동작 그림. 경로 -> 그림. 뒤에서 불러오는 중이면 null
 var _sword := 0 ## 마티아스가 멘 레바테인의 모습. MATTHIAS_SWORDS의 차례
 var _is_small := false ## 소인화로 작아져 있는지
+var _is_worn := false ## 웨이브를 많이 넘겨 피폐해졌는지. [ 영원불멸의 지옥도(진) ]만 모습이 바뀐다.
 var _is_bare := false
 var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
 
@@ -353,6 +359,11 @@ func set_look(look: Dictionary) -> void:
 	_dress()
 	_own = str(look.get("costume", ""))
 	_wear(_lent if _lent else _own)
+
+
+## 잠깐 바뀐 모습(사도)이 아니라 입고 있는 스킨
+func own_costume() -> String:
+	return _own
 
 
 ## 백야상주를 입은 사람을 따르는 동안에는 자기 스킨 대신 사도의 모습이 된다. 겉모습만 바뀐다.
@@ -694,12 +705,17 @@ func sword() -> int:
 
 
 func _fit() -> void:
-	var is_drawn := Skins.base(costume) == Jinyeong.ID
+	var is_drawn := Skins.base(costume) == Jinyeong.ID or costume == Taehyeon.HELL
 	var size := Vector2.ONE * (SMALL_SIZE if _is_small and not is_drawn else 1.0)
 	for part: Node2D in [_layers, _skin, _motion, _eye, _embers]:
 		if part:
 			part.scale = size
-	if is_drawn:
+	if costume == Taehyeon.HELL:
+		_skin.texture = Skins.LIST[costume].sheet if _hell_form().is_empty() else HELL_FORMS[_hell_form()].sheet
+		if _motion:
+			_kept = [_hell_moves(_is_worn, false), _hell_moves(_is_worn, true)]
+			_motion.texture = _kept[int(_is_small)]
+	elif is_drawn:
 		_skin.texture = OTHER_FORMS[costume].sheet if _is_small else Skins.LIST[costume].sheet
 		if _motion:
 			_motion.texture = load(OTHER_FORMS[costume].moves) if _is_small else SkinMoves.sheet(costume)
@@ -711,6 +727,26 @@ func _fit() -> void:
 		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
 		if _motion:
 			_motion.texture = load(SLAY_YEHYEON.moves) if _is_slaying else SkinMoves.sheet(Yehyeon.ID)
+
+
+func _hell_form() -> String:
+	return ("w" if _is_worn else "") + ("s" if _is_small else "")
+
+
+static func _hell_moves(worn: bool, small: bool) -> Texture2D:
+	var form := ("w" if worn else "") + ("s" if small else "")
+	return SkinMoves.sheet(Taehyeon.HELL) if form.is_empty() else load(HELL_FORMS[form].moves)
+
+
+## 30웨이브를 넘겼는지. [ 영원불멸의 지옥도(진) ]의 모습이 피폐해진다.
+func set_worn(on: bool) -> void:
+	if on != _is_worn:
+		_is_worn = on
+		_fit()
+
+
+func is_worn() -> bool:
+	return _is_worn
 
 
 ## 도살의 시간과 강림: 이예현의 눈빛과 칼날이 진홍색이 된다.
