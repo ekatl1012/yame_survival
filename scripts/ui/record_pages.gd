@@ -9,8 +9,12 @@ const LINES_WIDTH := 100
 const HINT_WIDTH := 204
 const HONOR_WIDTH := 204
 const FILTERS := ["전체", "깬 것", "안 깬 것"]
+const FAVORITE := preload("res://assets/ui/star_big.png")
+const FAVORITE_TINT := Color("ff9fc0") ## TABLE의 즐겨찾기와 같은 색
+const SORTS := ["최근", "웨이브", "레벨", "이름"]
 
 static var _open := 0 ## 마지막으로 펼친 탭
+static var _sort := 0 ## 고른 SORTS의 자리
 
 var _tabs := UiKit.row(8)
 var _pages: Array[Control] = []
@@ -25,9 +29,10 @@ var _groups := {} ## 소제목 -> 그 아래의 업적들
 var _nothing := UiKit.title("맞는 업적이 없습니다", 24, UiKit.MUTED)
 var _feat_scroll: ScrollContainer
 var _profile_page := _page()
-var _picks: Array[Button] = [] ## 저장한 프로필을 고르는 버튼들
+var _picks := {} ## 전적의 자리 -> 저장한 프로필을 고르는 버튼
 var _picked := 0 ## 펼친 프로필의 자리
 var _holder: VBoxContainer ## 펼친 프로필이 놓이는 곳
+var _favor: Button ## 펼친 프로필을 즐겨찾기에 넣고 빼는 버튼
 var _name_field: LineEdit ## 펼친 프로필의 이름. 저장한 프로필이 없으면 null
 
 
@@ -98,33 +103,103 @@ func _fill_profiles(picked := 0) -> void:
 		return
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 14)
-	var scroll := _scroll(list, 292)
+	var scroll := _scroll(list, 238)
 	_holder = VBoxContainer.new()
 	_holder.custom_minimum_size = Vector2(768, 408)
 	_make_name_field()
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = 330
 	side.add_theme_constant_override("separation", 10)
-	for one: Control in [scroll, _name_field, _erase_button()]:
+	for one: Control in [_sort_row(), scroll, _name_field, UiKit.row(10, [_favor_button(picked), _erase_button()])]:
 		side.add_child(one)
 	_profile_page.add_child(UiKit.row(20, [side, _holder]))
 	var group := ButtonGroup.new()
 	_picks.clear()
-	for i in SaveData.records.size():
+	for i in _order():
 		var b := UiKit.button(_pick_text(SaveData.records[i]), _pick.bind(i))
 		b.add_theme_font_override("font", UiKit.REGULAR)
 		b.add_theme_font_size_override("font_size", 24)
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.toggle_mode = true
+		if _is_favorite(SaveData.records[i]):
+			b.icon = FAVORITE
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 34)
+			for state in ["normal", "hover", "focus"]:
+				b.add_theme_color_override("icon_%s_color" % state, FAVORITE_TINT)
 		b.button_group = group
 		b.button_pressed = i == picked
 		list.add_child(b)
-		_picks.append(b)
+		_picks[i] = b
 	_pick(picked)
-	if picked > 0: # 지운 자리가 보이게 내린다.
+	if is_inside_tree(): # 펼친 프로필이 보이게 내린다.
 		await get_tree().process_frame
-		if is_instance_valid(scroll) and is_instance_valid(_picks[picked]):
+		if is_instance_valid(scroll) and is_instance_valid(_picks.get(picked)):
 			scroll.ensure_control_visible(_picks[picked])
+
+
+## 목록에 놓는 차례대로 전적의 자리. 즐겨찾기가 먼저이고, 값이 같으면 나중에 저장한 것이 먼저다.
+static func _order() -> Array:
+	var order := range(SaveData.records.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var one: Dictionary = SaveData.records[a]
+		var two: Dictionary = SaveData.records[b]
+		if _is_favorite(one) != _is_favorite(two):
+			return _is_favorite(one)
+		match SORTS[_sort]:
+			"웨이브", "레벨":
+				var key := "wave" if SORTS[_sort] == "웨이브" else "level"
+				if int(one.get(key, 1)) != int(two.get(key, 1)):
+					return int(one.get(key, 1)) > int(two.get(key, 1))
+			"이름": # 이름을 붙이지 않은 것은 뒤에 둔다.
+				if _name_of(one) != _name_of(two):
+					return _name_of(two) == "" or _name_of(one) != "" and _name_of(one).naturalnocasecmp_to(_name_of(two)) < 0
+		return a < b)
+	return order
+
+
+static func _is_favorite(record: Dictionary) -> bool:
+	return bool(record.get("fav", false))
+
+
+## 저장한 프로필을 늘어놓는 차례를 고르는 버튼들
+func _sort_row() -> HBoxContainer:
+	var row := UiKit.row(6)
+	for i in SORTS.size():
+		var b := _side_button(SORTS[i], func():
+			_keep_name()
+			_sort = i
+			_fill_profiles(_picked))
+		b.theme_type_variation = "PrimaryButton" if i == _sort else ""
+		row.add_child(b)
+	return row
+
+
+func _favor_button(index: int) -> Button:
+	_favor = _side_button("", func():
+		_keep_name()
+		if SaveData.favor_record(_picked, not _is_favorite(SaveData.records[_picked])):
+			_fill_profiles(_picked)
+		else:
+			_favor.text = "넣지 못했습니다")
+	_mark_favor(index)
+	return _favor
+
+
+func _mark_favor(index: int) -> void:
+	var on := _is_favorite(SaveData.records[index])
+	_favor.text = "즐겨찾기 빼기" if on else "즐겨찾기"
+	_favor.theme_type_variation = "PrimaryButton" if on else ""
+
+
+## 왼쪽 줄에 나란히 놓는 작은 버튼
+func _side_button(text: String, action: Callable) -> Button:
+	var b := UiKit.button(text, action, 0)
+	b.custom_minimum_size.y = 44
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_font_override("font", UiKit.REGULAR)
+	return b
 
 
 func _pick(index: int) -> void:
@@ -134,6 +209,7 @@ func _pick(index: int) -> void:
 		old.queue_free()
 	_holder.add_child(ProfilePanel.new(SaveData.records[index]))
 	_name_field.text = _name_of(SaveData.records[index])
+	_mark_favor(index)
 
 
 func _make_name_field() -> void:
@@ -163,10 +239,7 @@ func _keep_name() -> void:
 
 ## 실수로 지우지 않게 두 번 눌러야 지워지고, 다른 곳을 누르면 처음으로 돌아간다.
 func _erase_button() -> Button:
-	var erase := UiKit.button("", Callable())
-	erase.custom_minimum_size.y = 44
-	erase.add_theme_font_size_override("font_size", 24)
-	erase.add_theme_font_override("font", UiKit.REGULAR)
+	var erase := _side_button("", Callable())
 	var ask := func(is_asking: bool):
 		erase.set_meta("asks", is_asking)
 		erase.text = "정말 지우기" if is_asking else "지우기"
@@ -174,10 +247,12 @@ func _erase_button() -> Button:
 	ask.call(false)
 	erase.focus_exited.connect(ask.bind(false))
 	erase.pressed.connect(func():
+		var at := _order().find(_picked) # 지우면 목록에서 그 자리에 올라온 것을 펼친다.
 		if not erase.get_meta("asks"):
 			ask.call(true)
 		elif SaveData.erase_record(_picked):
-			_picked = clampi(_picked, 0, maxi(SaveData.records.size() - 1, 0))
+			var order := _order()
+			_picked = order[clampi(at, 0, order.size() - 1)] if order else 0
 			_fill_profiles(_picked)
 		else:
 			ask.call(false)

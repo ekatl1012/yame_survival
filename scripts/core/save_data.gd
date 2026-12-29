@@ -301,6 +301,23 @@ func _name_record(record: Dictionary, name: String) -> void:
 		record.name = name
 
 
+## 저장한 프로필을 즐겨찾기에 넣거나 뺀다. 파일에 남기지 못하면 되돌리고 false
+func favor_record(index: int, on: bool) -> bool:
+	var record: Dictionary = records[index]
+	var before: Variant = record.get("fav")
+	if on:
+		record.fav = true
+	else:
+		record.erase("fav")
+	if save_file():
+		return true
+	if before == null:
+		record.erase("fav")
+	else:
+		record.fav = before
+	return false
+
+
 ## 저장한 프로필을 지운다. 최고 웨이브는 따로 적어 두어서 줄지 않는다. 파일에 남기지 못하면 되돌리고 false
 func erase_record(index: int) -> bool:
 	var record: Dictionary = records.pop_at(index)
@@ -657,7 +674,10 @@ func join_record(other: Dictionary) -> bool:
 static func _blend(old: Dictionary, now: Dictionary) -> Dictionary:
 	var both := old.duplicate(true)
 	for key: String in now:
-		if both.get(key) is Array and now[key] is Array:
+		if key == "records" and both.get(key) is Array and now[key] is Array: # 이름이나 즐겨찾기만 다른 것은 같은 프로필이다.
+			var known: Array = now[key].map(_bare_record)
+			both[key] = now[key] + both[key].filter(func(one): return _bare_record(one) not in known)
+		elif both.get(key) is Array and now[key] is Array:
 			both[key] = now[key] + both[key].filter(func(one): return one not in now[key])
 		elif both.get(key) is Dictionary and now[key] is Dictionary:
 			if key == "boss_times":
@@ -669,6 +689,15 @@ static func _blend(old: Dictionary, now: Dictionary) -> Dictionary:
 		elif not both.has(key) or now[key] is String and now[key] != "":
 			both[key] = now[key]
 	return both
+
+
+static func _bare_record(record: Variant) -> Variant:
+	if not record is Dictionary:
+		return record
+	var bare: Dictionary = record.duplicate()
+	bare.erase("name")
+	bare.erase("fav")
+	return bare
 
 
 ## 보스마다 더 빠른 기록을 남긴다.
