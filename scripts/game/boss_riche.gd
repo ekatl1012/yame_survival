@@ -81,16 +81,13 @@ func status() -> String:
 		return "보호막 %d%%" % ceili(_shield / _shield_most * 100.0)
 	if _flee > 0.0:
 		return "도망 %d초" % ceili(_flee)
-	return "멈춤 %d초" % ceili(_daze) if _daze > 0.0 else "빼앗은 스탯 %d" % taken if taken > 0 else ""
+	if _daze > 0.0:
+		return "멈춤 %d초" % ceili(_daze)
+	return "빼앗은 아이템 %d, 스탯 %d" % [stolen.size(), taken] if taken > 0 or not stolen.is_empty() else ""
 
 
 func status_icon() -> String:
 	return "ric_loot"
-
-
-func pips() -> Vector2i:
-	var most: int = Balance.RIC_BOSS_ITEM_MAX.y if trial else Balance.RIC_BOSS_ITEM_MAX.x
-	return Vector2i(mini(stolen.size(), most), most)
 
 
 ## 빼앗은 만큼 아프다.

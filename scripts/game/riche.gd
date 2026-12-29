@@ -201,7 +201,7 @@ func dig() -> Array[Dictionary]:
 func rob(is_trial: bool) -> void:
 	var id := ""
 	if randf() < (Balance.RIC_BOSS_ITEM if _relics().is_empty() else Balance.RIC_BOSS_RELIC):
-		id = _snatch(is_trial)
+		id = _snatch()
 	var amount := _drain(is_trial) if randf() < _pick(Balance.RIC_BOSS_STAT, is_trial) else 0
 	if id != "" or amount > 0:
 		robbed.emit(id, amount)
@@ -212,9 +212,7 @@ static func _pick(pair: Variant, is_trial: bool) -> Variant:
 
 
 ## 유물을 먼저, 없으면 장착한 것, 그것도 없으면 가방의 것을 빼앗긴다.
-func _snatch(is_trial: bool) -> String:
-	if loot.size() >= _pick(Balance.RIC_BOSS_ITEM_MAX, is_trial):
-		return ""
+func _snatch() -> String:
 	var worn: Array = _p.inventory.equipment.values()
 	var bag: Array = _p.inventory.items
 	var picks := _relics()
@@ -335,7 +333,7 @@ func _touch(trap: Dictionary) -> void:
 		"bait":
 			burst.emit(trap.at)
 			noted.emit("미끼 아이템")
-			var id := _snatch(trap.trial)
+			var id := _snatch()
 			if id != "":
 				robbed.emit(id, 0)
 

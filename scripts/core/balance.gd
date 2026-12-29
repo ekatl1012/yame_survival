@@ -2586,7 +2586,6 @@ const RIC_BOAST := 2.0 ## 스킨: 전설이나 특이 아이템을 얻고 자랑
 # --- 보스 리케 옐바냐 ---
 const RIC_BOSS_RELIC := 0.9 ## 빼앗기: 맞았을 때 유물을 빼앗을 확률
 const RIC_BOSS_ITEM := 0.6 ## 유물이 없을 때 다른 아이템을 빼앗을 확률
-const RIC_BOSS_ITEM_MAX := Vector2i(5, 8)
 const RIC_BOSS_STAT := Vector2(0.7, 1.0)
 const RIC_BOSS_STAT_SHARE := Vector2(0.1, 0.15) ## 한 번에 빼앗는 스탯의 비율(보통, 시련)
 const RIC_BOSS_STAT_MAX := Vector2(0.4, 0.6) ## 싸움을 시작할 때의 값에서 빼앗을 수 있는 비율
