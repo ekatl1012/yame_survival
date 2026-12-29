@@ -323,7 +323,7 @@ func _echo(from: Vector2, to: Vector2) -> void:
 	danger.warn_shape(self, DangerShape.line(from, to, Balance.CHH_BOSS_SUNSAL_HALF), Balance.CHH_SUNSAL_LATE, func(fighters: Array[Fighter]):
 		_show_cut(from, to)
 		for fighter in fighters:
-			fighter.take_damage(Piece.dice(1, damage * Balance.CHH_BOSS_SUNSAL_POWER * _against(fighter)), self))
+			fighter.take_damage(Piece.dice(1, damage * heft(Balance.CHH_BOSS_SUNSAL_POWER) * _against(fighter)), self))
 	danger.zones[-1]["echo"] = true
 
 

@@ -102,7 +102,7 @@ func step(delta: float) -> void:
 	_show(delta, way, reach)
 	for person in _player.people():
 		if is_moving and _hand.shape.has(person.position):
-			person.take_damage(Piece.dice(1, _her.damage * 2.4), _her)
+			person.take_damage(Piece.dice(1, _her.damage * _her.heft(2.4)), _her)
 	if _left <= 0.0:
 		stop()
 

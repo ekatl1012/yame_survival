@@ -460,7 +460,7 @@ func _strike_down(fighters: Array[Fighter], ratio: float, show: Callable, after:
 		var target := _player
 		if fighter is Player: # 다인전에서는 맞은 사람마다 그 사람을 노린 것처럼 한다.
 			_player = fighter
-		_rolled = Piece.dice(1, damage * ratio * _against(fighter))
+		_rolled = Piece.dice(1, damage * heft(ratio) * _against(fighter))
 		if fighter.take_damage(_rolled, self):
 			hit_player = hit_player or fighter == target
 			if after.is_valid():

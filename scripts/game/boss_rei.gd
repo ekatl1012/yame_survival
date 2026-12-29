@@ -229,7 +229,7 @@ func _turn_allies() -> void:
 		danger.warn_shape(self, DangerShape.line(from, from + way * 90.0, 7.0), ALLY_TIME, func(fighters: Array[Fighter]):
 			_effects.line(from + CHEST * 0.5, way, 90.0, Color("d8d8e0"))
 			if _player in fighters:
-				_player.take_damage(Piece.dice(1, damage), self))
+				_player.take_damage(Piece.dice(1, damage * heft(1.0)), self))
 
 
 func _quirk() -> void:

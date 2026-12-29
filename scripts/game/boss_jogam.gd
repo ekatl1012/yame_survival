@@ -59,7 +59,7 @@ func _passive_step(delta: float) -> void:
 	_hand.shape = DangerShape.line(center, center + Vector2.from_angle(_angle) * HAND_LENGTH, HAND_WIDTH)
 	for person in _player.people():
 		if _sweep < SWEEP_TIME and _hand.shape.has(person.position):
-			person.take_damage(Piece.dice(1, damage * 3.0), self)
+			person.take_damage(Piece.dice(1, damage * heft(3.0)), self)
 	if _sweep <= 0.0:
 		_remove_hand()
 

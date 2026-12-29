@@ -736,7 +736,7 @@ func _clear_prayers() -> void:
 func _hurt(fighters: Array[Fighter], ratio: float) -> bool:
 	var landed := false
 	for fighter in fighters:
-		landed = fighter.take_damage(Piece.dice(1, damage * ratio * _against(fighter)), self) or landed
+		landed = fighter.take_damage(Piece.dice(1, damage * heft(ratio) * _against(fighter)), self) or landed
 	return landed
 
 

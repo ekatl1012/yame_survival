@@ -256,7 +256,7 @@ func _storm_turn(turn: int) -> void:
 func _land(fighters: Array[Fighter], ratio: float) -> void:
 	_motion.land()
 	for fighter in fighters:
-		fighter.take_damage(Piece.dice(1, damage * ratio), self)
+		fighter.take_damage(Piece.dice(1, damage * heft(ratio)), self)
 
 
 ## 퀸이 at 칸에 섰을 때 차지하는 칸들

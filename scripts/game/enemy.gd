@@ -32,6 +32,7 @@ var always_seen := false ## 시야 밖에서도 보인다.
 var revealed := false ## 깊은 투시: 관찰이 붙어 시야 밖에서도 보인다. Game이 매 프레임 채운다.
 var seed_slow := 0.0 ## 검푸른 씨앗으로 느려진 비율. Game이 매 프레임 채운다.
 var blow_cap := 0.0 ## 플레이어가 한 방에 잃는 체력의 한도. 0이면 한도가 없다.
+var blow_weight := 1.0 ## 지금 쓰는 기술의 세기에 따라 blow_cap에 곱하는 값. heft()가 정한다.
 var sure_ratio := 0.0 ## 피해에서 보호막과 피해 감소를 무시하는 비율
 
 var relentless := false ## 은신, 보호막, 피해 감소처럼 피해를 막는 것을 모두 무시하고 때린다.
@@ -70,6 +71,12 @@ func _init(data: Dictionary, texture: Texture2D, frames: int, shadow_texture := 
 	_sprite.texture = texture
 	_sprite.hframes = frames
 	add_child(_sprite)
+
+
+## 곧 때릴 기술의 세기에 맞춰 한도를 정하고, 세기를 그대로 돌려준다. 보스만 쓴다.
+func heft(ratio: float) -> float:
+	blow_weight = Balance.blow_weight(ratio)
+	return ratio
 
 
 ## 몸 둘레에 밝은 외곽선을 두른다.

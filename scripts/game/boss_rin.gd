@@ -687,7 +687,7 @@ func _touch(is_in: Callable, ratio: float, after := Callable()) -> void:
 			continue
 		_touch_waits[person] = TOUCH_WAIT
 		_player = person
-		if person.take_damage(Piece.dice(1, damage * ratio), self) and after.is_valid():
+		if person.take_damage(Piece.dice(1, damage * heft(ratio)), self) and after.is_valid():
 			after.call()
 	_player = target
 

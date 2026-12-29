@@ -7,7 +7,7 @@ signal returned
 
 static var MOVES: Texture2D:
 	get: return MoveSheets.take("res://assets/sprites/move_unru.png")
-const HP := 0.75 ## 사라지고 흘려내는 시간이 길어 다른 보스보다 낮다.
+const HP := 0.9 ## 사라지고 흘려내는 시간이 길어 다른 보스보다 낮다.
 const DAMAGE := 0.6
 const JADE := Color("8fe6e0")
 const JADE_SHADER := preload("res://scripts/game/jade.gdshader")
@@ -238,7 +238,7 @@ func learn(move: Dictionary) -> void:
 
 ## 빗나간 공격은 그대로 빈틈이 된다(시련). 베낀 공격이어도 다친다.
 func punish() -> void:
-	if trial and not _player.is_hidden() and _player.take_damage(Piece.dice(1, damage * TRIAL_PUNISH), self):
+	if trial and not _player.is_hidden() and _player.take_damage(Piece.dice(1, damage * heft(TRIAL_PUNISH)), self):
 		noted.emit("빈틈")
 		_effects.play("glance", _player.position + Vector2(0, -20))
 

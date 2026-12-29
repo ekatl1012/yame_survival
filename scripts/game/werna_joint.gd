@@ -131,7 +131,7 @@ func _strike(shape: DangerShape, ratio: float) -> void:
 	var fighters: Array[Fighter] = _player.company()
 	for fighter in fighters:
 		if shape.has(fighter.position):
-			fighter.take_damage(Piece.dice(1, _werna.damage * ratio), _werna)
+			fighter.take_damage(Piece.dice(1, _werna.damage * _werna.heft(ratio)), _werna)
 
 
 # --- 별빛 붕대 ---

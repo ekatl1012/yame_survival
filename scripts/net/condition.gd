@@ -251,12 +251,13 @@ func suffer(method: String, args: Array, marks: Dictionary) -> void:
 
 
 static func trait_of(attacker: Enemy) -> Array:
-	return [attacker.relentless, attacker.blow_cap, attacker.sure_ratio]
+	return [attacker.relentless, attacker.blow_cap * attacker.blow_weight, attacker.sure_ratio]
 
 
 static func _set_trait(attacker: Enemy, values: Array) -> void:
 	attacker.relentless = values[0]
 	attacker.blow_cap = values[1]
+	attacker.blow_weight = 1.0 # 보낸 쪽이 이미 곱했다.
 	attacker.sure_ratio = values[2]
 
 

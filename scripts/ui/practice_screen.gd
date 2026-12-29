@@ -38,7 +38,7 @@ func _ready() -> void:
 	_more = UiKit.button("+%d" % Practice.STEP, _step.bind(1), 90)
 	_wave.custom_minimum_size.x = 340
 	v.add_child(UiKit.row(12, [_less, _wave, _more]))
-	_full = UiKit.button("별과 스탯 모두 찍기", _grow.bind(true), 330)
+	_full = UiKit.button("포인트 최대로 받기", _grow.bind(true), 330)
 	_grown = UiKit.button("그 웨이브까지 온 만큼", _grow.bind(false), 330)
 	v.add_child(UiKit.row(12, [_full, _grown]))
 	_go = UiKit.button("새로 찍고 시작", _start.bind(false), 270, true)

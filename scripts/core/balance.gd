@@ -103,6 +103,7 @@ const BRINK_LINE := 0.4 ## 배수진이 켜지는 체력의 비율
 
 # --- 피스 사무소 ---
 const GUARD_MAX := 0.6 ## 받는 피해 감소를 모두 더한 값의 상한
+const CAP_GUARD := 0.5 ## 한 번에 깎는 체력의 한도는 받는 피해 감소의 이만큼만 낮아진다.
 const ALAS_MAX := 0.2 ## 알라스 공방 무기
 const HEEL_BOSS := 0.4 ## 데뷔의 신발: 보스는 이 비율만큼만 느려진다. 공운루의 스킬이면 HEEL_BOSS_OWNER
 const HEEL_BOSS_OWNER := 0.15 / 0.35
@@ -1197,6 +1198,10 @@ const BOSS_QUICK := 1.1 ## 다음 기술까지 기다리는 시간이 이만큼 
 const BOSS_STRIDE := 1.08 ## 걷는 빠르기의 배수
 const BOSS_TEMPO := 0.95 ## 예고에서 공격까지 걸리는 시간의 배수
 const BOSS_BLOW_CAP := Vector2(60, 11.5) ## 시련이 아닌 곳에서 보스의 공격 한 번이 깎는 체력의 한도: 처음 값, 웨이브마다 느는 값
+const BLOW_WEAK := 0.7 ## 약한 기술(공격력의 BLOW_WEAK_LINE배까지)의 한도에 곱하는 값
+const BLOW_WEAK_LINE := 1.4
+const BLOW_HEAVY := 1.3 ## 큰 기술(공격력의 BLOW_HEAVY_LINE배부터)의 한도에 곱하는 값
+const BLOW_HEAVY_LINE := 2.4
 const MOB_CALM := 1.04 ## 시련이 아닌 곳의 몹: 11웨이브부터 웨이브마다 공격력을 이만큼 나눈다.
 const MOB_TOUGH := 0.6 ## 덜어 낸 공격력을 이 지수만큼 체력으로 옮긴다.
 const MOB_BLOW_CAP := Vector2(30, 5.75) ## 시련이 아닌 곳에서 몹의 공격 한 번이 깎는 체력의 한도: 처음 값, 웨이브마다 느는 값
@@ -1232,6 +1237,11 @@ static func mob_blow_cap(wave: int) -> float:
 static func boss_blow_cap(wave: int) -> float:
 	var fierce := pow(BOSS_LATE_CAP, late(wave)) if _is_plain_boss() else 1.0
 	return (BOSS_BLOW_CAP.x + BOSS_BLOW_CAP.y * wave) * fierce * Ember.harm() if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
+
+
+## 보스의 기술마다 다른 한도의 배수. ratio는 그 기술의 피해가 보스 공격력의 몇 배인지
+static func blow_weight(ratio: float) -> float:
+	return BLOW_WEAK if ratio <= BLOW_WEAK_LINE else BLOW_HEAVY if ratio >= BLOW_HEAVY_LINE else 1.0
 
 
 static func enemy_count(wave: int) -> int:

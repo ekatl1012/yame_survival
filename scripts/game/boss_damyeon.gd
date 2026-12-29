@@ -568,6 +568,7 @@ func _step_dust(delta: float) -> void:
 	_strike = STRIKE_TIME
 	_motion.land()
 	if watched:
+		blow_weight = Balance.BLOW_HEAVY
 		_player.take_damage(_player.stats.max_hp() * DUST_DAMAGE, self)
 		_player.dimmed_left = DUST_DIM
 

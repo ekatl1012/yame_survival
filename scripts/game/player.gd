@@ -125,6 +125,7 @@ var run_pace := -1.0 ## 술래잡기의 이동속도. 0 이상이면 능력치 �
 var heal_room := INF ## 경쟁전에서 더 회복할 수 있는 체력. Duel이 채운다.
 var lit := 0 ## 등대의 등불이 비추는 적의 수. Game이 채운다.
 
+var _calmed := {} ## 이번 10웨이브 묶음에 이미 즉시 회복한 별(파도치는 가면, 황금 티켓, 큰형님, 마에스트로)
 var _stand_ready := true ## 왕관.Q: 이번 10웨이브 묶음에 아직 버틸 수 있다.
 var _dash_left := 0.0
 var look := SaveData.look ## 이 판에서 입은 모습
@@ -387,7 +388,8 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	amount = (amount - sure) * (1.0 - minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + matthias.guard() + callisto.guard() + cheonhye.guard() + bond.guard(), Balance.GUARD_MAX)) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
+	var less := minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + matthias.guard() + callisto.guard() + cheonhye.guard() + bond.guard(), Balance.GUARD_MAX)
+	amount = (amount - sure) * (1.0 - less) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
 	amount -= terra.deflect(amount, attacker)
@@ -423,7 +425,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if passive("harden") > 0.0:
 		harden = mini(harden + 1, Balance.HARDEN_MAX)
 	last_foe = attacker
-	var due := bond.hand_over(_capped(amount, attacker))
+	var due := bond.hand_over(_capped(amount, attacker, less))
 	if due <= 0.0: # 같은 팀 사람이 모두 대신 맞았다.
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		return true
@@ -447,9 +449,11 @@ func seep(amount: float, attacker: Enemy = null) -> bool:
 	return landed
 
 
-## 보스와 몹의 공격은 한 번에 깎는 체력에 한도가 있다.
-func _capped(amount: float, attacker: Enemy) -> float:
-	var cap := attacker.blow_cap if attacker else floor_cap
+## 보스와 몹의 공격은 한 번에 깎는 체력에 한도가 있다. 받는 피해 감소(less)의 일부만큼 한도도 낮아져서, 한도에 닿는 공격에도 피해 감소가 듣는다.
+func _capped(amount: float, attacker: Enemy, less := 0.0) -> float:
+	var cap := attacker.blow_cap * attacker.blow_weight if attacker else floor_cap
+	if not attacker is Rival:
+		cap *= 1.0 - maxf(less, 0.0) * Balance.CAP_GUARD * (1.0 - (attacker.sure_ratio if attacker else 0.0))
 	if cap <= 0.0:
 		_blow_room = INF
 		return amount
@@ -903,6 +907,7 @@ func start_wave(wave: int) -> void:
 	_castling_used = false
 	if Waves.starts_block(wave) or Rush.enters_block(wave):
 		_stand_ready = true
+		_calmed.clear()
 	if wave % 10 != 0: # 은신: 10의 배수 웨이브에는 앞 웨이브의 처치 수가 이어진다.
 		wave_kills = 0
 
@@ -1249,20 +1254,16 @@ func stagger() -> void:
 	valentina.on_stagger()
 	var is_brother := matthias.on_stagger()
 	var is_maestro := callisto.on_stagger()
-	if ruen.on_stagger(): # 파도치는 가면
-		stagger_left = 0.0
+	if ruen.on_stagger() and _calms("wave_mask"): # 파도치는 가면
 		masked.emit()
 		return
-	if techs.has("ticket"): # 황금 티켓
-		stagger_left = 0.0
+	if techs.has("ticket") and _calms("ticket"): # 황금 티켓
 		valentina.noted.emit("황금 티켓")
 		return
-	if is_brother: # 큰형님
-		stagger_left = 0.0
+	if is_brother and _calms("mat_bro"): # 큰형님
 		matthias.noted.emit("큰형님")
 		return
-	if is_maestro: # 마에스트로
-		stagger_left = 0.0
+	if is_maestro and _calms("cal_maestro"): # 마에스트로
 		callisto.noted.emit("마에스트로")
 		return
 	if techs.passive("castling") > 0.0 and not _castling_used and not allies.is_empty():
@@ -1288,6 +1289,17 @@ func stagger() -> void:
 	stagger_left = maxf((damyeon.stagger_time() + pilhyeon.stagger_more() - seolui.stagger_less()) * (1.0 - Trials.bonus("calm") / 100.0), 0.5)
 	_fall_apart()
 	staggered.emit()
+
+
+## 흐트러지자마자 회복하는 별. 별마다 10웨이브에 한 번이고, 흐트러졌다가 풀린 것으로 친다. 이미 썼으면 false
+func _calms(star: String) -> bool:
+	if _calmed.has(star):
+		return false
+	_calmed[star] = true
+	stagger_left = 0.0
+	office.on_stagger()
+	end_stagger()
+	return true
 
 
 ## 흐트러지는 순간에 일어나는 일

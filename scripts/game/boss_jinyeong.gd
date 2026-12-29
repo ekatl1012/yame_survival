@@ -109,6 +109,7 @@ func turn_back(amount: float) -> void:
 	noted.emit("수신류")
 	_effects.play("jin_turn", position + Vector2(0, -12))
 	var before := _player.hp
+	blow_weight = 1.0
 	if back > 0.0 and _player.take_damage(back, self):
 		_flow_room -= before - _player.hp
 

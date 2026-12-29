@@ -253,7 +253,7 @@ func _step_dance(delta: float) -> void:
 		_effects.play("wolnyeo", position + CHEST, randf() * TAU, _hand.radius / 50.0)
 	for person in _player.people():
 		if position.distance_to(person.position) <= _hand.radius:
-			person.take_damage(Piece.dice(1, damage * 1.3 * _power), self)
+			person.take_damage(Piece.dice(1, damage * heft(1.3 * _power)), self)
 	if _dance <= 0.0:
 		_drop_hand()
 

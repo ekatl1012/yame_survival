@@ -392,7 +392,7 @@ func _step_shot(delta: float) -> void:
 		_effects.play("shadow_burst", _shot.at, 0.0, 0.7)
 		_drop_shot()
 		if not _player.is_hidden():
-			_on_land(_player.take_damage(Piece.dice(1, damage * 2.0 * _against(_player)), self))
+			_on_land(_player.take_damage(Piece.dice(1, damage * heft(2.0) * _against(_player)), self))
 	elif _shot.left <= 0.0:
 		_drop_shot()
 

@@ -335,7 +335,7 @@ func _strike(wave: Dictionary) -> void:
 	for fighter in _vector._fighters():
 		if fighter in wave.struck or fighter == _player and _player.is_hidden() or not wave.band.shape.has(fighter.position):
 			continue
-		if fighter.take_damage(Piece.dice(1, _vector.damage * Balance.VDPAIR_TIDE_POWER), _vector):
+		if fighter.take_damage(Piece.dice(1, _vector.damage * _vector.heft(Balance.VDPAIR_TIDE_POWER)), _vector):
 			wave.struck.append(fighter)
 
 
