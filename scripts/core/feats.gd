@@ -20,6 +20,7 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
 ## learn: 그 스킨(skin)을 입고 새길 별(star). closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서, alone이면 소환수도 팀원도 없이. also는 함께 쳐주는 스킨. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## lose: 그 스킨(skin)을 입고 등급이 grade 이상인 아이템을 장착했거나 가방에 넣은 채, 나나 같은 팀의 누구든(소환수도) 쓰러지기
+## stars: 한 판에 별을 모두 열 테크의 첫 별(all이면 모든 테크). all이 아니면 보상은 새 판을 그 첫 별을 연 채로 시작하는 것이다.
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
 const LIST: Array[Dictionary] = [
 	{"id": "wave_100", "name": "100번의 범람", "task": "WAVE 100 달성하기", "wave": 100, "fate": 1},
@@ -108,6 +109,14 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_sila", "name": "'신뢰'하는 동료들에게", "task": "메이블 스킨을 입고 실라 쓰러뜨리기", "deed": "slay_sila", "slay": [{"skins": ["mable"], "foes": ["sila"]}], "who": "mable", "secret": true, "terra2_power": 5},
 	{"id": "slay_office", "name": "회자정리 거자필리(會者定離 去者必離)", "task": "가여매 스킨을 입고 다른 피스 사무소 인물을 모두 쓰러뜨리기", "deeds": ["parted_yami", "parted_argia", "parted_eka", "parted_jogam", "parted_ieum"], "who": "gayeomae", "secret": true, "skin_gift": "gayeomae_red"},
 	{"id": "slay_remil", "name": "죽은 가족을 위한 장례", "task": "레밀 레미엘 스킨을 입고 레밀 가문 쓰러뜨리기", "deed": "slay_remil", "slay": [{"skins": ["remiel"], "foes": REMIL}], "who": "remiel", "secret": true, "skin_gift": "remiel_erase"},
+	{"id": "stars_terra", "name": "희망을 찾아가는, 그런 이야기 말이다.", "task": "한 판에 테라기담 1의 별 전부 열기", "stars": "terra"},
+	{"id": "stars_terra2", "name": "당신을 계원으로 초대합니다.", "task": "한 판에 테라기담 2의 별 전부 열기", "stars": "terra2"},
+	{"id": "stars_city", "name": "자유란 무엇이고, 가족은 무엇일까?", "task": "한 판에 도시 유람기 1의 별 전부 열기", "stars": "city"},
+	{"id": "stars_city2", "name": "이곳, 도시를 유람하기 위해서.", "task": "한 판에 도시 유람기 2의 별 전부 열기", "stars": "city2"},
+	{"id": "stars_dragon", "name": "용은 여러분을, 지켜보고 있습니다.", "task": "한 판에 용살기담의 별 전부 열기", "stars": "dragon_tale"},
+	{"id": "stars_nahia", "name": "이곳이 나의, 히어로 아카데미아니까.", "task": "한 판에 나히아의 별 전부 열기", "stars": "nahia"},
+	{"id": "stars_taedok", "name": "쌓은 설화와 이야기, 그것들이 너가 되는 것.", "task": "한 판에 태독시의 별 전부 열기", "stars": "taedok"},
+	{"id": "stars_all", "name": "우리의 TRPG", "task": "한 판에 모든 테크의 모든 별 전부 열기", "stars": "all", "fate": 1},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
@@ -221,14 +230,46 @@ static func has_stats(feat: Dictionary, stats: PlayerStats) -> bool:
 	return feat.has("stats") and stats.full().values().min() >= feat.stats
 
 
+## 이번 판에 그 업적의 별을 모두 열었는지. 매초 보므로 연 수가 모자라면 바로 그만둔다.
+static func has_stars(feat: Dictionary, techs: TechTree) -> bool:
+	if not feat.has("stars") or not (feat.stars == "all" or techs.has(feat.stars)):
+		return false
+	return _has_all(feat, techs.opened().size(), techs.has)
+
+
+## 업적이 생기기 전에 저장한 프로필 가운데 그 업적의 별을 모두 연 것이 있는지. 게임을 켤 때만 본다.
+static func has_old_stars(feat: Dictionary) -> bool:
+	return feat.has("stars") and SaveData.records.any(func(record):
+		var opened = record.get("stars")
+		return opened is Array and _has_all(feat, opened.size(), opened.has))
+
+
+static func _has_all(feat: Dictionary, count: int, has: Callable) -> bool:
+	return Techs.LIST.all(func(tech): return feat.stars not in ["all", tech.stars[0].id] or count >= tech.stars.size() and tech.stars.all(func(star): return star.has("waits_for") or has.call(star.id)))
+
+
+## 보상으로 받은, 새 판을 연 채로 시작하는 별들. 시작 운명점처럼 시련과 RP 모드에는 없다.
+static func start_stars() -> Array:
+	if Waves.trial != "" or RolePlay.is_on():
+		return []
+	var ids := LIST.filter(func(feat): return feat.has("stars") and feat.id in SaveData.feat_gifts).map(func(feat): return feat.stars)
+	return Techs.LIST.map(func(tech): return tech.stars[0]).filter(func(star): return star.id in ids)
+
+
 ## 업적의 주인들이 Crests.LIST의 몇 번째인지. 인물과 상관없으면 비어 있다.
 static func people(feat: Dictionary) -> Array:
 	var who: String = feat.get("who", feat.get("skin", ""))
 	return Array(who.split("+", false)).map(func(id): return Crests.LIST.find_custom(func(one): return one.id == id))
 
 
-static func title(feat: Dictionary) -> String:
-	return feat.name.replace("{nickname}", SaveData.nickname if SaveData.nickname else feat.get("nameless", "")).strip_edges()
+static func title(feat: Dictionary, nickname := SaveData.nickname) -> String:
+	return feat.name.replace("{nickname}", nickname if nickname else feat.get("nameless", "")).strip_edges()
+
+
+## 그 사람의 머리 위에 띄울 업적명. 띄우지 않으면 빈 문자열
+static func honor(id: String, nickname: String) -> String:
+	var at := LIST.find_custom(func(feat): return feat.id == id)
+	return title(LIST[at], nickname) if at >= 0 else ""
 
 
 static func reward_text(feat: Dictionary) -> String:
@@ -236,6 +277,8 @@ static func reward_text(feat: Dictionary) -> String:
 		return ", ".join(skin_gifts(feat).map(func(id): return "스킨 " + Skins.LIST[id].name))
 	if feat.has("prize"):
 		return feat.prize
+	if feat.get("stars", "all") != "all":
+		return "%s 별을 연 채로 시작" % Techs.LIST.filter(func(tech): return tech.stars[0].id == feat.stars)[0].name
 	return ", ".join(REWARDS.keys().filter(func(key): return feat.has(key)).map(func(key): return REWARDS[key] % feat[key]))
 
 

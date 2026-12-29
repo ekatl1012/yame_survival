@@ -64,11 +64,13 @@ var is_revealed := false:
 var stained_left := 0.0
 var inked_left := 0.0 ## 먹물 웅덩이를 밟아 느려진 시간(초)
 var shaded := 1.0 ## 보스가 부른 밤으로 줄어든 시야의 배수
+var road_sight := 1.0 ## 갈림길에서 시야를 줄이는 길을 고른 동안의 배수
 var hazed_left := 0.0 ## 환술에 홀려 시야가 줄어든 시간(초)
 var is_entranced := false ## 의식의 세계에 끌려가 움직이거나 공격할 수 없다.
 var facing_queen := false ## 퀸과 싸우는 중. Game이 채운다.
 var slowed := 0.0 ## 보스가 남긴 진창에서 느려지는 비율
 var snared_left := 0.0 ## 그림자의 권능에 발이 묶인 시간(초)
+var smothered := 1.0 ## 배신자가 넣은 장작으로 줄어든 시야의 배수
 var dimmed_left := 0.0 ## 감춰진 달의 이면으로 시야가 줄어든 시간(초)
 var healed := 0.0 ## 이번 판에서 회복한 체력. 같은 팀에게 준 것은 넣고, 같은 팀이 준 것은 뺀다.
 var is_aided := false ## 지금 들어오는 회복이 같은 팀이 준 것인지
@@ -616,6 +618,14 @@ func is_leaping() -> bool:
 	return _leaping
 
 
+## 투표로 쫓겨났다. 버티는 효과가 모두 듣지 않는다.
+func give_up() -> void:
+	luna.is_holding = false
+	last_foe = null
+	if not dead:
+		super._lose(hp)
+
+
 ## 다인전: 쓰러졌다가 다시 일어난다.
 func rise() -> void:
 	dead = false
@@ -740,7 +750,7 @@ func passive(effect: String) -> float:
 
 ## 적 하나를 쓰러뜨렸을 때 아이템이 나올 확률
 func drop_chance() -> float:
-	return Items.DROP_CHANCE + stats.perk("luck") + passive("luck") + inventory.effect("luck") + Trials.bonus("drop") / 100.0
+	return maxf(Items.DROP_CHANCE + stats.perk("luck") + passive("luck") + inventory.effect("luck") + Trials.bonus("drop") / 100.0 - Ember.dry(), 0.0)
 
 
 ## 지금 나가는 SPACE 공격. 흐트러지면 기본 공격으로 바뀐다.
@@ -776,7 +786,7 @@ func skill_gear(effect: String, skill: String) -> float:
 
 ## 지금 SPACE 공격의 쿨타임(초)
 func strike_interval() -> float:
-	var interval := stats.attack_interval(strike())
+	var interval := stats.attack_interval(strike()) / Ember.swing()
 	return interval if strike() == Techs.BASIC else maxf(interval * (1.0 - passive("cooldown")) * (1.0 - strike_gear("space_cooldown")) * (1.0 - strike_gear("cooldown")) * (1.0 - strike_gear("lantern") * lit) * taehyeon.strike_rest() * rin.strike_rest() * dabi.rest(Techs.STRIKES[strike()].owner) * (1.0 - favor.value("guide")), Balance.COOLDOWN_MIN)
 
 
@@ -1316,7 +1326,7 @@ func move_speed() -> float:
 		return run_pace
 	if is_held() or boss_trapped_left > 0.0:
 		return 0.0
-	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + sila.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace
+	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + sila.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace * Ember.pace()
 	if is_staggered():
 		return base * Balance.STAGGER_SPEED_MULT
 	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
@@ -1332,7 +1342,7 @@ func speed_ratio() -> float:
 func sight() -> float:
 	if run_pace >= 0.0:
 		return Balance.TAG_SIGHT
-	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * (1.0 + inventory.effect("sight")) * shaded * damyeon.sight() * pilhyeon.sight() * luna.sight()
+	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * (1.0 + inventory.effect("sight")) * shaded * road_sight * smothered * damyeon.sight() * pilhyeon.sight() * luna.sight()
 
 
 ## 정해진 양을 회복한다. 마력이 높을수록 많이 회복한다.
@@ -1385,7 +1395,7 @@ func share_heal(ratio: float) -> void:
 func change_stats(change: Callable) -> void:
 	var before := stats.max_hp()
 	change.call()
-	super.heal(maxf(stats.max_hp() - before, 0.0)) # 아군과 나누는 회복이 아니다.
+	_mend(maxf(stats.max_hp() - before, 0.0)) # 아군과 나누는 회복이 아니다.
 	# 줄었을 때도 최대치를 넘지 않게 맞춘다.
 	hp = minf(hp, stats.max_hp())
 	mp = minf(mp, stats.max_mp())

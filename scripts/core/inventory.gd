@@ -7,6 +7,7 @@ signal max_hp_scaled(ratio: float) ## 장비가 바뀌어 최대 체력이 ratio
 
 const TWINS := {"judge_sword": "slayer_sword", "slayer_sword": "judge_sword"}
 
+const AUTO_MOST := 3 ## 줍자마자 추출하게 고를 수 있는 가장 높은 등급(신화)
 const SORTS: Array[String] = ["등급순", "부위순", "인물순"]
 
 var items: Array[Dictionary] = []
@@ -74,7 +75,12 @@ func _room(item: Dictionary) -> int:
 
 
 func capacity() -> int:
-	return _stats.bag_size() + (Balance.DEV_ROOM if SaveData.is_dev else 0)
+	return _stats.bag_size() + (Balance.DEV_ROOM if SaveData.is_dev or Practice.is_on() else 0)
+
+
+## 줍자마자 추출할 아이템인지. 이미 강화하거나 합성한 것은 남의 손을 거친 것이라 그대로 줍는다.
+func auto_takes(item: Dictionary) -> bool:
+	return item.grade <= mini(SaveData.auto_extract, AUTO_MOST) and not is_fateless and not Items.is_worked(item)
 
 
 func is_full() -> bool:

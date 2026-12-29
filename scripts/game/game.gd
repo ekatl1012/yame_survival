@@ -40,6 +40,12 @@ var boss: Boss ## 보스전이 아니면 null
 var duo: Duo ## 퀸이 아닌 보스전에서 싸우는 사람들
 var stains := Stains.new(danger)
 var coop: Coop ## 다인전이 아니면 null
+var camp: Camp ## 모닥불 지키기가 아니면 null
+var dawn: Dawn ## 새벽까지가 아니면 null
+var crossroad: Crossroad ## 갈림길이 아니면 null
+var ember_pot: EmberPot ## 100웨이브부터 붙일 규칙을 고르기. 일반전이 아니면 null
+var _embers := {} ## 카드로 보여 준 불씨 규칙
+var card_debt := 0 ## 받아 두고 아직 고르지 않은 카드의 수. 새벽까지와 갈림길에서만 쌓인다.
 var mimic := Mimic.new() ## 보스 공운루와 싸우는 동안 빗나간 공격을 베낀다. 보스 발렌치나에게는 빗나간 것만 알린다.
 
 var chess_skills: ChessSkills
@@ -83,6 +89,7 @@ var _find_wait := 0.0
 var _hud := Hud.new()
 var _screens := CanvasLayer.new()
 var _emotes := EmoteView.new(self)
+var _honors := HonorView.new(self) ## 머리 위에 띄운 업적명
 var _watch_bar := WatchBar.new() ## 관전하는 동안 뜨는 이름과 화살표 버튼
 var _spawn_timer := 0.0
 var _spawn_interval := 1.0
@@ -126,6 +133,12 @@ var _is_cleared := false ## 시련을 끝까지 깼는지
 var _is_felling := false ## 세계수가 무너지고 있는지
 var _checkpoint := {} ## 웨이브를 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_theme_set := false ## 저장한 판을 웨이브의 처음부터 잇는다. 테마를 새로 정하지 않는다.
+var intruder := "" ## 이번 웨이브의 끝에 끼어들 보스. 없으면 빈 문자열
+var _intruder_wave := 0 ## 끼어들지 정한 마지막 웨이브. 이어 해도 다시 정하지 않는다.
+var _own_boss := "" ## 보스가 끼어들어 싸우는 동안 맡아 둔, 이번 묶음의 보스
+var _leaning := "" ## 나올 확률을 올린 테마
+var _boss_began := 0.0 ## 보스전이 시작된 때(elapsed)
+var _boss_took := 0.0 ## 마지막 보스를 쓰러뜨리는 데 걸린 시간(초)
 var _planned_boss := "" ## 이어 한 판에서, 저장한 뒤에 이미 정해졌던 보스
 var _is_card_taken := false ## 이번 웨이브의 카드를 골랐다. 다시 고르지 않게 저장한다.
 var _is_newcomer := false ## 이어 하는 협력전에 처음 왔다. 웨이브를 하나 깰 때까지 최고 웨이브를 적지 않는다.
@@ -229,18 +242,42 @@ func _ready() -> void:
 	player.guarded.connect(func(): note("왕관.K"))
 	orbs.collected.connect(_on_xp)
 	drops.collected.connect(_on_item)
+	drops.ground.connect(_on_melted)
 	drops.refused.connect(_hud.notice.bind("인벤토리가 가득 찼습니다"))
 	_add_sight()
 	_hud.setup(self)
 	_hud.add_sibling(_watch_bar)
 	add_child(_emotes)
+	add_over_dark(_honors)
 	add_child(ScreenCapture.new())
+	Ember.forget()
+	if Ember.is_here():
+		ember_pot = EmberPot.new(self)
+		add_child(ember_pot)
+	if Modes.is_dawn():
+		dawn = Dawn.new(self)
+		add_child(dawn)
+	elif Modes.is_fork():
+		crossroad = Crossroad.new(self)
+		add_child(crossroad)
+	elif Modes.is_apart():
+		camp = Camp.new(null, self)
+		add_child(camp)
 	if not RunSave.is_resuming:
 		player.inventory.fate_points = Feats.start_fate()
+		for star: Dictionary in Feats.start_stars():
+			player.gain_tech(star)
 	if Party.is_on():
 		SaveData.do_deed("party")
 		coop = Coop.new(self)
 		add_child(coop)
+		camp = coop.camp
+		if dawn:
+			dawn.join(coop)
+		if ember_pot:
+			ember_pot.join(coop)
+		if crossroad:
+			crossroad.join(coop)
 		_emotes.join(coop, coop.friends_view())
 		if coop.is_resuming():
 			coop.resume()
@@ -259,9 +296,11 @@ func _ready() -> void:
 		RunSave.is_resuming = false
 		_resume(RunSave.peek(Waves.trial != ""))
 	else:
-		if SaveData.is_dev:
+		if SaveData.is_dev and not Practice.is_on():
 			_fill_dev()
-		if Rush.is_on():
+		if Practice.is_on():
+			_ready_practice()
+		elif Rush.is_on():
 			_ready_rush()
 		elif Waves.trial == "":
 			_enter_wave(1)
@@ -283,6 +322,38 @@ func _ready_rush() -> void:
 			_enter_wave(Rush.FIRST)
 		elif not coop.is_over:
 			coop.arrive_with_gift())
+
+
+## 연습장은 별과 스탯을 찍고 시작한다. 지난번 성장을 이어 쓰면 바로 시작한다.
+func _ready_practice() -> void:
+	var is_same := Practice.can_continue()
+	Practice.supply(player)
+	add_under_watch(PracticeBoard.new(self))
+	if is_same:
+		_start_wave(Practice.wave)
+		return
+	open_profile().tree_exited.connect(func():
+		if is_inside_tree():
+			_start_wave(Practice.wave))
+
+
+## 하나면 앞에 세우고, 여럿이면 옆으로 벌려 세운다.
+func _place_dummies() -> void:
+	var count := Practice.CROWD if Practice.is_crowd else 1
+	for i in count:
+		var dummy := Dummy.new(wave, count == 1)
+		dummy.stand(player.position + Vector2((i - (count - 1) / 2.0) * Practice.CROWD_GAP, -46.0))
+		_put_enemy(dummy, dummy.position)
+
+
+## 연습에서 보스를 쓰러뜨렸다. 걸린 시간만 알려 준다.
+func _finish_practice() -> void:
+	_is_cleared = true
+	_hud.banner("보스 연습", "승리")
+	await get_tree().create_timer(2.0, false).timeout
+	_close_screens()
+	_hud.visible = false
+	_open(DeathScreen.new(make_record(), {}, "승리: %.1f초 만에 쓰러뜨렸습니다" % _boss_took))
 
 
 ## 개발자 모드: 운명점과 스탯 포인트, 모든 아이템을 들고 시작한다.
@@ -326,7 +397,7 @@ func _offer_gift(joined := Callable()) -> void:
 
 ## 시련을 깨서 끝난 판이 아니면 저장할 수 있다.
 func can_save() -> bool:
-	return coop == null and wave > 0 and not player.dead and not _is_cleared and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
+	return coop == null and not Practice.is_on() and wave > 0 and not player.dead and not _is_cleared and (_wave_running or Waves.trial == "" or wave < Trials.LAST)
 
 
 ## 보스전은 그 웨이브의 처음부터 다시 한다.
@@ -342,7 +413,7 @@ func save_run() -> bool:
 ## 웨이브가 시작되고 끝날 때마다 저절로 남긴다. 나가거나 꺼져도 많아야 한 웨이브를 되돌아간다.
 func _autosave() -> void:
 	if coop:
-		if coop.keeper:
+		if coop.keeper and not _wave_running: # 싸우는 도중에 고른 카드는 웨이브를 마칠 때 함께 남긴다.
 			coop.keeper.note()
 	elif can_save():
 		save_run()
@@ -373,12 +444,14 @@ func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_ra
 	else:
 		elapsed = world.elapsed
 	wave = world.wave
+	Ember.wave = wave
 	_is_newcomer = is_new or SaveData.best_wave < wave # 와 보지 못한 웨이브까지 깬 판에 들어왔다.
 	_theme = world.theme
 	_boss_kind = world.boss_kind
 	_place = world.place
 	vigil_lot = world.vigil_lot
 	rush_order = world.rush
+	take_mode(world.get("mode", {}))
 	_prop_age = wave
 	_elvenheim.tree = world.tree
 	_elvenheim.is_felled = world.felled
@@ -401,7 +474,7 @@ func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_ra
 		player.hero.rotation = PI / 2
 		_hud.visible = false
 		coop.lie_down()
-	_hud.banner("%d번째 보스까지" % (Rush.index(wave) + 1) if Rush.is_on() else "WAVE %d까지" % wave, "이어서 시작")
+	_hud.banner("%d번째 보스까지" % (Rush.index(wave) + 1) if Rush.is_on() else Modes.NAMES.dawn if dawn else "WAVE %d까지" % wave, "이어서 시작")
 	_is_card_taken = is_new or sheet.phase == "next"
 	if is_new and Waves.trial != "":
 		_offer_gift(_after_card)
@@ -440,7 +513,7 @@ func _resume(data: Dictionary) -> void:
 	for saved: Dictionary in data.enemies:
 		_add_enemy(saved.kind, saved.at).hp = saved.hp
 	_wave_running = true
-	_hud.banner("%d번째 보스" % (Rush.index(wave) + 1) if Rush.is_on() else "WAVE %d" % wave, "이어서 시작")
+	_hud.banner("%d번째 보스" % (Rush.index(wave) + 1) if Rush.is_on() else place_text(), "이어서 시작")
 
 
 ## 판이 끝났으면 저장한 것도 지운다.
@@ -453,7 +526,7 @@ func _process(delta: float) -> void:
 	if player.dead and (coop == null or coop.is_over):
 		return
 	if floori(elapsed + delta) > floori(elapsed) and not RolePlay.is_on(): # RP 모드의 인물은 처음부터 다 자라 있다.
-		SaveData.check_feats(false, player.stats)
+		SaveData.check_feats(false, player.stats, player.techs)
 	elapsed += delta
 	Vigil.step(self)
 	var center := _eye().position
@@ -490,6 +563,9 @@ func _process(delta: float) -> void:
 	_step_repaid()
 	_face_cups()
 	_show_finds(delta)
+	if dawn:
+		dawn.step(delta)
+	_offer_debt()
 	if _is_guest(): # 몹은 방장이 움직인다.
 		_step_as_guest(delta)
 		return
@@ -519,7 +595,15 @@ func _process(delta: float) -> void:
 	_shake_camera(delta)
 	if coop:
 		coop.step(delta)
-	if _wave_running and boss == null and to_spawn.is_empty() and foes_left() == 0 and (not player.dead or coop) and not (coop and coop.duel and coop.duel.holds(wave)):
+	elif camp:
+		camp.step(delta)
+	if _wave_running and boss == null and not _is_endless() and to_spawn.is_empty() and foes_left() == 0 and (not player.dead or coop) and not (coop and coop.duel and coop.duel.holds(wave)):
+		if intruder and not _elvenheim.is_felled and not _is_felling:
+			if coop:
+				coop.arena = _arena()
+				Party.now.tell("intrude", [intruder, coop.arena])
+			start_intrusion(intruder)
+			return
 		if coop and coop.shares():
 			coop.finish_wave()
 		_finish_wave()
@@ -531,6 +615,8 @@ func foes_left() -> int:
 
 
 func _exit_tree() -> void:
+	if Practice.is_on() and wave > 0:
+		Practice.keep(player)
 	_tree_mark.free()
 	MoveSheets.prepare("")
 
@@ -560,7 +646,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("profile"):
 		get_viewport().set_input_as_handled()
-		open_profile()
+		if owes_card():
+			_offer_cards()
+		else:
+			open_profile()
 	elif event.is_action_pressed("table"):
 		get_viewport().set_input_as_handled()
 		open_table()
@@ -628,19 +717,28 @@ func _update_sight(delta: float) -> void:
 
 ## 웨이브에 들어가기 전에, YAME DICE가 있으면 쓸지 묻는다. 새 테마 앞에서는 테마를, 보스전 앞에서는 히든 시련의 확률을 정한다.
 func _enter_wave(number: int) -> void:
+	if coop and coop.camp and coop.camp.asks(number):
+		coop.camp.open(number)
+		return
+	if ember_pot and ember_pot.asks(number):
+		ember_pot.open(number)
+		return
 	if coop and coop.pot.asks(number, _theme, _boss_kind):
 		coop.pot.open(number, Trials.hidden_for(_theme, _boss_kind))
 		return
 	if coop and coop.theme_pot.asks(number):
 		coop.theme_pot.open(number)
 		return
-	if Waves.trial == "" and Waves.play == "" and SaveData.yame_dice > 0 and coop == null:
+	if crossroad and crossroad.asks(number):
+		crossroad.open(number)
+		return
+	if Waves.trial == "" and Waves.play == "" and coop == null:
 		if Waves.starts_block(number):
 			var picker := ThemePicker.new()
-			picker.answered.connect(func(theme: String): _start_wave(number, theme))
+			picker.answered.connect(func(theme: String, leaning: String): open_block(number, theme, leaning))
 			_open(picker)
 			return
-		if Waves.is_boss(number) and Trials.hidden_for(_theme, _boss_kind) != "":
+		if SaveData.yame_dice > 0 and Waves.is_boss(number) and Trials.hidden_for(_theme, _boss_kind) != "":
 			var picker := HiddenPicker.new()
 			picker.answered.connect(func(dice: int): _start_wave(number, "", dice))
 			_open(picker)
@@ -648,27 +746,36 @@ func _enter_wave(number: int) -> void:
 	_start_wave(number)
 
 
-## 도달한 웨이브를 기록에 남긴다. 시련, 연속 보스전, 경쟁전은 남기지 않는다.
+## 도달한 웨이브를 기록에 남긴다. 시련, 연속 보스전, 경쟁전은 남기지 않고, 새벽까지 같은 놀이는 따로 남긴다.
 func _note_wave() -> void:
-	if Waves.trial == "" and not Rush.is_on() and not Party.is_rival():
+	if Modes.is_apart():
+		_mark_best()
+	elif Waves.trial == "" and not Rush.is_on() and not Party.is_rival():
 		SaveData.reach_wave(wave)
 
 
 ## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
 func _start_wave(number: int, picked := "", dice := 0) -> void:
+	if dawn and _wave_running:
+		_pass_slice()
+	var is_far := dawn != null and ceili(wave / float(Waves.BLOCK)) != ceili(number / float(Waves.BLOCK)) # 새벽까지는 묶음의 첫 웨이브를 건너뛰기도 한다.
 	wave = number
+	Ember.wave = number
 	_is_stolen = false
 	if not _is_newcomer:
 		_note_wave()
 	_is_card_taken = false
-	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave) or Rush.is_on())
+	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave) or Rush.is_on() or is_far)
 	_is_theme_set = false
 	if is_new_theme:
 		var trial := Trials.find(Waves.trial)
-		_theme = (picked if picked else Waves.pick_theme()) if trial.is_empty() else str(trial.theme)
+		_theme = (picked if picked else Waves.pick_theme(_leaning)) if trial.is_empty() else str(trial.theme)
 		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
 		if _planned_boss in Waves.THEMES[_theme].bosses:
 			_boss_kind = _planned_boss
+		if Practice.is_on():
+			_theme = Practice.theme()
+			_boss_kind = Practice.boss if Practice.boss else Waves.pick_boss(_theme)
 		if Rush.is_on() and not _is_guest():
 			_theme = rush_order[Rush.index(wave)][0]
 			_boss_kind = rush_order[Rush.index(wave)][1]
@@ -677,14 +784,19 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 			_boss_kind = coop.boss_kind
 			_place = coop.place
 		else:
-			_place = coop.camp.fire.position if coop and coop.camp else _eye().position
+			_place = camp.fire.position if camp else _eye().position
 		_elvenheim.forget()
 		_scenery.mend()
 		_prop_age = number
 		player.sienaid.start_theme(_theme == Sienaid.HOME)
 		_show_ground()
-		if coop and coop.camp:
-			coop.camp.settle()
+		if camp:
+			camp.settle()
+	if _is_guest():
+		intruder = coop.intruder
+	elif _intruder_wave != wave:
+		_intruder_wave = wave
+		intruder = Waves.pick_intruder(wave, _boss_kind) if not (coop and coop.is_duel()) and not _elvenheim.is_felled else ""
 	_ready_boss()
 	Waves.hidden = ""
 	if Waves.is_boss(wave) and Waves.trial == "":
@@ -694,14 +806,14 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 			_offer = Trials.hidden_for(_theme, _boss_kind) if randf() < Trials.hidden_chance(dice) else NO_OFFER
 	else:
 		_offer = ""
-	if coop == null:
+	if coop == null and not Practice.is_on():
 		_checkpoint = RunSave.capture(self, "start")
 		_is_saved = RunSave.write(_checkpoint)
-	to_spawn = _roster()
+	to_spawn = [] as Array[String] if Practice.is_on() else _roster()
 	roster_size = to_spawn.size()
 	if coop and coop.shares() and coop.is_host():
-		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena(), "bosses": rush_order.size(), "lot": vigil_lot})
-	_spawn_interval = Balance.SPAWN_DURATION / maxi(to_spawn.size(), 1)
+		coop.call_wave(number, {"theme": _theme, "boss_kind": _boss_kind, "place": _place, "arena": _arena(), "bosses": rush_order.size(), "lot": vigil_lot, "intruder": intruder, "mode": shared_mode()})
+	_spawn_interval = (Dawn.slice_time() / Balance.DAWN_CROWD if dawn else Balance.SPAWN_DURATION) / maxi(to_spawn.size(), 1)
 	_spawn_timer = 1.0
 	_wave_running = true
 	_summoned.clear()
@@ -724,27 +836,71 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 			_enter_boss()
 		else:
 			_offer_trial()
+	elif Practice.is_on():
+		_place_dummies()
+		_hud.banner("연습장", "허수아비는 쓰러지지 않습니다")
+	elif dawn:
+		if is_new_theme:
+			_hud.banner(Modes.NAMES.dawn, Waves.THEMES[_theme].name)
 	else:
 		_hud.banner("WAVE %d" % wave, Trials.find(Waves.trial).get("name", Waves.THEMES[_theme].name) if is_new_theme else "")
+	_show_embers()
 	if coop and coop.keeper and coop.is_host():
-		coop.keeper.plan({"wave": wave, "theme": _theme, "boss": _boss_kind, "hidden": Waves.hidden})
+		coop.keeper.plan({"wave": wave, "theme": _theme, "boss": _boss_kind, "hidden": Waves.hidden, "mode": shared_mode()})
 
 
-## 다인전: 함께 고른 테마로 웨이브를 연다. 방장만 부른다.
-func open_block(number: int, theme: String) -> void:
+## 규칙을 고른 뒤 그 웨이브로 마저 들어간다.
+func enter_wave(number: int) -> void:
+	_enter_wave(number)
+
+
+## 불씨 규칙이 새로 붙었으면 카드로 잠깐 보여 준다. 이어 한 판에서는 지금까지 쌓인 것을 보여 준다.
+func _show_embers() -> void:
+	var now := Ember.counts()
+	var fresh := now.keys().filter(func(id): return now[id] > _embers.get(id, 0))
+	if not fresh.is_empty():
+		_hud.show_embers(fresh if fresh.size() == 1 else [])
+	_embers = now
+
+
+## 고른 테마로 새 묶음을 연다. leaning은 YAME DICE를 내지 않고 고르기만 한 테마. 다인전에서는 방장만 부른다.
+func open_block(number: int, theme: String, leaning := "") -> void:
+	_leaning = leaning
 	_start_wave(number, theme)
+	_leaning = ""
 
 
 ## 보스의 동작 그림은 커서, 보스전이 가까운 웨이브에만 들고 있는다.
 func _ready_boss() -> void:
 	var is_near := Rush.is_on() or posmod(-wave, Waves.BLOCK) <= Balance.BOSS_READY_WAVES or _elvenheim.is_felled # 세계수가 부서지면 다음이 보스전이다.
-	MoveSheets.prepare(_boss_kind if is_near else "")
+	MoveSheets.prepare(intruder if intruder else _boss_kind if is_near or _own_boss else "")
 
 
 func _enter_boss() -> void:
 	_start_boss()
-	var place := "%d / %d번째 보스" % [Rush.index(wave) + 1, rush_order.size()] if Rush.is_on() else "WAVE %d" % wave
+	var place := "%d / %d번째 보스" % [Rush.index(wave) + 1, rush_order.size()] if Rush.is_on() else "연습: WAVE %d의 세기" % wave if Practice.is_on() else place_text()
 	_hud.banner(" & ".join(bosses().map(func(person): return person.title)), place if Waves.hidden == "" else "%s   %s" % [Trials.find(Waves.hidden).name, place])
+
+
+## 보통 웨이브의 끝에 잡아 본 보스가 약해진 채로 끼어든다.
+func start_intrusion(kind: String) -> void:
+	_own_boss = _boss_kind
+	_boss_kind = kind
+	intruder = ""
+	_start_boss()
+	for person in bosses():
+		person.max_hp *= Balance.INTRUDE_POWER
+		person.hp *= Balance.INTRUDE_POWER
+		person.damage *= Balance.INTRUDE_POWER
+	_hud.banner(" & ".join(bosses().map(func(person): return person.title)), "보스 난입")
+
+
+## 끼어든 보스가 쓰러졌으면 이번 묶음의 보스로 되돌린다.
+func _end_intrusion() -> void:
+	if _own_boss:
+		_boss_kind = _own_boss
+		_own_boss = ""
+		_ready_boss()
 
 
 ## 이 보스전을 시련의 난이도로 치를지 묻는다.
@@ -762,18 +918,19 @@ func _show_ground() -> void:
 	_ready_boss()
 	var room := _boss_kind if board.bounds.has_area() and BossRoom.ROOMS.has(_boss_kind) else ""
 	_ground.show_floor(load(BossRoom.ROOMS[room].floor if room else Waves.THEMES[_theme].ground), board.area() if board.bounds.has_area() else Rect2(), room != "")
-	_city.show_street(_theme == "office", _ground.bounds)
-	_alley.show_street(_theme == "china", _ground.bounds)
-	_ruins.show_street(_theme == "taedok", _ground.bounds)
+	var is_home := room == "" or _own_boss == "" # 끼어든 보스의 방에는 원래 테마의 구조물을 치운다.
+	_city.show_street(_theme == "office" and is_home, _ground.bounds)
+	_alley.show_street(_theme == "china" and is_home, _ground.bounds)
+	_ruins.show_street(_theme == "taedok" and is_home, _ground.bounds)
 	_webs.show_web(_theme == "web" and not room, _ground.bounds)
 	_boss_room.show_room(room, _ground.bounds, _elvenheim.is_felled)
 	_neon.show_street(_theme == "nahia" and not room, _ground.bounds)
-	_garden.show_garden(_theme == "garden", _ground.bounds)
+	_garden.show_garden(_theme == "garden" and is_home, _ground.bounds)
 	_holy_land.show_land(_theme == "holy_land" and not room)
 	_elvenheim.show_land(_theme == Sienaid.HOME and not room, _place)
 	_tsa_street.show_street(_theme == "tsa" and not room)
 	danger.is_rimmed = room != "" and BossRoom.ROOMS[room].get("rimmed", false)
-	_shore.show_shore(_theme == "terra", _ground.bounds, _place)
+	_shore.show_shore(_theme == "terra" and is_home, _ground.bounds, _place)
 	var streets := [_city, _alley, _ruins, _webs, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, _boss_room].filter(func(place): return place.visible)
 	_scenery.is_told = _is_guest()
 	_scenery.show(streets[0] if streets else null, _ground.bounds)
@@ -877,6 +1034,8 @@ func _glide(fighter: Fighter, at: Vector2, is_iron: bool) -> Vector2:
 
 
 func _spawn(delta: float) -> void:
+	if to_spawn.is_empty() and _is_endless() and _wave_running:
+		to_spawn = _roster()
 	if to_spawn.is_empty():
 		return
 	_spawn_timer -= delta
@@ -895,6 +1054,8 @@ func _add_enemy(kind: String, at: Vector2) -> Enemy:
 		enemy.hp *= ratio
 		enemy.max_hp *= ratio
 		enemy.damage *= coop.harm_scale(Balance.PARTY_MOB_DAMAGE)
+	if crossroad:
+		crossroad.temper(enemy)
 	if enemy is Piece:
 		enemy.enter(board, board.nearest_free(at), _near_player(at))
 	_put_enemy(enemy, enemy.position if enemy is Piece else at)
@@ -928,6 +1089,7 @@ func make_enemy(kind: String, at: Vector2) -> Enemy:
 		Trials.toughen(enemy, wave)
 	elif _theme in ["chess", "office"]:
 		enemy.damage *= Balance.CHESS_DAMAGE
+	Ember.toughen(enemy)
 	if enemy is Seaborn:
 		enemy.codex.append(enemy.family)
 	enemy.position = at
@@ -1079,8 +1241,8 @@ func _targets() -> Array[Fighter]:
 		for other: Player in coop.standing():
 			fighters.append(other)
 			fighters.append_array(other.allies)
-		if coop.camp and coop.is_host() and boss == null:
-			fighters.append(coop.camp.fire)
+	if camp and not _is_guest() and boss == null:
+		fighters.append(camp.fire)
 	return fighters
 
 
@@ -1115,12 +1277,12 @@ func _edge_position() -> Vector2:
 
 ## 몹이 모여드는 자리
 func _middle() -> Vector2:
-	return coop.camp.fire.position if coop and coop.camp else _someone().position
+	return camp.fire.position if camp else _someone().position
 
 
 ## 그 몹이 다가가는 자리
 func _goal_of(enemy: Enemy) -> Vector2:
-	return _prey_of(enemy).position if coop and coop.camp and boss == null else _near_player(enemy.position).position
+	return _prey_of(enemy).position if camp and boss == null else _near_player(enemy.position).position
 
 
 func _move_enemies(delta: float) -> void:
@@ -1304,11 +1466,11 @@ func _prey_of(enemy: Enemy) -> Fighter:
 				return coop.others[id]
 	if enemy.quarry_left > 0.0 and is_instance_valid(enemy.quarry) and not enemy.quarry.dead and not enemy.quarry.is_hidden():
 		return enemy.quarry
-	if coop == null or coop.camp == null or boss:
+	if camp == null or boss:
 		return _nearest_fighter(enemy.position)
 	if enemy.lure < Balance.CAMP_LURE and not _red_ones().is_empty():
 		return _nearest_fighter(enemy.position)
-	return coop.camp.prey(enemy.position, _nearest_fighter(enemy.position, false))
+	return camp.prey(enemy.position, _nearest_fighter(enemy.position, false))
 
 
 ## 제어를 잃은 몹이 노릴 다른 몹
@@ -1363,13 +1525,16 @@ func _finish_wave() -> void:
 		thing.gone = true
 	for ally in summons:
 		ally.calm()
+	if Practice.is_on():
+		_finish_practice()
+		return
 	var raised := player.finish_wave(wave)
 	if not player.dead:
 		player.heal_all(Balance.WAVE_HEAL + player.stats.perk("rest") + player.inventory.effect("rest"))
 	if not raised.is_empty():
 		_hud.notice(", ".join(raised.map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], Balance.FIRST_WAVE_RAISE])))
-	if coop and coop.camp:
-		coop.camp.finish_wave()
+	if camp:
+		camp.finish_wave()
 	if Waves.trial != "" and wave >= Trials.LAST:
 		_clear_trial()
 		return
@@ -1378,16 +1543,19 @@ func _finish_wave() -> void:
 		return
 	_is_newcomer = false
 	_note_wave()
-	if wave == Waves.BLOCK and not Party.is_rival():
+	if crossroad and wave >= Balance.FORK_LAST:
+		_clear_mode("승리: 마지막 길까지 지나왔습니다")
+		return
+	if wave == Waves.BLOCK and not Modes.is_apart() and not Party.is_rival():
 		SaveData.do_deed("wave_10")
 	var fate := Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(wave) else 0)
 	var extra := Trials.extra_fate()
 	player.inventory.fate_points += fate + extra
-	if Waves.trial == "" and wave % Balance.DICE_WAVES == 0 and not Party.is_rival():
+	if Waves.trial == "" and dawn == null and wave % Balance.DICE_WAVES == 0 and not Party.is_rival():
 		_win_dice()
-	_hud.banner("WAVE %d 클리어" % wave, ("" if player.inventory.is_fateless else "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "")) + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
+	_hud.banner("보스 클리어" if dawn else "WAVE %d 클리어" % wave, ("" if player.inventory.is_fateless else "운명점 +%d" % fate + (" +%d" % extra if extra > 0 else "")) + ("   YAME DICE +%d" % _dice_won if _dice_won > 0 else ""))
 	_dice_won = 0
-	_cards = Cards.draw(3).map(func(card): return card.id)
+	_cards = Cards.draw(Ember.cards()).map(func(card): return card.id)
 	_autosave()
 	await get_tree().create_timer(1.4, false).timeout
 	if player.dead and coop == null:
@@ -1406,7 +1574,7 @@ func _finish_rush() -> void:
 	if not player.dead:
 		Rush.supply(player, wave + Rush.STEP, _stagger_next)
 	_hud.banner("%d번째 보스 클리어" % beaten, "남은 보스 %d" % (rush_order.size() - beaten))
-	_cards = Cards.draw(3).map(func(card): return card.id)
+	_cards = Cards.draw(Ember.cards()).map(func(card): return card.id)
 	_autosave()
 	await get_tree().create_timer(1.4, false).timeout
 	if not player.dead or coop:
@@ -1439,11 +1607,17 @@ func _offer_cards() -> void:
 		if coop.is_over:
 			return
 		_close_screens()
-		if coop.duel is Tail and (coop.duel as Tail).is_out(Party.now.me()): # 탈락한 사람은 고르지 않고 지켜본다.
+		if coop.duel is Tail and (coop.duel as Tail).is_out(Party.now.me()) or coop.camp and coop.camp.is_out(Party.now.me()): # 탈락한 사람은 고르지 않고 지켜본다.
 			_next_wave()
 			return
+	if Ember.has_no_cards(wave):
+		_cards.clear()
+		_is_card_taken = true
+		_autosave()
+		_after_card()
+		return
 	if _cards.is_empty(): # 카드를 적어 두지 않던 때에 저장한 판
-		_cards = Cards.draw(3).map(func(card): return card.id)
+		_cards = Cards.draw(Ember.cards()).map(func(card): return card.id)
 	var cards := CardScreen.new(_cards, player.techs.passive("adventure") > 0.0 and not player.office.adventure_used, wave)
 	cards.adventured.connect(func(): player.office.adventure_used = true)
 	cards.dealt.connect(func(ids):
@@ -1457,9 +1631,9 @@ func _offer_cards() -> void:
 func _clear_trial() -> void:
 	var trial := Trials.find(Waves.trial)
 	_is_cleared = true
-	SaveData.add_trial(trial.id)
+	SaveData.add_trial(trial.id, Trials.level())
 	_drop_save()
-	_hud.banner(trial.name, "클리어")
+	_hud.banner(Trials.title(trial), "클리어")
 	if coop:
 		coop.keeper.drop()
 		coop.finish_run()
@@ -1473,8 +1647,16 @@ func _clear_trial() -> void:
 
 func _on_card(card: Dictionary) -> void:
 	player.change_stats(player.stats.add_card.bind(card))
-	if coop and coop.camp and card.id in ["hp", "rest"]:
-		coop.camp.give(card.id)
+	if camp and card.id in ["hp", "rest"]:
+		camp.give(card.id)
+	if card_debt > 0: # 쌓인 카드가 남았다.
+		card_debt -= 1
+		_cards.clear()
+		if not _wave_running:
+			_offer_cards()
+		elif coop == null and card_debt <= 0 and player.stats.can_invest():
+			open_profile()
+		return
 	_is_card_taken = true
 	_autosave()
 	_after_card()
@@ -1501,7 +1683,9 @@ func _next_wave() -> void:
 func _wave_after() -> int:
 	if Rush.is_on():
 		return wave + Rush.STEP
-	if not _elvenheim.is_felled or Waves.is_boss(wave):
+	if dawn and (not _elvenheim.is_felled or Waves.is_boss(wave)):
+		return dawn.wave_now(wave)
+	if not _elvenheim.is_felled or Waves.is_boss(wave) or Waves.play == "traitor": # 배신자 놀이는 보스 없이 끝난다.
 		return wave + 1
 	var boss_wave := ceili(wave / float(Waves.BLOCK)) * Waves.BLOCK
 	return mini(boss_wave, Duel.last()) if coop and coop.is_duel() else boss_wave # 경쟁전은 마지막 웨이브를 넘지 않는다.
@@ -1511,6 +1695,7 @@ func _wave_after() -> int:
 
 ## 플레이어가 선 곳 둘레의 8×8칸이 무대가 된다. 밖으로는 나갈 수 없다.
 func _start_boss() -> void:
+	_boss_began = elapsed
 	board.bounds = coop.arena if _is_guest() else _arena()
 	if coop:
 		_gather_in()
@@ -1522,6 +1707,9 @@ func _start_boss() -> void:
 		_start_queen()
 	else:
 		_start_office_boss()
+	if crossroad:
+		for person in bosses():
+			crossroad.temper(person)
 	# 무대 위쪽 끝에 선 보스를 잠깐 올려다본다.
 	var look := create_tween().set_trans(Tween.TRANS_SINE)
 	look.tween_property(_camera, "position:y", -80.0, 0.4)
@@ -1530,8 +1718,8 @@ func _start_boss() -> void:
 
 ## 선 곳 둘레의 무대
 func _arena() -> Rect2i:
-	if coop and coop.camp: # 불이 싸움에 걸리적거리지 않게 구석에 둔다.
-		return Rect2i(Board.cell_of(coop.camp.fire.position) - Vector2i(0, Board.ARENA.y - 1), Board.ARENA)
+	if camp: # 불이 싸움에 걸리적거리지 않게 구석에 둔다.
+		return Rect2i(Board.cell_of(camp.fire.position) - Vector2i(0, Board.ARENA.y - 1), Board.ARENA)
 	return Rect2i(Board.cell_of(_eye().position) - Vector2i(4, 1), Board.ARENA)
 
 
@@ -1837,6 +2025,9 @@ func _on_boss_fallen(player_hit := false) -> void:
 		coop.part()
 	_shake = maxf(_shake, 8.0)
 	board.bounds = Rect2i()
+	var kind := _boss_kind
+	var is_intruder := _own_boss != ""
+	_end_intrusion()
 	_show_ground()
 	if body is BossRiche:
 		player.riche.win_back()
@@ -1844,11 +2035,19 @@ func _on_boss_fallen(player_hit := false) -> void:
 		return
 	_stagger_next = player_hit
 	kills += 1
+	_boss_took = elapsed - _boss_began
 	if not Party.is_rival():
-		for id in _boss_kind.split("+"):
+		for id in kind.split("+"):
 			SaveData.add_win(id)
-	_drop_boss_xp(body.position)
-	var loot := Items.roll_boss(_theme, wave, Waves.hidden != "", _is_stolen)
+			if not is_intruder and Waves.play == "" and Waves.trial == "":
+				SaveData.keep_time(id, _boss_took, wave, player.hero.skin(), coop != null)
+	if Practice.is_on():
+		return
+	_drop_boss_xp(body.position, Balance.INTRUDE_POWER if is_intruder else 1.0)
+	var theme := Waves.theme_of(kind) if is_intruder else _theme
+	var loot := Items.roll_boss(theme, wave, Waves.hidden != "", _is_stolen)
+	if is_intruder:
+		loot.resize(1)
 	if _is_stolen:
 		note("유물 도벽!", Riche.LIGHT)
 	_is_stolen = false
@@ -1858,7 +2057,7 @@ func _on_boss_fallen(player_hit := false) -> void:
 	_offer = ""
 	var found: Array[Dictionary] = []
 	for item in loot:
-		found.append_array(player.cheonhye.twist(item, _theme))
+		found.append_array(player.cheonhye.twist(item, theme))
 	for i in found.size():
 		drops.drop(body.position + Vector2((i - (found.size() - 1) / 2.0) * 26.0, 0), found[i])
 
@@ -1869,8 +2068,8 @@ func is_sea_place() -> bool:
 
 
 ## 보스의 경험치는 여러 구슬로 흩어진다.
-func _drop_boss_xp(at: Vector2) -> void:
-	var left := Balance.boss_xp(wave)
+func _drop_boss_xp(at: Vector2, part_of := 1.0) -> void:
+	var left := roundi(Balance.boss_xp(wave) * part_of)
 	for i in Balance.BOSS_ORBS:
 		var part := ceili(left / float(Balance.BOSS_ORBS - i))
 		left -= part
@@ -1885,7 +2084,8 @@ func _note_at(node: Node2D, text: String, up := -40.0) -> void:
 
 ## 보스전에서는 판이 조금 비쳐 보이도록 덜 어둡게 한다.
 func _darkness() -> float:
-	return 0.95 if boss == null and not board.bounds.has_area() else 0.7
+	var dark := 0.95 if boss == null and not board.bounds.has_area() else 0.7
+	return dark - (Balance.DAWN_BRIGHT * dawn.light() if dawn else 0.0)
 
 
 func shake(power: float) -> void:
@@ -2761,6 +2961,8 @@ func _strike(enemy: Enemy, damage: float, push: Vector2, is_hit: bool) -> bool:
 	if _is_guest() and enemy.is_thing: # 알처럼 방장이 셈하는 것은 이쪽에서 체력이 줄지 않는다.
 		lost = minf(damage, before)
 	tally.add(lost * ((enemy as Rival).power if enemy is Rival else 1.0), _striker if is_instance_valid(_striker) else null)
+	if enemy is Dummy:
+		enemy.refill()
 	return is_down
 
 
@@ -2834,6 +3036,8 @@ func _defeat(enemy: Enemy, is_told := false) -> void:
 			coop.tell_fallen(enemy)
 	elif not is_told:
 		credit_knight(enemy)
+		if camp:
+			camp.on_fallen(enemy)
 	kills += 1
 	player.count_kill()
 	player.damyeon.on_kill(enemy)
@@ -2859,11 +3063,11 @@ func _defeat(enemy: Enemy, is_told := false) -> void:
 
 ## 경험치와 아이템을 떨어뜨린다. 다인전에서는 사람마다 따로 굴린다.
 func _leave_loot(enemy: Enemy, is_mine := true) -> void:
-	if enemy.is_spawn:
+	if enemy.is_spawn or Practice.is_on():
 		return
 	var at := _shore.to_land(enemy.position) # 바다에 빠진 것은 물가로 떠밀려 온다.
 	orbs.drop(at, enemy.xp, str(enemy.net_id) if enemy.net_id else "")
-	if is_mine and randf() < player.drop_chance() * (coop.loot_scale() if coop else 1.0):
+	if is_mine and randf() < player.drop_chance() * (coop.loot_scale() if coop else 1.0) * (maxf(crossroad.gift("luck"), 1.0) if crossroad else 1.0):
 		var found := player.cheonhye.twist(Items.roll(_theme), _theme)
 		for i in found.size():
 			drops.drop(at + Vector2(i * 18.0, 0), found[i])
@@ -3223,7 +3427,7 @@ func _on_ally_death(ally: Summon) -> void:
 
 
 func _on_xp(amount: int) -> void:
-	_xp_rest += amount * (player.passive("xp") + Trials.bonus("xp") / 100.0)
+	_xp_rest += amount * (player.passive("xp") + Trials.bonus("xp") / 100.0 + (crossroad.gift("xp") if crossroad else 0.0))
 	var extra := int(_xp_rest) # 소수점은 다음 구슬로 넘긴다.
 	_xp_rest -= extra
 	var gained := player.stats.add_xp(amount + extra)
@@ -3237,6 +3441,13 @@ func _on_item(item: Dictionary) -> void:
 	if item.grade >= 4: # 리케 스킨은 귀한 것을 얻으면 자랑한다.
 		player.hero.boast(item.get("id", ""))
 	effects.number(player.position + Vector2(0, -16), Items.title(item), Items.color(item), ITEM_NOTE_TIME, 24)
+
+
+## 줍자마자 저절로 추출했다.
+func _on_melted(item: Dictionary) -> void:
+	var points := Items.roll_points(item) + Trials.extra_fate()
+	player.inventory.fate_points += points
+	effects.number(player.position + Vector2(0, -16), "운명점 +%d" % points, Items.color(item), ITEM_NOTE_TIME, 24)
 
 
 func _on_stagger() -> void:
@@ -3274,6 +3485,7 @@ func mark_loss() -> void:
 
 
 func _on_death() -> void:
+	_mark_best()
 	_mark_fall()
 	mark_loss()
 	if coop == null or not coop.shares():
@@ -3286,6 +3498,188 @@ func _on_death() -> void:
 	await get_tree().create_timer(1.0).timeout
 	if not _is_cleared: # 시련을 깬 뒤에 쓰러졌으면 클리어 화면만 띄운다.
 		_open(DeathScreen.new(make_record()))
+
+
+# --- 새벽까지, 갈림길, 혼자 지키는 모닥불 ---
+
+## 어디까지 왔는지 적은 글
+func place_text() -> String:
+	if dawn:
+		return "해 뜰 때까지 %s" % UiKit.clock(dawn.left())
+	return "WAVE %d / %d" % [wave, Balance.FORK_LAST] if crossroad else "WAVE %d" % wave
+
+
+## 다인전의 참가자라서 방장이 웨이브를 정하는지
+func is_led_by_other() -> bool:
+	return _is_guest()
+
+
+## 몹이 다 쓰러져도 웨이브가 끝나지 않고 계속 몰려오는지
+func _is_endless() -> bool:
+	return dawn != null and not Waves.is_boss(wave)
+
+
+## 모두에게 같은, 이 모드의 상태
+func shared_mode() -> Dictionary:
+	if dawn:
+		return {"clock": dawn.clock, "since": dawn.since}
+	if ember_pot:
+		return {"ember": ember_pot.save()}
+	return {"path": crossroad.path.duplicate()} if crossroad else {}
+
+
+## 저장할 이 모드의 상태
+func mode_state() -> Dictionary:
+	var state := shared_mode()
+	state.debt = card_debt
+	if dawn:
+		state.given = dawn.given
+	if ember_pot:
+		state.ember.paths = ember_pot.paths.duplicate()
+	if crossroad:
+		state.paths = crossroad.paths.duplicate(true)
+	if camp and coop == null:
+		state.camp = camp.save()
+	return state
+
+
+func take_mode(state: Dictionary) -> void:
+	card_debt = state.get("debt", card_debt)
+	if dawn and state.has("clock"):
+		dawn.clock = state.clock
+		dawn.since = state.since
+		dawn.given = state.get("given", dawn.given)
+	if ember_pot and state.has("ember"):
+		ember_pot.restore(state.ember)
+	if crossroad and state.has("path"):
+		crossroad.path = state.path
+		crossroad.paths = state.get("paths", crossroad.paths)
+		crossroad.settle_sight()
+	if camp and coop == null:
+		camp.restore(state.get("camp", {}))
+
+
+## 고를 길을 뽑았다. 이어 해도 같은 길이 나오게 남긴다.
+func keep_roads() -> void:
+	if coop == null:
+		_autosave()
+
+
+## 최고 기록을 따로 적는다.
+func _mark_best() -> void:
+	if Modes.is_apart() and wave > 0:
+		SaveData.reach_mode(Waves.play, int(dawn.clock) if dawn else wave)
+
+
+## 다인전: 쌓인 카드를 고를 수 있는지. 멈추지 않으므로 저절로 열지 않고 버튼이나 프로필 키로 연다.
+func owes_card() -> bool:
+	return card_debt > 0 and coop != null and _wave_running and not player.dead
+
+
+## 혼자: 쌓인 카드가 있으면 멈추고 고르게 한다. 보스와 싸우는 동안에는 미룬다.
+func _offer_debt() -> void:
+	if card_debt > 0 and coop == null and _wave_running and boss == null and not player.dead and not has_screen():
+		_offer_cards()
+
+
+func offer_owed() -> void:
+	if owes_card() and not has_screen():
+		_offer_cards()
+
+
+## 새벽까지: 세기가 바뀔 때다. 웨이브를 하나 넘긴 만큼 받고 바로 이어 간다.
+func _pass_slice() -> void:
+	player.finish_wave(wave)
+	if not player.dead:
+		player.heal_all(Balance.WAVE_HEAL + player.stats.perk("rest") + player.inventory.effect("rest"))
+	var fate := Balance.WAVE_FATE_POINTS + Trials.extra_fate()
+	player.inventory.fate_points += fate
+	if not player.inventory.is_fateless:
+		note("운명점 +%d" % fate)
+	_is_card_taken = true # 여기서 이어 하면 카드를 더 고르지 않는다.
+	if coop:
+		coop.keeper.note()
+
+
+## 새벽까지: 다음 세기로 간다. 보스가 나올 때면 남은 몹은 흩어진다.
+func turn_dawn(next: int) -> void:
+	if Waves.is_boss(next):
+		_scatter_mobs()
+	_start_wave(next)
+
+
+func _scatter_mobs() -> void:
+	to_spawn.clear()
+	for enemy: Enemy in enemies.filter(func(one): return not one.is_boss):
+		effects.shatter(enemy.position + Vector2(0, -6))
+		enemies.erase(enemy)
+		enemy.fall()
+		enemy.queue_free()
+
+
+func refresh_darkness() -> void:
+	if not has_screen():
+		_set_darkness(_darkness())
+
+
+## 해가 떴다. 남은 적은 모두 흩어진다.
+func greet_dawn() -> void:
+	if _is_cleared:
+		return
+	flash(Color("ffcf8a"), 2.4, 0.45)
+	create_tween().tween_method(_set_darkness, _darkness(), 0.0, 1.6)
+	_clear_mode("승리: 해가 뜰 때까지 버텼습니다")
+
+
+## 모드를 끝까지 깼다.
+func _clear_mode(words: String) -> void:
+	_mark_best()
+	SaveData.win_mode(Waves.play)
+	_is_cleared = true
+	_wave_running = false
+	card_debt = 0
+	player._invincible = 9.0
+	if not _is_guest():
+		_scatter_mobs()
+	for person in bosses(): # 해가 뜰 때까지 남아 있던 보스는 물러난다.
+		person.hide()
+		person.process_mode = Node.PROCESS_MODE_DISABLED
+	danger.zones.clear()
+	danger.moving.clear()
+	stains.clear()
+	_drop_save()
+	_hud.banner("해가 떴습니다" if dawn else Modes.NAMES[Waves.play], "클리어")
+	if coop:
+		coop.keeper.drop()
+		coop.finish_run()
+	await get_tree().create_timer(2.6, false).timeout
+	if not is_inside_tree():
+		return
+	_close_screens()
+	_hud.visible = false
+	if coop:
+		coop.tell_tally()
+	_open(DeathScreen.new(make_record(), {}, words, coop))
+
+
+## 혼자 하던 판이 쓰러지지 않고 끝났다.
+func end_alone(reason: String) -> void:
+	if _is_cleared or player.dead:
+		return
+	_mark_best()
+	_is_cleared = true
+	_wave_running = false
+	_drop_save()
+	await get_tree().create_timer(1.0, false).timeout
+	if is_inside_tree():
+		_hud.visible = false
+		_close_screens()
+		_open(DeathScreen.new(make_record(), {}, reason))
+
+
+## 판이 이미 끝났는지. 끝난 화면이 뜨기를 기다리는 동안이다.
+func is_done() -> bool:
+	return _is_cleared or player.dead
 
 
 # --- 다인전 ---
@@ -3319,6 +3713,11 @@ func actors() -> Node2D:
 
 func add_over_dark(node: Node2D) -> void:
 	_over_dark.add_child(node)
+
+
+## 그 사람의 머리 위에 띄운 업적명의 높이. 혼자면 번호는 0
+func honor_height(id: int) -> float:
+	return _honors.height_of(id)
 
 
 ## at이 바다나 나무 속, 보스전의 무대 밖이면 안쪽으로 옮긴 자리. edge는 무대의 벽에서 떨어지는 거리
@@ -3364,14 +3763,26 @@ func begin_party() -> void:
 
 func _roster() -> Array[String]:
 	var list := Waves.roster(_theme, wave, _boss_kind)
+	if crossroad:
+		list = _crowd(list, 1.0 + crossroad.risk("many"))
+	if camp and coop == null:
+		list = _crowd(list, Balance.CAMP_ALONE_COUNT)
 	if coop == null or not coop.shares():
 		return list
 	if _is_guest(): # 남은 수만 맞춘다. 방장이 다시 알려 준다.
 		return list
 	if coop.duel:
 		return coop.duel.roster(list)
-	var more := roundi(list.size() * (coop.count_scale() - 1.0))
-	for i in more:
+	return _crowd(list, coop.count_scale())
+
+
+## 몹의 수를 ratio배로 한다.
+func _crowd(list: Array[String], ratio: float) -> Array[String]:
+	if list.is_empty():
+		return list
+	var count := maxi(roundi(list.size() * ratio), 1)
+	list.resize(mini(count, list.size()))
+	while list.size() < count:
 		list.insert(randi() % (list.size() + 1), list.pick_random())
 	return list
 
@@ -3419,6 +3830,7 @@ func open_next() -> void:
 	if plan.hidden != "":
 		coop.pot.bring_back(plan.hidden)
 	_planned_boss = plan.boss
+	take_mode(plan.get("mode", {}))
 	_start_wave(next, plan.theme)
 	_planned_boss = ""
 
@@ -3537,6 +3949,7 @@ func revive() -> void:
 
 ## 판이 끝났다. reason이 있으면 연결이 끊어진 것이다.
 func end_party(reason: String) -> void:
+	_mark_best()
 	_wave_running = false
 	_hud.visible = false
 	_watch_bar.visible = false
@@ -3619,7 +4032,9 @@ func make_record() -> Dictionary:
 		"date": Time.get_datetime_string_from_system(false, true).left(16),
 		"wave": wave,
 		"trial": Waves.trial,
+		"tier": Trials.level(),
 		"play": Waves.play,
+		"clock": int(dawn.clock) if dawn else 0,
 		"level": s.level,
 		"kills": kills,
 		"dealt": tally.dealt.duplicate(),

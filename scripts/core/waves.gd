@@ -172,11 +172,23 @@ const THEMES := {
 
 
 static var hidden := "" ## 보통 플레이의 보스전에서 받아들인 시련. 그 싸움이 끝나면 비운다.
-static var play := "" ## 따로 정한 놀이: rush(연속 보스전), camp(모닥불 지키기), siege(점령전), tag(술래잡기). 보통은 비어 있다.
+static var play := "" ## 따로 정한 놀이: rush(연속 보스전), practice(연습장), dawn(새벽까지), fork(갈림길), camp(모닥불 지키기), traitor(모닥불의 배신자), siege(점령전), tag(술래잡기). 보통은 비어 있다.
 static var trial := "" ## 도전하는 시련(Trials.LIST의 id). 보통 플레이에서는 비어 있다.
 
 
+## 모닥불을 지키는 놀이인지
+static func has_fire(name := play) -> bool:
+	return name in ["camp", "traitor"]
+
+
+## 최고 웨이브, 업적, 도감에 남는 판인지. 모닥불의 배신자와 연습장은 남기지 않는다.
+static func is_counted() -> bool:
+	return play not in ["traitor", "practice"]
+
+
 static func is_boss(wave: int) -> bool:
+	if Practice.is_on():
+		return Practice.boss != ""
 	return wave % BLOCK == 0 or play == "rush"
 
 
@@ -186,10 +198,30 @@ static func starts_block(wave: int) -> bool:
 
 
 ## 보스가 아직 없는 테마는 나오지 않는다.
-static func pick_theme() -> String:
+## leaning: YAME DICE를 내지 않고 고르기만 한 테마. 나올 확률이 LEAN_CHANCE만큼 오른다.
+static func pick_theme(leaning := "") -> String:
 	if play == "tag":
 		return Balance.TAG_THEMES.pick_random()
-	return THEMES.keys().filter(func(theme): return not THEMES[theme].bosses.is_empty()).pick_random()
+	var themes := THEMES.keys().filter(func(theme): return not THEMES[theme].bosses.is_empty())
+	if leaning in themes and randf() < Balance.LEAN_CHANCE * themes.size() / (themes.size() - 1.0): # 빗나가도 무작위로 나올 수 있으니 그만큼 더한다.
+		return leaning
+	return themes.pick_random()
+
+
+## 보통 웨이브의 끝에 끼어들 보스. 잡아 본 보스 가운데서 고르고, 이번 묶음의 보스와 판이 따로 필요한 퀸은 빠진다. 끼어들지 않으면 빈 문자열
+static func pick_intruder(wave: int, own: String) -> String:
+	if wave < Balance.INTRUDE_WAVE or is_boss(wave) or trial != "" or play != "" or randf() >= Balance.INTRUDE_CHANCE:
+		return ""
+	var list := Rush.beaten().map(func(pair): return pair[1]).filter(func(kind): return kind not in ["queen", own])
+	return list.pick_random() if list else ""
+
+
+## 그 보스가 나오는 테마
+static func theme_of(boss: String) -> String:
+	for theme: String in THEMES:
+		if boss in THEMES[theme].bosses:
+			return theme
+	return ""
 
 
 static func pick_boss(theme: String) -> String:

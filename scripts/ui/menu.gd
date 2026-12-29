@@ -24,6 +24,7 @@ func _ready() -> void:
 		Party.close()
 	Fighter.is_busy = false
 	Waves.play = ""
+	Ember.forget()
 	# 밤의 들판에 모닥불을 피워 두고, 캐릭터가 곁에 서 있는다.
 	var ground := Ground.new()
 	ground.scale = Vector2.ONE * SCENE_ZOOM
@@ -143,16 +144,10 @@ func _dev_lock() -> Button:
 
 ## 혼자 하는 플레이: 일반전과 시련
 func _show_play() -> void:
-	var v := UiKit.centered(_new_page(), 16)
-	v.add_child(UiKit.title("플레이"))
-	var first := UiKit.button("일반전", _open_saves, 420, true)
-	v.add_child(first)
-	v.add_child(UiKit.button("시련", func(): _ui.add_child(TrialScreen.new()), 420))
-	v.add_child(UiKit.button("연속 보스전", func(): _ui.add_child(RushScreen.new()), 420))
-	v.add_child(UiKit.button("뒤로", _show_main, 420))
-	for child in v.get_children():
-		child.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	first.grab_focus()
+	var play := PlayScreen.new()
+	play.saves_asked.connect(_open_saves)
+	play.left.connect(_show_main)
+	_new_page().add_child(play)
 
 
 ## 저장한 판이 하나도 없으면 첫 칸으로 바로 시작한다.
@@ -249,8 +244,7 @@ func _show_records() -> void:
 	var v := UiKit.centered(_new_page(), 14)
 	v.add_child(RecordPages.new())
 	var back := UiKit.button("뒤로", _show_main, 240)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(back)
+	v.add_child(UiKit.row(16, [back, UiKit.button("기록 옮기기", func(): _ui.add_child(RecordMover.new(_show_records)), 240)]))
 	back.grab_focus()
 
 

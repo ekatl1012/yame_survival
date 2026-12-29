@@ -28,7 +28,7 @@ func _init(ids: Array, can_adventure := false, wave := 0) -> void:
 
 
 func _shown(id: String) -> Dictionary:
-	return Cards.shown(id, Waves.play == "camp", _wave)
+	return Cards.shown(id, Waves.has_fire(), _wave)
 
 
 func _ready() -> void:

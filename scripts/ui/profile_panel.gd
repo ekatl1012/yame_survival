@@ -53,7 +53,9 @@ func _summary(record: Dictionary) -> VBoxContainer:
 	left.add_child(_middle("%s  Lv.%d" % [place(record), int(record.get("level", 1))], 32, UiKit.INK, UiKit.BOLD))
 	var trial := Trials.find(str(record.get("trial", "")))
 	if not trial.is_empty():
-		left.add_child(_middle(trial.name, 24, UiKit.INK, UiKit.BOLD))
+		left.add_child(_middle(Trials.title(trial, int(record.get("tier", 1))), 24, UiKit.INK, UiKit.BOLD))
+	if str(record.get("play", "")) in ["fork", "camp"]:
+		left.add_child(_middle(Modes.NAMES[record.play], 24, UiKit.INK, UiKit.BOLD))
 	left.add_child(_middle("처치 %d   생존 %s" % [int(record.get("kills", 0)), UiKit.clock(int(record.get("time", 0)))], 24, UiKit.INK))
 	left.add_child(_middle(str(record.get("date", "")), 24, UiKit.FADED))
 	return left
@@ -62,7 +64,11 @@ func _summary(record: Dictionary) -> VBoxContainer:
 ## 어디까지 갔는지
 static func place(record: Dictionary) -> String:
 	var wave := int(record.get("wave", 1))
-	return "%d번째 보스" % (Rush.index(wave) + 1) if str(record.get("play", "")) == "rush" else "WAVE %d" % wave
+	if str(record.get("play", "")) == "dawn":
+		return "%s %s" % [Modes.NAMES.dawn, UiKit.clock(int(record.get("clock", 0)))]
+	if str(record.get("play", "")) == "rush":
+		return "%d번째 보스" % (Rush.index(wave) + 1)
+	return "WAVE %d" % wave
 
 
 func _middle(text: String, size: int, color: Color, font: Font = UiKit.REGULAR) -> Label:
@@ -150,7 +156,7 @@ func _add_effects(notes: VBoxContainer, record: Dictionary) -> void:
 		notes.add_child(_note(str(line), UiKit.INK))
 	var cards: Dictionary = record.get("cards", {})
 	for id in cards:
-		var card := Cards.shown(id, record.get("play", "") == "camp")
+		var card := Cards.shown(id, Waves.has_fire(str(record.get("play", ""))))
 		notes.add_child(_note("카드 %s x%d: %s" % [card.get("name", id), int(cards[id]), str(card.get("text", "")).replace("\n", " ")], UiKit.INK))
 	if notes.get_child_count() == before:
 		notes.add_child(_note("없음"))

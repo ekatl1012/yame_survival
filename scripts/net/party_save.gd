@@ -79,8 +79,8 @@ static func erase(at: int) -> void:
 
 static func mode_name(data: Dictionary) -> String:
 	if data.trial != "":
-		return Trials.find(data.trial).name
-	return {"rush": "연속 보스전", "camp": "모닥불 지키기"}.get(data.play, "일반전")
+		return Trials.title(Trials.find(data.trial), int(data.get("tier", 1)))
+	return Modes.NAMES.get(data.play, "일반전")
 
 
 # --- 남기기 ---
@@ -128,6 +128,7 @@ func _world_of(data: Dictionary) -> Dictionary:
 	for key: String in ["wave", "theme", "boss_kind", "tree", "felled", "broken", "worn", "place", "vigil_lot", "rush", "elapsed"]:
 		world[key] = data[key]
 	world.at = _game.player.position
+	world.mode = _game.shared_mode()
 	return world
 
 
@@ -167,7 +168,7 @@ func flush() -> bool:
 	for key: String in keys.slice(PEOPLE_MOST):
 		_people.erase(key)
 	return RunSave._store({"version": VERSION, "saved_at": int(Time.get_unix_time_from_system()), "name": _name, "wave": _world.wave, "theme": _world.theme,
-			"trial": Waves.trial, "play": Waves.play, "world": _world, "plan": _plan, "people": _people}, _path(slot))
+			"trial": Waves.trial, "tier": Trials.level(), "play": Waves.play, "world": _world, "plan": _plan, "people": _people}, _path(slot))
 
 
 ## 방장: 고른 칸에 남긴다. 한 판은 한 칸에만 두므로 하던 칸은 비운다.

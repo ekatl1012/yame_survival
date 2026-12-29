@@ -127,7 +127,7 @@ func _draw_bubbles() -> void:
 			var head := who.position + Vector2(0, -8.0 - who.hero.height())
 			if Waves.play == "tail" and not _canvas.get_viewport_rect().has_point(to_screen * head): # 화면 밖에 있는 사람의 자리가 드러나지 않게 한다.
 				continue
-			_draw_bubble(_bubbles[id], to_screen * head + Vector2(0, -40 if _coop else 12), false) # 다인전에는 이름과 체력이 있다.
+			_draw_bubble(_bubbles[id], to_screen * (head - Vector2(0, _game.honor_height(id))) + Vector2(0, -40 if _coop else 12), false) # 다인전에는 이름과 체력이 있다.
 
 
 ## tip은 꼬리의 끝. is_below면 꼬리 아래에 매달린다.

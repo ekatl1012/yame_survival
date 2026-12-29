@@ -150,6 +150,11 @@ func is_low() -> bool:
 
 
 func heal(amount: float) -> void:
+	_mend(amount * Ember.heal())
+
+
+## 회복을 줄이는 것과 상관없이 체력을 채운다.
+func _mend(amount: float) -> void:
 	hp = minf(hp + amount, stats.max_hp())
 
 

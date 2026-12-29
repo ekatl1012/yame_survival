@@ -31,7 +31,7 @@ var is_host := false
 var code: InviteCode ## 내가 보낼 코드
 var is_detoured := false ## VPN을 쓰거나 공유기가 두 겹인 것으로 보이는지
 var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. away는 지난 판의 결과를 아직 보고 있는지
-var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": "", "resume": {}} ## resume: 이어 할 판의 소개. 새 판이면 빈 사전. kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp이고 duel이면 빈 글, siege, tag, tail. waves: 경쟁전의 마지막 웨이브
+var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": "", "tier": "1", "resume": {}} ## resume: 이어 할 판의 소개. 새 판이면 빈 사전. kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp, traitor, dawn, fork이고 duel이면 빈 글, siege, tag, tail. waves: 경쟁전의 마지막 웨이브
 var is_playing := false
 var resume_slot := 0 ## 방장: 이어 할 판이 저장된 칸(PartySave)
 var coop: Coop ## 게임 쪽에서 받는 곳
@@ -128,7 +128,7 @@ func others() -> Array:
 
 
 func my_card() -> Dictionary:
-	return {"name": SaveData.nickname, "look": SaveData.look.duplicate(), "uid": SaveData.my_uid()}
+	return {"name": SaveData.nickname, "look": SaveData.look.duplicate(), "uid": SaveData.my_uid(), "honor": SaveData.honor}
 
 
 # --- 방 만들기 ---
@@ -410,7 +410,7 @@ func _add_member(id: int, card: Dictionary) -> void:
 	while team in teams:
 		team += 1
 	var title := str(card.get("name", "")).left(SaveData.NICKNAME_LENGTH).strip_edges()
-	members[id] = {"name": title if title else "플레이어 %d" % (size() + 1), "look": card.get("look", {}), "color": free.pick_random(), "team": team}
+	members[id] = {"name": title if title else "플레이어 %d" % (size() + 1), "look": card.get("look", {}), "color": free.pick_random(), "team": team, "honor": Feats.honor(str(card.get("honor", "")), title)}
 	var uid := str(card.get("uid", "")).left(UID_LENGTH)
 	if _cards.values().any(func(other): return other.uid == uid): # 한 컴퓨터에서 게임을 두 개 켰다.
 		uid = ""
@@ -438,6 +438,7 @@ func pick_save(at: int) -> bool:
 	rules.kind = "coop"
 	rules.play = data.play
 	rules.trial = data.trial
+	rules.tier = str(data.get("tier", 1))
 	rules.resume = {"wave": data.wave, "theme": Waves.THEMES[data.theme].name, "mode": PartySave.mode_name(data), "people": data.people.values().map(func(one): return "%s Lv.%d" % [one.name, one.level])}
 	_share()
 	return true
@@ -563,6 +564,7 @@ func _begin() -> void:
 	is_playing = true
 	Waves.trial = rules.trial if rules.kind == "coop" and rules.play == "" else ""
 	Waves.play = rules.play
+	Trials.tier = clampi(int(rules.get("tier", "1")), 1, Trials.TIERS)
 	for member: Dictionary in members.values():
 		member.away = true
 	for punch in _punches:

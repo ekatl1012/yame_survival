@@ -32,7 +32,7 @@ func _init(coop: Coop, game: Game) -> void:
 
 ## 이 웨이브 앞에서 물을지. 그 보스의 시련이 없으면 묻지 않는다. 경쟁전의 마지막 웨이브에는 보스가 없다.
 func asks(number: int, theme: String, bosses: String) -> bool:
-	if Waves.trial != "" or Waves.play in ["rush", "camp"] or not Waves.is_boss(number) or _coop.is_last_duel(number):
+	if Waves.trial != "" or Waves.play in ["rush", "camp", "dawn", "fork"] or not Waves.is_boss(number) or _coop.is_last_duel(number):
 		return false
 	return Trials.hidden_for(theme, bosses) != ""
 

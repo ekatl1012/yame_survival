@@ -3,6 +3,7 @@ extends Node2D
 ## 바닥에 떨어진 아이템. 등급 색으로 빛나고, 인벤토리에 자리가 있을 때 가까이 가면 딸려 온다.
 
 signal collected(item: Dictionary)
+signal ground(item: Dictionary) ## 줍자마자 추출했다.
 signal refused ## 자리가 없어서 줍지 못했다.
 
 const GLOW := preload("res://assets/ui/glow.png")
@@ -47,7 +48,8 @@ func step(target: Vector2, pickup_range: float, delta: float, inventory: Invento
 	for i in range(_drops.size() - 1, -1, -1):
 		var d := _drops[i]
 		if d.pull > 0.0 or d.pos.distance_to(target) <= pickup_range:
-			if inventory.is_full() and not d.get("loose", false):
+			var is_ground: bool = not d.get("loose", false) and inventory.auto_takes(d.item)
+			if inventory.is_full() and not d.get("loose", false) and not is_ground:
 				d.pull = 0.0
 				blocked = true
 				continue
@@ -55,7 +57,7 @@ func step(target: Vector2, pickup_range: float, delta: float, inventory: Invento
 			d.pos = d.pos.move_toward(target, d.pull * delta)
 			if d.pos.distance_to(target) < 6.0:
 				_drops.remove_at(i)
-				collected.emit(d.item)
+				(ground if is_ground else collected).emit(d.item)
 	if blocked and not _refusing:
 		refused.emit()
 	_refusing = blocked

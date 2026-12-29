@@ -6,6 +6,8 @@ extends Node
 const TELL_TICK := 0.2
 const WOOD := preload("res://assets/sprites/firewood.png")
 
+static var now: Camp ## 지금 지키는 모닥불. 프로필 창의 땔감이 쓴다.
+
 var fire := Hearth.new()
 var hp_max := Balance.CAMP_HP ## 불의 최대 체력. 카드로 늘어난다.
 var hp := hp_max ## 불의 체력. 0이면 꺼진다.
@@ -26,20 +28,12 @@ var _wood_due := 0.0 ## 1이 될 때마다 장작이 하나 나온다.
 func _init(coop: Coop, game: Game) -> void:
 	_coop = coop
 	_game = game
+	now = self
 
 
 func _ready() -> void:
-	_coop.extra_columns = ["넣은 장작"]
-	_write_scores()
-	_coop.listen("camp", func(from: int, args: Array):
-		if from == 1 and not _coop.is_host():
-			_take_news(args))
-	_coop.listen("camp_out", func(from: int, _args: Array):
-		if from == 1:
-			_go_out())
-	_coop.listen("camp_gift", func(_from: int, args: Array):
-		if _coop.is_host() and not _coop.is_over and args.size() == 2 and args[0] is String and args[1] is int:
-			_take_gift(args[0], args[1]))
+	if _coop:
+		_join()
 	_game.add_actor(fire)
 	fire.position = Balance.CAMP_AT
 	fire.hurt.connect(func(share: float):
@@ -50,14 +44,51 @@ func _ready() -> void:
 	_game.add_under_watch(Meter.new(self))
 
 
+func _join() -> void:
+	_coop.extra_columns = ["넣은 장작"]
+	_write_scores()
+	_coop.listen("camp", func(from: int, args: Array):
+		if from == 1 and not _coop.is_host():
+			_take_news(args))
+	_coop.listen("camp_out", func(from: int, _args: Array):
+		if from == 1:
+			_go_out())
+	_coop.listen("camp_gift", func(from: int, args: Array):
+		if _coop.is_host() and not _coop.is_over and args.size() == 2 and args[0] is String and args[1] is int:
+			_take_gift(args[0], args[1], from))
+
+
+# 혼자 지킬 때는 _coop이 null이고, 내가 1번이다.
+
+func is_over() -> bool:
+	return _coop.is_over if _coop else _game.is_done()
+
+
+## 불의 세기와 장작을 내가 정하는지
+func _is_led() -> bool:
+	return _coop == null or _coop.is_host()
+
+
+func person(id: int) -> Player:
+	return _coop.person(id) if _coop else _game.player
+
+
+func eye() -> Player:
+	return _coop.eye() if _coop else _game.player
+
+
+func _ids() -> Array:
+	return Party.now.members.keys() if _coop else [1]
+
+
 ## 몹이 불을 노리고, 불이 줄어드는 동안인지
 func is_burning() -> bool:
-	return _game.is_fighting() and _game.boss == null and not _coop.is_over
+	return _game.is_fighting() and _game.boss == null and not is_over()
 
 
 ## 방장: 새 테마를 깔았다. 구조물이나 물에 걸리면 가까운 빈 자리로 옮긴다.
 func settle() -> void:
-	if _coop.is_host():
+	if _is_led():
 		fire.position = _game.stand_at(fire.position).round()
 
 
@@ -72,7 +103,8 @@ func prey(at: Vector2, person: Fighter) -> Fighter:
 func on_fallen(enemy: Enemy) -> void:
 	if enemy.is_boss or enemy.is_thing or enemy.is_spawn:
 		return
-	_wood_due += (Balance.CAMP_WOOD + Balance.CAMP_WOOD_MORE * (Party.now.size() - 1)) / maxf(_game.roster_size, 1.0) * randf_range(0.6, 1.4)
+	var wood := Balance.CAMP_WOOD + Balance.CAMP_WOOD_MORE * (Party.now.size() - 1) if _coop else Balance.CAMP_ALONE_WOOD
+	_wood_due += wood / maxf(_game.roster_size, 1.0) * randf_range(0.6, 1.4)
 	if _wood_due >= 1.0:
 		_wood_due -= 1.0
 		_drop(enemy.position)
@@ -85,10 +117,13 @@ func _drop(at: Vector2) -> void:
 
 ## 카드나 땔감으로 불에 보탠다. kind: hp(최대 체력 카드), rest(회복 카드), fuel(땔감, amount는 주사위의 눈)
 func give(kind: String, amount := 0) -> void:
-	Party.now.tell("camp_gift", [kind, amount], 1)
+	if _coop:
+		Party.now.tell("camp_gift", [kind, amount], 1)
+	else:
+		_take_gift(kind, amount, 1)
 
 
-func _take_gift(kind: String, amount: int) -> void:
+func _take_gift(kind: String, amount: int, from: int) -> void:
 	match kind:
 		"hp":
 			hp_max += Balance.CAMP_CARD_HP * _game.wave
@@ -96,13 +131,63 @@ func _take_gift(kind: String, amount: int) -> void:
 		"rest":
 			_rest += Balance.CAMP_CARD_REST
 		"fuel":
-			_kindle(maxi(amount, 0) / 100.0)
+			_put_in(from, maxi(amount, 0) / 100.0)
 
 
 ## 방장: 웨이브가 끝났다.
 func finish_wave() -> void:
-	if _coop.is_host() and _rest > 0.0:
+	if _is_led() and _rest > 0.0:
 		_kindle(_rest)
+
+
+## 방장: 그 사람이 장작이나 땔감을 넣었다.
+func _put_in(_id: int, share: float) -> void:
+	_kindle(share)
+
+
+## 방장: 그 사람이 든 장작을 지금 불에 넣을지
+func _wants_wood(_id: int) -> bool:
+	return hp < hp_max
+
+
+## 그 사람이 든 장작이 내게 보이는지
+func shows_held(_id: int) -> bool:
+	return true
+
+
+# --- 모닥불의 배신자(Traitor)가 바꾸는 것 ---
+
+## 방장: 모두 들어왔다. 준비가 끝나면 go를 부른다.
+func prepare(go: Callable) -> void:
+	go.call()
+
+
+## 방장: 이 웨이브를 열기 전에 투표할지
+func asks(_number: int) -> bool:
+	return false
+
+
+func open(_number: int) -> void:
+	pass
+
+
+## 쫓겨난 사람인지
+func is_out(_id: int) -> bool:
+	return false
+
+
+func leave(_id: int) -> void:
+	pass
+
+
+## 승패를 스스로 정하면 살펴보고 true
+func judge() -> bool:
+	return false
+
+
+## 관전하는 사람에게 언제 일어나는지 알려 주는 말
+func rise_hint() -> String:
+	return "보스를 잡으면 다시 일어납니다"
 
 
 ## 최대 체력의 share만큼 살아난다.
@@ -113,7 +198,7 @@ func _kindle(share: float) -> void:
 
 ## 방장: 저장할 불의 모습
 func save() -> Dictionary:
-	return {"hp": hp, "hp_max": hp_max, "at": fire.position, "logs": logs.duplicate(), "rest": _rest, "due": _wood_due}
+	return {"hp": hp, "hp_max": hp_max, "at": fire.position, "logs": logs.duplicate(), "held": held.duplicate(), "rest": _rest, "due": _wood_due}
 
 
 ## 방장: 저장한 불을 다시 피운다.
@@ -126,24 +211,30 @@ func restore(data: Dictionary) -> void:
 	logs.assign(data.logs)
 	_rest = data.rest
 	_wood_due = data.due
+	if _coop == null: # 다인전에서는 이어 할 때 사람들의 번호가 달라진다.
+		held = data.get("held", {})
 
 
 func step(delta: float) -> void:
 	fire.heat = heat
-	if not _coop.is_host() or _coop.is_over:
+	if not _is_led() or is_over():
 		return
 	if is_burning():
 		hp -= Balance.CAMP_BURN * delta
-	for id: int in Party.now.members:
-		_step_person(id, _coop.person(id))
+	var ids := _ids()
+	for id: int in ids:
+		_step_person(id, person(id))
 	for id: int in held.keys():
-		if not Party.now.members.has(id): # 나간 사람
+		if id not in ids: # 나간 사람
 			held.erase(id)
 	hp = clampf(hp, 0.0, hp_max)
 	if hp <= 0.0:
-		_tell_news()
-		Party.now.tell("camp_out")
+		if _coop:
+			_tell_news()
+			Party.now.tell("camp_out")
 		_go_out()
+		return
+	if _coop == null:
 		return
 	_tell_wait -= delta
 	if _tell_wait <= 0.0:
@@ -161,11 +252,12 @@ func _step_person(id: int, person: Player) -> void:
 			_drop(person.position + Vector2.from_angle(TAU * i / count) * 14.0)
 		held.erase(id)
 		return
-	if count > 0 and person.position.distance_to(fire.position) <= Balance.CAMP_FEED_REACH and hp < hp_max:
+	if count > 0 and person.position.distance_to(fire.position) <= Balance.CAMP_FEED_REACH and _wants_wood(id):
 		held[id] = count - 1
-		_kindle(Balance.CAMP_FEED)
+		_put_in(id, Balance.CAMP_FEED)
 		_fed[id] = _fed.get(id, 0) + 1
-		_write_scores()
+		if _coop:
+			_write_scores()
 		return
 	for at in logs:
 		if count < Balance.CAMP_CARRY and person.position.distance_to(at) <= Balance.CAMP_PICK_REACH:
@@ -177,7 +269,9 @@ func _step_person(id: int, person: Player) -> void:
 func _go_out() -> void:
 	hp = 0.0
 	fire.heat = 0.0
-	if not _coop.is_over:
+	if _coop == null:
+		_game.end_alone("모닥불이 꺼졌습니다")
+	elif not _coop.is_over:
 		_coop.keeper.drop()
 		_coop.is_over = true
 		_game.end_party("모닥불이 꺼졌습니다")
@@ -285,7 +379,7 @@ class Guide:
 
 	func _draw() -> void:
 		var game := _camp._game
-		var eye := _camp._coop.eye()
+		var eye := _camp.eye()
 		for at in _camp.logs:
 			draw_texture(WOOD, at - Vector2(8, 5), Color(1.4, 1.3, 1.1, 0.55 + 0.25 * sin(_time * 4.0)))
 		var fire := _camp.fire.position
@@ -293,8 +387,8 @@ class Guide:
 			var wide := Campfire.TEXTURE.get_width() / 8.0
 			draw_texture_rect_region(Campfire.TEXTURE, Rect2(fire - Vector2(wide / 2.0, 42), Vector2(wide, 44)), Rect2(wide * (int(_time * 9.0) % 8), 0, wide, 44), Color(1, 1, 1, 0.4 + 0.5 * _camp.heat))
 		for id: int in _camp.held:
-			var person := _camp._coop.person(id)
-			if person and not person.dead:
+			var person := _camp.person(id)
+			if person and not person.dead and _camp.shows_held(id):
 				for i: int in _camp.held[id]:
 					draw_texture(WOOD, (person.position + Vector2(-20, -30 + 7 * i)).round())
 		if game.boss: # 보스와 싸우는 동안에는 불을 돌보지 않아도 된다.
@@ -324,7 +418,7 @@ class Meter:
 
 	func _process(delta: float) -> void:
 		_time += delta
-		visible = _camp._game.boss == null and not _camp._coop.is_over and not _camp._game.has_screen()
+		visible = _camp._game.boss == null and not _camp.is_over() and not _camp._game.has_screen()
 		queue_redraw()
 
 	func _draw() -> void:

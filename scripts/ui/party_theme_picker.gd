@@ -12,7 +12,6 @@ var _clock := 0.0
 var _chips := {} ## 테마 -> 추천한 사람의 색을 놓는 줄
 var _people := GridContainer.new()
 var _pay: Button
-var _random: Button
 
 
 func _init(pot: ThemePot) -> void:
@@ -24,7 +23,7 @@ func _init(pot: ThemePot) -> void:
 func _ready() -> void:
 	UiKit.cover(self, 0.9)
 	var v := UiKit.centered(self, 14)
-	v.add_child(UiKit.title("다음 테마를 고를까요?", 36))
+	v.add_child(UiKit.title("다음 테마를 고를까요?" if _pot.is_versus() else "추천만 해도 그 테마의 확률이 %d%% 오릅니다" % int(Balance.LEAN_CHANCE * 100), 36))
 	var grid := GridContainer.new()
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 12)
@@ -61,7 +60,10 @@ func _process(delta: float) -> void:
 
 
 func _pick(theme: String) -> void:
-	super(theme)
+	if _picked:
+		_frame(_cards[_picked], false)
+	_picked = theme
+	_frame(_cards[theme], true)
 	_pot.wish(_picked, _is_paying)
 
 

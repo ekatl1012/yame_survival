@@ -1024,7 +1024,7 @@ func _engrave(star: Dictionary) -> void:
 			break
 		_bursts.append({"id": step.id, "color": Crests.colors(Crests.of(step))[0], "time": -i * BURST_GAP})
 		for id in Skins.finished_by(step, _player.techs):
-			if SaveData.add_skin(id):
+			if Waves.is_counted() and SaveData.add_skin(id):
 				add_child(SkinCard.new(id))
 				DesktopFire.write_guests()
 		for person in _player.favor.finish(step, _player.techs):

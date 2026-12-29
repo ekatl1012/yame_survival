@@ -15,7 +15,11 @@ const BIG_ME := 140.0 ## 날개나 큰 무기가 있는 스킨에 내주는 폭.
 const BIG := 100.0
 const FEW := 4 ## 이보다 많이 모이면 칸을 줄여 두 줄로 늘어놓는다.
 const LOW := 92.0 ## 두 줄일 때 칸의 높이
-const CHOICES := 440.0 ## 규칙을 고르는 버튼 한 줄의 폭
+const SIDE := 184.0 ## 규칙 칸의 양옆 폭
+const MIDDLE := 600.0 ## 가운데 글의 폭
+const COOPS := ["plain", "trial", "dawn", "fork", "rush", "camp", "traitor"] ## 넘겨 보는 차례
+const DUELS := ["duel", "siege", "tag", "tail"]
+const MODE_NAMES := {"plain": "일반전", "trial": "시련", "traitor": "모닥불의 배신자", "duel": "결투", "siege": "점령전", "tag": "술래잡기", "tail": "꼬리잡기"}
 const SLOW_TIME := 45.0 ## 이만큼 기다려도 이어지지 않으면 무엇을 해 볼지 알려 준다.
 const TEAM_NAMES: Array[String] = ["1팀", "2팀", "3팀", "4팀", "5팀", "6팀", "7팀", "8팀"]
 const TEAM_COLORS: Array[Color] = [Color("ff8f6b"), Color("6fb8ff"), Color("9be36b"), Color("e5a0ff"), Color("ffd84f"), Color("5fe0c0"), Color("ff8fc7"), Color("d8c8b0")]
@@ -23,18 +27,22 @@ const RULES := {
 	"plain": "한곳에 모여 함께 싸웁니다. 쓰러지면 지켜보다가,\n보스를 잡으면 모두 다시 일어납니다",
 	"rush": "방장이 잡아 본 보스들과 차례로 싸웁니다. 몹은 없고,\n보스를 잡을 때마다 카드를 고르고 모두 다시 일어납니다",
 	"camp": "가운데 모닥불을 함께 지킵니다. 몹이 떨어뜨린 장작을\n주워 불에 가져가세요. 불이 꺼지면 끝납니다",
+	"dawn": "%d분 동안 쉬지 않고 몰려오는 몹을 버팁니다. %d분마다\n보스가 나오고, 잡으면 모두 일어납니다. 카드는 위쪽의\n카드 버튼이나 %s 키로 고릅니다",
+	"fork": "%d웨이브로 끝나는 판입니다. %d웨이브마다 테마, 위험,\n보상이 다른 길을 함께 고르고 방장이 확정합니다",
+	"traitor": "모닥불을 지키는 사람들 속에 배신자가 숨어 있습니다.\n배신자가 장작을 넣으면 불과 모두의 시야가 줄어듭니다.\n투표로 찾아내며 %d웨이브까지 지키면 이깁니다" % Balance.TRAITOR_WAVES,
 	"siege": "%d웨이브까지 한곳에서 몹을 나눠 잡고,\n%d웨이브에는 팀끼리 땅을 뺏습니다",
 	"siege_now": "몹 없이 바로 팀끼리 땅을 뺏습니다",
 	"tag": "술래에게 닿으면 술래가 됩니다. 공격은 없고, \nSPACE로 고속이동해 달아나세요. 다 끝났을 때\n술래였던 시간이 가장 짧은 사람이 이깁니다",
-	"tail": "꼬리의 두 색 가운데 하나만 진짜입니다. 다음 색을 추리해\n쓰러뜨리고 %s 키로 자르세요. 틀리면 내가 탈락합니다.\n%d웨이브는 한 사람만 남을 때까지 끝나지 않습니다",
+	"tail": "꼬리의 두 색 가운데 하나만 진짜입니다. 다음 색을\n추리해 쓰러뜨리고 %s 키로 자르세요. 틀리면 탈락합니다.\n%d웨이브는 한 사람만 남을 때까지 끝나지 않습니다",
 	"duel": "%d웨이브까지 한곳에서 몹을 나눠 잡고,\n%d웨이브에는 서로 싸웁니다",
 	"at_once": "몹 없이 바로 서로 싸웁니다",
 	"boss": "그 사이 보스는 함께 잡고, 보상은 각자 받습니다",
 	"team": "팀은 자유입니다. 이름 아래의 팀을 눌러 바꾸세요",
-	"rp": "인물을 골라 그 테크를 모두 열고 시작하고, 운명점은 없습니다",
+	"rp": "고른 인물의 테크를 다 열고 운명점 없이 시작합니다",
 }
 
 var _box := VBoxContainer.new()
+var _last_trial := "" ## 마지막에 고른 시련. 다른 놀이로 넘겼다 돌아와도 그대로다.
 var _note := UiKit.label("", 24, UiKit.EMBER) ## 잘못된 점이나 지금 하는 일
 var _is_busy := false
 var _is_sure := false ## 나가기를 한 번 눌러 물어봤다.
@@ -407,7 +415,7 @@ func _say_state() -> void:
 
 ## 새 협력전을 저장할 칸이 없어 저절로 남긴 판을 덮어쓰게 되면 미리 알린다.
 func _full_warning() -> String:
-	if Party.now.rules.kind != "coop" or not Party.now.rules.resume.is_empty() or PartySave._free_slot() != PartySave.AUTO or PartySave.peek(PartySave.AUTO).is_empty():
+	if Party.now.rules.kind != "coop" or Party.now.rules.play == "traitor" or not Party.now.rules.resume.is_empty() or PartySave._free_slot() != PartySave.AUTO or PartySave.peek(PartySave.AUTO).is_empty():
 		return ""
 	return "저장 칸이 모두 찼습니다. 새로 시작하면 '자동 저장'에 있던 판을 덮어씁니다"
 
@@ -445,6 +453,10 @@ func _person(id: int) -> Control:
 	var title := UiKit.label(member.name, 24, Party.COLORS[member.color])
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(title)
+	if member.get("honor", "") != "":
+		var honor := UiKit.label(member.honor, 24, UiKit.GOLD)
+		honor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(honor)
 	var marks: Array[String] = []
 	if id == 1:
 		marks.append("방장")
@@ -529,31 +541,101 @@ func _invite(typed: String) -> LineEdit:
 ## 방장이 고르고, 다른 사람에게는 고른 것만 밝게 보인다. 오른쪽에는 고른 것의 설명이 뜬다.
 func _rules() -> Control:
 	var rules := Party.now.rules
+	var is_host := Party.now.is_host
+	var is_duel: bool = rules.kind == "duel"
+	var trial := Trials.find(rules.trial) if not is_duel and rules.play == "" else {}
 	var left := VBoxContainer.new()
-	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_theme_constant_override("separation", 6)
-	left.add_child(_choice([["협력전", rules.kind == "coop", _pick_kind.bind("coop")], ["경쟁전", rules.kind == "duel", _pick_kind.bind("duel")]]))
-	if rules.kind == "duel":
-		left.add_child(_choice([["결투", rules.play == "", _pick.bind("play", "")], ["점령전", rules.play == "siege", _pick.bind("play", "siege")], ["술래잡기", rules.play == "tag", _pick.bind("play", "tag")], ["꼬리잡기", rules.play == "tail", _pick.bind("play", "tail")]]))
+	for one: Array in [["협력전", "coop"], ["경쟁전", "duel"]]:
+		left.add_child(_choice([[one[0], rules.kind == one[1], _pick_kind.bind(one[1])]]))
+	var right := VBoxContainer.new()
+	if is_duel:
 		if rules.play != "tag":
-			left.add_child(_choice([["일반", rules.mode == "plain", _pick.bind("mode", "plain")], ["RP", rules.mode == "rp", _pick.bind("mode", "rp")]]))
-	else:
-		left.add_child(_choice([["일반전", rules.play == "" and rules.trial == "", _pick_play.bind("")], ["시련", rules.play == "" and rules.trial != "", _pick_trial]]))
-		left.add_child(_choice([["연속 보스전", rules.play == "rush", _pick_play.bind("rush")], ["모닥불 지키기", rules.play == "camp", _pick_play.bind("camp")]]))
-	var trial := Trials.find(rules.trial) if rules.kind == "coop" and rules.play == "" else {}
-	var right: Control
-	if not rules.resume.is_empty():
-		right = _line(_resume_text(rules.resume), UiKit.CREAM)
+			right.add_child(_choice([["일반", rules.mode == "plain", _pick.bind("mode", "plain")], ["RP", rules.mode == "rp", _pick.bind("mode", "rp")]]))
+			right.add_child(_line("웨이브 수", UiKit.CREAM))
+			var last := int(rules.waves)
+			right.add_child(UiKit.row(4, [_wave_step("-", last - 1), _wave_field(), _wave_step("+", last + 1)]))
+		else:
+			right.add_child(ModeArt.new("tag", Vector2(SIDE, 116) / 2.0))
 	elif trial.is_empty():
-		right = _duel_view() if rules.kind == "duel" and rules.play != "tag" else _line(SaveData.key_text(RULES[rules.play if rules.play else "plain"]), UiKit.CREAM)
+		right.add_child(ModeArt.new(_mode_id(), Vector2(SIDE, 116) / 2.0))
 	else:
-		right = _trial_view(trial)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var faces := UiKit.row(4, TrialScreen.faces(trial))
+		faces.alignment = BoxContainer.ALIGNMENT_CENTER
+		right.add_child(faces)
+		if is_host:
+			right.add_child(_choice([["시련 고르기", false, _pick_trial]]))
+	for side: VBoxContainer in [left, right]:
+		side.alignment = BoxContainer.ALIGNMENT_CENTER
+		side.custom_minimum_size.x = SIDE
+		side.add_theme_constant_override("separation", 6)
+	var middle := VBoxContainer.new()
+	middle.add_theme_constant_override("separation", 4)
+	if not rules.resume.is_empty():
+		middle.add_child(_line(_resume_text(rules.resume), UiKit.CREAM))
+	else:
+		middle.add_child(UiKit.title(_mode_name(_mode_id()) if trial.is_empty() else Trials.title(trial, int(rules.get("tier", "1"))), 32, UiKit.GOLD))
+		for line: Label in _trial_lines(trial) if not trial.is_empty() else _duel_lines() if is_duel else [_line(_play_text(rules.play), UiKit.CREAM)]:
+			line.text = UiKit.wrap(line.text, MIDDLE)
+			middle.add_child(line)
+	for line: Label in middle.get_children():
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ids := _mode_ids()
+	var wheel := ModeWheel.new(ids.map(_mode_name), maxi(ids.find(_mode_id()), 0), middle, _can_turn, is_host and rules.resume.is_empty())
+	wheel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wheel.turned.connect(func(index: int): _turn_mode(ids[index]))
 	var panel := _panel()
 	panel.custom_minimum_size.x = WIDE
-	panel.add_child(UiKit.row(24, [left, right]))
+	panel.add_child(UiKit.row(12, [left, wheel, right]))
 	return panel
+
+
+## 지금 고른 놀이. 일반전은 plain, 시련은 trial, 결투는 duel
+func _mode_id() -> String:
+	var rules := Party.now.rules
+	if rules.play != "":
+		return rules.play
+	return "duel" if rules.kind == "duel" else "trial" if rules.trial != "" else "plain"
+
+
+## 넘겨 볼 수 있는 놀이들. 시련은 방장이 열어 둔 것이 있을 때만 나온다.
+func _mode_ids() -> Array:
+	if Party.now.rules.kind == "duel":
+		return DUELS
+	return COOPS.filter(func(id): return id != "trial" or Party.now.rules.trial != "" or not _first_trial().is_empty())
+
+
+func _mode_name(id: String) -> String:
+	return MODE_NAMES[id] if MODE_NAMES.has(id) else Modes.NAMES[id]
+
+
+func _turn_mode(id: String) -> void:
+	match id:
+		"plain", "duel": _pick_play("")
+		"trial":
+			Party.now.rules.play = ""
+			Party.now.rules.tier = str(Trials.tier)
+			Party.now.set_rule("trial", _last_trial if _last_trial and Trials.is_open(Trials.find(_last_trial), Trials.tier) else str(_first_trial().id))
+		_: _pick_play(id)
+
+
+## 방장이 고를 수 있는 첫 시련
+func _first_trial() -> Dictionary:
+	for trial: Dictionary in Trials.LIST:
+		if Trials.is_open(trial, Trials.tier):
+			return trial
+	return {}
+
+
+## 위에 다른 창이 떠 있지 않은지
+func _can_turn() -> bool:
+	return visible and not get_children().any(func(child): return child is TrialScreen or child is SaveScreen)
+
+
+func _play_text(play: String) -> String:
+	match play:
+		"dawn": return RULES.dawn % [int(Balance.DAWN_TIME / 60.0), int(Balance.DAWN_BOSS_EVERY / 60.0), SaveData.key_name("profile")]
+		"fork": return RULES.fork % [Balance.FORK_LAST, Waves.BLOCK]
+	return SaveData.key_text(RULES[play if play else "plain"])
 
 
 ## 이어 할 판에 저장한 캐릭터가 있는지
@@ -582,23 +664,21 @@ func _open_saves() -> void:
 	add_child(saves)
 
 
-## 경쟁전의 웨이브 수와 설명. 방장만 수를 바꾼다.
-func _duel_view() -> Control:
-	var party := Party.now
-	var last := int(party.rules.waves)
-	var counts := UiKit.row(8, [_line("웨이브 수", UiKit.CREAM), _wave_step("-", last - 1), _wave_field(), _wave_step("+", last + 1)])
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	v.add_child(counts)
-	var is_siege: bool = party.rules.play == "siege"
-	var is_tail: bool = party.rules.play == "tail"
+## 경쟁전의 설명. 술래잡기는 웨이브가 없다.
+func _duel_lines() -> Array:
+	var rules := Party.now.rules
+	if rules.play == "tag":
+		return [_line(_play_text("tag"), UiKit.CREAM)]
+	var last := int(rules.waves)
+	var is_siege: bool = rules.play == "siege"
+	var is_tail: bool = rules.play == "tail"
 	var words: String = RULES.siege if is_siege else RULES.duel
-	v.add_child(_line(RULES.tail % [SaveData.key_name("item_skill"), last], UiKit.CREAM) if is_tail else _line(words % [last - 1, last] if last > 1 else RULES.siege_now if is_siege else RULES.at_once, UiKit.CREAM))
+	var lines := [_line(RULES.tail % [SaveData.key_name("item_skill"), last], UiKit.CREAM) if is_tail else _line(words % [last - 1, last] if last > 1 else RULES.siege_now if is_siege else RULES.at_once, UiKit.CREAM)]
 	if last > 10: # 10의 배수 웨이브가 마지막 앞에 있을 때만 보스가 나온다.
-		v.add_child(_line(RULES.boss))
-	if party.rules.mode == "rp" or not is_tail:
-		v.add_child(_line(RULES.rp if party.rules.mode == "rp" else RULES.team))
-	return v
+		lines.append(_line(RULES.boss))
+	if rules.mode == "rp" or not is_tail:
+		lines.append(_line(RULES.rp if rules.mode == "rp" else RULES.team))
+	return lines
 
 
 func _wave_step(text: String, count: int) -> Button:
@@ -634,9 +714,9 @@ func _choice(list: Array) -> Control:
 	var is_host := Party.now.is_host
 	var row := UiKit.row(8)
 	for one: Array in list:
-		var b := _side_button(one[0], one[2], (CHOICES - 8 * (list.size() - 1)) / list.size(), one[1])
-		if list.size() > 3: # 버튼이 많으면 글자 옆의 빈 곳을 줄인다.
-			b.theme_type_variation = "SmallButton"
+		var b := _side_button(one[0], one[2], (SIDE - 8 * (list.size() - 1)) / list.size(), one[1])
+		if list.size() > 2: # 버튼이 많으면 글자 옆의 빈 곳을 줄인다.
+			b.theme_type_variation = "SmallPrimaryButton" if one[1] else "SmallButton"
 		b.custom_minimum_size.y = 42
 		b.add_theme_font_size_override("font_size", 24)
 		b.focus_mode = Control.FOCUS_NONE
@@ -668,20 +748,20 @@ func _pick_trial() -> void:
 	var screen := TrialScreen.new()
 	screen.picked.connect(func(id: String):
 		if is_instance_valid(Party.now): # 고르는 사이에 연결이 끊어졌을 수 있다.
+			_last_trial = id
 			Party.now.rules.play = ""
+			Party.now.rules.tier = str(Trials.tier)
 			Party.now.set_rule("trial", id))
 	add_child(screen)
 
 
-## 고른 시련의 보스와 보상
-func _trial_view(trial: Dictionary) -> Control:
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 4)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(UiKit.label(trial.name, 32, UiKit.GOLD, UiKit.BOLD))
-	words.add_child(UiKit.label("깨면 모두 " + Trials.reward_text(trial).replace("\n", " "), 24, UiKit.CREAM))
-	words.add_child(UiKit.label("YAME DICE 1개도 받습니다. 나는 %d번 깼습니다" % SaveData.trial_clears(trial.id), 24))
-	return UiKit.row(20, TrialScreen.faces(trial) + [words])
+## 고른 시련과 보상
+func _trial_lines(trial: Dictionary) -> Array:
+	var tier := int(Party.now.rules.get("tier", "1"))
+	return [
+		UiKit.label("깨면 모두 " + Trials.reward_text(trial).replace("\n", " ") + (" x%d" % tier if tier > 1 else ""), 24, UiKit.CREAM),
+		UiKit.label("YAME DICE %d개도 받습니다. 나는 %d번 깼습니다" % [tier, SaveData.trial_clears(trial.id)], 24),
+	]
 
 
 ## 아직 시작할 수 없는 까닭
@@ -694,6 +774,8 @@ func _block() -> String:
 		return "방장이 잡아 본 보스가 없어 연속 보스전을 할 수 없습니다"
 	if party.size() < 2:
 		return "친구가 들어오면 시작할 수 있습니다"
+	if party.rules.play == "traitor" and party.size() < Balance.TRAITOR_FEWEST:
+		return "모닥불의 배신자는 %d명부터 할 수 있습니다" % Balance.TRAITOR_FEWEST
 	if party.rules.play == "tail" and party.size() < Tail.FEWEST:
 		return "꼬리잡기는 %d명부터 할 수 있습니다" % Tail.FEWEST
 	if party.rules.kind == "duel" and party.rules.play not in ["tag", "tail"] and party.members.values().all(func(member): return member.team == party.members[1].team):

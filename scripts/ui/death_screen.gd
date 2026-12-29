@@ -22,9 +22,10 @@ func _ready() -> void:
 	if _cleared.is_empty():
 		v.add_child(UiKit.title("쓰러졌습니다" if _party_end.is_empty() else _party_end, 72 if _party_end.is_empty() else 48, UiKit.GOLD if _party_end.begins_with("승리") else UiKit.EMBER))
 	else:
+		var tier := int(_record.get("tier", 1))
 		v.add_theme_constant_override("separation", 4 if _is_party else 12) # 다인전은 안내가 한 줄 더 있다.
-		v.add_child(UiKit.title(_cleared.name + " 클리어", 48, UiKit.GOLD))
-		v.add_child(UiKit.row(12, [UiKit.title(_reward(1), 32), UiKit.icon(UiKit.YAME_DICE, 1), UiKit.title("YAME DICE +1", 32, UiKit.GOLD)]))
+		v.add_child(UiKit.title(Trials.title(_cleared, tier) + " 클리어", 48, UiKit.GOLD))
+		v.add_child(UiKit.row(12, [UiKit.title(_reward(1) + (" x%d" % tier if tier > 1 else ""), 32), UiKit.icon(UiKit.YAME_DICE, 1), UiKit.title("YAME DICE +%d" % tier, 32, UiKit.GOLD)]))
 		v.add_child(UiKit.title("지금까지 %d번 깨서 %s (적용 횟수 %s)" % [SaveData.trial_clears(_cleared.id), _reward(SaveData.trial_clears(_cleared.id)), Trials.most_text(_cleared)], 24, UiKit.MUTED))
 	var profile := ProfilePanel.new(_record)
 	v.add_child(profile)
@@ -35,6 +36,7 @@ func _ready() -> void:
 		save.disabled = SaveData.add_record(_record)
 		save.text = "저장됨" if save.disabled else "저장 실패"
 		retry.grab_focus())
+	save.visible = _record.get("play", "") != Practice.PLAY # 연습은 전적에 남기지 않는다.
 	if not _is_party:
 		v.add_child(UiKit.row(24, [save, retry, menu]))
 		retry.grab_focus()

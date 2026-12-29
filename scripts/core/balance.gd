@@ -386,6 +386,22 @@ const SIEGE_RISE := 5.0 ## 쓰러진 뒤 다시 일어날 때까지(초)
 const SIEGE_SAFE := 2.0 ## 일어난 뒤 다치지 않는 시간(초)
 const SIEGE_LOSS := 0.08 ## 맞고 있는 사람이 1초에 잃는 체력의 목표. 다시 일어나므로 결투보다 빨리 쓰러진다.
 
+## 새벽까지
+const DAWN_TIME := 900.0 ## 해가 뜰 때까지(초)
+const DAWN_BOSS_EVERY := 300.0
+const DAWN_BOSSES := 2 ## 해가 뜰 때의 보스는 나오지 않는다.
+const DAWN_CARD_EVERY := 60.0 ## 이만큼 버틸 때마다 카드를 하나 고른다.
+const DAWN_CROWD := 1.5 ## 한 세기가 이어지는 동안 그 웨이브의 몹이 이만큼 되풀이해 나온다.
+const DAWN_WARN := 6.0 ## 보스가 나오기 전에 알리는 시간(초)
+const DAWN_LIGHT := 120.0 ## 해가 뜨기 전에 하늘이 밝아 오는 시간(초)
+const DAWN_BRIGHT := 0.3 ## 그동안 시야 밖의 어둠이 걷히는 정도
+
+## 갈림길
+const FORK_LAST := 30
+const FORK_PATHS := 3
+const FORK_RISKS := {"many": 0.4, "tough": 0.3, "fierce": 0.25, "swift": 0.2, "dark": 0.3}
+const FORK_GIFTS := {"fate": 10.0, "cards": 2.0, "stats": 10.0, "item": 1.0, "xp": 0.3, "luck": 3.0}
+
 # 술래잡기
 ## 모닥불 지키기
 const CAMP_AT := Vector2(0, -44) ## 처음 불을 피우는 자리
@@ -398,6 +414,8 @@ const CAMP_CARD_REST := 0.02 ## 회복 카드가 웨이브가 끝날 때마다 �
 const CAMP_NOTICE := 80.0 ## 몹이 불 대신 곁의 사람을 노리는 거리
 const CAMP_LURE := 0.3 ## 몹이 불 대신 피로 물든 자에게 이끌릴 확률. 몹마다 나올 때 정해진다.
 const CAMP_WOOD := 3.0 ## 한 웨이브에 나오는 장작의 평균
+const CAMP_ALONE_COUNT := 0.8 ## 혼자 지킬 때 몹의 수에 곱하는 값
+const CAMP_ALONE_WOOD := 4.0 ## 혼자 지킬 때 한 웨이브에 나오는 장작의 평균
 const CAMP_WOOD_MORE := 0.5 ## 한 명 늘 때마다 더 나오는 장작
 const CAMP_WOOD_LEFT := 16 ## 바닥에 놓일 수 있는 장작의 한도
 const CAMP_CARRY := 3 ## 한 사람이 들 수 있는 장작
@@ -405,6 +423,17 @@ const CAMP_FEED := 0.15 ## 장작 하나로 살아나는 최대 체력의 비율
 const CAMP_FEED_REACH := 34.0
 const CAMP_PICK_REACH := 20.0
 const CAMP_LOW := 0.25 ## 이 아래면 불 막대가 깜박인다.
+const TRAITOR_FEWEST := 4 ## 모닥불의 배신자: 가장 적은 사람 수
+const TRAITOR_TWO := 7 ## 이만큼 모이면 배신자가 둘
+const TRAITOR_WAVES := 9 ## 이 웨이브까지 지키면 이긴다. 보스가 나오기 전에 끝난다.
+const TRAITOR_ROLE := 6.0 ## 시작할 때 역할을 보여 주는 시간(초)
+const TRAITOR_FEED := 0.12 ## 배신자가 넣은 장작 하나로 줄어드는 최대 체력의 비율. 땔감도 한 번에 이보다 많이 줄이지 못한다.
+const TRAITOR_LATE := Vector2(1.0, 3.0) ## 배신자가 넣은 뒤 불이 줄어들 때까지(초). 누가 넣었는지 바로 드러나지 않게 한다.
+const TRAITOR_DIM := 0.55 ## 그때 모두의 시야에 곱하는 값
+const TRAITOR_DIM_TIME := 6.0
+const TRAITOR_VOTE_AFTER := 2 ## 이 웨이브를 마친 뒤부터 웨이브마다 투표한다.
+const TRAITOR_VOTE := 45.0 ## 투표하는 시간(초). 모두 투표하면 바로 끝난다.
+const TRAITOR_RESULT := 5.0 ## 투표의 결과를 보여 주는 시간(초)
 
 const TAIL_PICK := 15.0 ## 꼬리잡기: 가짜 꼬리의 색을 고르는 시간(초)
 const TAIL_AREA := Vector2(1000, 760) ## 싸움터
@@ -1191,18 +1220,18 @@ static func boss_quick(wave: int) -> float:
 
 ## 보통 보스전에서 예고 시간의 배수
 static func boss_tempo(wave: int) -> float:
-	return maxf(BOSS_TEMPO - BOSS_LATE_TEMPO * late(wave), BOSS_LATE_TEMPO_MIN)
+	return maxf(BOSS_TEMPO - BOSS_LATE_TEMPO * late(wave), BOSS_LATE_TEMPO_MIN) * Ember.warn()
 
 
 ## 몹과 바닥의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
 static func mob_blow_cap(wave: int) -> float:
-	return MOB_BLOW_CAP.x + MOB_BLOW_CAP.y * wave if Trials.active() == "" else 0.0
+	return (MOB_BLOW_CAP.x + MOB_BLOW_CAP.y * wave) * Ember.harm() if Trials.active() == "" else 0.0
 
 
 ## 보스의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
 static func boss_blow_cap(wave: int) -> float:
 	var fierce := pow(BOSS_LATE_CAP, late(wave)) if _is_plain_boss() else 1.0
-	return (BOSS_BLOW_CAP.x + BOSS_BLOW_CAP.y * wave) * fierce if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
+	return (BOSS_BLOW_CAP.x + BOSS_BLOW_CAP.y * wave) * fierce * Ember.harm() if Trials.active() == "" and wave < CAP_FREE_WAVE else 0.0
 
 
 static func enemy_count(wave: int) -> int:
@@ -1347,7 +1376,8 @@ static func boss_stats(wave: int, part := LATE_BOSS) -> Dictionary:
 		stats.damage *= Trials.boss("damage")
 	else: # 뒤로 갈수록 세게 때리기보다 오래 버틴다.
 		var calm := pow(BOSS_CALM, late(wave))
-		stats.damage /= calm
+		stats.damage *= Ember.harm() / calm
+		stats.hp *= Ember.hp()
 		stats.hp *= pow(calm, BOSS_TOUGH)
 		if wave >= BOSS_EASE_WAVE and part == LATE_BOSS: # 경쟁전의 기준(LATE_BOSS_SOFT)은 그대로 둔다.
 			stats.hp *= BOSS_EASE
@@ -2687,3 +2717,15 @@ const CAL_STATUE_EVERY := 4.0
 const CAL_STATUE_TIME := 1.2
 const CAL_STATUE_RADIUS := 88.0
 const CAL_STATUE_POWER := 1.2
+
+# --- v2.0.35: 테마 확률, 스탯 포인트 바꾸기, 핀, 동료 일으키기, 보스 난입 ---
+const LEAN_CHANCE := 0.15 ## YAME DICE를 내지 않고 고른 테마가 나올 확률에 더하는 몫
+const FATE_FOR_POINTS := 5 ## 모든 스탯이 끝까지 올랐을 때 운명점 하나로 바꾸는 스탯 포인트
+const PIN_TIME := 4.0 ## 다인전에서 클릭한 자리의 핀이 떠 있는 시간(초)
+const PIN_FADE := 0.5
+const PIN_WAIT := 0.4
+const PIN_MOST := 4 ## 한 사람에게서 1초에 받아들이는 핀의 수
+const RAISE_COST := Vector2(8, 2) ## 쓰러진 동료 한 명을 일으키는 운명점: 기본값과 10웨이브마다 더하는 값
+const INTRUDE_WAVE := 51 ## 이 웨이브부터 보통 웨이브에 보스가 끼어든다.
+const INTRUDE_CHANCE := 0.15
+const INTRUDE_POWER := 0.6 ## 끼어든 보스의 체력, 피해, 경험치에 곱하는 값

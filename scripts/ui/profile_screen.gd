@@ -39,6 +39,8 @@ var _view: HeroView
 var _slots := {}
 var _rows := {}
 var _points := UiKit.label("", 20, UiKit.INK)
+var _trade: Button ## 남는 스탯 포인트를 운명점으로 바꾼다.
+var _auto: Button ## 줍자마자 추출할 등급
 var _book: Button
 var _cancel: Button
 var _table: Button
@@ -90,9 +92,11 @@ func _ready() -> void:
 	_lock = UiKit.paper_button("", _set_locking, Vector2(36, 32))
 	_lock.icon = UiKit.scaled(LOCK, 2)
 	_lock.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for b: Button in [_all, _toss, _sort, _lock]:
+	_auto = UiKit.paper_button("", _turn_auto, Vector2(108, 32))
+	_auto.tooltip_text = "고른 등급까지는 줍자마자 추출합니다. 누를 때마다 바뀝니다"
+	for b: Button in [_all, _toss, _sort, _lock, _auto]:
 		_flatten(b) # 옆의 안내 줄과 높이를 맞춘다.
-	body.add_child(UiKit.row(6, [_note, _all, _toss, _sort, _lock]))
+	body.add_child(UiKit.row(6, [_note, _auto, _all, _toss, _sort, _lock]))
 	body.add_child(_build_bag())
 	body.add_child(_skill_row)
 	_build_skills()
@@ -184,7 +188,10 @@ func _build_stats() -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 4)
-	v.add_child(_points)
+	_trade = UiKit.paper_button("", _trade_points, Vector2(132, 32))
+	_flatten(_trade)
+	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UiKit.row(6, [_points, _trade]))
 	for stat in PlayerStats.ORDER:
 		var name_label := UiKit.label(PlayerStats.NAMES[stat], 24, UiKit.INK)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -324,6 +331,25 @@ func _cell(side: int) -> Button:
 
 # --- 동작 ---
 
+## 모든 스탯이 끝까지 올라 남는 포인트를 운명점으로 바꾼다.
+func _trade_points() -> void:
+	var s := _player.stats
+	if s.can_invest() or _inventory.is_fateless:
+		return
+	var gained := s.points / Balance.FATE_FOR_POINTS
+	s.points -= gained * Balance.FATE_FOR_POINTS
+	_inventory.fate_points += gained
+	_refresh()
+	_say("운명점 +%d" % gained)
+
+
+func _turn_auto() -> void:
+	SaveData.auto_extract = SaveData.auto_extract + 1 if SaveData.auto_extract < Inventory.AUTO_MOST else -1
+	SaveData.save_file()
+	_refresh()
+	_say("%s 등급까지 줍자마자 추출합니다" % Items.GRADES[SaveData.auto_extract].name if SaveData.auto_extract >= 0 else "줍자마자 추출하지 않습니다")
+
+
 func _invest(stat: String, amount: int) -> void:
 	_player.change_stats(_player.stats.invest.bind(stat, amount))
 	_refresh()
@@ -356,7 +382,7 @@ func _extract_to_dice() -> void:
 
 ## 모닥불 지키기인지
 func _camp() -> Camp:
-	return Party.now.coop.camp if Party.is_on() and Party.now.coop else null
+	return Camp.now if is_instance_valid(Camp.now) else null
 
 
 ## 고른 아이템을 땔감으로 태운다. 나온 눈만큼 모닥불이 살아난다.
@@ -565,7 +591,10 @@ func _refresh() -> void:
 		parts.eye.icon = UiKit.scaled(EYE if shown else EYE_OFF, 2)
 		parts.eye.tooltip_text = "외형 끄기" if shown else "외형 켜기"
 
-	_points.text = "남은 스탯 포인트 %d" % s.points
+	_trade.visible = s.points >= Balance.FATE_FOR_POINTS and not s.can_invest() and not _inventory.is_fateless
+	_points.text = ("포인트 %d" if _trade.visible else "남은 스탯 포인트 %d") % s.points
+	_trade.text = "운명점 %d로" % (s.points / Balance.FATE_FOR_POINTS)
+	_trade.tooltip_text = "스탯 포인트 %d점을 운명점 1로 바꿉니다" % Balance.FATE_FOR_POINTS
 	for stat in _rows:
 		var row: Dictionary = _rows[stat]
 		row.value.text = str(roundi(s.raw(stat)))
@@ -590,9 +619,11 @@ func _refresh() -> void:
 		_put_icon(_to_dice, DIE, 1)
 	_fate_row.visible = not _extracting and not _inventory.is_fateless # 큰 버튼 두 개가 들어갈 자리를 낸다. 운명점은 위쪽 HUD에도 보인다.
 	_all.visible = _extracting
+	_auto.visible = _extracting and not _inventory.is_fateless
+	_auto.text = "자동: %s" % (Items.GRADES[SaveData.auto_extract].name if SaveData.auto_extract >= 0 else "끔")
 	_toss.visible = Party.is_on() and not _extracting
 	_toss.text = "그만" if _tossing else "던지기"
-	_sort.visible = not _enhancing and not _tossing and not _locking
+	_sort.visible = not _extracting and not _enhancing and not _tossing and not _locking
 	_sort.text = _inventory.sorted_by if _inventory.sorted_by else "정렬"
 	_lock.visible = not _enhancing and not _tossing and not _extracting
 	_lock.tooltip_text = "잠금 그만두기" if _locking else "아이템 잠금 (오른쪽 클릭)"

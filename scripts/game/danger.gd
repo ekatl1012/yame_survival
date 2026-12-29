@@ -20,16 +20,24 @@ var flashes: Array[Dictionary] = [] ## 방금 떨어진 공격
 
 ## 체스판의 칸들을 예고한다. 때가 되면 land(맞은 우리 편 목록)를 부른다. safe는 안전하다고 알려 줄 칸.
 func warn(owner: Enemy, cells: Array[Vector2i], time: float, land: Callable, safe: Array[Vector2i] = []) -> void:
+	time = _quicken(owner, time)
 	zones.append({"owner": owner, "cells": cells, "center": Vector2.ZERO, "radius": 0.0, "shape": null, "safe": safe, "left": time, "total": time, "land": land, "touched": false})
 
 
 func warn_circle(owner: Enemy, center: Vector2, radius: float, time: float, land: Callable) -> void:
+	time = _quicken(owner, time)
 	zones.append({"owner": owner, "cells": [] as Array[Vector2i], "center": center, "radius": radius, "shape": null, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land, "touched": false})
 
 
 ## is_faint면 다치지 않는 자리라서 옅게 보인다.
 func warn_shape(owner: Enemy, shape: DangerShape, time: float, land: Callable, is_faint := false) -> void:
+	time = _quicken(owner, time)
 	zones.append({"faint": is_faint, "owner": owner, "cells": [] as Array[Vector2i], "center": Vector2.ZERO, "radius": 0.0, "shape": shape, "safe": [] as Array[Vector2i], "left": time, "total": time, "land": land, "touched": false})
+
+
+## 불씨 단계에서는 몹의 예고가 짧아진다. 보스의 예고는 Balance.boss_tempo()가 줄인다.
+func _quicken(owner: Enemy, time: float) -> float:
+	return time * Ember.warn() if owner and not owner.is_boss else time
 
 
 ## 움직이는 자리를 올려 둔다. 돌려받은 것의 shape을 바꿔 움직인다.

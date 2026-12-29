@@ -262,7 +262,7 @@ func charm(who: Node2D, time: float) -> void:
 ## 내가 준 회복은 내 몫으로 적는다. 넘치는 만큼은 빼고 센다.
 func heal(amount: float) -> void:
 	if not dead:
-		_coop.credit_heal(minf(amount, maxf(stats.max_hp() - hp, 0.0)))
+		_coop.credit_heal(minf(amount * Ember.heal(), maxf(stats.max_hp() - hp, 0.0)))
 		pass_heal(amount)
 
 

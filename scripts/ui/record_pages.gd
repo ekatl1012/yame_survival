@@ -7,6 +7,7 @@ const FEAT_WIDTH := 408.0
 const CLAIM_WIDTH := 80
 const LINES_WIDTH := 100
 const HINT_WIDTH := 204
+const HONOR_WIDTH := 204
 const FILTERS := ["전체", "깬 것", "안 깬 것"]
 
 static var _open := 0 ## 마지막으로 펼친 탭
@@ -15,6 +16,7 @@ var _tabs := UiKit.row(8)
 var _pages: Array[Control] = []
 var _dice := UiKit.title("", 32, UiKit.GOLD) ## 가진 YAME DICE의 수
 var _hints: Array[Button] = [] ## 숨은 업적의 조건을 여는 버튼들
+var _honors := {} ## 업적 id -> 머리 위에 띄우는 버튼
 var _filter := 0 ## 고른 FILTERS의 자리
 var _filter_row := UiKit.row(6)
 var _search := LineEdit.new()
@@ -316,6 +318,8 @@ func _feat(feat: Dictionary) -> PanelContainer:
 	line.get_child(1).add_child(UiKit.label(UiKit.wrap("보상: " + Feats.reward_text(feat), wide), 24, UiKit.EMBER if done else UiKit.MUTED))
 	if not SaveData.knows_feat(feat):
 		_add_hint(line.get_child(1), feat, wide)
+	if done:
+		_add_honor(line.get_child(1), feat)
 	_add_lines(line.get_child(1), Feats.lines(feat), wide)
 	var claim := UiKit.button("받기", Callable(), CLAIM_WIDTH, true)
 	claim.theme_type_variation = "SmallPrimaryButton"
@@ -361,6 +365,29 @@ func _add_hint(words: VBoxContainer, feat: Dictionary, wide: float) -> void:
 	_hints.append(hint)
 	words.add_child(hint)
 	words.move_child(hint, 2)
+
+
+## 이룬 업적을 칭호처럼 머리 위에 띄우는 버튼. 하나만 띄우고, 띄운 것을 다시 누르면 내린다.
+func _add_honor(words: VBoxContainer, feat: Dictionary) -> void:
+	var b := _small_button(HONOR_WIDTH)
+	b.pressed.connect(func():
+		SaveData.honor = "" if SaveData.honor == feat.id else feat.id
+		SaveData.save_file()
+		_mark_honors())
+	_honors[feat.id] = b
+	words.add_child(b)
+	_mark_honor(feat.id)
+
+
+func _mark_honors() -> void:
+	for id: String in _honors:
+		_mark_honor(id)
+
+
+func _mark_honor(id: String) -> void:
+	var is_on := SaveData.honor == id
+	_honors[id].text = "띄우는 중" if is_on else "머리 위에 띄우기"
+	_honors[id].theme_type_variation = "SmallPrimaryButton" if is_on else "SmallButton"
 
 
 ## 가진 YAME DICE를 고쳐 적고, 모자라면 조건을 여는 버튼을 잠근다.

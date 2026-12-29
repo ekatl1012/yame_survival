@@ -48,6 +48,8 @@ func _process(_delta: float) -> void:
 		return
 	_name.text = "%s 관전 중" % Party.now.title(who.id)
 	_hint.visible = not _coop.is_duel()
+	if _coop.camp:
+		_hint.text = _coop.camp.rise_hint()
 	_name.add_theme_color_override("font_color", Party.now.color(who.id))
 	for b: Button in [_left, _right]:
 		b.visible = _coop.standing().size() > 1

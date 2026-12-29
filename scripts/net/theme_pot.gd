@@ -21,9 +21,13 @@ func _init(coop: Coop, game: Game) -> void:
 	coop.listen("theme_close", _on_close)
 
 
-## 이 웨이브 앞에서 물을지. 아무도 주사위가 없으면 묻지 않고 무작위로 간다.
+## 이 웨이브 앞에서 물을지. 협력전은 추천만으로도 확률이 오르니 늘 묻고, 경쟁전은 아무도 주사위가 없으면 묻지 않는다.
 func asks(number: int) -> bool:
-	return Waves.trial == "" and Waves.play != "rush" and Waves.starts_block(number) and not _coop.is_last_duel(number) and _coop.has_dice()
+	return Waves.trial == "" and Waves.play not in ["rush", "dawn", "fork"] and Waves.starts_block(number) and not _coop.is_last_duel(number) and (_coop.has_dice() or not is_versus())
+
+
+func is_versus() -> bool:
+	return _coop.is_duel()
 
 
 ## 방장: 모두에게 보여준다.
@@ -45,7 +49,9 @@ func settle(theme: String) -> void:
 	var payer := payers[0] if theme else 0
 	Party.now.tell("theme_close", [payer])
 	_on_close(1, [payer])
-	_game.open_block(_wave, theme)
+	# 여럿이 다른 테마를 추천했으면 그중 하나의 확률만 오른다.
+	var hopes := wishes.values().filter(func(hope): return Waves.THEMES.has(hope))
+	_game.open_block(_wave, theme, hopes.pick_random() if hopes and not is_versus() else "")
 
 
 func forget(id: int) -> void:

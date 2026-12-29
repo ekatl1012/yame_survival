@@ -16,6 +16,11 @@ const DICE_MOST := 9 ## 보스전 하나에 쓸 수 있는 YAME DICE
 const SMALL_DIE := 20 ## 우정의 시련: 눈이 이보다 적은 주사위는 최솟값이 덜 오른다.
 const CHAIN_WAIT := 0.15 ## 기술을 이어서 쓸 때의 틈(초)
 
+## 깬 시련은 더 어려운 단계가 열린다. 한 단계를 깨면 다음 단계에 도전할 수 있고, n단계는 n번 깬 것으로 친다.
+## BOSS와 MOBS에 더 곱하는 값. tempo는 예고의 길이
+const TIERS := 3
+const TIER := {"hp": [1.0, 1.5, 2.2], "damage": [1.0, 1.25, 1.5], "tempo": [1.0, 0.9, 0.8]}
+
 ## 시련의 몹이 얼마나 강한지. haste는 움직이고 공격하는 빠르기. LIST에 mobs가 있으면 그것을 쓴다.
 ## 맨몸으로 시작하므로 WAVE 1에는 늘어나는 몫의 MOB_START만큼만 강하고, MOB_FULL 웨이브부터 모두 강하다.
 const MOBS := {"hp": 3.0, "damage": 2.0, "haste": 1.4}
@@ -59,6 +64,17 @@ const LIST: Array[Dictionary] = [
 ]
 
 
+static var tier := 1 ## 메뉴나 방에서 고른 시련의 단계. 보스전에서 뜬 시련에는 듣지 않으므로 level()로 읽는다.
+
+
+static func level() -> int:
+	return tier if Waves.trial != "" else 1
+
+
+static func title(trial: Dictionary, at := level()) -> String:
+	return trial.name if at <= 1 else "%s %d단계" % [trial.name, at]
+
+
 static func find(id: String) -> Dictionary:
 	for trial in LIST:
 		if trial.id == id:
@@ -88,7 +104,11 @@ static func hidden_for(theme: String, bosses: String) -> String:
 
 ## 지금 시련의 보스에 곱하는 값(BOSS)
 static func boss(key: String) -> float:
-	return _for_party(key, find(active()).get("boss", BOSS)[key])
+	return _for_party(key, find(active()).get("boss", BOSS)[key]) * _harder(key)
+
+
+static func _harder(key: String) -> float:
+	return TIER[key][level() - 1] if TIER.has(key) else 1.0
 
 
 ## 다인전에서는 함께하는 사람이 늘수록 시련이 더 어려워진다.
@@ -110,9 +130,9 @@ static func toughen(enemy: Enemy, wave: int) -> void:
 	var mobs: Dictionary = find(active()).get("mobs", MOBS)
 	var part := lerpf(MOB_START, 1.0, clampf((wave - 1.0) / (MOB_FULL - 1.0), 0.0, 1.0))
 	var haste := lerpf(1.0, mobs.haste, part)
-	enemy.max_hp *= lerpf(1.0, mobs.hp, part)
+	enemy.max_hp *= lerpf(1.0, mobs.hp, part) * _harder("hp")
 	enemy.hp = enemy.max_hp
-	enemy.damage *= lerpf(1.0, mobs.damage, part)
+	enemy.damage *= lerpf(1.0, mobs.damage, part) * _harder("damage")
 	if Party.is_on():
 		enemy.damage *= 1.0 + Balance.PARTY_TRIAL_MOBS.damage * Party.now.extra_harm() * part
 		haste *= 1.0 + Balance.PARTY_TRIAL_MOBS.haste * Party.now.extra() * part
@@ -120,8 +140,9 @@ static func toughen(enemy: Enemy, wave: int) -> void:
 	enemy.haste = haste
 
 
-static func is_open(trial: Dictionary) -> bool:
-	return Array(trial.bosses.split("+")).all(func(boss): return SaveData.wins(boss) > 0)
+## at단계에 도전할 수 있는지
+static func is_open(trial: Dictionary, at := 1) -> bool:
+	return SaveData.trial_tier(trial.id) >= at - 1 and Array(trial.bosses.split("+")).all(func(boss): return SaveData.wins(boss) > 0)
 
 
 static var _sums := {} ## 지금까지 깬 시련으로 쌓인 값. gain -> 합

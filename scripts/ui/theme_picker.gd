@@ -1,24 +1,26 @@
 class_name ThemePicker
 extends Control
-## 새 테마로 들어가기 전에 뜨는 화면. YAME DICE를 하나 써서 테마를 고르거나, 쓰지 않고 무작위로 간다.
+## 새 테마로 들어가기 전에 뜨는 화면. YAME DICE를 하나 써서 테마를 정하거나, 쓰지 않고 무작위로 간다. 고르고 무작위로 가면 그 테마의 확률이 오른다.
 
-signal answered(theme: String) ## 고른 테마. 무작위로 가면 비어 있다.
+signal answered(theme: String, leaning: String) ## 정한 테마(무작위로 가면 비어 있다)와, 확률을 올린 테마
 
 const COLUMNS := 5
-const CARD := Vector2(220, 178)
-const VIEW := Vector2(100, 60) ## 카드에 보여줄 바닥 그림의 크기
+const HINT := "고르기만 해도 그 테마가 나올 확률이 %d%% 오릅니다" % int(Balance.LEAN_CHANCE * 100)
+const CARD := Vector2(220, 142)
+const VIEW := Vector2(100, 42) ## 카드에 보여줄 바닥 그림의 크기
 
 var _card_size := CARD
 var _view := VIEW
 var _picked := ""
 var _cards := {} ## 테마 -> 카드 버튼
-var _go := UiKit.dice_button("이 테마로 가기", func(): _answer(_picked))
+var _random: Button
+var _go: Button
 
 
 func _ready() -> void:
 	UiKit.cover(self, 0.9)
-	var v := UiKit.centered(self, 18)
-	v.add_child(UiKit.title("다음 테마를 고를까요?", 48))
+	var v := UiKit.centered(self, 14)
+	v.add_child(UiKit.title("다음 테마를 고를까요?", 36))
 	var grid := GridContainer.new()
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 12)
@@ -27,9 +29,12 @@ func _ready() -> void:
 	for theme: String in Waves.THEMES:
 		_cards[theme] = _card(theme)
 		grid.add_child(_cards[theme])
+	_go = UiKit.dice_button("이 테마로 가기", func(): _answer(_picked))
 	_go.disabled = true
 	var random := UiKit.button("무작위로 가기", func(): _answer(""), 260, true)
 	v.add_child(UiKit.row(20, [random, _go]))
+	_random = random
+	v.add_child(UiKit.title(HINT, 24, UiKit.MUTED))
 	random.grab_focus()
 
 
@@ -62,7 +67,12 @@ func _pick(theme: String) -> void:
 		_frame(_cards[_picked], false)
 	_picked = theme
 	_frame(_cards[theme], true)
-	_go.disabled = false
+	_go.disabled = _is_short()
+	_random.text = "확률만 올리기"
+
+
+func _is_short() -> bool:
+	return SaveData.yame_dice <= 0
 
 
 func _answer(theme: String) -> void:
@@ -71,4 +81,4 @@ func _answer(theme: String) -> void:
 	# 이 화면을 먼저 닫아야 다음 화면의 일시정지가 유지된다.
 	get_parent().remove_child(self)
 	queue_free()
-	answered.emit(theme)
+	answered.emit(theme, "" if theme else _picked)

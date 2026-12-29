@@ -126,6 +126,8 @@ const GAUGE_GAP := 14.0
 const NERVE_ALERT := 70.0 ## 신경 손상이 이만큼 쌓이면 깜박인다.
 const SKILL_KEYS: Array[String] = ["skill_q", "skill_e", "skill_r", "attack"]
 
+const EMBER_AT := Vector2(964, 150) ## 불씨 카드의 자리
+
 var _game: Game
 var _is_match := false ## 점수판이 떠 있는지
 var _root := Control.new()
@@ -149,6 +151,7 @@ var _boss_row := Control.new()
 var _boss_bars: Array[BossBar] = []
 var _charges: Array[TextureRect] = [] ## 퀸에게 남은 기물
 var _profile_button: Button
+var _card_button: Button ## 다인전에서 싸우는 동안 쌓인 카드를 고르는 버튼
 var _skills: Array[Control] = []
 var _feather_slot := Control.new()
 var _feather_shade: ColorRect
@@ -226,13 +229,16 @@ func setup(game: Game) -> void:
 
 	# 오른쪽 위: 작은 아이콘 버튼. 이름과 단축키는 마우스를 올리면 나온다.
 	_profile_button = _hud_button(BAG, "", _game.open_profile)
+	_card_button = _hud_button(null, "", _game.offer_owed)
+	_card_button.theme_type_variation = "SmallPrimaryButton"
 	var buttons := UiKit.row(8, [
+		_card_button,
 		_profile_button,
 		_hud_button(PAUSE, "일시정지  Esc", _game.open_pause),
 	])
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(buttons, Rect2(1052, 20, 200, 38))
+	_place(buttons, Rect2(952, 20, 300, 38))
 
 	# 가운데 아래: 스킬 칸
 	for i in 4:
@@ -293,8 +299,11 @@ func _process(_delta: float) -> void:
 	_nerve.modulate = Color(1.7, 1.7, 1.5) if p.nerve >= NERVE_ALERT and fmod(_game.elapsed, 0.3) < 0.15 else Color.WHITE
 	_hp_text.text = "%d / %d" % [ceili(p.hp), roundi(s.max_hp())]
 	_mp_text.text = "%d / %d" % [floori(p.mp), roundi(s.max_mp())]
-	_wave.text = "보스 %d / %d" % [Rush.index(_game.wave) + 1, _game.rush_order.size()] if Rush.is_on() else "WAVE %d" % _game.wave
-	_left.text = str(_game.to_spawn.size() + _game.foes_left())
+	_wave.text = "보스 %d / %d" % [Rush.index(_game.wave) + 1, _game.rush_order.size()] if Rush.is_on() else _game.place_text()
+	_left.text = str((0 if _game.dawn else _game.to_spawn.size()) + _game.foes_left())
+	_card_button.visible = _game.owes_card()
+	_card_button.text = "카드 %d" % _game.card_debt
+	_card_button.tooltip_text = "쌓인 카드 고르기  " + SaveData.key_name("profile")
 	_clock.text = UiKit.clock(int(_game.elapsed))
 	for id: String in _counters:
 		_counters[id].row.visible = _is_counted(id)
@@ -440,6 +449,12 @@ func post_note(text: String, time: float) -> void:
 	_paper_tween.tween_property(_paper, "modulate:a", 0.0, 0.25).set_delay(maxf(time - 0.15, 0.1))
 
 
+func show_embers(fresh: Array) -> void:
+	var card := EmberCard.new(fresh)
+	_root.add_child(card)
+	card.pass_by(EMBER_AT)
+
+
 func notice(text: String) -> void:
 	_notice.text = text
 	if _notice_tween:
@@ -566,7 +581,7 @@ func _place(c: Control, rect: Rect2) -> void:
 func _hud_button(icon: Texture2D, hint: String, action: Callable) -> Button:
 	var b := UiKit.button("", func(): action.call())
 	b.theme_type_variation = "SmallButton"
-	b.icon = UiKit.scaled(icon, 2)
+	b.icon = UiKit.scaled(icon, 2) if icon else null
 	b.tooltip_text = hint
 	b.focus_mode = Control.FOCUS_NONE
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER

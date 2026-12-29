@@ -63,6 +63,7 @@ var met := {"mob": [], "boss": [], "item": [], "ill": []} ## 도감의 갈래 ->
 var trials := {} ## 시련의 이름 -> 깬 횟수. 그 보상도 죽어도 남는다.
 var yame_dice := 0 ## 가진 YAME DICE. 카드를 다시 굴리거나, 테마를 고르거나, 히든 시련의 확률을 높이거나, 커스터마이징이나 저장 칸이나 숨은 업적의 조건을 열 때 쓴다. 죽어도 남는다.
 var save_slots := RunSave.SLOTS ## 보통 플레이의 저장 칸 수. 죽어도 남는다.
+var mode_best := {} ## 새벽까지(초), 갈림길과 혼자 지키는 모닥불(웨이브)의 최고 기록과, 이긴 횟수(이름_wins). 웨이브 기록과 섞지 않는다.
 var best_rush := 0 ## 연속 보스전 한 판에서 쓰러뜨린 가장 많은 보스의 수. 죽어도 남는다.
 var best_wave := 0 ## 시련이 아닌 판에서 도달한 가장 높은 웨이브. 죽어도 남는다.
 var defeated := {} ## 보스의 이름 -> 쓰러뜨린 횟수. 죽어도 남아 도감을 채운다.
@@ -70,11 +71,17 @@ var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
 var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이), dice_low와 dice_high(3연속 최솟값, 최댓값), fell_tree_elf와 fell_tree(세계수 부수기), slay_로 시작하는 것(스킨을 입고 보스 쓰러뜨리기)
 var keys := {} ## 조작 -> 고른 물리 키 번호. 0이면 비어 있다. 개발자 모드와 함께 쓴다.
 var hides_hp := false ## 지혜의 왕: 적의 체력 숫자를 껐는지
+var honor := "" ## 머리 위에 띄울 업적. 띄우지 않으면 빈 문자열
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
 var star_favs: Array[String] = [] ## TABLE에서 즐겨찾기한 별. 넣은 차례대로
 var star_goal := "" ## TABLE에서 목표로 삼은 별
 var star_seen := "" ## TABLE에서 마지막에 보던 화면의 별. 첫 화면이면 ""
 var feat_hints: Array[String] = [] ## 이루기 전에 YAME DICE로 과제 내용을 연 숨은 업적. 죽어도 남는다.
+
+var boss_times := {} ## 보스의 이름 -> {solo, party} -> 가장 빨리 쓰러뜨린 {time, wave, skin}. 죽어도 남는다.
+var auto_extract := -1 ## 이 등급까지의 아이템은 줍자마자 운명점으로 바꾼다. -1이면 하지 않는다.
+var trial_tiers := {} ## 시련의 이름 -> 깬 가장 높은 단계. 1단계만 있던 때의 기록은 trials로 안다. 죽어도 남는다.
+var brought: Array[String] = [] ## YAME DICE까지 옮겨 온 기록들의 고유 번호. 같은 기록에서 두 번 받지 않는다.
 
 var _toast := FeatToast.new()
 var _later_skins: Array = [] ## 이 버전이 모르는 스킨. 더 새로운 버전에서 얻은 것이라 그대로 다시 적는다.
@@ -191,7 +198,7 @@ func set_look(part: String, color: String) -> void:
 
 ## 새로 얻었으면 true
 func add_skin(id: String) -> bool:
-	if id in skins:
+	if id in skins or Practice.is_on():
 		return false
 	skins.append(id)
 	save_file()
@@ -309,17 +316,21 @@ func has_feat(id: String) -> bool:
 
 ## 처음 해 본 일이면 적는다.
 func do_deed(id: String) -> void:
-	if id in deeds:
+	if id in deeds or not Waves.is_counted() and id != "guest": # 모닥불의 손님은 무엇을 하고 있든 온다.
 		return
 	deeds.append(id)
 	save_file()
 	check_feats()
 
 
-## 새로 이룬 업적을 적고 알린다. 게임을 켤 때처럼 한꺼번에 나올 수 있으면 알리지 않는다. stats: 지금 판의 스탯
-func check_feats(is_quiet := false, stats: PlayerStats = null) -> void:
+## 새로 이룬 업적을 적고 알린다. 게임을 켤 때처럼 한꺼번에 나올 수 있으면 알리지 않는다. stats, techs: 지금 판의 스탯과 별
+func check_feats(is_quiet := false, stats: PlayerStats = null, techs: TechTree = null) -> void:
+	if Practice.is_on():
+		return
+	if not Waves.is_counted():
+		return
 	for feat: Dictionary in Feats.LIST:
-		if has_feat(feat.id) or not (Feats.is_met(feat) or stats and Feats.has_stats(feat, stats)):
+		if has_feat(feat.id) or not (Feats.is_met(feat) or stats and Feats.has_stats(feat, stats) or techs and Feats.has_stars(feat, techs) or is_quiet and Feats.has_old_stars(feat)):
 			continue
 		feats.append(feat.id)
 		save_file()
@@ -360,7 +371,7 @@ func claim_feat(feat: Dictionary) -> bool:
 
 ## 마주친 것을 도감에 적는다. 경쟁전에서 본 것은 적지 않는다.
 func meet(chapter: String, id: String) -> void:
-	if not Party.is_rival() and not has_met(chapter, id):
+	if Waves.is_counted() and not Party.is_rival() and not has_met(chapter, id):
 		met[chapter].append(id)
 		save_file()
 		check_feats()
@@ -372,7 +383,9 @@ func has_met(chapter: String, id: String) -> bool:
 
 ## 도달한 웨이브를 적는다. 더 높을 때만 바뀐다.
 func reach_wave(wave: int) -> void:
-	if wave > best_wave:
+	if Practice.is_on():
+		return
+	if wave > best_wave and Waves.is_counted():
 		best_wave = wave
 		save_file()
 		check_feats()
@@ -382,6 +395,17 @@ func reach_rush(count: int) -> void:
 	if count > best_rush:
 		best_rush = count
 		save_file()
+
+
+func reach_mode(play: String, count: int) -> void:
+	if count > int(mode_best.get(play, 0)):
+		mode_best[play] = count
+		save_file()
+
+
+func win_mode(play: String) -> void:
+	mode_best[play + "_wins"] = int(mode_best.get(play + "_wins", 0)) + 1
+	save_file()
 
 
 ## 최고 웨이브를 적기 전에 남긴 전적과 저장한 판에서 가장 높은 웨이브를 찾는다.
@@ -396,6 +420,8 @@ func _best_before() -> int:
 
 
 func add_win(boss: String) -> void:
+	if Practice.is_on():
+		return
 	defeated[boss] = wins(boss) + 1
 	save_file()
 
@@ -404,10 +430,35 @@ func wins(boss: String) -> int:
 	return int(defeated.get(boss, 0))
 
 
-func add_trial(id: String) -> void:
-	trials[id] = trial_clears(id) + 1
-	add_dice()
+## 보스를 time초 만에 쓰러뜨렸다. 더 빠를 때만 바뀐다. 새 기록이면 true
+func keep_time(boss: String, time: float, wave: int, skin: String, is_party: bool) -> bool:
+	var way := "party" if is_party else "solo"
+	if Practice.is_on() or time >= best_time(boss, way).get("time", INF):
+		return false
+	var times: Dictionary = boss_times.get(boss, {})
+	times[way] = {"time": snappedf(time, 0.01), "wave": wave, "skin": skin}
+	boss_times[boss] = times
+	save_file()
+	return true
+
+
+func best_time(boss: String, way: String) -> Dictionary:
+	var times: Variant = boss_times.get(boss)
+	return times.get(way, {}) if times is Dictionary else {}
+
+
+## 시련을 깼다. 높은 단계는 그 수만큼 깬 것으로 친다.
+func add_trial(id: String, tier := 1) -> void:
+	trial_tiers[id] = maxi(trial_tier(id), tier)
+	trials[id] = trial_clears(id) + tier
+	yame_dice += tier
+	save_file()
 	check_feats()
+
+
+## 깬 가장 높은 단계. 깨지 않았으면 0
+func trial_tier(id: String) -> int:
+	return maxi(int(trial_tiers.get(id, 0)), mini(trial_clears(id), 1))
 
 
 func trial_clears(id: String) -> int:
@@ -490,8 +541,14 @@ func _forget() -> void:
 	defeated = {}
 	best_wave = 0
 	best_rush = 0
+	boss_times = {}
+	auto_extract = -1
+	trial_tiers = {}
+	brought.clear()
+	mode_best = {}
 	feats.clear()
 	feat_gifts.clear()
+	honor = ""
 	feat_hints.clear()
 	star_favs.clear()
 	star_goal = ""
@@ -511,7 +568,7 @@ func save_file() -> bool:
 
 
 func _record() -> Dictionary:
-	return {"nickname": nickname, "uid": uid, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "feat_hints": feat_hints, "star_favs": star_favs, "star_goal": star_goal, "star_seen": star_seen, "deeds": deeds, "hides_hp": hides_hp, "keys": keys}
+	return {"nickname": nickname, "uid": uid, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "mode_best": mode_best, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "honor": honor, "feat_hints": feat_hints, "star_favs": star_favs, "star_goal": star_goal, "star_seen": star_seen, "deeds": deeds, "boss_times": boss_times, "auto_extract": auto_extract, "trial_tiers": trial_tiers, "brought": brought, "hides_hp": hides_hp, "keys": keys}
 
 
 ## 읽지 못한 기록을 비운 채 덮어쓰지 않는다. 여러 번 읽어 보고, 안 되면 다 쓰고 이름을 못 바꾼 것, 지난번의 사본 순으로 쓴다.
@@ -573,6 +630,29 @@ func _read_late() -> bool:
 	return true
 
 
+## 내보낸 기록을 지금 기록에 합친다. 합치기 전의 기록은 옆에 남긴다. YAME DICE는 다른 기록에서 처음 옮길 때만 많은 쪽으로 맞춘다.
+func join_record(other: Dictionary) -> bool:
+	var mine: Dictionary = JSON.parse_string(JSON.stringify(_record()))
+	mine.uid = my_uid()
+	var from := str(other.get("uid", ""))
+	if from == mine.uid or from in brought:
+		other.erase("yame_dice")
+	if look != DEFAULT_LOOK: # 이미 꾸민 모습은 그대로 둔다.
+		other.erase("look")
+	if not SafeFile.write(_path() + RecordFile.BEFORE, JSON.stringify(mine, "\t").to_utf8_buffer()):
+		return false
+	var both := _blend(other, mine)
+	_forget()
+	_take(both)
+	if from != "" and from != uid and from not in brought:
+		brought.append(from)
+	if save_file():
+		return true
+	_forget()
+	_take(mine)
+	return false
+
+
 ## 잃었던 기록 old에 그 뒤에 새로 쌓은 now를 합친다. 목록은 모두 모으고, 수는 큰 쪽을 남긴다.
 static func _blend(old: Dictionary, now: Dictionary) -> Dictionary:
 	var both := old.duplicate(true)
@@ -580,12 +660,26 @@ static func _blend(old: Dictionary, now: Dictionary) -> Dictionary:
 		if both.get(key) is Array and now[key] is Array:
 			both[key] = now[key] + both[key].filter(func(one): return one not in now[key])
 		elif both.get(key) is Dictionary and now[key] is Dictionary:
-			if key not in ["look", "keys"]: # 모습과 키는 잃기 전에 고른 것을 따른다.
+			if key == "boss_times":
+				both[key] = _blend_times(both[key], now[key])
+			elif key not in ["look", "keys"]: # 모습과 키는 잃기 전에 고른 것을 따른다.
 				both[key] = _blend(both[key], now[key])
 		elif both.get(key) is float and now[key] is float:
 			both[key] = maxf(both[key], now[key])
 		elif not both.has(key) or now[key] is String and now[key] != "":
 			both[key] = now[key]
+	return both
+
+
+## 보스마다 더 빠른 기록을 남긴다.
+static func _blend_times(old: Dictionary, now: Dictionary) -> Dictionary:
+	var both := old.duplicate(true)
+	for boss: String in now:
+		for way: String in now[boss] if now[boss] is Dictionary else {}:
+			if not both.get(boss) is Dictionary:
+				both[boss] = {}
+			if now[boss][way].time < both[boss].get(way, {}).get("time", INF):
+				both[boss][way] = now[boss][way]
 	return both
 
 
@@ -616,6 +710,8 @@ func _take(data: Dictionary) -> void:
 	if data.get("deeds") is Array:
 		deeds.assign(data.deeds.filter(func(id): return id is String))
 	hides_hp = data.get("hides_hp") == true
+	if data.get("honor") is String and has_feat(data.honor):
+		honor = data.honor
 	if data.get("feat_gifts") is Array:
 		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
 		for feat: Dictionary in Feats.LIST: # 옛 버전으로 한 번 켜면 그때 없던 스킨은 지워진다.
@@ -634,6 +730,13 @@ func _take(data: Dictionary) -> void:
 		defeated = data.defeated
 	if data.get("trials") is Dictionary:
 		trials = data.trials
+	if data.get("boss_times") is Dictionary:
+		boss_times = _blend_times({}, data.boss_times)
+	auto_extract = clampi(int(data.get("auto_extract", -1)), -1, Inventory.AUTO_MOST)
+	if data.get("trial_tiers") is Dictionary:
+		trial_tiers = data.trial_tiers
+	if data.get("brought") is Array:
+		brought.assign(data.brought.filter(func(id): return id is String))
 	if data.get("met") is Dictionary:
 		for chapter: String in met:
 			if data.met.get(chapter) is Array:
@@ -650,6 +753,8 @@ func _take(data: Dictionary) -> void:
 	if data.get("records") is Array:
 		records = data.records.filter(func(r): return r is Dictionary)
 	best_rush = maxi(int(data.get("best_rush", 0)), 0)
+	if data.get("mode_best") is Dictionary:
+		mode_best = data.mode_best
 	best_wave = maxi(int(data.best_wave), 0) if data.has("best_wave") else _best_before()
 	if best_wave > 10 and "wave_10" not in deeds:
 		deeds.append("wave_10")

@@ -1,5 +1,5 @@
 class_name RunSave
-## 하던 판을 파일로 남기고 되살린다. 보통 플레이는 칸마다 한 판씩, 시련과 연속 보스전은 한 판씩 보관한다.
+## 하던 판을 파일로 남기고 되살린다. 보통 플레이는 칸마다 한 판씩, 시련과 연속 보스전 같은 놀이는 한 판씩 보관한다.
 ## 몹은 종류, 자리, 체력만 남기고, 보스전은 그 웨이브가 시작되던 때로 돌아간다.
 
 const VERSION := 1
@@ -18,8 +18,8 @@ static var is_resuming := false ## 다음에 열리는 판을 저장한 판으�
 
 ## 첫 칸은 칸이 없던 때의 파일을 그대로 쓴다.
 static func _path(is_trial := Waves.trial != "", at := slot) -> String:
-	if not is_trial and Rush.is_on():
-		return "user://dev_run_rush.save" if SaveData.is_dev else "user://run_rush.save"
+	if not is_trial and Modes.NAMES.has(Waves.play): # 놀이마다 한 판씩
+		return "user://%srun_%s.save" % ["dev_" if SaveData.is_dev else "", Waves.play]
 	var path: String = (DEV_PATHS if SaveData.is_dev else PATHS)[is_trial]
 	return path if is_trial or at == 1 else "%s_%d.save" % [path.trim_suffix(".save"), at]
 
@@ -97,7 +97,7 @@ static func erase(is_trial := Waves.trial != "", at := slot) -> void:
 static func capture(game: Game, phase: String) -> Dictionary:
 	var player := game.player
 	var data := {
-		"version": VERSION, "phase": phase, "trial": Waves.trial,
+		"version": VERSION, "phase": phase, "trial": Waves.trial, "tier": Trials.level(),
 		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
 		"theme": game._theme, "tree": game._elvenheim.tree, "felled": game._elvenheim.is_felled, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
@@ -108,7 +108,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"inventory": _state(player.inventory),
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
-		"tally": game.tally.save(), "rush": game.rush_order.duplicate(true),
+		"tally": game.tally.save(), "rush": game.rush_order.duplicate(true), "intruder": game.intruder, "intruder_wave": game._intruder_wave, "mode": game.mode_state(),
 		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "riche": _state(player.riche), "callisto": _state(player.callisto), "cheonhye": _state(player.cheonhye), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
@@ -148,6 +148,8 @@ static func _is_plain(value: Variant) -> bool:
 ## 플레이어와 바닥에 떨어진 것들을 되살린다. 웨이브와 몹은 Game이 잇는다.
 static func restore(game: Game, data: Dictionary) -> void:
 	var player := game.player
+	Trials.tier = clampi(int(data.get("tier", 1)), 1, Trials.TIERS)
+	Ember.wave = data.wave
 	game.wave = data.wave
 	game.kills = data.kills
 	game.elapsed = data.elapsed
@@ -155,12 +157,15 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game._elvenheim.tree = data.get("tree", Vector2.INF)
 	game._elvenheim.is_felled = data.get("felled", false)
 	game._boss_kind = data.boss_kind
+	game.intruder = data.get("intruder", "")
+	game._intruder_wave = int(data.get("intruder_wave", 0))
 	game._stagger_next = data.stagger_next
 	game._offer = data.get("offer", "")
 	game._cards.assign(data.get("cards", []))
 	game._xp_rest = data.xp_rest
 	game.tally.restore(data.get("tally", {}))
 	game.rush_order = data.get("rush", [])
+	game.take_mode(data.get("mode", {}))
 	game.orbs._orbs.assign(data.orbs)
 	game.drops._drops.assign(data.drops)
 	_restore_techs(player.techs, data)

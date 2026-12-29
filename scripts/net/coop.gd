@@ -28,6 +28,7 @@ var extra_columns: Array = [] ## 놀이마다 결과표의 앞에 더하는 칸�
 var extra_scores := {} ## 번호 -> 그 칸에 적을 글들
 var theme := ""
 var boss_kind := ""
+var intruder := "" ## 이번 웨이브의 끝에 끼어들 보스
 var arena := Rect2i() ## 보스전의 무대
 var link: BossLink ## 보스전이 아니면 null
 var place := Vector2.ZERO ## 방장이 서 있던 자리. 바닷가와 세계수의 자리를 맞춘다.
@@ -43,7 +44,9 @@ var tossed: TossedItems ## 던진 아이템
 var pot: TrialPot ## 함께 정하는 히든 시련
 var theme_pot: ThemePot ## 함께 고르는 다음 테마
 var _purses := {} ## 방장: 번호 -> 가진 YAME DICE
+var _lucks := {} ## 방장만 쓴다. 번호 -> 아이템 등장 확률
 var duel: Duel ## 경쟁전이 아니면 null
+var raise_pot: RaisePot ## 운명점을 모아 쓰러진 동료를 일으킨다. 경쟁전이거나 RP 모드면 null
 var keeper: PartySave ## 판을 저장하고 잇는다. 경쟁전이면 null
 var camp: Camp ## 모닥불 지키기가 아니면 null
 
@@ -97,11 +100,17 @@ func _ready() -> void:
 	if is_duel():
 		duel = Tail.new(self, _game) if Waves.play == "tail" else Tag.new(self, _game) if Waves.play == "tag" else Siege.new(self, _game) if Waves.play == "siege" else Duel.new(self, _game)
 		add_child(duel)
-	if Waves.play == "camp":
-		camp = Camp.new(self, _game)
+	if Waves.has_fire():
+		camp = Traitor.new(self, _game) if Waves.play == "traitor" else Camp.new(self, _game)
 		add_child(camp)
 	if not is_duel():
 		keeper = PartySave.new(self, _game)
+		if Waves.play == "traitor": # 역할이 있는 판은 저장하지 않는다.
+			keeper.drop()
+		if not RolePlay.is_on():
+			raise_pot = RaisePot.new(self, _game)
+			add_child(raise_pot)
+	_game.add_over_dark(PinView.new(self, _game))
 	_friends = FriendsView.new(self, _game)
 	_game.add_over_dark(_friends)
 	tossed = TossedItems.new(self, _game)
@@ -250,6 +259,11 @@ func has_dice() -> bool:
 	return Party.now.members.keys().any(func(id): return _purses.get(id, 0) > 0)
 
 
+## 방장: 다른 사람들 가운데 가장 낮은 아이템 등장 확률
+func least_luck() -> float:
+	return Party.now.members.keys().reduce(func(least, id): return minf(least, _lucks.get(id, 1.0)), 1.0)
+
+
 func friends_view() -> FriendsView:
 	return _friends
 
@@ -383,6 +397,8 @@ func _check_arrived() -> void:
 		_arrived.clear()
 		if duel:
 			duel.prepare(_game.begin_party)
+		elif camp:
+			camp.prepare(_game.begin_party)
 		else:
 			_game.begin_party()
 
@@ -405,6 +421,8 @@ func on_left(id: int, who: String) -> void:
 		link.forget(other)
 	if duel:
 		duel.leave(id)
+	if camp:
+		camp.leave(id)
 	_game.watch(eye())
 	for enemy: Enemy in _by_id.values():
 		if is_instance_valid(enemy):
@@ -412,7 +430,14 @@ func on_left(id: int, who: String) -> void:
 	other.queue_free()
 	pot.forget(id)
 	theme_pot.forget(id)
+	if _game.ember_pot:
+		_game.ember_pot.forget(id)
+	if _game.crossroad:
+		_game.crossroad.forget(id)
 	_purses.erase(id)
+	_lucks.erase(id)
+	if raise_pot:
+		raise_pot.forget(id)
 	if is_host():
 		_check_arrived()
 		_check_ready()
@@ -462,6 +487,7 @@ func is_watching() -> bool:
 func call_wave(number: int, extra := {}) -> void:
 	theme = extra.theme
 	boss_kind = extra.boss_kind
+	intruder = extra.intruder
 	place = extra.place
 	arena = extra.arena
 	_stop_waiting()
@@ -475,7 +501,7 @@ func finish_wave() -> void:
 ## 카드를 다 골랐다. 모두 고르면 방장이 다음 웨이브를 연다.
 func ready_next() -> void:
 	_wait_for_others()
-	Party.now.tell("ready", [SaveData.yame_dice], 1)
+	Party.now.tell("ready", [SaveData.yame_dice, _game.player.drop_chance()], 1)
 
 
 ## 시련의 스킬까지 골랐다. 모두 고르면 방장이 첫 웨이브를 연다.
@@ -513,7 +539,7 @@ func waiting_text() -> String:
 		return "방장이 웨이브를 여는 중"
 	if _game.wave == 0 and Waves.trial == "":
 		return "다른 사람이 들어오는 중"
-	if _game.wave == 0 and Rush.is_on():
+	if _game.wave == 0 and Rush.is_on() or Ember.has_no_cards(_game.wave):
 		return "다른 사람이 준비하는 중"
 	return "다른 사람이 %s 고르는 중" % ("들고 갈 스킬을" if _game.wave == 0 else "카드를")
 
@@ -530,6 +556,8 @@ func fell() -> void:
 func _check_over(is_left := false) -> void:
 	if duel:
 		duel.check()
+		return
+	if camp and camp.judge():
 		return
 	if is_host() and not is_over and _game.player.dead and standing().is_empty():
 		if not is_left:
@@ -559,9 +587,9 @@ func raise_all() -> void:
 
 func _on_rise() -> void:
 	for other: RemotePlayer in others.values():
-		if other.dead and (duel == null or duel.may_rise(other.id)):
+		if other.dead and (duel == null or duel.may_rise(other.id)) and not (camp and camp.is_out(other.id)):
 			other.rise()
-	if _game.player.dead and (duel == null or duel.may_rise(Party.now.me())):
+	if _game.player.dead and (duel == null or duel.may_rise(Party.now.me())) and not (camp and camp.is_out(Party.now.me())):
 		_game.revive()
 		Party.now.tell("risen")
 
@@ -1090,6 +1118,7 @@ func take(from: int, kind: String, args: Array) -> void:
 			_on_arrived(from)
 		"ready" when is_host():
 			_purses[from] = args[0]
+			_lucks[from] = float(args[1])
 			_ready_ones[from] = true
 			_check_ready()
 		"blows" when is_host(): _on_blows(from, args[0], args[1])
@@ -1101,12 +1130,17 @@ func take(from: int, kind: String, args: Array) -> void:
 		"wave":
 			theme = args[1].theme
 			boss_kind = args[1].boss_kind
+			intruder = args[1].intruder
 			place = args[1].place
 			arena = args[1].arena
 			_game.rush_order.resize(args[1].bosses)
 			_game.vigil_lot = args[1].lot
+			_game.take_mode(args[1].mode)
 			_stop_waiting()
 			_game.follow_wave(args[0])
+		"intrude":
+			arena = args[1]
+			_game.start_intrusion(args[0])
 		"finish": _game.follow_finish()
 		"over": _on_over()
 		"rise": _on_rise()

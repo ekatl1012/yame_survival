@@ -15,9 +15,11 @@ func _init(game: Game) -> void:
 func _ready() -> void:
 	if _game.coop:
 		UiKit.cover(self, 0.6) # 멈추지 않으므로 뒤가 보여야 한다.
+		_show_embers()
 		_ask_party(false)
 		return
 	UiKit.cover(self, 0.82)
+	_show_embers()
 	var v := UiKit.centered(self)
 	v.add_child(UiKit.title("일시정지"))
 	var resume := UiKit.button("계속하기", queue_free, 360, true)
@@ -33,6 +35,14 @@ func _ready() -> void:
 	for child in v.get_children(): # 아래 안내가 길어도 버튼은 넓어지지 않는다.
 		child.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	resume.grab_focus()
+
+
+## 지금까지 쌓인 불씨 규칙을 옆에 적어 둔다.
+func _show_embers() -> void:
+	if not Ember.counts().is_empty():
+		var card := EmberCard.new([])
+		card.position = Hud.EMBER_AT
+		add_child(card)
 
 
 ## 다인전: 멈추지 않는다. 방장은 저장할 칸을 고르고 나가고, 다른 사람은 나가기 전에 한 번 더 묻는다.
@@ -92,7 +102,7 @@ func _hint() -> String:
 
 
 func _save_and_leave() -> void:
-	if Waves.trial == "" and Waves.play == "": # 시련과 연속 보스전은 한 판씩만 남긴다.
+	if Waves.trial == "" and Waves.play == "": # 시련과 연속 보스전 같은 놀이는 한 판씩만 남긴다.
 		_pick_slot()
 	elif _game.save_run():
 		_leave()

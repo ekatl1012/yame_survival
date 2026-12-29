@@ -714,6 +714,16 @@ static func roll_boss(theme: String, wave: int, is_hidden := false, is_stolen :=
 	return items
 
 
+## 고급 이상의 아이템 하나. 그 테마에 있는 등급에서만 고른다.
+static func roll_fine(theme: String) -> Dictionary:
+	var weights: Array[float] = [0.0, 0.0, 70.0, 22.0, 7.5, 0.5]
+	var grades := _pool(theme).filter(func(item): return item.id not in RESTING).map(func(item): return item.grade)
+	for grade in weights.size():
+		if grade not in grades:
+			weights[grade] = 0.0
+	return _make(theme, _pick_grade(weights))
+
+
 static func _make(theme: String, grade: int) -> Dictionary:
 	return _pool(theme).filter(func(item): return item.grade == _kept_grade(theme, grade) and item.id not in RESTING).pick_random().duplicate()
 
