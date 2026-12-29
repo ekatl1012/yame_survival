@@ -557,6 +557,15 @@ func take_sure_damage(amount: float) -> void:
 		super(amount)
 
 
+## 공운루가 되돌려 준 피해. 보호막, 방패, 피해 감소를 모두 무시한다. 여러 번 때리는 스킬이 한꺼번에 되돌아오지는 않는다.
+func take_turned(amount: float, attacker: Enemy) -> void:
+	if dead or _invincible > 0.0 or office.untouchable > 0.0 or jinyeong.vanish_left > 0.0 or cheonhye.aloft_left > 0.0:
+		return
+	_invincible = Balance.HIT_INVINCIBLE_TIME
+	last_foe = attacker
+	super.take_sure_damage(amount)
+
+
 func _lose(amount: float) -> void:
 	luna.check()
 	if luna.is_holding: # 굳건한 신앙: 체력 대신 MP가 줄고, MP가 다하면 쓰러진다.
@@ -622,7 +631,7 @@ func is_leaping() -> bool:
 	return _leaping
 
 
-## 투표로 쫓겨났다. 버티는 효과가 모두 듣지 않는다.
+## 투표로 쫓겨났거나 스스로 쓰러진다. 버티는 효과가 모두 듣지 않는다.
 func give_up() -> void:
 	luna.is_holding = false
 	last_foe = null

@@ -477,7 +477,8 @@ const LAST_STAND_MULT := 10 ## 왕관.Q: 버틸 때 주는 피해, 1d근력의 �
 const BOSS_READY_WAVES := 2 ## 보스전의 이만큼 앞 웨이브부터 보스의 동작 그림을 불러 둔다.
 const BOSS_XP := 1.5
 const BOSS_ORBS := 14 ## 보스의 경험치가 나뉘어 떨어지는 구슬의 수
-const TURN_BACK := 0.5 ## 시련의 공운루가 공격을 피하고 되돌려 주는 피해의 비율
+const TURN_BACK_CAP := 0.3 ## 일반전에서 한 번에 되돌아오는 피해의 한도(최대 체력의 비율). 시련에는 한도가 없다.
+const TURN_BACK := 0.5 ## 공운루가 공격을 피하고 되돌려 주는 피해의 비율
 const BOSS_FATE_POINTS := 5 ## 보스를 쓰러뜨리면 더 얻는 운명점
 
 # --- 몹 ---

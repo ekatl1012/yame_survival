@@ -37,7 +37,7 @@ const FLIP_DELAY := 1.0
 const FLIP_WARNING := 1.5
 const FLIP_RATIO := 0.2 ## 최대 체력에서 깎는 비율
 const LAST_WARNING := 4.0
-const LAST_RATIO := 0.5
+const LAST_RATIO := 0.8
 const SAFE_COUNT := 4
 const SAFE_REACH := 2 ## 안전한 칸 하나는 플레이어에게서 이 칸 수 안에 나온다.
 

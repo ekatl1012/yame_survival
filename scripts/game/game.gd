@@ -129,6 +129,7 @@ var _tree_mark := _make_tree_mark() ## 세계수를 때린 피해를 재는 허�
 var _is_in_iron := false ## 철제 구조물 속에 서 있는지
 var _stood := {} ## 나와 아군이 지난 프레임에 선 자리
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
+var _has_quit := false ## 지금 스스로 쓰러지는 중인지. 누구에게 쓰러진 것으로 치지 않는다.
 var _is_cleared := false ## 시련을 끝까지 깼는지
 var _is_felling := false ## 세계수가 무너지고 있는지
 var _checkpoint := {} ## 웨이브를 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
@@ -144,6 +145,7 @@ var _is_card_taken := false ## 이번 웨이브의 카드를 골랐다. 다시 �
 var _is_newcomer := false ## 이어 하는 협력전에 처음 왔다. 웨이브를 하나 깰 때까지 최고 웨이브를 적지 않는다.
 var _is_saved := false ## 이 판을 저장한 파일이 있다. 판이 끝나면 지운다.
 const NO_OFFER := "-"
+const QUIT_KEYS: Array[int] = [KEY_CTRL, KEY_SHIFT, KEY_SPACE, KEY_TAB] ## 한꺼번에 누르면 그 자리에서 쓰러진다. 바꿀 수 없다.
 
 var _offer := "" ## 이번 보스전에서 도전할지 물은 시련. 묻지 않기로 했으면 NO_OFFER. 이어하기로 다시 굴릴 수 없게 저장한다.
 var _stagger_next := false ## 판 뒤집기에 맞아 다음 웨이브를 흐트러진 채 시작한다.
@@ -630,6 +632,27 @@ func _notification(what: int) -> void:
 			coop.keeper.flush()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and coop == null and is_node_ready() and not player.dead and _screens.get_child_count() == 0:
 		open_pause()
+
+
+## 화면의 부품이 Tab이나 Space를 먼저 가져가지 않게 여기서 본다.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in QUIT_KEYS and QUIT_KEYS.all(Input.is_physical_key_pressed) and can_quit():
+		get_viewport().set_input_as_handled()
+		quit_life()
+
+
+## 스스로 쓰러질 수 있는지. 창이 떠 있거나, 이미 끝난 판이거나, 쓰러지는 일이 없는 때(술래잡기, 싸움터에서 시작을 세는 동안)에는 안 된다.
+func can_quit() -> bool:
+	if player.dead or wave <= 0 or _is_cleared or _screens.get_child_count() > 0 or player.run_pace >= 0.0:
+		return false
+	return coop == null or not coop.is_over and (coop.duel == null or coop.duel.stage in [Duel.HUNT, Duel.FIGHT])
+
+
+## 무적, 보호막, 버티는 효과와 상관없이 체력이 0이 되어 쓰러진다.
+func quit_life() -> void:
+	_has_quit = true
+	player.give_up()
+	_has_quit = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2737,7 +2760,8 @@ func _turn_back(enemy: Enemy, damage: float, blow: Dictionary) -> void:
 	mimic.hurry(blow.get("from", ""), true)
 	_note_at(enemy, "회피, 반사", -56.0)
 	effects.play("glance", enemy.position + Vector2(0, -46))
-	player.take_damage(damage * Balance.TURN_BACK, enemy)
+	var most := INF if Trials.active() != "" else player.stats.max_hp() * Balance.TURN_BACK_CAP
+	player.take_turned(minf(damage * Balance.TURN_BACK, most), enemy)
 
 
 ## 불의 탄 마음과 데뷔의 신발. dealt는 실제로 준 피해
@@ -3465,6 +3489,9 @@ func _on_shock(fighter: Fighter) -> void:
 ## 쓰러뜨린 보스를 업적에 알린다. 출혈이나 바닥처럼 때린 이가 없는 피해면 지금 싸우는 보스가 쓰러뜨린 것으로 친다.
 func _mark_fall() -> void:
 	if RolePlay.is_on():
+		return
+	if _has_quit:
+		Feats.fall(player.hero.skin(), [], _theme, player.techs, coop == null and _is_alone())
 		return
 	var killers := [player.last_foe] if is_instance_valid(player.last_foe) else enemies.filter(func(enemy): return enemy.is_boss)
 	var foes: Array[String] = []
