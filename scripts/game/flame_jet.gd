@@ -9,7 +9,10 @@ const COLORS: Array[Color] = [Color("ffffff"), Color("bfe8ff"), Color("6cc4ff"),
 const SIZES: Array[int] = [4, 6, 8, 8, 6, 3]
 ## [ 런더니움 전쟁 영웅 ]의 검푸른 불. 바깥부터 차례로 [색, 불티 크기의 몇 배, 이만큼 식을 때까지, 줄기의 가운데에서 이만큼 안쪽까지]
 const DARK: Array[Array] = [[Color("05060f"), 1.5, 1.0, 9.0], [Color("0b1238"), 1.05, 0.95, 9.0], [Color("14297e"), 0.8, 0.8, 1.0], [Color("2450d8"), 0.55, 0.62, 0.75], [Color("5a9cff"), 0.32, 0.45, 0.5], [Color("d4f0ff"), 0.16, 0.25, 0.3]]
-const STAFF_TIP := Vector2(50, -31) ## 옆으로 내지른 스태프의 끝
+## 스태프의 끝: 옆으로 내질렀을 때, 위로 들었을 때, 아래로 겨눴을 때. SkinMoves.JET_MOVES의 그림과 맞춘다.
+const STAFF_TIP := Vector2(50, -31)
+const TIP_UP := Vector2(22, -61)
+const TIP_DOWN := Vector2(19, 4)
 const MUZZLE := Vector2(0, -9) ## 발에서 불이 나오는 곳까지
 
 var _player: Player
@@ -69,21 +72,19 @@ func _is_dark() -> bool:
 	return _player.hero.skin() == SkinMoves.LONDINIUM
 
 
-## 옆을 보면 큰 불은 스태프의 끝에서 나와 불줄기의 끝으로 모이고, 발치에는 작은 불이 깔린다. 불이 닿는 자리는 본래 불줄기와 같다.
+## 불은 스태프의 끝 한 곳에서만 나와 본래 불줄기의 끝으로 모인다. 두 곳에서 나오면 두 갈래로 보인다. 불이 닿는 자리는 본래와 같다.
 func _spit_dark() -> void:
-	var length := _player.flame_length()
-	var from := _player.position + MUZZLE + _player.facing * 9.0
+	var facing := _player.facing
+	var tip := STAFF_TIP
+	if absf(facing.y) > absf(facing.x) + 0.01: # HeroSprite.animate()가 위아래를 가르는 것과 같다.
+		tip = TIP_DOWN if facing.y > 0.0 else TIP_UP
+	if _player.hero.is_flipped():
+		tip.x *= -1.0
 	var off := randfn(0.0, 0.5)
-	var start := from + _player.facing.orthogonal() * off * 9.0
-	var goal := from + _player.facing.rotated(off * 0.26) * length * randf_range(0.95, 1.2)
-	var size := randf_range(6.0, 11.0)
-	if absf(_player.facing.x) > 0.7:
-		if randf() < 0.3:
-			size *= 0.45
-		else:
-			start = _player.position + Vector2(STAFF_TIP.x * signf(_player.facing.x), STAFF_TIP.y)
+	var start := _player.position + tip + facing.orthogonal() * off * 2.0
+	var goal := _player.position + MUZZLE + facing * 9.0 + facing.rotated(off * 0.26) * _player.flame_length() * randf_range(0.95, 1.2)
 	var life := LIFE * randf_range(0.75, 1.1)
-	_sparks.append({"pos": start, "speed": (goal - start) / LIFE, "age": 0.0, "life": life, "size": size, "off": minf(absf(off), 1.0)})
+	_sparks.append({"pos": start, "speed": (goal - start) / LIFE, "age": 0.0, "life": life, "size": randf_range(6.0, 11.0), "off": minf(absf(off), 1.0)})
 
 
 ## 새까만 겉불을 모두 깔고, 그 안쪽에 푸른 속불을 겹친다. 불티마다 날아가는 쪽으로 가시가 돋는다.

@@ -7,20 +7,23 @@ const HOLE := preload("res://assets/effects/ric_keyhole.png")
 const KEY := preload("res://assets/ui/ric_real_key.png")
 const RED := Color("c43a2e")
 const FOLLOW := 30.0
-const LIT := 24.0 ## 사람 둘레에 비치는 자리의 반지름
+const LIT := 24.0 ## 내 둘레에 비치는 자리의 반지름
 const MOST := 8
 
 var _boss: BossRiche
 var _player: Player
+var _coop: Coop ## 혼자면 null
+var _unseen: Array = [] ## 어둠 동안 숨긴 다른 사람과 그 소환수
 var _holes: Array = []
 var _dark := 0.0
 var _shade := Node2D.new()
 var _top := Node2D.new()
 
 
-func _init(boss: BossRiche, player: Player) -> void:
+func _init(boss: BossRiche, player: Player, coop: Coop = null) -> void:
 	_boss = boss
 	_player = player
+	_coop = coop
 	_shade.material = ShaderMaterial.new()
 	_shade.material.shader = SHADE
 	_shade.draw.connect(_draw_shade)
@@ -33,10 +36,15 @@ func _init(boss: BossRiche, player: Player) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_boss):
 		_player.riche.is_dark = false
+		_show_others()
 		queue_free()
 		return
 	var is_on := _boss.phase != BossRiche.Cups.NONE and not _boss.holes.is_empty()
 	_player.riche.is_dark = is_on
+	if is_on:
+		_hide_others()
+	else:
+		_show_others()
 	_dark = move_toward(_dark, 1.0 if is_on else 0.0, delta * 5.0)
 	visible = _dark > 0.0
 	if not visible:
@@ -48,9 +56,9 @@ func _process(delta: float) -> void:
 		for i in _holes.size():
 			_holes[i] = _holes[i].lerp(_boss.holes[i], 1.0 - exp(-delta * FOLLOW))
 	var spots := PackedVector2Array()
-	for person: Player in _people():
-		if not person.dead and spots.size() < MOST:
-			spots.append(person.position + Vector2(0, -12))
+	var me := _eye()
+	if not me.dead:
+		spots.append(me.position + Vector2(0, -12))
 	var paint: ShaderMaterial = _shade.material
 	paint.set_shader_parameter("count", spots.size())
 	spots.resize(MOST)
@@ -60,9 +68,32 @@ func _process(delta: float) -> void:
 	_top.queue_redraw()
 
 
-## 나와 같은 팀. 다인전에서 people()은 방장만 채우므로 friends를 본다.
-func _people() -> Array:
-	return [_player] + _player.friends.filter(func(one): return is_instance_valid(one) and one != _player)
+## 이 화면의 주인. 쓰러져 관전하는 중이면 보고 있는 사람
+func _eye() -> Player:
+	return _coop.eye() if _coop else _player
+
+
+## 다인전에서는 저마다 자기 화면에 자기만 보인다.
+func _hide_others() -> void:
+	if _coop == null:
+		return
+	var eye := _eye()
+	if eye in _unseen: # 관전하는 사람이 바뀌었다.
+		_show_others()
+	for other: RemotePlayer in _coop.others.values():
+		if other != eye:
+			for one: Node2D in [other] + other.allies:
+				if is_instance_valid(one) and one.visible:
+					one.visible = false
+					_unseen.append(one)
+
+
+## 내가 숨긴 것만 되돌린다. 다른 까닭으로 숨은 사람은 그대로 둔다.
+func _show_others() -> void:
+	for one in _unseen:
+		if is_instance_valid(one):
+			one.visible = true
+	_unseen.clear()
 
 
 ## 고를 때가 되면 어둠이 점점 붉어진다. 다 붉어지면 공격이 떨어진다.
@@ -89,10 +120,6 @@ func _draw_top() -> void:
 			var high := 26.0 * clampf(_boss.phase_left / 0.35, 0.0, 1.0) if phase == BossRiche.Cups.SHOW else 0.0
 			_top.draw_texture_rect(ItemDrops.GLOW, Rect2(at - Vector2(20, 20 + high), Vector2(40, 40)), false, Color(Riche.LIGHT, 0.8))
 			_top.draw_texture(KEY, (at - KEY.get_size() / 2.0 - Vector2(0, high)).round())
-	if not _player.dead and _people().size() > 1: # 여럿이 모여 있으므로 내 머리 위에 표시를 띄운다.
-		var tip := (_player.position + Vector2(0, -40 + roundf(sin(Time.get_ticks_msec() * 0.008)))).round()
-		for row in 4:
-			_top.draw_rect(Rect2(tip + Vector2(row - 3, row), Vector2(7 - row * 2, 1)), Riche.LIGHT)
 	var text := "열쇠가 든 구멍을 지켜보세요" if phase == BossRiche.Cups.SHOW else "열쇠가 든 구멍 안으로!" if phase == BossRiche.Cups.PICK else ""
 	if text != "":
 		var wide := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

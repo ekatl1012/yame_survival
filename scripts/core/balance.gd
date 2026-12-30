@@ -2479,6 +2479,8 @@ const REMI_BOSS_STRONG := 2 ## 시련: 최강
 const REMI_BOSS_STRONG_TIME := 0.7
 ## 이모지
 const EMOTE_TIME := 2.5 ## 떠 있는 시간
+const TALK_TIME := 2.5 ## 보스를 만났을 때 하는 말이 떠 있는 시간. 글자마다 TALK_LETTER만큼 길어진다.
+const TALK_LETTER := 0.07
 const EMOTE_POP := 0.18
 const EMOTE_FADE := 0.12
 const EMOTE_WAIT := 0.5 ## 다시 띄울 수 있을 때까지
@@ -2643,6 +2645,8 @@ const RIC_BOSS_BOAST := 5.0
 const RIC_BOSS_BOAST_SHIELD := 0.1
 const RIC_BOSS_PARTY_BOAST_SHIELD := 0.05 ## 다인전. 사람 수만큼 늘어난 체력에 곱해진다.
 const RIC_BOSS_BOAST_HEAL := 0.08
+const RIC_BOSS_PARTY_HP := 0.7 ## 다인전의 최대 체력. 보스들의 평균(0.98)에 견준 값이고, 사람 수만큼 늘어나는 것은 여기에 곱해진다.
+const RIC_BOSS_PARTY_BOAST_HEAL := 0.02 ## 다인전
 const RIC_BOSS_LOCK := 10.0
 const RIC_BOSS_LOCK_MAX := 2
 const RIC_BOSS_KEYS := Vector2i(3, 5) ## 떨어지는 열쇠의 수(보통, 시련). 하나만 진짜

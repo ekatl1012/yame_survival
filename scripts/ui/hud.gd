@@ -149,6 +149,8 @@ const BOSS_WIDTH := 320.0
 const DUO_WIDTH := 144.0 ## 보스가 둘일 때 한 명의 폭
 const BOSS_GAP := 24.0
 var _boss_row := Control.new()
+var _boss_home: Node ## 평소에 _boss_row가 놓이는 곳
+var _watch_layer := CanvasLayer.new() ## 쓰러져 HUD가 사라진 동안 보스의 체력이 놓이는 곳
 var _boss_bars: Array[BossBar] = []
 var _charges: Array[TextureRect] = [] ## 퀸에게 남은 기물
 var _profile_button: Button
@@ -220,6 +222,8 @@ func setup(game: Game) -> void:
 	# 보스전: 이름, 체력, 남은 기물
 	_boss_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(_boss_row, Rect2(640 - BOSS_WIDTH / 2, 58, BOSS_WIDTH, 60))
+	_watch_layer.layer = layer
+	add_child(_watch_layer)
 	for i in 2:
 		var bar := BossBar.new(BOSS_ICONS)
 		_boss_bars.append(bar)
@@ -410,6 +414,7 @@ func _update_boss() -> void:
 	var boss := _game.boss
 	_boss_row.visible = boss != null
 	_info.visible = boss == null and not _is_match
+	_follow_watch()
 	if boss == null:
 		return
 	var people := _game.bosses()
@@ -424,6 +429,18 @@ func _update_boss() -> void:
 	for i in _charges.size():
 		_charges[i].visible = charges > 0
 		_charges[i].modulate = UiKit.CREAM if i < charges else Color(UiKit.CREAM, 0.2)
+
+
+## 다인전에서 쓰러져 관전하는 동안에도 보스의 체력은 보인다.
+func _follow_watch() -> void:
+	var coop := _game.coop
+	var is_apart := _boss_row.get_parent() == _watch_layer
+	var is_watching := not visible and coop != null and coop.is_watching() and not coop.is_over
+	if is_watching != is_apart:
+		if is_watching:
+			_boss_home = _boss_row.get_parent()
+		_boss_row.reparent(_watch_layer if is_watching else _boss_home)
+	_watch_layer.visible = is_watching and not _game.has_screen()
 
 
 func banner(text: String, sub := "") -> void:

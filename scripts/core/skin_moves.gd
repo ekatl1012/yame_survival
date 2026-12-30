@@ -80,6 +80,7 @@ const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "s
 const LONDINIUM := "arganess_londinium"
 const CIGAR := "deathfire_cigar" ## [ 런더니움 전쟁 영웅 ]이 죽음에서 타오르는 불꽃을 쓸 때 가끔 하는 동작. 시가를 꺼내 물고, 터지는 불꽃으로 불을 붙이고, 다 쓰면 던진다.
 const CIGAR_CHANCE := 0.3
+const JET_MOVES := {"moves": ["flame"], "hold": true, "up": "flame_up", "down": "flame_down"} ## [ 런더니움 전쟁 영웅 ]의 플레임. 위나 아래로 뿜을 때는 스태프도 그쪽을 겨눈다.
 const CIGAR_MOVES := {"moves": ["cigar", "cigar2", "cigar3"], "wind": 0.22, "gap": 0.52}
 const RIDER := "argia_hell"
 const RIDE := "hell_train" ## [ 지옥락 ]이 지옥행 급행 열차로 티켓을 쓸 때 하는 동작. 등 뒤에서 나온 새 열차가 몸을 감은 열차를 들이받아 부수고 그 자리를 차지한다.
@@ -94,6 +95,8 @@ const LENT := {"moves": ["stab", "stab2"]} ## 사도(Skins.LENT)는 무엇을 �
 static func find(costume: String, skill: String) -> Dictionary:
 	if skill == RIDE:
 		return RIDE_MOVES if costume == RIDER else {}
+	if costume == LONDINIUM and skill == "flame":
+		return JET_MOVES
 	if skill == CIGAR:
 		return CIGAR_MOVES if costume == LONDINIUM else find(costume, "deathfire")
 	var entry: Variant = LIST.get(Skins.base(costume), {}).get(skill, {})

@@ -59,6 +59,9 @@ var _ring := Sprite2D.new()
 
 func _init(kind: String, wave: int) -> void:
 	super(kind, wave)
+	if Party.is_on():
+		max_hp *= Balance.RIC_BOSS_PARTY_HP
+		hp = max_hp
 	_shade = get_child(0)
 	_skills = [_smash, _sweep, _pendant, _knowledge]
 	_set_motion(MOVES, BossMotion.ROWS.riche)
@@ -169,7 +172,7 @@ func _passive_step(delta: float) -> void:
 		_busy = maxf(_busy, 0.05)
 		_step_boast(delta)
 		if _boast <= 0.0:
-			recover(max_hp * Balance.RIC_BOSS_BOAST_HEAL)
+			recover(max_hp * (Balance.RIC_BOSS_PARTY_BOAST_HEAL if Party.is_on() else Balance.RIC_BOSS_BOAST_HEAL))
 			_end_boast()
 			_knowledge()
 		return

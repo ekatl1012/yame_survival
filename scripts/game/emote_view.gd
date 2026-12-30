@@ -1,6 +1,7 @@
 class_name EmoteView
 extends CanvasLayer
 ## 머리 위의 이모지 말풍선과 ` 키로 여는 목록. 어둠과 HUD보다 위, 창보다 아래에 그린다.
+## 보스를 만났을 때 스킨이 하는 말(BossTalk)도 같은 말풍선으로 띄운다.
 ## 다인전에서는 다른 사람의 것도 뜨고, 화면 밖에 있는 사람의 것은 그쪽을 가리키는 화살표 곁에 뜬다.
 
 const PAPER := Color("e6cf9f")
@@ -9,13 +10,16 @@ const TEXT_SIZE := 24
 const ICON_TIMES := 2
 const ICON_GAP := 8.0
 const TAIL := 12.0 ## 말풍선 꼬리의 길이
+const TALK := -1
+const TALK_WIDE := 400.0 ## 말이 이보다 길면 줄을 바꾼다.
+const LINE_HIGH := 28.0
 const MARGIN := 10.0 ## 화면 가장자리에서 떨어지는 거리
 const LOCK := preload("res://assets/ui/lock.png")
 
 var _game: Game
 var _coop: Coop ## 다인전이 아니면 null
 var _friends: FriendsView
-var _bubbles := {} ## 번호 -> {slot, text, age}. 혼자면 번호는 0
+var _bubbles := {} ## 번호 -> {slot, text, age, time}. 혼자면 번호는 0. slot이 TALK이면 그림 없이 말만 있다.
 var _heard := {} ## 번호 -> 요즘 1초 동안 받은 시각들(밀리초)
 var _wait := 0.0
 var _drawn: Array[Rect2] = [] ## 이번에 그린 말풍선들
@@ -45,7 +49,7 @@ func _process(delta: float) -> void:
 	_wait = maxf(_wait - delta, 0.0)
 	for id: int in _bubbles.keys():
 		_bubbles[id].age += delta
-		if _bubbles[id].age >= Balance.EMOTE_TIME or _who(id) == null:
+		if _bubbles[id].age >= _bubbles[id].time or _who(id) == null:
 			_bubbles.erase(id)
 	if _list and not _can_speak():
 		_close_list()
@@ -88,7 +92,32 @@ func _say(slot: int) -> void:
 
 
 func _show(id: int, slot: int, text: String) -> void:
-	_bubbles[id] = {"slot": slot, "text": text, "age": 0.0}
+	_bubbles[id] = {"slot": slot, "text": text, "age": 0.0, "time": Balance.EMOTE_TIME}
+
+
+## 보스를 만났다. 할 말이 있는 스킨을 입은 사람마다 띄운다. 모두의 화면에서 따로 부르므로 보낼 것은 없다.
+func meet(boss: String) -> void:
+	var ids: Array = [Party.now.me()] + _coop.others.keys() if _coop else [0]
+	for id: int in ids:
+		var who := _who(id)
+		if not is_instance_valid(who) or who.dead:
+			continue
+		var text := BossTalk.line(who.hero.own_costume(), boss)
+		if text != "":
+			_bubbles[id] = {"slot": TALK, "text": _wrap(text), "age": 0.0, "time": Balance.TALK_TIME + Balance.TALK_LETTER * text.length()}
+
+
+static func _wide(text: String) -> float:
+	return UiKit.REGULAR.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+
+
+## TALK_WIDE를 넘으면 줄을 바꾸되, 끝줄만 짧지 않게 줄의 길이를 비슷하게 맞춘다.
+static func _wrap(text: String) -> String:
+	var most := UiKit.wrap(text, TALK_WIDE).count("\n")
+	var width := _wide(text) / (most + 1)
+	while UiKit.wrap(text, width).count("\n") > most:
+		width += 8.0
+	return UiKit.wrap(text, width)
 
 
 ## 다른 사람이 보냈다. 믿지 않고 다시 거르고, 너무 많이 오면 버린다.
@@ -117,7 +146,7 @@ func _draw_bubbles() -> void:
 	var to_screen := _game.get_viewport().get_canvas_transform()
 	for id: int in _bubbles:
 		var who := _who(id)
-		if not is_instance_valid(who):
+		if not is_instance_valid(who) or _game.player.riche.is_dark and not who.visible: # 리케의 야바위 동안 숨은 사람
 			continue
 		if _coop and _friends.arrows.has(id): # 화살표와 그 이름표를 가리지 않게 화면 안쪽으로 비켜 띄운다.
 			var label: Vector2 = to_screen * (_friends.arrows[id] as Vector2)
@@ -132,9 +161,12 @@ func _draw_bubbles() -> void:
 
 ## tip은 꼬리의 끝. is_below면 꼬리 아래에 매달린다.
 func _draw_bubble(bubble: Dictionary, tip: Vector2, is_below: bool) -> void:
-	var icon := UiKit.scaled(Emotes.icon(bubble.slot), ICON_TIMES)
-	var words := UiKit.REGULAR.get_string_size(bubble.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
-	var wide := Vector2(icon.get_width() + ICON_GAP + words, icon.get_height()) + PAD * 2.0 + Vector2(0, UiKit.PX)
+	var icon: Texture2D = null if bubble.slot == TALK else UiKit.scaled(Emotes.icon(bubble.slot), ICON_TIMES)
+	var lines: PackedStringArray = bubble.text.split("\n")
+	var words := 0.0
+	for line in lines:
+		words = maxf(words, _wide(line))
+	var wide := Vector2((icon.get_width() + ICON_GAP if icon else 0.0) + words, ICON_TIMES * Emotes.ICON + (lines.size() - 1) * LINE_HIGH) + PAD * 2.0 + Vector2(0, UiKit.PX)
 	var view := _canvas.get_viewport_rect().size
 	var from := tip + Vector2(-wide.x / 2.0, TAIL if is_below else -TAIL - wide.y)
 	from = from.clamp(Vector2.ONE * MARGIN, view - wide - Vector2.ONE * MARGIN).round()
@@ -144,12 +176,15 @@ func _draw_bubble(bubble: Dictionary, tip: Vector2, is_below: bool) -> void:
 			from.x = other.position.x - wide.x - 6.0 if is_left or other.end.x + 6.0 + wide.x > view.x - MARGIN else other.end.x + 6.0
 	_drawn.append(Rect2(from, wide))
 	var foot := Vector2(clampf(tip.x, from.x + 24.0, from.x + wide.x - 24.0), from.y if is_below else from.y + wide.y).round()
-	_canvas.draw_set_transform(foot, 0.0, Vector2.ONE * _scale(bubble.age))
+	_canvas.draw_set_transform(foot, 0.0, Vector2.ONE * _scale(bubble.age, bubble.time))
 	var at := from - foot
 	_canvas.draw_style_box(UiKit.box(PAPER, UiKit.INK), Rect2(at, wide))
 	_draw_tail(-1.0 if is_below else 1.0)
-	_canvas.draw_texture(icon, (at + PAD).round())
-	_canvas.draw_string(UiKit.REGULAR, (at + PAD + Vector2(icon.get_width() + ICON_GAP, 21)).round(), bubble.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, UiKit.INK)
+	if icon:
+		_canvas.draw_texture(icon, (at + PAD).round())
+	for i in lines.size():
+		var left := icon.get_width() + ICON_GAP if icon else (words - _wide(lines[i])) / 2.0
+		_canvas.draw_string(UiKit.REGULAR, (at + PAD + Vector2(left, 21 + i * LINE_HIGH)).round(), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, UiKit.INK)
 	_canvas.draw_set_transform(Vector2.ZERO)
 
 
@@ -166,11 +201,11 @@ func _draw_tail(way: float) -> void:
 
 
 ## 살짝 튀며 나타나고, 끝에는 작아지며 사라진다.
-static func _scale(age: float) -> float:
+static func _scale(age: float, time: float) -> float:
 	var part := clampf(age / Balance.EMOTE_POP, 0.0, 1.0)
 	if part < 1.0:
 		return lerpf(0.4, 1.15, part / 0.6) if part < 0.6 else lerpf(1.15, 1.0, (part - 0.6) / 0.4)
-	return clampf((Balance.EMOTE_TIME - age) / Balance.EMOTE_FADE, 0.0, 1.0)
+	return clampf((time - age) / Balance.EMOTE_FADE, 0.0, 1.0)
 
 
 # --- 목록 ---

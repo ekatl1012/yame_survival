@@ -306,6 +306,7 @@ var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
 var _sways := false ## 서 있거나 걸을 때도 움직이는 스킨인지. 먹이나 연기가 바람에 날린다.
 var _is_upright := false ## 위나 아래를 보고 있는지
+var _is_down := false ## 아래를 보고 있는지
 var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
 var _eye := Sprite2D.new()
@@ -390,6 +391,11 @@ func lent() -> String:
 ## 사도의 모습이어도, 본래 입은 스킨
 func skin() -> String:
 	return _own
+
+
+## 스킨 그림을 뒤집어 왼쪽을 보고 있는지
+func is_flipped() -> bool:
+	return _skin.flip_h
 
 
 func last_move() -> String:
@@ -554,7 +560,7 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 	_moves_left.clear()
 	_motion.flip_h = _skin.flip_h
 	if data.has("hold"):
-		_motion.hold(data.moves[0])
+		_motion.hold(data.get("down" if _is_down else "up", data.moves[0]) if _is_upright else data.moves[0])
 		return
 	if data.has("times"): # 그림 한 줄씩을 통째로 이어서 보여 준다.
 		_motion.play(data.moves[0], data.times[0])
@@ -944,6 +950,7 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	if absf(facing.y) > absf(facing.x) + 0.01:
 		row = ROW_DOWN if facing.y > 0 else ROW_UP
 	_is_upright = row != ROW_SIDE
+	_is_down = row == ROW_DOWN
 	for s: Sprite2D in _sprites.values():
 		s.frame_coords = Vector2i(int(_time) % 4, row)
 		s.flip_h = row == ROW_SIDE and facing.x < 0
@@ -993,12 +1000,12 @@ func _float_eye(delta: float) -> void:
 	_eye.position = Vector2(roundf(sin(_drift * 0.9) * 2.0), -_eye_height() + roundf(sin(_drift * 1.7) * 2.5))
 
 
-## 사람은 오른쪽, 체스 기물은 왼쪽을 보는 그림이다. 위나 아래를 볼 때는 보던 쪽을 그대로 본다.
+## 사람은 오른쪽, 체스 기물과 "left"인 스킨은 왼쪽을 보는 그림이다. 위나 아래를 볼 때는 보던 쪽을 그대로 본다.
 func _animate_skin(facing: Vector2, moving: bool) -> void:
 	var is_person := _skin.hframes == Skins.PEOPLE
 	var is_step := moving and int(_time) % 2 == 1
 	if absf(facing.x) > 0.01:
-		_skin.flip_h = (facing.x < 0) == is_person
+		_skin.flip_h = (facing.x < 0) == (is_person and not Skins.LIST.get(costume, {}).has("left"))
 	_skin.frame = 0
 	if _strike_left > 0.0:
 		_skin.frame = 3 if is_person else 2

@@ -1804,6 +1804,7 @@ func _start_boss() -> void:
 	if crossroad:
 		for person in bosses():
 			crossroad.temper(person)
+	_emotes.meet(_boss_kind)
 	# 무대 위쪽 끝에 선 보스를 잠깐 올려다본다.
 	var look := create_tween().set_trans(Tween.TRANS_SINE)
 	look.tween_property(_camera, "position:y", -80.0, 0.4)
@@ -1946,7 +1947,7 @@ func _start_office_boss() -> void:
 		if person is BossRiche:
 			person.shaken.connect(shake)
 			person.walled = board.is_walled
-			_over_dark.add_child(RicheCups.new(person, player))
+			_over_dark.add_child(RicheCups.new(person, player, coop))
 			person.vanished.connect(func(): enemies.erase(person))
 			person.returned.connect(func(): if person not in enemies: enemies.append(person))
 		if person is BossCallisto:

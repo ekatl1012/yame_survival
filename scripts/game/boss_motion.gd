@@ -22,7 +22,7 @@ const FOOT := 20.0 ## 그림의 바닥에서 발까지의 도트 수
 ## 그림마다 위에서부터 들어 있는 동작의 이름. 마지막 줄(걷기와 서기)은 적지 않는다.
 const ROWS := {
 	"arganess": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre"],
-	"arganess_londinium": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre", "cigar", "cigar2", "cigar3"],
+	"arganess_londinium": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre", "cigar", "cigar2", "cigar3", "flame_up", "flame_down"],
 	"argia": ["whack", "whack2", "mud", "train", "train2"],
 	"argia_hell": ["whack", "whack2", "mud", "ride", "ride2"],
 	"ceres": ["bang", "pop", "works", "rapid", "rapid2", "holy", "reload", "pull"],

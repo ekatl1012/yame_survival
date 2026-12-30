@@ -17,7 +17,7 @@ const LIST := {
 	"yami_index": {"name": "야미 - [ 검지의 검 ]", "sheet": preload("res://assets/sprites/boss_yami_index.png"), "frames": PEOPLE, "base": "yami",
 		"lines": ["지령의 뜻대로 내가 났으니.", "나의 검 또한 지령대로 휘둘러져야겠지."]},
 	"argia": {"name": "아르지아", "sheet": preload("res://assets/sprites/boss_argia.png"), "frames": PEOPLE},
-	"argia_hell": {"name": "아르지아 - [ 지옥락 ]", "sheet": preload("res://assets/sprites/boss_argia_hell.png"), "frames": PEOPLE, "base": "argia",
+	"argia_hell": {"name": "아르지아 - [ 지옥락 ]", "sheet": preload("res://assets/sprites/boss_argia_hell.png"), "frames": PEOPLE, "base": "argia", "left": true, # 기차의 앞머리가 왼쪽에 있는 그림
 		"fx": {"whack": "hell_whack", "mud": "hell_mud", "train": "hell_ride"},
 		"lines": ["그래, 모두 사라졌나...", "같이 떨어지자고, 지옥 깊은 곳의 나락으로."]},
 	"eka": {"name": "에카", "sheet": preload("res://assets/sprites/boss_eka.png"), "frames": PEOPLE},
