@@ -39,6 +39,7 @@ var sila := Sila.new(self) ## 테라기담 2의 실라
 var riche := Riche.new(self) ## 도시 유람기 2의 리케 옐바냐
 var callisto := Callisto.new(self) ## 도시 유람기 2의 칼리스토
 var cheonhye := Cheonhye.new(self) ## 태독시의 이천혜
+var timje := Timje.new(self) ## 테라기담 2의 팀제
 var remiel := Remiel.new(self) ## 도시 유람기 2의 레밀 레미엘
 var matthias := Matthias.new(self) ## 도시 유람기 2의 마티아스
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
@@ -184,6 +185,7 @@ func _process(delta: float) -> void:
 	riche.step(delta)
 	callisto.step(delta)
 	cheonhye.step(delta)
+	timje.step(delta)
 	remiel.step(delta)
 	matthias.step(delta)
 	bond.step(delta)
@@ -362,6 +364,10 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
+	if attacker and not pierces and amount > 0.0 and timje.dodges(attacker):
+		_invincible = Balance.HIT_INVINCIBLE_TIME
+		unru.on_evade(attacker, "")
+		return false
 	if attacker and not pierces and amount > 0.0 and riche.dodges():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
@@ -379,7 +385,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		if attacker.is_held("no_boost") and not attacker.is_boss: # 강화 절단
 			amount = minf(amount, 1.0)
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
-	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0)
+	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0) * timje.shocked()
 	if is_staggered():
 		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
 	if attacker and not pierces and office.swan_blocks():
@@ -393,7 +399,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		return false
 	amount *= 1.0 - office.queen_bonus()
 	var sure := amount * attacker.sure_ratio if attacker else 0.0 # 보호막과 피해 감소로 막지 못하는 피해
-	var less := minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + matthias.guard() + callisto.guard() + cheonhye.guard() + bond.guard(), Balance.GUARD_MAX)
+	var less := minf(passive("guard") + office.guard() + unru.shawl_guard() + ruen.guard() + pilhyeon.guard(attacker) + seolui.guard(attacker) + seonghyeon.grit() + taehyeon.guard() + rin.guard() + rei.guard(attacker) + werna.guard() + ceres.guard(attacker) + luna.guard() + sienaid.guard() + vector.guard(attacker) + yehyeon.guard() + sila.guard() + timje.guard(attacker) + matthias.guard() + callisto.guard() + cheonhye.guard() + bond.guard(), Balance.GUARD_MAX)
 	amount = (amount - sure) * (1.0 - less) * (1.0 - pilhyeon.stillness()) * (1.0 - favor.value("guard"))
 	if harden > 0 and not is_staggered():
 		amount = maxf(amount - harden, minf(amount, Balance.HARDEN_MIN_DAMAGE))
@@ -889,6 +895,7 @@ func start_wave(wave: int) -> void:
 	riche.start_wave()
 	callisto.start_wave()
 	cheonhye.start_wave()
+	timje.start_wave()
 	remiel.start_wave()
 	matthias.start_wave()
 	bond.start_wave()
@@ -980,6 +987,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("sila_token") > 0.0:
 			for stat in Sila.STATS:
 				change_stats(stats.raise.bind(stat, Balance.SILA_TOKEN_RAISE))
+		if techs.passive("tj_arts") > 0.0:
+			for stat in Timje.STATS:
+				change_stats(stats.raise.bind(stat, Balance.TJ_ARTS_RAISE))
 		if techs.passive("remi_third") > 0.0:
 			for stat in Remiel.STATS:
 				change_stats(stats.raise.bind(stat, Balance.REMI_THIRD_RAISE))
@@ -1008,6 +1018,7 @@ func finish_wave(wave: int) -> Array[String]:
 	riche.finish_wave()
 	callisto.finish_wave()
 	cheonhye.finish_wave()
+	timje.finish_wave()
 	remiel.finish_wave()
 	matthias.finish_wave()
 	taehyeon.finish_wave()
@@ -1141,7 +1152,7 @@ func wave_time() -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power() + cheonhye.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + riche.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power() + cheonhye.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + riche.power()) * (1.0 + timje.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -1376,7 +1387,7 @@ func move_speed() -> float:
 	if is_staggered():
 		return base if inventory.effect("rail") > 0.0 else base * Balance.STAGGER_SPEED_MULT
 	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed() + vector.speed() + dabi.speed() + cheonhye.speed()) * rei.drag() * mable.drag() * siren.drag() * cheonhye.drag() * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * (1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed() + vector.speed() + dabi.speed() + cheonhye.speed() + timje.speed()) * rei.drag() * mable.drag() * siren.drag() * cheonhye.drag() * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * (1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 

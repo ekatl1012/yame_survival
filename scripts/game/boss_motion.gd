@@ -52,6 +52,7 @@ const ROWS := {
 	"riche_yellow": ["smash", "sweep", "pendant", "pendant2", "knowledge", "kynee", "daze", "boast", "shut"],
 	"callisto": ["dissect", "rib", "bathe", "melody", "melody2", "melody3", "summon", "closing"],
 	"cheonhye": ["cut", "cut2", "song", "fleet", "dash", "three", "three2", "three3", "pacheon", "sky", "daze"],
+	"timje": ["cut", "cut2", "cut3", "arts", "charge", "charge2", "burst", "burst2", "lance", "guard", "shard", "voice"],
 	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
 	"sila": ["hwa", "hyeol", "geom", "gi", "stage"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],

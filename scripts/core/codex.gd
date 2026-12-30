@@ -403,6 +403,17 @@ const BOSSES := [
 		["파천검도", "크게 내려칩니다. 맞은 자리는 바다가 됩니다."],
 		["파천살-삼연", "두 번 벤 자리에 폭풍이 생기고, 이천혜가 하늘에서 무대 전체를 내려칩니다. 폭풍의 눈에 들어가면 안전합니다. 내려친 뒤에는 잠시 멈춰 더 크게 다칩니다."],
 	]},
+	{"id": "timje", "name": "팀제", "theme": "garden", "sheet": preload("res://assets/sprites/boss_timje.png"), "frames": 5, "notes": [
+		["막베기", "한 걸음씩 다가오며 세 번 벱니다. 옆이나 뒤로 도세요."],
+		["모으며베기", "두 번 베고 기를 2 얻습니다. 예고하는 동안 최대 체력의 1.5%만큼 피해를 주면 기를 얻지 못합니다."],
+		["기써베기", "기를 2씩 써서 한 번에서 세 번까지 크게 벱니다. 체력 막대 아래의 기를 보고 그 횟수만큼 옆으로 피하세요."],
+		["마력베기", "옆으로 비켜선 뒤 긴 줄 모양으로 가릅니다. 비켜서는 동안에는 맞지 않습니다."],
+		["선혈의 창", "멀리 있으면 자기 체력을 조금 쓰고 창 셋을 차례로 던집니다. 창마다 한 걸음씩 옆으로 옮기세요."],
+		["혈류 전환", "4초 동안 보호막을 두릅니다. 깨면 2초 동안 기절하고, 못 깨면 기가 4가 됩니다."],
+		["고대 영혼의 목소리", "기술을 쓸 때 20% 확률로 피아를 가리지 못하고 무작위 방향으로 공격합니다. 예고도 그쪽으로 뜨고, 옆에 있던 몹도 다칩니다."],
+		["목소리", "어디선가 목소리가 들리면 멈춰 서서 귀를 기울이다가, 물결이 퍼지는 곳으로 달려가며 닥치는 대로 벱니다. 물결에서 멀리 떨어지세요. 끝나면 3초 동안 지쳐서 20% 더 아프게 맞습니다."],
+		["불반의 파편", "체력이 절반 아래로 내려가면 발현합니다. 20초 동안 더 세고 빨라지지만 자기 체력을 잃고, 꺼진 뒤 3초 동안은 20% 더 아프게 맞습니다."],
+	]},
 	{"id": "remiel", "name": "레밀 레미엘", "theme": "tsa", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": 5, "notes": [
 		["갈증", "체력 막대 아래의 피 다섯 칸이 3초마다 하나씩 줄고, 나를 맞히면 가득 차며 체력을 1% 회복합니다. 모두 비면 3초 동안 무릎을 꿇고 받는 피해가 20% 늘어납니다. 피하며 버텼다가 이때 몰아치세요."],
 		["점멸", "공격하기 직전에 사라졌다가 공격할 자리에 나타납니다. 붉은 영역은 나타난 뒤에 뜨니, 잔상이 아니라 붉은 영역을 보고 움직이세요. 기술을 마친 뒤와 무릎을 꿇은 동안에는 점멸하지 않습니다."],
@@ -705,6 +716,12 @@ const ILLS := [
 		"text": "4가 되면 구원이 발동해 피해를 받고 2초 동안 묶입니다. 보스는 묶이지 않습니다."},
 	{"id": "scar", "name": "흉터", "icon": preload("res://assets/ui/ill_scar.png"), "color": Color("f0d070"), "on": "나와 적",
 		"text": "적은 4초 동안 20%(보스는 10%) 느려지고 주는 피해가 15%(보스는 7%) 줄어듭니다. 겹치지 않고, 흉터가 있는 동안에는 새로 남지 않습니다.\n보스 메이블에게 맞은 나는 4초 동안 15% 느려지고 주는 피해가 10% 줄어듭니다."},
+	{"id": "tj_ghost", "name": "잔상", "icon": preload("res://assets/ui/ill_tj_ghost.png"), "color": Color("e8ecf4"), "on": "적",
+		"text": "오래된 영혼의 잔재를 열면 내 공격이 맞은 적에게 남습니다. 잔상이 있는 적을 다시 맞히면 20% 확률로 터지고 사라집니다. 시간이 지나도 사라지지 않습니다."},
+	{"id": "tj_frail", "name": "영혼의 잔재", "icon": preload("res://assets/ui/ill_tj_frail.png"), "color": Color("9aa4b8"), "on": "적",
+		"text": "잔상이 터진 적은 5초 동안 주는 피해가 10% 줄어듭니다."},
+	{"id": "tj_shock", "name": "오리지늄 파장 충격", "icon": preload("res://assets/ui/ill_tj_shock.png"), "color": Color("d8283c"), "on": "나",
+		"text": "배신의 시련에서 보스 팀제의 선혈의 창에 맞으면 5초 동안 받는 피해가 25% 늘어납니다."},
 	{"id": "crumble", "name": "붕괴", "icon": preload("res://assets/ui/ill_crumble.png"), "color": Color("e8404c"), "on": "적",
 		"text": "레밀류 파혈식을 열면 레미엘의 1식과 2식이 맞을 때마다 1 남깁니다(최대 5). 8초 동안 이어지고, 1마다 받는 피해가 2% 늘어납니다."},
 	{"id": "hook", "name": "작살", "icon": preload("res://assets/ui/ill_hook.png"), "color": Color("c4182c"), "on": "나와 적",
@@ -864,6 +881,10 @@ const POWERS := [
 		"text": "맞아서 최대 체력의 2%를 잃을 때마다 1, 기염혈상을 맞히면 2 얻습니다(최대 7). 방사를 열면 보호막이 공격을 모두 막을 때도 2 얻습니다. 날염이 아닐 때 7이 되면 모두 써서 최대 MP의 15%를 회복합니다."},
 	{"id": "sila_charge", "name": "기", "icon": preload("res://assets/ui/count_sila_charge.png"), "on": "나",
 		"text": "Q, E, R 스킬을 5초 쓰지 않을 때마다 1 모입니다(최대 2). 다음 혈전이나 기염혈상이 모두 써서 1마다 피해가 10% 늘어납니다."},
+	{"id": "tj_charge", "name": "팀제ㅡ기", "icon": preload("res://assets/ui/count_tj_charge.png"), "on": "나",
+		"text": "모으며베기를 쓸 때마다 2 얻습니다(최대 4). 기써베기가 2마다 한 번씩 더 벱니다. 웨이브마다 사라집니다."},
+	{"id": "tj_shard", "name": "불반의 파편", "icon": preload("res://assets/ui/count_tj_shard.png"), "on": "나",
+		"text": "켜 두는 동안 주는 피해가 25%, 이동속도가 5% 늘고 받는 피해가 10% 줄어듭니다. 5초마다 최대 체력의 2.5%를 잃습니다. 체력이 10% 이하가 되거나 웨이브가 끝나면 꺼지고, 끈 뒤 15초 동안 다시 켤 수 없습니다."},
 	{"id": "ric_learn", "name": "지식", "icon": preload("res://assets/ui/count_ric_learn.png"), "on": "나",
 		"text": "지식 집착을 열면, 리케의 스킬이 맞을 때마다 1 얻습니다(최대 20). 1마다 숙련이 1 늘고, 지식을 담아가 모두 써서 1마다 피해가 10% 늘어납니다. 웨이브마다 사라집니다."},
 	{"id": "ric_pendant", "name": "잃은 숙련", "icon": preload("res://assets/ui/count_ric_lost.png"), "on": "나",
@@ -917,6 +938,8 @@ static func has_ill(id: String, player: Player, enemies: Array[Enemy]) -> bool:
 		return player.bond.power() > 0.0
 	if id == "bond_guard":
 		return player.bond.guard() > 0.0
+	if id in ["tj_charge", "tj_shard"]:
+		return player.techs.has(id)
 	for power: Dictionary in POWERS:
 		if power.id == id:
 			return player.techs.passive(id) > 0.0 or player.inventory.effect(id) > 0.0
@@ -935,6 +958,8 @@ static func has_ill(id: String, player: Player, enemies: Array[Enemy]) -> bool:
 		"mud": if player.slowed > 0.0: return true
 		"radiance": if player.radiance > 0: return true
 		"crescendo": if player.crescendo > 0: return true
+		"tj_shock": return player.timje.shock_left > 0.0
+		"tj_ghost": return enemies.any(func(enemy): return enemy.ills.tj_ghost)
 		"scar": if player.mable.scars > 0: return true
 		"hook": return player.remiel.hooked != null
 		"despair": if player.siren.despair > 0: return true

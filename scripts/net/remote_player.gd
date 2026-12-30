@@ -35,6 +35,7 @@ func _init(new_id: int, coop: Coop) -> void:
 	werna = RemoteWerna.new(self)
 	bond = RemoteBond.new(self)
 	riche = RemoteRiche.new(self)
+	timje = RemoteTimje.new(self)
 
 
 func _ready() -> void:

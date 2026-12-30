@@ -112,6 +112,7 @@ const LIST := {
 	"cheonhye": {"name": "이천혜", "sheet": preload("res://assets/sprites/boss_cheonhye.png"), "frames": PEOPLE},
 	"cheonhye_sea": {"name": "이천혜 - [ 해상전신 ]", "sheet": preload("res://assets/sprites/boss_cheonhye_sea.png"), "frames": PEOPLE, "base": "cheonhye",
 		"lines": ["그녀는 바다 위에서 절대 패배하지 않는다.", "그리고", "그녀가 있는 곳이 곧 바다일 것이다.", "\"...장전\""]},
+	"timje": {"name": "팀제", "sheet": preload("res://assets/sprites/boss_timje.png"), "frames": PEOPLE},
 	"remiel": {"name": "레밀 레미엘", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": PEOPLE},
 	"remiel_erase": {"name": "레밀 레미엘 - [ 말살 ]", "sheet": preload("res://assets/sprites/boss_remiel_erase.png"), "frames": PEOPLE, "base": "remiel",
 		"lines": ["어버이시여.", "이것은, 어버이를 위한 장례입니다.", "어버이를 죽게 만든 모든 것들에게,", "공평한 죽음을."]},

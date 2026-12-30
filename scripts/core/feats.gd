@@ -131,7 +131,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "noble_gear", "name": "이제 누가 몸종이지?", "task": "뤼헨 스킨을 장착한 채로 아르가네스 전용 아이템과 메이블 전용 아이템으로 장착칸 모두 채우기", "deed": "noble_gear", "who": "ruhen", "secret": true, "skin_gift": "ruhen_noble"},
 ]
 ## 보상이 함께 붙는 보스의 무리
-const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
+const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila", "timje"]}
 const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low": "주사위 최솟값 +%d", "high": "주사위 최댓값 +%d", "elf_power": "엘프에게 가하는 피해 +%d%%", "elf_hurt": "엘프에게 받는 피해 +%d%%",
 	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
 	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "terra2_power": "테라기담 2 소속에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",

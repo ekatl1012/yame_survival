@@ -58,6 +58,7 @@ const LIST := {
 	"callisto": CALLISTO,
 	"callisto_nohat": CALLISTO,
 	"cheonhye": {"chh_sword": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "chh_song": "song", "chh_fleet": "fleet", "chh_sunsal": "dash", "chh_samgeom": {"moves": ["three", "three2", "three3"], "gap": Balance.CHH_THREE_GAP}, "chh_samyeon": {"moves": ["three", "three2", "sky"], "gap": Balance.CHH_THREE_GAP * 1.4}, "chh_pacheon": "pacheon"},
+	"timje": {"tj_mak": {"moves": ["cut", "cut2", "cut3"], "gap": Balance.HIT_GAP}, "tj_magi": "arts", "tj_charge": {"moves": ["charge", "charge2"]}, "tj_gi": {"moves": ["burst", "burst2"]}, "tj_lance": "lance", "tj_flow": "guard", "tj_shard": "shard"},
 	"remiel": {"remi_cut": {"moves": ["cut", "cut2"]}, "remi_flash": {"moves": ["flash"], "level": true}, "remi_blood": "blood", "remi_family": {"moves": ["family"], "level": true}, "remi_harpoon": {"moves": ["harpoon"], "level": true}, "remi_border": "border", "remi_exist": "exist"},
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},

@@ -57,7 +57,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "remiel": ["remi_flash", "섬격"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "remiel": ["remi_flash", "섬격"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -450,6 +450,11 @@ func _cast_page(page: String) -> void:
 				var row := _across(Vector2(_area.get_center().x, clampf(_player.position.y + (i - 2) * 52.0, _area.position.y + 8.0, _area.end.y - 8.0)), Vector2(side, 0))
 				_warn(DangerShape.line(row[0], row[1], 13.0), 1.15, 1.6, func():
 					_effects.fly("chh_shot", row[0] + CHEST * 0.5, Vector2(side, 0), row[0].distance_to(row[1]), 0.3))
+		"timje": # 선혈의 창: 창 셋이 차례로 나를 겨눈다.
+			for i in 3:
+				_after(i * 0.45, func():
+					var ray := _aim()
+					_warn(DangerShape.line(from, from + ray * Balance.TBOSS_LANCE.x, 11.0), 1.0, 1.4, func(): _effects.fly("tj_lance", from + CHEST * 0.5, ray, Balance.TBOSS_LANCE.x, 0.22)))
 		"remiel": # 긴 줄이 나를 가로지르고, 한 박자 뒤 다른 쪽에서 한 번 더 가로지른다.
 			for i in 2:
 				_after(i * 0.45, func():

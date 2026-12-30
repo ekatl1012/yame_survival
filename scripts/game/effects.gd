@@ -58,6 +58,7 @@ const SHEETS := {
 	"ric_smash": [6, 0.26], "ric_sweep": [8, 0.34], "ric_steal": [7, 0.34], "ric_pendant": [6, 0.3], "ric_knowledge": [8, 0.5],
 	"cal_dissect": [6, 0.26], "cal_rib": [6, 0.26], "cal_cage": [8, 0.55], "cal_bathe": [8, 0.36], "cal_melody": [8, 0.55], "cal_closing": [8, 0.6],
 	"chh_cut": [7, 0.3], "chh_cut2": [7, 0.3], "chh_song": [8, 0.5], "chh_sunsal": [7, 0.36], "chh_again": [7, 0.36], "chh_three": [8, 0.36], "chh_pacheon": [9, 0.55], "chh_sky": [10, 0.7], "chh_boom": [8, 0.42], "chh_shot": [4, 0.3],
+	"tj_cut": [7, 0.3], "tj_cut2": [7, 0.3], "tj_cut3": [7, 0.3], "tj_magi": [7, 0.32], "tj_charge": [7, 0.3], "tj_gi": [8, 0.36], "tj_lance": [4, 0.2], "tj_shard": [8, 0.5], "tj_flow": [8, 0.45], "tj_echo": [7, 0.36], "tj_voice": [8, 0.7], "tj_ray": [7, 0.32],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -495,6 +496,10 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(HUNTED)
 	if ills.wet + team.wet > 0.0:
 		icons.append(WET)
+	if ills.tj_ghost:
+		icons.append(Timje.GHOST_ICON)
+	if ills.tj_frail + team.tj_frail > 0.0:
+		icons.append(Timje.FRAIL_ICON)
 	if ills.crumble + team.crumble > 0:
 		icons.append(Remiel.CRUMBLE_ICON)
 	if enemy == player.remiel.hooked:
@@ -555,6 +560,8 @@ func _draw_wounds() -> void:
 		icons.append(STAINED[player.stained])
 	for i in player.mable.scars:
 		icons.append(Mable.SCAR_ICON)
+	if player.timje.shock_left > 0.0:
+		icons.append(Timje.SHOCK_ICON)
 	if player.siren.weak_left > 0.0:
 		icons.append(Siren.SWAN_ICON)
 	if player.siren.lull_left > 0.0:

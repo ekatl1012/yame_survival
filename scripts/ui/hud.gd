@@ -35,6 +35,7 @@ const BOSS_ICONS := {
 	"mat_ledger": preload("res://assets/ui/count_mat_ledger.png"),
 	"ric_loot": preload("res://assets/ui/count_ric_loot.png"),
 	"cal_view": preload("res://assets/ui/count_cal_view.png"),
+	"tj_charge": preload("res://assets/ui/count_tj_charge.png"),
 	"chh_gwisal": preload("res://assets/ui/count_chh_gwisal.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
@@ -47,6 +48,8 @@ const COUNTERS := {
 	"sila_blood": ["혈흔, 날염", preload("res://assets/ui/count_sila_blood.png")],
 	"sila_stained": ["사염", preload("res://assets/ui/count_sila_stained.png")],
 	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
+	"tj_charge": ["팀제ㅡ기", preload("res://assets/ui/count_tj_charge.png")],
+	"tj_shard": ["불반의 파편", preload("res://assets/ui/count_tj_shard.png")],
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
 	"ric_learn": ["지식", preload("res://assets/ui/count_ric_learn.png")],
 	"ric_pendant": ["열쇠파 펜던트로 잃은 숙련", preload("res://assets/ui/count_ric_lost.png")],
@@ -518,7 +521,7 @@ func _is_counted(id: String) -> bool:
 		return p.bond.power() > 0.0
 	if id == "bond_guard":
 		return p.bond.guard() > 0.0
-	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id == "ric_pendant" and p.techs.has(id) or id == "plate" and p.inventory.effect("unbreakable") > 0.0
+	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id in ["ric_pendant", "tj_charge", "tj_shard"] and p.techs.has(id) or id == "plate" and p.inventory.effect("unbreakable") > 0.0
 
 
 func _count(id: String) -> String:
@@ -537,6 +540,8 @@ func _count(id: String) -> String:
 		"sila_stained": return str(_game.player.sila.stain)
 		"sila_charge": return str(_game.player.sila.charge)
 		"sila_burst": return str(_game.player.sila.resist)
+		"tj_charge": return str(_game.player.timje.charge)
+		"tj_shard": return "켜짐" if _game.player.timje.is_on else "-"
 		"ric_learn": return str(_game.player.riche.knowledge)
 		"ric_pendant": return String.num(_game.player.riche.lost, 1).trim_suffix(".0")
 		"cal_view": return str(_game.player.callisto.view)

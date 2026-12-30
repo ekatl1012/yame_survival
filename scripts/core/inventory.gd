@@ -23,6 +23,7 @@ var dice: Array[int] = [0, 0, 0, 0, 0, 0] ## 등급마다 가진 강화 주사�
 
 var is_elf := false ## 엘프로 취급되는지. 엘프 장비의 추가 효과를 받는다.
 
+var is_stilled := false ## 보스 팀제의 현상 유지: 아이템의 효과가 멈춘 동안
 var _stats: PlayerStats
 
 
@@ -32,6 +33,8 @@ func _init(stats: PlayerStats) -> void:
 
 ## 장착한 아이템들의 효과를 더한 값. owner는 효과를 받는 스킬의 갈래로, 아이템의 주인과 같으면 더 센 값을 쓴다. "a+b"는 두 사람의 스킬이다.
 func effect(name: String, owner := "") -> float:
+	if is_stilled:
+		return 0.0
 	var total := 0.0
 	for item: Dictionary in equipment.values():
 		if item.get("effects", {}).has(name):

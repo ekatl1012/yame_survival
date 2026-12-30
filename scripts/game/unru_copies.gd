@@ -38,6 +38,7 @@ const SHEETS: Array[Array] = [
 	["riche_smash", "riche_sweep", "riche_pendant", "riche_pendant2", "riche_knowledge"],
 	["callisto_dissect", "callisto_rib", "callisto_bathe", "callisto_melody", "callisto_melody2", "callisto_melody3", "callisto_closing"],
 	["cheonhye_cut", "cheonhye_cut2", "cheonhye_song", "cheonhye_fleet", "cheonhye_dash", "cheonhye_three", "cheonhye_three2", "cheonhye_three3", "cheonhye_pacheon", "cheonhye_sky"],
+	["timje_cut", "timje_cut2", "timje_cut3", "timje_arts", "timje_charge", "timje_charge2", "timje_burst", "timje_burst2", "timje_lance", "timje_guard", "timje_shard"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -77,6 +78,7 @@ const MOVES := {
 	"ric_smash": ["riche_smash"], "ric_sweep": ["riche_sweep"], "ric_steal": ["riche_sweep"], "ric_pendant": ["riche_pendant", "riche_pendant2"], "ric_knowledge": ["riche_knowledge"],
 	"cal_dissect": ["callisto_dissect"], "cal_rib": ["callisto_rib"], "cal_bathe": ["callisto_bathe"], "cal_melody": ["callisto_melody", "callisto_melody2", "callisto_melody3"], "cal_closing": ["callisto_closing"],
 	"chh_sword": ["cheonhye_cut", "cheonhye_cut2"], "chh_song": ["cheonhye_song"], "chh_fleet": ["cheonhye_fleet"], "chh_sunsal": ["cheonhye_dash"], "chh_samgeom": ["cheonhye_three", "cheonhye_three2", "cheonhye_three3"], "chh_samyeon": ["cheonhye_three", "cheonhye_three2", "cheonhye_sky"], "chh_pacheon": ["cheonhye_pacheon"],
+	"tj_mak": ["timje_cut", "timje_cut2", "timje_cut3"], "tj_magi": ["timje_arts"], "tj_charge": ["timje_charge", "timje_charge2"], "tj_gi": ["timje_burst", "timje_burst2"], "tj_lance": ["timje_lance"], "tj_flow": ["timje_guard"], "tj_shard": ["timje_shard"],
 	"remi_cut": ["remiel_cut", "remiel_cut2"], "remi_flash": ["remiel_flash"], "remi_blood": ["remiel_blood"], "remi_family": ["remiel_family"], "remi_harpoon": ["remiel_harpoon"],
 	"mat_come": ["matthias_come"], "mat_spin": ["matthias_spin"], "mat_fun": ["matthias_fun"], "mat_stamp": ["matthias_stamp"], "mat_bullseye": ["matthias_throw"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],

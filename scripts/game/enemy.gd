@@ -261,7 +261,8 @@ func _weakened_by(team: Ills) -> float:
 			* (1.0 - Balance.FUNC_BLOCK_WEAK if ills.blocked + team.blocked > 0.0 else 1.0) * (1.0 - Balance.CUT_WEAK_BOSS if ills.no_boost + team.no_boost > 0.0 and is_boss else 1.0) \
 			* (1.0 - (Balance.CHAOS_WEAK_BOSS if is_boss else Balance.CHAOS_WEAK) if ills.chaos + team.chaos > 0.0 else 1.0) \
 			* (1.0 - (Balance.MAB_SCAR_WEAK_BOSS if is_boss else Balance.MAB_SCAR_WEAK) if ills.scar + team.scar > 0.0 else 1.0) \
-			* (1.0 - (Balance.SRN_SWAN_WEAK_BOSS if is_boss else Balance.SRN_SWAN_WEAK) if ills.swan or team.swan else 1.0)
+			* (1.0 - (Balance.SRN_SWAN_WEAK_BOSS if is_boss else Balance.SRN_SWAN_WEAK) if ills.swan or team.swan else 1.0) \
+			* (1.0 - Balance.TJ_FRAIL if ills.tj_frail + team.tj_frail > 0.0 else 1.0)
 
 
 ## 공격에 맞는다. 쓰러지면 true.
