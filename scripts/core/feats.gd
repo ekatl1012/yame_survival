@@ -104,7 +104,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_knight", "name": "그 애한테, 손대지 말라고 했을 텐데...!", "task": "에카나 조감 스킨을 입고 퀸 보스전에서 나이트 쓰러뜨리기", "deed": "slay_knight", "slay": [{"skins": ["eka", "jogam"], "foes": ["queen_knight"]}], "who": "jogam", "secret": true, "skin_gift": "jogam_vigil"},
 	{"id": "lose_matthias", "name": "엄마, 이거 보세요..! 전설의 검이에요!!", "task": "마티아스 스킨을 입고 전설 등급 이상의 아이템을 가진 채 본인이나 아군(소환수 포함)이 사망", "deed": "lose_matthias", "lose": {"skin": "matthias", "grade": 4}, "who": "matthias", "secret": true, "skin_gift": "matthias_peterpan"},
 	{"id": "fall_trent", "name": "바다로의 회귀", "task": "트렌트 스킨을 입고 시테러에게 사망", "deed": "fall_trent", "fall": {"skin": "trent", "foe": "seaborn"}, "who": "trent", "secret": true, "skin_gift": "trent_seaborn"},
-	{"id": "fall_sila", "name": "버릇 고쳐야겠지?", "task": "실라 스킨을 입고 벤시에게 사망", "deed": "fall_sila", "fall": {"skin": "sila", "foe": "banshee"}, "who": "sila", "secret": true, "skin_gift": "sila_knot"},
+	{"id": "fall_sila", "name": "버릇 고쳐야겠지?", "task": "실라 스킨을 입고 살카즈에게 사망", "deed": "fall_sila", "fall": {"skin": "sila", "foe": "banshee"}, "who": "sila", "secret": true, "skin_gift": "sila_knot"},
 	{"id": "fall_queen", "name": "가족을 위한 희생은... 아프단 걸 알기에", "task": "에카 스킨을 입고 퀸의 '받아들일 수 없는'에 사망", "deed": "fall_queen", "fall": {"skin": "eka", "foe": "queen_flip"}, "who": "eka", "secret": true, "skin_gift": "ieum_end"},
 	{"id": "fall_callisto", "name": "당신. ...예술적이지 않네요.", "task": "칼리스토 스킨을 장착한 채로 아군 없이 거미집에서 사망", "deed": "fall_callisto", "fall": {"skin": "callisto", "also": ["callisto_nohat"], "theme": "web", "alone": true}, "who": "callisto", "secret": true, "skin_gift": "callisto_arcas"},
 	{"id": "judge_damyeon", "name": "당신이 악(惡)이라 칭한다면", "task": "이담연 스킨을 장착한 채로 죄악을 보는 눈 해금, 또는 표필현 쓰러뜨리기", "deed": "judge_damyeon", "slay": [{"skins": ["damyeon"], "foes": ["pilhyeon"]}], "learn": {"skin": "damyeon", "star": "sie_eye"}, "who": "damyeon", "secret": true, "skin_gift": "damyeon_wings"},
@@ -124,6 +124,8 @@ const LIST: Array[Dictionary] = [
 	{"id": "hell_true", "name": "영원불멸의 지옥도", "task": "업적 \"1구 7,045간 9,505자 1,221해 7,489경\"과 \"인간승리\" 달성", "deeds": ["quit_life", "fall_300"], "who": "taehyeon", "skin_gift": "taehyeon_hell"},
 	{"id": "trial_sea", "name": "이곳이 나의 바다이니", "task": "이천혜 스킨을 장착한 채로 바다 위에서 시련 클리어", "deed": "trial_sea", "who": "cheonhye", "secret": true, "skin_gift": "cheonhye_sea"},
 	{"id": "robbed_riche", "name": "오히려 더한 지랄을 막았던 걸 지도?", "task": "리케에게 스탯 30% 빼앗기기, 또는 아이템 5개 이상 빼앗기기", "deed": "robbed_riche", "who": "riche", "secret": true, "skin_gift": "riche_yellow"},
+	{"id": "war_hero", "name": "그대 또한, 전쟁을 아는가.", "task": "아르가네스 스킨을 장착한 채로 살카즈(유키노, 실라)의 시련 또는 발렌치나의 시련 클리어", "deed": "war_hero", "who": "arganess", "secret": true, "skin_gift": "arganess_londinium"},
+	{"id": "hell_ride", "name": "나락행 열차", "task": "철도를 걷는 부츠의 열차로 피스 사무소 보스에게 피해 입히기(다인전에서는 아르지아 스킨을 장착한 채로), 또는 아르지아 스킨을 장착한 채로 피스 사무소 스킨을 장착한 아군 사망", "deed": "hell_ride", "who": "argia", "secret": true, "skin_gift": "argia_hell"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
@@ -208,6 +210,20 @@ static func lose(costume: String, items: Array) -> void:
 		var way: Dictionary = feat.get("lose", {})
 		if not way.is_empty() and way.skin == Skins.base(costume) and items.any(func(item): return item.grade >= way.grade):
 			SaveData.do_deed(feat.deed)
+
+
+## 아르지아의 스킨을 입고 있는데, 피스 사무소의 스킨을 입은 아군이 쓰러졌다.
+static func lose_mate(costume: String, mate: String) -> void:
+	if Skins.base(costume) == "argia" and Skins.base(mate) in GROUPS.office:
+		SaveData.do_deed("hell_ride")
+
+
+## 철도를 걷는 부츠의 열차가 적을 쳤다. 다인전에서는 아르지아의 스킨을 입은 사람만 이룬다.
+static func ride(costume: String, enemy: Enemy) -> void:
+	if Party.is_on() and Skins.base(costume) != "argia":
+		return
+	if enemy.is_boss and enemy is not Rival and enemy.kind_id in GROUPS.office and not RolePlay.is_on():
+		SaveData.do_deed("hell_ride")
 
 
 ## 스킬을 썼다.

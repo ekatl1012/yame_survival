@@ -122,6 +122,15 @@ func _on_countered(attacker: Enemy) -> void:
 
 # --- 아르가네스 ---
 
+## 입은 스킨에 맞는 불꽃의 그림. 공운루가 따라 한 불꽃은 본래 것이다.
+func _flame(sheet: String) -> String:
+	return sheet if _is_copy else _player.hero.fx(sheet)
+
+
+func _burn(sheet: String, at: Vector2, angle := 0.0, size := 1.0) -> void:
+	_play(_flame(sheet), at, angle, size)
+
+
 ## 업화 작열: 시야 안의 적마다 발밑에서 불기둥이 솟는다.
 func _cast_inferno() -> void:
 	_game.shake(4.0)
@@ -130,21 +139,21 @@ func _cast_inferno() -> void:
 
 
 func _burn_pillar(enemy: Enemy, ratio: float) -> void:
-	_play("inferno", enemy.position + Vector2(0, -22))
+	_burn("inferno", enemy.position + Vector2(0, -22))
 	_hit("inferno", enemy, _stats.roll_damage("mag", 2, 0.5) * 2.5 * ratio, Vector2.ZERO)
 
 
 ## 운명의 수레바퀴: 머리 위에서 돌다가 멈춘 숫자로 가장 가까운 적을 친다.
 func _cast_wheel() -> void:
 	var face := _stats.other_die(4)
-	_play("wheel", _player.position + Vector2(0, -44))
+	_burn("wheel", _player.position + Vector2(0, -44))
 	if not await _wait(0.6):
 		return
 	_game.effects.number(_player.position + Vector2(0, -40), str(face), FIRE_COLOR, 0.9)
 	var target := _nearest(_seen())
 	if target == null:
 		return
-	_play("deathfire", target.position + Vector2(0, -9), 0.0, 0.6 + face * 0.25)
+	_burn("deathfire", target.position + Vector2(0, -9), 0.0, 0.6 + face * 0.25)
 	var blow := {"scorch": Balance.WHEEL_SCORCH[face - 1]}
 	_hit("wheel", target, _stats.total("mag") * Balance.WHEEL_DAMAGE[face - 1], Vector2.ZERO, blow)
 
@@ -153,18 +162,18 @@ func _cast_wheel() -> void:
 func _cast_deathfire() -> void:
 	var targets := closest(Balance.DEATHFIRE_SHOTS)
 	if targets.is_empty():
-		_play("deathfire", _middle() + _player.facing * _range())
+		_burn("deathfire", _middle() + _player.facing * _range())
 		return
 	for i in Balance.DEATHFIRE_SHOTS:
 		var target := targets[i % targets.size()]
 		if _is_alive(target):
-			_shoot("deathfire", target, _land_deathfire.bind(0.5 if i >= targets.size() else 1.0))
+			_shoot(_flame("deathfire"), target, _land_deathfire.bind(0.5 if i >= targets.size() else 1.0))
 		if not await _wait(Balance.HIT_GAP):
 			return
 
 
 func _land_deathfire(enemy: Enemy, way: Vector2, ratio: float) -> void:
-	_play("deathfire", enemy.position + Vector2(0, -9))
+	_burn("deathfire", enemy.position + Vector2(0, -9))
 	var before := enemy.hp
 	if _hit("deathfire", enemy, _stats.roll_damage("mag+pro", 2, 0.5) * 1.2 * ratio, way * 120.0) or not _is_alive(enemy):
 		return
@@ -182,7 +191,7 @@ func scorch(enemy: Enemy, dealt: float, amount: int) -> bool:
 		if ills.scorch < Balance.SCORCH_MAX:
 			return false
 		ills.burst = Balance.BURST_TIME
-		_play("burst", enemy.position + Vector2(0, -9))
+		_burn("burst", enemy.position + Vector2(0, -9))
 		_game.shake(4.0)
 		if _player.inventory.effect("scorch_more", "arganess") > 0.0:
 			for other in _around(enemy.position):
@@ -205,7 +214,7 @@ func _around(at: Vector2) -> Array[Enemy]:
 
 ## 고귀한 백색 스태프: 쓰러진 적이 푸른 불꽃으로 터진다. 이 폭발로 쓰러진 적은 다시 터지지 않는다.
 func blue_blast(at: Vector2) -> void:
-	_play("deathfire", at + Vector2(0, -9), 0.0, 1.8)
+	_burn("deathfire", at + Vector2(0, -9), 0.0, 1.8)
 	for enemy in _around(at):
 		_game.extra_hit(enemy, _stats.roll_damage("mag"), FIRE_COLOR)
 

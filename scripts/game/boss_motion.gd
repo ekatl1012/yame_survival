@@ -10,6 +10,7 @@ const HIT := 6 ## 휘두르는 장면의 수. 나머지는 거두는 장면
 const HIT_STEP := 0.042 ## 휘두르는 장면 하나의 시간(초)
 const HOLD := 0.1 ## 휘두른 자세로 멈춰 있는 시간(초)
 const REST_STEP := 0.055
+const LOOP_KEEP := 0.3 ## hold()를 다시 부르지 않아도 되풀이를 이어 가는 시간(초). 불줄기의 박자보다 길어야 한다.
 const DRAW_PART := 0.45 ## 예고의 이만큼 안에 무기를 꺼내고, 남은 시간에 힘을 모은다.
 const DRAW_FRAMES := 4
 const WALK_FRAMES := 6
@@ -21,7 +22,9 @@ const FOOT := 20.0 ## 그림의 바닥에서 발까지의 도트 수
 ## 그림마다 위에서부터 들어 있는 동작의 이름. 마지막 줄(걷기와 서기)은 적지 않는다.
 const ROWS := {
 	"arganess": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre"],
+	"arganess_londinium": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre", "cigar", "cigar2", "cigar3"],
 	"argia": ["whack", "whack2", "mud", "train", "train2"],
+	"argia_hell": ["whack", "whack2", "mud", "ride", "ride2"],
 	"ceres": ["bang", "pop", "works", "rapid", "rapid2", "holy", "reload", "pull"],
 	"damyeon": ["ray", "step", "meteor", "branch", "page", "pray", "rise", "ao", "aka", "unveil"],
 	"eka": ["whip", "whip2", "grasp", "bond", "swan", "swan2"],
@@ -75,6 +78,8 @@ enum Stage { NONE, WIND, HIT, REST, PLAY }
 var moves: Array[String] = [] ## 그림의 줄 순서대로 적은 동작의 이름
 var hold_time := HOLD
 var rest_step := REST_STEP
+var _held := 0.0 ## 되풀이를 이어 갈 남은 시간(초)
+var loop := -1 ## 누르고 있는 동안 되풀이할 첫 장면. 음수면 마지막 장면에서 멈춘다.
 var rest_move := "" ## 마지막 줄 대신 걷고 서는 데 쓰는 줄. 비어 있으면 마지막 줄
 
 var _stage := Stage.NONE
@@ -123,7 +128,9 @@ func strike(move: String, is_plain := false) -> void:
 func hold(move: String) -> void:
 	if _stage != Stage.HIT or _row != moves.find(move):
 		strike(move)
-	_time = minf(_time, HIT * HIT_STEP)
+	if loop < 0:
+		_time = minf(_time, HIT * HIT_STEP)
+	_held = LOOP_KEEP
 
 
 ## 공격이 떨어졌다.
@@ -158,6 +165,7 @@ func move_name() -> String:
 
 func step(delta: float, is_walking: bool) -> void:
 	_time += delta
+	_held -= delta
 	_idle += delta
 	var column := 0
 	match _stage:
@@ -168,6 +176,8 @@ func step(delta: float, is_walking: bool) -> void:
 			else:
 				column = mini(DRAW_FRAMES + int((part - DRAW_PART) / (1.0 - DRAW_PART) * (WIND - DRAW_FRAMES)), WIND - 1)
 		Stage.HIT:
+			if loop >= 0 and _held > 0.0 and _time >= HIT * HIT_STEP:
+				_time -= (HIT - loop) * HIT_STEP
 			column = WIND + mini(int(_time / HIT_STEP), HIT - 1)
 			if _is_plain:
 				column = WIND - 1 if _time < HIT_STEP else WIND + HIT

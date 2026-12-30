@@ -1712,12 +1712,19 @@ func _check_sea_trial() -> void:
 		SaveData.do_deed("trial_sea")
 
 
+## 아르가네스의 스킨을 입고 살카즈(유키노, 실라)나 발렌치나의 시련을 깼으면 업적을 이룬다.
+func _check_war_trial(id: String) -> void:
+	if Skins.base(player.hero.skin()) == "arganess" and id in ["study", "liberation", "rude"]:
+		SaveData.do_deed("war_hero")
+
+
 ## 시련을 끝까지 깼다. 보상은 저장 파일에 쌓인다.
 func _clear_trial() -> void:
 	var trial := Trials.find(Waves.trial)
 	_is_cleared = true
 	SaveData.add_trial(trial.id, Trials.level())
 	_check_sea_trial()
+	_check_war_trial(trial.id)
 	_drop_save()
 	_hud.banner(Trials.title(trial), "클리어")
 	if coop:
@@ -2156,6 +2163,7 @@ func _on_boss_fallen(player_hit := false) -> void:
 	if Waves.hidden != "": # 보통 플레이에서 뜬 시련도 시련이다.
 		_win_dice()
 		_check_sea_trial()
+		_check_war_trial(Waves.hidden)
 	Waves.hidden = ""
 	_offer = ""
 	var found: Array[Dictionary] = []
@@ -2560,6 +2568,8 @@ func _on_flamed(is_beat: bool) -> void:
 	if is_beat:
 		_on_attack(player)
 		return
+	if not SkinMoves.find(player.hero.costume, Player.FLAME).is_empty(): # 뿜는 동안 내지른 자세를 이어 간다.
+		player.hero.act(Player.FLAME)
 	var origin := player.position + Vector2(0, -9)
 	var length := player.flame_length()
 	var data: Dictionary = Techs.STRIKES[Player.FLAME]

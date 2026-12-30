@@ -44,7 +44,11 @@ func _cast_danji() -> void:
 func _cast_mud() -> void:
 	for i in 2:
 		var radius := _range() * Balance.AROUND_RADIUS
-		_play("mud", _middle() + Vector2(0, 8), 0.0, radius / 78.0)
+		var sheet := "mud" if _is_copy else _player.hero.fx("mud")
+		if sheet == "mud":
+			_play(sheet, _middle() + Vector2(0, 8), 0.0, radius / 78.0)
+		else: # 바닥이 꺼지는 그림이라 몸의 뒤에 그린다.
+			_game.effects.play_behind(sheet, _middle() + Vector2(0, 8), radius / 78.0)
 		_game.shake(3.0)
 		for enemy in _in_circle(_middle(), radius):
 			enemy.ills.mud = _time(Balance.MUD_TIME)
@@ -225,9 +229,10 @@ func _on_refracted() -> void:
 
 ## 철도를 걷는 부츠: 바라보는 방향으로 열차가 달려 길 위의 적을 친다.
 func _on_departed(spent: int) -> void:
-	_game.effects.fly("train", _middle(), _player.facing, Balance.RAIL_LENGTH, Balance.RAIL_TIME)
+	_game.effects.fly(_player.hero.fx("train"), _middle(), _player.facing, Balance.RAIL_LENGTH, Balance.RAIL_TIME)
 	_game.shake(4.0)
 	for enemy in _in_front(Balance.RAIL_LENGTH, Balance.RAIL_WIDTH):
+		Feats.ride(_player.hero.skin(), enemy)
 		_strike_extra(enemy, _stats.roll_damage("vit") * spent)
 
 

@@ -421,6 +421,8 @@ func on_stagger() -> void:
 	noted.emit("티켓 %d장" % tickets)
 	var spent := tickets
 	tickets = 0
+	if _p.hero.costume == SkinMoves.RIDER:
+		_p.hero.act(SkinMoves.RIDE)
 	if _p.inventory.effect("rail") > 0.0:
 		departed.emit(spent)
 

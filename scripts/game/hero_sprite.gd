@@ -547,12 +547,21 @@ func act(skill: String, is_quick := false) -> bool:
 
 
 func _perform(data: Dictionary, is_quick: bool) -> void:
+	if _motion and _moves_left.any(func(one: Dictionary): return one.has("time")): # 열차가 바뀌는 동안에는 다른 동작이 끊지 않는다.
+		return
 	_end_boast()
 	ready_motion()
 	_moves_left.clear()
 	_motion.flip_h = _skin.flip_h
 	if data.has("hold"):
 		_motion.hold(data.moves[0])
+		return
+	if data.has("times"): # 그림 한 줄씩을 통째로 이어서 보여 준다.
+		_motion.play(data.moves[0], data.times[0])
+		for i in range(1, data.moves.size()):
+			_moves_left.append({"move": data.moves[i], "wait": data.times[i - 1], "time": data.times[i]})
+		_moves_left.append({"move": "", "wait": data.times[-1], "time": 0.0})
+		_show_motion()
 		return
 	var first := 0
 	if not data.has("gap"):
@@ -613,6 +622,7 @@ func ready_motion() -> void:
 	var pace: Dictionary = SkinMoves.PACES.get(costume, {})
 	_motion.hold_time = pace.get("hold", BossMotion.HOLD)
 	_motion.rest_step = pace.get("rest", BossMotion.REST_STEP)
+	_motion.loop = pace.get("loop", -1)
 	if OTHER_FORMS.has(costume):
 		_kept = [_motion.texture, load(OTHER_FORMS[costume].moves)]
 	_motion.material = _skin_material(_motion, BossMotion.FOOT)
@@ -803,7 +813,12 @@ func _step_motion(delta: float, moving: bool) -> void:
 		if _moves_left[0].wait <= 0.0:
 			var late: float = _moves_left[0].wait
 			var next: Dictionary = _moves_left.pop_front()
-			_motion.strike(next.move, next.get("plain", false))
+			if next.move.is_empty():
+				_motion.stop()
+			elif next.has("time"):
+				_motion.play(next.move, next.time)
+			else:
+				_motion.strike(next.move, next.get("plain", false))
 			if not _moves_left.is_empty():
 				_moves_left[0].wait += late
 	_motion.step(delta, moving)

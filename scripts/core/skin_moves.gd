@@ -72,9 +72,18 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 
 
 ## 박자를 느리게 그린 스킨. wind: 힘을 모으는 시간, hold: 휘두른 자세로 멈추는 시간, rest: 거두는 장면 하나의 시간(초)
+## loop면 누르고 있는 동안 휘두르는 장면의 그 자리부터 끝까지를 되풀이한다.
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}}
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}}
+
+const LONDINIUM := "arganess_londinium"
+const CIGAR := "deathfire_cigar" ## [ 런더니움 전쟁 영웅 ]이 죽음에서 타오르는 불꽃을 쓸 때 가끔 하는 동작. 시가를 꺼내 물고, 터지는 불꽃으로 불을 붙이고, 다 쓰면 던진다.
+const CIGAR_CHANCE := 0.3
+const CIGAR_MOVES := {"moves": ["cigar", "cigar2", "cigar3"], "wind": 0.22, "gap": 0.52}
+const RIDER := "argia_hell"
+const RIDE := "hell_train" ## [ 지옥락 ]이 지옥행 급행 열차로 티켓을 쓸 때 하는 동작. 등 뒤에서 나온 새 열차가 몸을 감은 열차를 들이받아 부수고 그 자리를 차지한다.
+const RIDE_MOVES := {"moves": ["ride", "ride2"], "times": [0.72, 0.85]}
 
 ## 기본 공격과 다른 인물의 스킬까지, 무엇을 하든 번갈아 하는 동작
 const ALWAYS := {"jogam_vigil": {"moves": ["wing", "wing2", "staff"]}}
@@ -83,8 +92,17 @@ const LENT := {"moves": ["stab", "stab2"]} ## 사도(Skins.LENT)는 무엇을 �
 
 ## 그 스킨이 그 스킬을 쓸 때의 동작. 자기 스킬이 아니면 비어 있다.
 static func find(costume: String, skill: String) -> Dictionary:
+	if skill == RIDE:
+		return RIDE_MOVES if costume == RIDER else {}
+	if skill == CIGAR:
+		return CIGAR_MOVES if costume == LONDINIUM else find(costume, "deathfire")
 	var entry: Variant = LIST.get(Skins.base(costume), {}).get(skill, {})
 	return {"moves": [entry]} if entry is String else entry
+
+
+## 스킬을 쓸 때 할 동작의 이름. 다인전에서는 이 이름을 보내므로 모두에게 같은 동작이 보인다.
+static func pick(costume: String, skill: String) -> String:
+	return CIGAR if costume == LONDINIUM and skill == "deathfire" and randf() < CIGAR_CHANCE else skill
 
 
 static func always(costume: String) -> Dictionary:
