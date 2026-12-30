@@ -150,6 +150,8 @@ func _ready() -> void:
 	inventory.max_hp_scaled.connect(func(ratio: float): hp *= ratio)
 	inventory.changed.connect(func():
 		hero.set_equipment(inventory.equipment, inventory.hidden)
+		Feats.gather(hero.skin(), inventory.equipment.values() + inventory.items)
+		Feats.gear(hero.skin(), inventory.equipment)
 		hp = minf(hp, stats.max_hp())
 		mp = minf(mp, stats.max_mp()))
 

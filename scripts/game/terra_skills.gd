@@ -247,7 +247,10 @@ func _cast_harden_up() -> void:
 	var amount := _stats.roll("pro+vit") * (0.5 if terra.plate > 0.0 else 1.0)
 	terra.add_plate(amount)
 	terra.is_hard = true
-	_play("harden_up", _middle())
+	if _flame("harden_up") == "nob_harden": # 커서 몸을 가리므로 뒤에 그린다.
+		_game.effects.play_behind("nob_harden", _middle() + Vector2(0, -14))
+	else:
+		_play(_flame("harden_up"), _middle())
 	_taunt_around()
 
 
@@ -256,7 +259,7 @@ func _cast_solid() -> void:
 	var terra := _player.terra
 	var s := _stats
 	terra.bless()
-	_play("solid", _middle() + Vector2(0, -6))
+	_play(_flame("solid"), _middle() + Vector2(0, -6))
 	_game.shake(4.0)
 	_share_solid()
 	if terra.blessed == null:
@@ -266,7 +269,7 @@ func _cast_solid() -> void:
 	var sides := maxi(int(s.total("vit") + ally.stats.total("vit")), 1)
 	terra.add_plate(s.other_die(sides))
 	ally.plate = minf(ally.plate + s.other_die(sides), ally.stats.max_hp() * Balance.PLATE_MAX)
-	_play("solid", ally.position + Vector2(0, -15), 0.0, 0.7)
+	_play(_flame("solid"), ally.position + Vector2(0, -15), 0.0, 0.7)
 	_game.effects.line(_middle(), _middle().direction_to(ally.position), _player.position.distance_to(ally.position), Color("f0dcae"))
 
 
@@ -279,7 +282,7 @@ func _share_solid() -> void:
 	if weakest == null:
 		return
 	weakest.raise_shield(_stats.other_die(maxi(int(_stats.total("vit") + weakest.stats.total("vit")), 1)), Balance.SHIELD_TIME)
-	_play("solid", weakest.position + Vector2(0, -15), 0.0, 0.7)
+	_play(_flame("solid"), weakest.position + Vector2(0, -15), 0.0, 0.7)
 
 
 ## 아군의 방패를 깬 적에게 방패 조각이 날아가 꽂힌다.
@@ -296,7 +299,7 @@ func _on_solo_broken(attacker: Enemy) -> void:
 
 func _throw_shard(target: Enemy, damage: float) -> void:
 	if _is_alive(target):
-		_shoot("plate", target, func(enemy: Enemy, _way: Vector2):
+		_shoot("nob_plate" if not _is_copy and _player.hero.skin() == "ruhen_noble" else "plate", target, func(enemy: Enemy, _way: Vector2):
 			_play("shard", enemy.position + Vector2(0, -9))
 			_strike_extra(enemy, damage))
 
@@ -308,7 +311,7 @@ func _cast_grip() -> void:
 	for enemy in closest(Balance.GRIP_TARGETS):
 		var is_bound := enemy.ill("bind") > 0
 		enemy.ills.add_bind(roundi(_time(Balance.BIND)))
-		_play("grip", enemy.position + Vector2(0, -8))
+		_play(_flame("grip"), enemy.position + Vector2(0, -8))
 		for i in 2 if is_bound else 1:
 			_hit("grip", enemy, _stats.roll_damage("mag", 2, 0.5) * 1.5, Vector2.ZERO)
 
@@ -316,7 +319,7 @@ func _cast_grip() -> void:
 func _cast_eclipse() -> void:
 	_player.terra.moon -= _player.terra.moon_cost("eclipse")
 	for enemy in closest(Balance.ECLIPSE_TARGETS):
-		_play("eclipse", enemy.position + Vector2(0, -26))
+		_play(_flame("eclipse"), enemy.position + Vector2(0, -26))
 		_hit("eclipse", enemy, _stats.roll_damage("mag") * 2, Vector2.ZERO)
 
 
@@ -325,7 +328,7 @@ func _cast_total_eclipse() -> void:
 	_game.flash(Color("06040e"), 0.5, 0.8)
 	_game.shake(4.0)
 	for enemy in closest(Balance.TOTAL_ECLIPSE_TARGETS):
-		_play("total_eclipse", enemy.position + Vector2(0, -26))
+		_play(_flame("total_eclipse"), enemy.position + Vector2(0, -26))
 		var sure := _stats.roll_damage("mag") * 1.5
 		if not _hit("total_eclipse", enemy, _stats.roll_damage("mag") * 2, Vector2.ZERO):
 			_game.extra_hit(enemy, sure, SURE_COLOR)
@@ -342,7 +345,7 @@ func _cast_domain() -> void:
 	_game.add_child(moon)
 	var first := _nearest(_seen())
 	if first:
-		_play("eclipse", first.position + Vector2(0, -26))
+		_play(_flame("eclipse"), first.position + Vector2(0, -26))
 		_hit("domain", first, _stats.roll_damage("mag") * 4, Vector2.ZERO)
 	if not await _wait(Balance.DOMAIN_BEAT) or terra.domain_left <= 0.0:
 		return
@@ -360,7 +363,7 @@ func _cast_domain() -> void:
 
 func _domain_wave(roll: Callable) -> void:
 	_player.terra.next_hit()
-	_play("domain", _middle(), 0.0, _player.sight() / 100.0)
+	_play(_flame("domain"), _middle(), 0.0, _player.sight() / 100.0)
 	for enemy in _seen():
 		_hit("domain", enemy, roll.call(), Vector2.ZERO)
 

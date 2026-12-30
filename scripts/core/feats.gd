@@ -6,6 +6,7 @@ const REMIL := ["remiel"]
 
 ## 벤시인 보스. 과제 내용에는 누구인지 적지 않는다(은숙님).
 const BANSHEES := ["sila", "yukino"]
+const THESES := 10 ## 유키노의 업적에 필요한 리치의 논문 수
 
 const TRIUMPH_WAVE := 300 ## "인간승리"를 이루는, 쓰러진 웨이브
 const QUIT_SINCE := 1798536000 ## 즉사 단축키가 나온 때(v2.0.41, 유닉스 시각). 이보다 앞서 저장한 프로필은 단축키로 쓰러진 것일 수 없다.
@@ -126,6 +127,8 @@ const LIST: Array[Dictionary] = [
 	{"id": "robbed_riche", "name": "오히려 더한 지랄을 막았던 걸 지도?", "task": "리케에게 스탯 30% 빼앗기기, 또는 아이템 5개 이상 빼앗기기", "deed": "robbed_riche", "who": "riche", "secret": true, "skin_gift": "riche_yellow"},
 	{"id": "war_hero", "name": "그대 또한, 전쟁을 아는가.", "task": "아르가네스 스킨을 장착한 채로 살카즈(유키노, 실라)의 시련 또는 발렌치나의 시련 클리어", "deed": "war_hero", "who": "arganess", "secret": true, "skin_gift": "arganess_londinium"},
 	{"id": "hell_ride", "name": "나락행 열차", "task": "철도를 걷는 부츠의 열차로 피스 사무소 보스에게 피해 입히기(다인전에서는 아르지아 스킨을 장착한 채로), 또는 아르지아 스킨을 장착한 채로 피스 사무소 스킨을 장착한 아군 사망", "deed": "hell_ride", "who": "argia", "secret": true, "skin_gift": "argia_hell"},
+	{"id": "thesis_ten", "name": "졸업 논문은 다 끝났나?", "task": "유키노 스킨을 장착한 채로 인벤토리에 어느 리치의 논문 10개 보유", "deed": "thesis_ten", "who": "yukino", "secret": true, "skin_gift": "yukino_prof"},
+	{"id": "noble_gear", "name": "이제 누가 몸종이지?", "task": "뤼헨 스킨을 장착한 채로 아르가네스 전용 아이템과 메이블 전용 아이템으로 장착칸 모두 채우기", "deed": "noble_gear", "who": "ruhen", "secret": true, "skin_gift": "ruhen_noble"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
@@ -224,6 +227,21 @@ static func ride(costume: String, enemy: Enemy) -> void:
 		return
 	if enemy.is_boss and enemy is not Rival and enemy.kind_id in GROUPS.office and not RolePlay.is_on():
 		SaveData.do_deed("hell_ride")
+
+
+## 가진 것이 바뀌었다. 유키노의 스킨을 입고 리치의 논문을 열 편 가지면 업적을 이룬다. items는 내가 장착했거나 가방에 넣은 것들
+static func gather(costume: String, items: Array) -> void:
+	if Skins.base(costume) == "yukino" and items.filter(func(item): return item.get("id", "") == "lich_thesis").size() >= THESES:
+		SaveData.do_deed("thesis_ten")
+
+
+## 장비가 바뀌었다. 뤼헨이 다섯 칸을 모두 아르가네스와 메이블의 전용 아이템으로 채웠는지. 두 사람의 것이 하나씩은 있어야 한다.
+static func gear(costume: String, equipment: Dictionary) -> void:
+	if Skins.base(costume) != "ruhen" or not equipment.has_all(Items.SLOTS):
+		return
+	var owners := equipment.values().map(func(item): return item.get("owner", ""))
+	if owners.has("arganess") and owners.has("mable") and owners.all(func(owner): return owner in ["arganess", "mable"]):
+		SaveData.do_deed("noble_gear")
 
 
 ## 스킬을 썼다.

@@ -11,6 +11,7 @@ const LOOKS := {
 	"deathfire": {"head": Color("ffffff"), "tail": Color("8cd8ff"), "tail2": Color("2868e8"), "size": 7.0},
 	"lon_deathfire": {"head": Color("d4f0ff"), "tail": Color("0b1238"), "tail2": Color("2450d8"), "size": 7.0},
 	"plate": {"head": Color("f8ecd0"), "tail": Color("c8a878"), "tail2": Color("6a5238"), "size": 4.0},
+	"nob_plate": {"head": Color("fff8dc"), "tail": Color("f0c850"), "tail2": Color("1f7a4c"), "size": 5.0},
 	"wisp": {"head": Color("ffffff"), "tail": Color("8fe6e0"), "tail2": Color("2a8088"), "size": 4.0},
 	"starlight": {"head": Color("ffffff"), "tail": Color("ffe9a8"), "tail2": Color("d8a840"), "size": 3.0},
 	"ember": {"head": Color("f2fbff"), "tail": Color("6cc0ff"), "tail2": Color("2050d0"), "size": 6.0},

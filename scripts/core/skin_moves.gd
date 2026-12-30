@@ -75,7 +75,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## loop면 누르고 있는 동안 휘두르는 장면의 그 자리부터 끝까지를 되풀이한다.
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}}
+const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}}
 
 const LONDINIUM := "arganess_londinium"
 const CIGAR := "deathfire_cigar" ## [ 런더니움 전쟁 영웅 ]이 죽음에서 타오르는 불꽃을 쓸 때 가끔 하는 동작. 시가를 꺼내 물고, 터지는 불꽃으로 불을 붙이고, 다 쓰면 던진다.

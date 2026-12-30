@@ -70,7 +70,9 @@ const SHEETS := {
 	"hell_lance": [7, 0.3], "hell_sweep": [7, 0.32], "hell_dash": [6, 0.26], "hell_bite": [7, 0.36], "hell_spill": [6, 0.34], "hell_thorn": [8, 0.45], "hell_chain": [8, 0.45], "hell_spear": [8, 0.42], "hell_veil": [8, 0.5], "hell_burst": [7, 0.4], "hell_charge": [8, 0.45], "hell_allure": [8, 0.7], "hell_feather": [2, 0.35],
 	"yellow_kynee": [8, 0.75],
 	"lon_flame": [7, 0.36], "lon_inferno": [8, 0.5], "lon_wheel": [12, 0.75], "lon_deathfire": [7, 0.4], "lon_burst": [8, 0.5],
+	"prof_soul": [6, 0.34], "prof_grip": [8, 0.6], "prof_eclipse": [9, 0.6], "prof_total_eclipse": [10, 0.75], "prof_domain": [8, 0.5],
 	"hell_whack": [6, 0.28], "hell_mud": [7, 0.4], "hell_ride": [2, 0.45],
+	"nob_ram": [10, 0.45], "nob_harden": [10, 0.7], "nob_solid": [9, 0.7],
 }
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
@@ -136,6 +138,9 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 			sheet = player.hero.fx(sheet)
 			if kind.begins_with("yukhap") or sheet == "hell_whack" or kind == "jin_aura" or kind in Taehyeon.FORMS: # 몸을 가리지 않아 그대로 앞에 그린다.
 				play(sheet, at, angle, size, false, turn % 2 == 1 if kind in Taehyeon.FORMS else kind == "jin_aura" and direction.x < 0.0)
+				return
+			if sheet == "nob_ram": # 던진 시종은 앞에서 날아간다. 왼쪽으로 던져도 거꾸로 서지 않게 뒤집는다.
+				play(sheet, at, angle, size, false, direction.x < 0.0)
 				return
 			play_behind(sheet, at, size, false, Color.WHITE, angle)
 			if SHEETS.has(sheet + "_top"): # 몸의 앞에 겹쳐 그리는 몫

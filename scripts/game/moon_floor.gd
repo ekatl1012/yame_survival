@@ -2,6 +2,7 @@ class_name MoonFloor
 extends Sprite2D
 ## 감춰진 달의 이면이 펼쳐진 동안 플레이어의 발밑에 깔리는 달의 뒷면.
 
+const PROF := preload("res://assets/effects/prof_moon_floor.png") ## 유키노 - [ 교수 ]의 자주색이 섞인 달
 const RADIUS := 96.0 ## 그림 속 달의 반지름(px)
 
 var _player: Player
@@ -10,7 +11,7 @@ var _time := 0.0
 
 func _init(player: Player) -> void:
 	_player = player
-	texture = preload("res://assets/effects/moon_floor.png")
+	texture = PROF if player.hero.costume == "yukino_prof" else preload("res://assets/effects/moon_floor.png")
 	z_index = -4
 	modulate.a = 0.0
 
