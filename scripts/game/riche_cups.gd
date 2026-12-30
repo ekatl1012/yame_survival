@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 		for i in _holes.size():
 			_holes[i] = _holes[i].lerp(_boss.holes[i], 1.0 - exp(-delta * FOLLOW))
 	var spots := PackedVector2Array()
-	for person in _player.people():
+	for person: Player in _people():
 		if not person.dead and spots.size() < MOST:
 			spots.append(person.position + Vector2(0, -12))
 	var paint: ShaderMaterial = _shade.material
@@ -58,6 +58,11 @@ func _process(delta: float) -> void:
 	paint.set_shader_parameter("lit", LIT)
 	_shade.queue_redraw()
 	_top.queue_redraw()
+
+
+## 나와 같은 팀. 다인전에서 people()은 방장만 채우므로 friends를 본다.
+func _people() -> Array:
+	return [_player] + _player.friends.filter(func(one): return is_instance_valid(one) and one != _player)
 
 
 ## 고를 때가 되면 어둠이 점점 붉어진다. 다 붉어지면 공격이 떨어진다.
@@ -84,6 +89,10 @@ func _draw_top() -> void:
 			var high := 26.0 * clampf(_boss.phase_left / 0.35, 0.0, 1.0) if phase == BossRiche.Cups.SHOW else 0.0
 			_top.draw_texture_rect(ItemDrops.GLOW, Rect2(at - Vector2(20, 20 + high), Vector2(40, 40)), false, Color(Riche.LIGHT, 0.8))
 			_top.draw_texture(KEY, (at - KEY.get_size() / 2.0 - Vector2(0, high)).round())
+	if not _player.dead and _people().size() > 1: # 여럿이 모여 있으므로 내 머리 위에 표시를 띄운다.
+		var tip := (_player.position + Vector2(0, -40 + roundf(sin(Time.get_ticks_msec() * 0.008)))).round()
+		for row in 4:
+			_top.draw_rect(Rect2(tip + Vector2(row - 3, row), Vector2(7 - row * 2, 1)), Riche.LIGHT)
 	var text := "열쇠가 든 구멍을 지켜보세요" if phase == BossRiche.Cups.SHOW else "열쇠가 든 구멍 안으로!" if phase == BossRiche.Cups.PICK else ""
 	if text != "":
 		var wide := UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

@@ -1195,6 +1195,15 @@ func blink(way: Vector2) -> void:
 	has_blinked = true
 
 
+## 하던 돌진을 멈추고 그 자리로 순간이동한다.
+func stop_at(at: Vector2) -> void:
+	_dash_left = 0.0
+	dash_velocity = Vector2.ZERO
+	_leaping = false
+	_is_flying = false
+	blink(at - position)
+
+
 ## 같은 팀 사람이 쓰러져 있는 동안에만 붙는 업적 보상의 배수
 func mourn(gift: String, sign := 1.0) -> float:
 	return 1.0 + sign * Feats.gift(gift) / 100.0 if is_mourning else 1.0

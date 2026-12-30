@@ -201,7 +201,7 @@ func dig() -> Array[Dictionary]:
 func rob(is_trial: bool) -> void:
 	var id := ""
 	if randf() < (Balance.RIC_BOSS_ITEM if _relics().is_empty() else Balance.RIC_BOSS_RELIC):
-		id = _snatch()
+		id = _snatch(is_trial)
 	var amount := _drain(is_trial) if randf() < _pick(Balance.RIC_BOSS_STAT, is_trial) else 0
 	if id != "" or amount > 0:
 		robbed.emit(id, amount)
@@ -212,7 +212,9 @@ static func _pick(pair: Variant, is_trial: bool) -> Variant:
 
 
 ## 유물을 먼저, 없으면 장착한 것, 그것도 없으면 가방의 것을 빼앗긴다.
-func _snatch() -> String:
+func _snatch(is_trial: bool) -> String:
+	if Party.is_on() and loot.size() >= _pick(Balance.RIC_BOSS_PARTY_ITEM_MAX, is_trial):
+		return ""
 	var worn: Array = _p.inventory.equipment.values()
 	var bag: Array = _p.inventory.items
 	var picks := _relics()
@@ -237,7 +239,7 @@ func _drain(is_trial: bool) -> int:
 		for stat in PlayerStats.ORDER:
 			_first[stat] = _p.stats.raw(stat)
 	var stat: String = PlayerStats.ORDER.pick_random()
-	var most := floori(_first[stat] * _pick(Balance.RIC_BOSS_STAT_MAX, is_trial))
+	var most := floori(_first[stat] * (Balance.RIC_BOSS_PARTY_STAT_MAX if Party.is_on() else _pick(Balance.RIC_BOSS_STAT_MAX, is_trial)))
 	var amount: int = mini(maxi(roundi(_first[stat] * _pick(Balance.RIC_BOSS_STAT_SHARE, is_trial)), 1), most - stolen.get(stat, 0))
 	if amount <= 0:
 		return 0
@@ -257,6 +259,11 @@ func _spill() -> void:
 		var item: Dictionary = (bag.items if loose.is_empty() else loose).back()
 		bag.lose(item)
 		spilled.emit(item)
+
+
+## 다인전의 야바위: 모두 같은 자리에서 시작한다.
+func gather(at: Vector2) -> void:
+	_p.stop_at(at)
 
 
 ## 보스가 at에 떨어진 내 아이템을 주우려 한다.
@@ -333,7 +340,7 @@ func _touch(trap: Dictionary) -> void:
 		"bait":
 			burst.emit(trap.at)
 			noted.emit("미끼 아이템")
-			var id := _snatch()
+			var id := _snatch(trap.trial)
 			if id != "":
 				robbed.emit(id, 0)
 
@@ -347,13 +354,13 @@ func _swap_keys(slot: String) -> void:
 		keys[i].at = spots[i]
 
 
-## 보스를 쓰러뜨렸다. 스탯은 모두, 아이템은 하나마다 30%로 돌아온다.
+## 보스를 쓰러뜨렸다. 스탯은 모두, 아이템은 하나마다 30%(다인전 50%)로 돌아온다.
 func win_back() -> void:
 	stolen.clear()
 	_first.clear()
 	_let_go()
 	for thing: Dictionary in loot:
-		if randf() < Balance.RIC_BOSS_BACK:
+		if randf() < (Balance.RIC_BOSS_PARTY_BACK if Party.is_on() else Balance.RIC_BOSS_BACK):
 			_p.inventory.regain(thing.item, thing.slot)
 			noted.emit("되찾음: " + thing.item.name)
 	loot.clear()

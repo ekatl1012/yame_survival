@@ -24,7 +24,7 @@ const INNER := {
 	"rei_suffer": ["rei", "suffer"], "rei_expose": ["rei", "expose"], "rei_block": ["rei", "block"], "rei_clear": ["rei", "clear"],
 	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"],
 	"siren_despair": ["siren", "add_despair"], "siren_weaken": ["siren", "weaken"], "siren_lull": ["siren", "lull"], "siren_sink": ["siren", "sink_down"], "siren_pin": ["siren", "pin"], "siren_grieve": ["siren", "grieve"],
-	"riche_rob": ["riche", "rob"], "riche_lock": ["riche", "lock"], "riche_shuffle": ["riche", "shuffle"], "riche_bait": ["riche", "drop_bait"], "riche_litter": ["riche", "litter"], "riche_pick": ["riche", "pick_up"], "ward": ["werna", "wards"], "sila_ward": ["sila", "wards"], "sila_shelter": ["sila", "shelter"],
+	"riche_rob": ["riche", "rob"], "riche_lock": ["riche", "lock"], "riche_shuffle": ["riche", "shuffle"], "riche_bait": ["riche", "drop_bait"], "riche_litter": ["riche", "litter"], "riche_pick": ["riche", "pick_up"], "riche_gather": ["riche", "gather"], "ward": ["werna", "wards"], "sila_ward": ["sila", "wards"], "sila_shelter": ["sila", "shelter"],
 	"bond_wool": ["bond", "take_wool"], "bond_aid": ["bond", "take_aid"], "bond_bless": ["bond", "take_bless"], "bond_domain": ["bond", "take_domain"],
 	"bond_over": ["bond", "take_over"], "bond_share": ["bond", "take_share"],
 }

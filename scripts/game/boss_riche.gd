@@ -399,7 +399,7 @@ func _show_off() -> void:
 	_boast = Balance.RIC_BOSS_BOAST
 	_boast_hit = 0.5
 	_busy = _boast
-	_shield = max_hp * Balance.RIC_BOSS_BOAST_SHIELD
+	_shield = max_hp * (Balance.RIC_BOSS_PARTY_BOAST_SHIELD if Party.is_on() else Balance.RIC_BOSS_BOAST_SHIELD)
 	_shield_most = _shield
 	_motion.play("boast", 1.0, 6, true)
 
@@ -498,6 +498,7 @@ func _deal() -> void:
 	real = randi() % holes.size()
 	_swaps = Balance.RIC_BOSS_CUP_SWAPS.y if trial else Balance.RIC_BOSS_CUP_SWAPS.x
 	_turn_to(Cups.SHOW, Balance.RIC_BOSS_CUP_SHOW)
+	_pull_in()
 
 
 ## 노리는 사람의 둘레에 타원으로 늘어놓는다.
@@ -512,6 +513,16 @@ func _lay_holes(count: int) -> Array:
 		if not list.any(_is_walled):
 			break
 	return list
+
+
+## 다인전: 화면은 구멍들의 가운데를 비추고 고를 시간은 짧으므로, 모두를 가운데의 같은 자리로 순간이동시킨다.
+func _pull_in() -> void:
+	var people := _player.people()
+	if people.size() < 2:
+		return
+	for person in people:
+		if not person.dead:
+			person.riche.gather(middle)
 
 
 func _turn_to(next: Cups, time: float) -> void:
