@@ -25,8 +25,7 @@ func _ready() -> void:
 	var resume := UiKit.button("계속하기", queue_free, 360, true)
 	v.add_child(resume)
 	v.add_child(UiKit.button("키 바꾸기", _change_keys, 360))
-	if _game.song.song:
-		v.add_child(_game.song.button(360))
+	v.add_child(_sounds())
 	if _game.can_save():
 		v.add_child(UiKit.button("저장하고 나가기", _save_and_leave, 360))
 		_note.text = _hint()
@@ -37,6 +36,11 @@ func _ready() -> void:
 	for child in v.get_children(): # 아래 안내가 길어도 버튼은 넓어지지 않는다.
 		child.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	resume.grab_focus()
+
+
+## 노래와 효과음의 크기를 바꾸는 버튼
+func _sounds() -> HBoxContainer:
+	return UiKit.row(8, [_game.song.button(176), Sfx.button(176)])
 
 
 ## 지금까지 쌓인 불씨 규칙을 옆에 적어 둔다.
@@ -61,8 +65,7 @@ func _ask_party(is_leaving: bool) -> void:
 	_page.add_child(stay)
 	if not is_leaving:
 		_page.add_child(UiKit.button("키 바꾸기", _change_keys, 360))
-		if _game.song.song:
-			_page.add_child(_game.song.button(360))
+		_page.add_child(_sounds())
 	var can_save := _game.coop.keeper != null and _game.coop.keeper.can_save()
 	if is_leaving and can_save:
 		_page.add_child(UiKit.button("저장하고 나가기", _pick_slot, 360))

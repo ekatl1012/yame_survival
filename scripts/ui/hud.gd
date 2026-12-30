@@ -158,6 +158,8 @@ var _feather_slot := Control.new()
 var _feather_shade: ColorRect
 var _magazine := Control.new() ## 세레스의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
 var _gauges := Control.new() ## 물과 열기. 벡터나 다비의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
+const EXACT := 1e6 ## 체력과 마력은 이보다 작으면 줄이지 않고 그대로 적는다.
+
 var _cells := {} ## 조작 키 -> {panel, icon, shade, state}
 var _banner := UiKit.outlined(UiKit.title("", 84, UiKit.GOLD))
 var _banner_sub := UiKit.outlined(UiKit.title("", 26))
@@ -298,8 +300,8 @@ func _process(_delta: float) -> void:
 	_nerve.visible = p.nerve > 0.0
 	_nerve.set_value(p.nerve, Balance.NERVE_MAX)
 	_nerve.modulate = Color(1.7, 1.7, 1.5) if p.nerve >= NERVE_ALERT and fmod(_game.elapsed, 0.3) < 0.15 else Color.WHITE
-	_hp_text.text = "%d / %d" % [ceili(p.hp), roundi(s.max_hp())]
-	_mp_text.text = "%d / %d" % [floori(p.mp), roundi(s.max_mp())]
+	_hp_text.text = "%s / %s" % [Tally.short(ceilf(p.hp), EXACT), Tally.short(s.max_hp(), EXACT)]
+	_mp_text.text = "%s / %s" % [Tally.short(floorf(p.mp), EXACT), Tally.short(s.max_mp(), EXACT)]
 	_wave.text = "보스 %d / %d" % [Rush.index(_game.wave) + 1, _game.rush_order.size()] if Rush.is_on() else _game.place_text()
 	_left.text = str((0 if _game.dawn else _game.to_spawn.size()) + _game.foes_left())
 	_card_button.visible = _game.owes_card()
@@ -532,7 +534,7 @@ func _count(id: String) -> String:
 		"orchestra": return str(office.movement)
 		"bullet": return str(office.flame)
 		"seal": return str(terra.seal) + ["", "  1단계", "  2단계", "  다인슬레이브"][terra.stage]
-		"plate": return str(ceili(terra.plate))
+		"plate": return Tally.short(ceilf(terra.plate))
 		"souls": return str(terra.souls)
 		"moon": return str(terra.moon)
 		"reaper": return str(_game.player.unru.souls)

@@ -276,7 +276,7 @@ func _step_whisper(delta: float) -> void:
 	var bite := _player.stats.other_die(100)
 	target.ills.mind += bite
 	_game.effects.play("mind", target.position + Vector2(0, -target.height() / 2.0))
-	_game.effects.number(target.position + _game._scatter(), "정신 %d" % roundi(target.ills.mind), DREAD_COLOR, 0.8, 24)
+	_game.effects.number(target.position + _game._scatter(), "정신 " + Tally.short(target.ills.mind), DREAD_COLOR, 0.8, 24)
 	if target.ills.mind < (Balance.WHISPER_BOSS if target.is_boss else Balance.WHISPER_MOB):
 		return
 	_player.pilhyeon.whisper = null

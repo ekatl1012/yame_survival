@@ -1506,3 +1506,14 @@ static func rest(skill: Dictionary) -> String:
 	if skill.has("once"):
 		return "웨이브마다 한 번"
 	return "쿨타임 %d초" % roundi(skill.cooldown) if skill.cooldown > 0.0 else "쿨타임 없음"
+
+
+## 나중에 더한 별: [배포한 때(UTC), 별의 id들]. 그보다 먼저 저장한 전적은 이 별들이 없어도 별을 다 연 것으로 본다.
+## 별을 더하면 배포할 때 여기에도 한 줄을 적는다. v2.0.43부터의 전적은 다 연 갈래를 스스로 적어 두므로(full) 상관없다.
+const ADDED := [
+	["2026-12-27T13:14", ["blood_kin", "remi_best", "remi_blood", "remi_border", "remi_cut", "remi_exist", "remi_family", "remi_flash", "remi_goddess", "remi_harpoon", "remi_moon", "remi_rupture", "remi_shi", "remi_third", "remi_thirst", "remiel", "remil"]], # v2.0.16
+	["2026-12-27T17:32", ["mat_bro", "mat_bullseye", "mat_come", "mat_fun", "mat_payback", "mat_seal", "mat_spin", "mat_stamp", "mat_tattoo", "mat_unwrap1", "mat_unwrap2", "mat_unwrap3", "mat_youth", "matthias", "middle"]], # v2.0.17
+	["2026-12-28T08:06", ["cal_art", "cal_audience", "cal_bathe", "cal_closing", "cal_corpse", "cal_dissect", "cal_maestro", "cal_master", "cal_melody", "cal_rib", "cal_tibia", "cal_view", "callisto", "cheonhye", "chh_admiral", "chh_avatar", "chh_city", "chh_command", "chh_distort", "chh_fleet", "chh_gwisal", "chh_melee", "chh_monarch", "chh_pacheon", "chh_return", "chh_samgeom", "chh_song", "chh_ssabu", "chh_sunsal", "chh_sword", "chh_walk", "chh_wound", "dieci", "ric_hustler", "ric_knowledge", "ric_kynee", "ric_learn", "ric_legend", "ric_lost", "ric_pendant", "ric_relic", "ric_ruins", "ric_smash", "ric_stole", "ric_sweep", "riche", "yakji"]], # v2.0.27
+	["2026-12-28T10:06", ["ric_branch"]], # v2.0.30
+	["2026-12-28T16:14", ["jin_space", "ric_steal"]], # v2.0.32
+]

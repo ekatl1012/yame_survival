@@ -71,7 +71,8 @@ var feats: Array[String] = [] ## 이룬 업적(Feats.LIST). 죽어도 남는다.
 var deeds: Array[String] = [] ## 업적에 쓰는, 한 번이라도 해 본 일: guest(손님 부르기), wave_10(WAVE 10 클리어), party(멀티 플레이), dice_low와 dice_high(3연속 최솟값, 최댓값), fell_tree_elf와 fell_tree(세계수 부수기), slay_로 시작하는 것(스킨을 입고 보스 쓰러뜨리기)
 var keys := {} ## 조작 -> 고른 물리 키 번호. 0이면 비어 있다. 개발자 모드와 함께 쓴다.
 var hides_hp := false ## 지혜의 왕: 적의 체력 숫자를 껐는지
-var song_volume := 2 ## 스킨의 노래 크기(SkinSong.NAMES)
+var song_volume := 2 ## 스킨과 보스의 노래 크기(SkinSong.NAMES)
+var sfx_volume := 2 ## 효과음 크기(SkinSong.NAMES)
 var honor := "" ## 머리 위에 띄울 업적. 띄우지 않으면 빈 문자열
 var feat_gifts: Array[String] = [] ## 보상을 받은 업적. 죽어도 남는다.
 var star_favs: Array[String] = [] ## TABLE에서 즐겨찾기한 별. 넣은 차례대로
@@ -100,6 +101,8 @@ func _ready() -> void:
 	load_file()
 	_bind_keys()
 	add_child(_toast)
+	add_child(Sfx.new())
+	add_child(Songs.new())
 
 
 ## 물리 키 위치로 등록해서 한글 입력 상태에서도 조작된다.
@@ -257,6 +260,11 @@ func wear(id: String) -> void:
 
 func set_song_volume(volume: int) -> void:
 	song_volume = volume
+	save_file()
+
+
+func set_sfx_volume(volume: int) -> void:
+	sfx_volume = volume
 	save_file()
 
 
@@ -579,6 +587,7 @@ func _forget() -> void:
 	deeds.clear()
 	hides_hp = false
 	song_volume = 2
+	sfx_volume = 2
 
 
 func save_file() -> bool:
@@ -592,7 +601,7 @@ func save_file() -> bool:
 
 
 func _record() -> Dictionary:
-	return {"nickname": nickname, "uid": uid, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "mode_best": mode_best, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "honor": honor, "feat_hints": feat_hints, "star_favs": star_favs, "star_goal": star_goal, "star_seen": star_seen, "deeds": deeds, "boss_times": boss_times, "auto_extract": auto_extract, "trial_tiers": trial_tiers, "brought": brought, "hides_hp": hides_hp, "song_volume": song_volume, "keys": keys}
+	return {"nickname": nickname, "uid": uid, "look": look, "records": records, "defeated": defeated, "trials": trials, "yame_dice": yame_dice, "save_slots": save_slots, "best_wave": best_wave, "best_rush": best_rush, "mode_best": mode_best, "skins": skins + _later_skins, "styles": styles, "emotes": emotes, "met": met, "feats": feats, "feat_gifts": feat_gifts, "honor": honor, "feat_hints": feat_hints, "star_favs": star_favs, "star_goal": star_goal, "star_seen": star_seen, "deeds": deeds, "boss_times": boss_times, "auto_extract": auto_extract, "trial_tiers": trial_tiers, "brought": brought, "hides_hp": hides_hp, "song_volume": song_volume, "sfx_volume": sfx_volume, "keys": keys}
 
 
 ## 읽지 못한 기록을 비운 채 덮어쓰지 않는다. 여러 번 읽어 보고, 안 되면 다 쓰고 이름을 못 바꾼 것, 지난번의 사본 순으로 쓴다.
@@ -748,6 +757,8 @@ func _take(data: Dictionary) -> void:
 	hides_hp = data.get("hides_hp") == true
 	if data.get("song_volume") is float:
 		song_volume = clampi(int(data.song_volume), 0, 3)
+	if data.get("sfx_volume") is float:
+		sfx_volume = clampi(int(data.sfx_volume), 0, 3)
 	if data.get("honor") is String and has_feat(data.honor):
 		honor = data.honor
 	if data.get("feat_gifts") is Array:

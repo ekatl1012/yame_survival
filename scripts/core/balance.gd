@@ -3,7 +3,7 @@ class_name Balance
 
 # --- 플레이어 ---
 const BASE_MOVE_SPEED := 78.0
-const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 2.0, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
+const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 1.6, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
 	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "jin_baek": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "ric_smash": 3.0, "cal_dissect": 2.0, "chh_sword": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0, "mat_come": 3.0} ## SPACE 공격마다의 쿨타임(초)
@@ -486,6 +486,11 @@ const BITE_RANGE := 17.0
 const BITE_WARNING := 0.5 ## 들개가 물 자리를 예고하는 시간(초)
 const BITE_RADIUS := 13.0
 const BITE_INTERVAL := 1.3 ## 예고를 시작한 뒤 다시 물기까지의 시간(초)
+## 첫 테마의 1~9웨이브에서만 몹의 체력과 피해에 곱하는 값. 어느 테마로 시작해도 어려움이 비슷하게 맞춘다. 적지 않은 테마는 그대로다.
+const FIRST_THEME := {
+	"chess": {"damage": 0.85},
+	"office": {"damage": 0.8},
+}
 const CHESS_DAMAGE := 0.6 ## 체스 조각과 피스 사무소 테마(시련 제외)의 몹이 주는 피해에 곱하는 값
 ## 체스 몹. hp는 들개의 배수, worth는 들개 몇 마리 몫인지, interval은 행동 간격(초), stun_cut은 기절이 줄어드는 비율
 const PIECES := {
@@ -948,6 +953,7 @@ const POWDER_TIME := 2.0 ## 쇳가루(아이템)
 const DEV_POINTS := 999 ## 처음부터 가진 운명점과 스탯 포인트
 const DEV_ROOM := 200 ## 모든 아이템이 들어가게 늘린 인벤토리 칸
 
+const GEAR_LEECH_CAP := 0.03 ## 101웨이브부터: 망토.B와 마검ㅡ다인슬레이브가 공격 한 번에 회복할 수 있는 최대 체력의 비율
 const RECOVERY_CAP := 0.03 ## 리커버리 프로텍트가 공격 한 번에 회복할 수 있는 최대 체력의 비율
 
 ## 테라기담 2: 베르나 메이어
@@ -1239,7 +1245,7 @@ static func boss_tempo(wave: int) -> float:
 
 ## 몹과 바닥의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
 static func mob_blow_cap(wave: int) -> float:
-	return (MOB_BLOW_CAP.x + MOB_BLOW_CAP.y * wave) * Ember.harm() if Trials.active() == "" else 0.0
+	return (MOB_BLOW_CAP.x + MOB_BLOW_CAP.y * wave) * Ember.harm() * Ember.bite() if Trials.active() == "" else 0.0
 
 
 ## 보스의 공격 한 번이 깎는 체력의 한도. 한도가 없으면 0
@@ -1266,6 +1272,13 @@ static func dog_stats(wave: int) -> Dictionary:
 		if wave > SLOPE_WAVE and _is_plain_boss():
 			stats.hp = minf(stats.hp, dog_stats(SLOPE_WAVE).hp * pow(wave / float(SLOPE_WAVE), MOB_SLOPE))
 	return stats
+
+
+## 첫 테마의 몹에 곱하는 값. 시련, 연속 보스전, 연습장, 경쟁전에는 쓰지 않는다.
+static func first_theme(theme: String, wave: int) -> Dictionary:
+	if wave >= Waves.BLOCK or Waves.trial != "" or Waves.play in ["rush", "practice"] or Party.is_rival():
+		return {}
+	return FIRST_THEME.get(theme, {})
 
 
 ## 몹과 보스가 함께 쓰는 웨이브별 기준

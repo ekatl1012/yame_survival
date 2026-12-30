@@ -319,7 +319,7 @@ func _say_strike() -> void:
 	var s := _player.stats
 	var power := _player.power() * _player.space_power()
 	var bounds := s.strike_range(strike, 1.0 + _player.strike_gear("space_stat"))
-	_say("%s: 피해 %d~%d" % [Techs.STRIKES[strike].name, roundi(bounds[0] * power), roundi(bounds[1] * power)])
+	_say("%s: 피해 %s~%s" % [Techs.STRIKES[strike].name, Tally.short(bounds[0] * power), Tally.short(bounds[1] * power)])
 
 
 func _cell(side: int) -> Button:
@@ -566,7 +566,7 @@ func _effect(stat: String) -> String:
 		"vit": return "최대 HP %d, 인벤토리 %d칸%s" % [roundi(s.max_hp()), s.bag_size(), extra]
 		"str":
 			var power := s.total("str") * Balance.STR_SKILL_POWER * 100.0
-			return "스킬 피해 +%.1f%%, 기본 공격 피해 %d~%d" % ([power] + s.strike_range(Techs.BASIC).map(func(v): return roundi(v))) + extra
+			return "스킬 피해 +%.1f%%, 기본 공격 피해 %s~%s" % ([power] + s.strike_range(Techs.BASIC).map(func(v): return Tally.short(v))) + extra
 		"agi": return "이동속도 +%d%%, 시야 +%.1f%%" % [roundi(s.total("agi")), s.total("agi") * 0.5] + extra
 		"mag": return "최대 MP %d, MP 회복 +%d%%" % [roundi(s.max_mp()), roundi((s.mp_gain_mult() - 1.0) * 100.0)] + extra
 	var spare := s.spare_pro() * Balance.PRO_SKILL_POWER * 100.0
@@ -638,7 +638,8 @@ func _show_picked() -> void:
 	for i in _inventory.items.size():
 		var item := _inventory.items[i]
 		UiKit.style_cell(_grid.get_child(i), Items.fill(item), UiKit.GOLD if _picked_index(item) >= 0 else UiKit.INK)
-	_book.disabled = _inventory.items.is_empty() if not _extracting else _picked.is_empty()
+	# 가방이 비어도 자동 추출은 켜고 끌 수 있게 연다. RP 모드에는 자동 추출이 없다.
+	_book.disabled = _inventory.items.is_empty() and _inventory.is_fateless if not _extracting else _picked.is_empty()
 	_to_dice.disabled = _picked.is_empty()
 	if _to_fire:
 		_to_fire.disabled = _picked.is_empty()
@@ -686,7 +687,7 @@ func _say_hint() -> void:
 		_say("던질 아이템을 누르세요. 앞에 떨어집니다")
 	elif _extracting:
 		if _picked.is_empty():
-			_say("추출할 아이템을 누르거나 끌기")
+			_say("추출할 아이템이 없습니다" if _inventory.items.is_empty() else "추출할 아이템을 누르거나 끌기")
 			return
 		var low := 0
 		var high := 0

@@ -28,6 +28,11 @@ const SLOW := 0.8
 const SWING := 0.8
 const DRY := 0.01
 const FEW_CARDS := 2
+## 고르는 규칙과 따로, LAST_CARD를 넘긴 웨이브마다 저절로 깊어지는 것
+const DEEP_HEAL := 0.99 ## 받는 회복에 웨이브마다 곱하는 값
+const DEEP_BITE := 1.01 ## 몹의 공격 한 번이 깎는 체력의 한도에 웨이브마다 곱하는 값
+const DEEP_SURE := 0.005 ## 몹의 공격이 저절로 피하거나 막는 효과를 뚫을 확률. 웨이브마다 이만큼 는다.
+const DEEP_SURE_MOST := 0.75
 const CARDS := 3
 
 static var wave := 0 ## 지금 판의 웨이브. Game이 옮겨 적는다.
@@ -104,7 +109,20 @@ static func cards() -> int:
 
 
 static func heal() -> float:
-	return pow(HEAL, count("heal"))
+	return pow(HEAL, count("heal")) * pow(DEEP_HEAL, depth())
+
+
+## 규칙을 고르기 시작한 뒤로 지난 웨이브의 수
+static func depth() -> int:
+	return maxi(wave - LAST_CARD, 0) if is_here() else 0
+
+
+static func bite() -> float:
+	return pow(DEEP_BITE, depth())
+
+
+static func sure() -> float:
+	return minf(DEEP_SURE * depth(), DEEP_SURE_MOST)
 
 
 static func hp() -> float:

@@ -182,7 +182,7 @@ func _cast_chh_samyeon() -> void:
 ## 이천혜의 스킨은 동작 그림에서 뛰어오르고, 다른 모습은 몸을 들어 올린다.
 func _leap() -> void:
 	var hero := _player.hero
-	if hero.costume == Cheonhye.ID and not _is_copy:
+	if Skins.base(hero.costume) == Cheonhye.ID and not _is_copy:
 		return
 	var tween := hero.create_tween()
 	tween.tween_property(hero, "position:y", -74.0, Balance.CHH_SKY_WAIT * 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)

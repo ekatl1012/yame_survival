@@ -517,7 +517,7 @@ func _heal_field() -> void:
 		else:
 			fighter.heal(amount)
 		if fighter.hp > before:
-			_effects.number(fighter.position + Vector2(0, -34), "+%d" % ceili(fighter.hp - before), HEALED)
+			_effects.number(fighter.position + Vector2(0, -34), "+" + Tally.short(ceilf(fighter.hp - before)), HEALED)
 
 
 # --- 기술 고르기 ---

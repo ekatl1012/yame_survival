@@ -91,10 +91,23 @@ static func ranked(dealt: Dictionary) -> Array:
 	return list
 
 
-## 큰 수는 만, 억으로 줄여 적는다.
-static func short(amount: float) -> String:
-	if amount >= 1e12:
-		return "%.1f조" % (amount / 1e12)
-	if amount >= 1e8:
-		return "%.1f억" % (amount / 1e8)
-	return "%.1f만" % (amount / 1e4) if amount >= 1e5 else str(roundi(amount))
+## 큰 수의 단위. 앞의 것의 만 배씩 커진다.
+const UNITS: Array[String] = ["만", "억", "조", "경", "해", "자", "양", "구", "간", "정", "재", "극", "항하사", "아승기", "나유타", "불가사의", "무량대수"]
+
+
+## 큰 수는 만, 억, 조, 경처럼 단위를 붙여 줄인다. from보다 작으면 그대로 적는다.
+static func short(amount: float, from := 1e5) -> String:
+	if is_nan(amount):
+		return "0"
+	if amount < from:
+		return str(roundi(amount))
+	if is_inf(amount):
+		return "무한"
+	var at := -1
+	while amount >= 9999.5 and at < UNITS.size() - 1: # 9999.5부터는 반올림하면 다음 단위가 된다.
+		amount /= 1e4
+		at += 1
+	if amount >= 9999.5: # 무량대수로도 모자라면 자릿수로
+		var zeros := floori(log(amount / 9.95) / log(10.0)) + 1 # 9.95부터는 반올림하면 한 자리가 는다.
+		return "%.1fe%d" % [amount / pow(10.0, zeros), zeros + 68]
+	return ("%.1f%s" if amount < 999.95 else "%.0f%s") % [amount, UNITS[at]] # 네 자리면 소수점을 떼어 짧게

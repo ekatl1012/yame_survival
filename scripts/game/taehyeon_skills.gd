@@ -65,7 +65,7 @@ func _cast_blood_bite() -> void:
 	var dealt := before - (0.0 if is_down else maxf(enemy.hp, 0.0))
 	if dealt > 0.0:
 		var healed := _player.taehyeon.bite(enemy, dealt, is_down, Balance.dog_stats(_game.wave).hp)
-		_game.effects.number(_player.position + Vector2(0, -30), "+%d" % maxi(roundi(healed), 1), BLOOD, 0.8, 24)
+		_game.effects.number(_player.position + Vector2(0, -30), "+" + Tally.short(maxf(healed, 1.0)), BLOOD, 0.8, 24)
 
 
 # --- 혈마법 ---

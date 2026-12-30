@@ -95,6 +95,8 @@ const LIST := {
 	"callisto_arcas": {"name": "칼리스토 - [ 아르카스 ]", "sheet": preload("res://assets/sprites/boss_callisto_arcas.png"), "frames": PEOPLE, "base": "callisto", "crown": 71, "face": Vector2(99, 66),
 		"lines": ["네. 인정할게요. 모두를 위한 예술 따위는 망상이였을 수도 있겠네요.", "그치만, 그건 이 세상의 모든 사람들에게 미감이 없기 때문이랍니다.", "...그쵸 요시히데? 당신이 재료가 된다면... 전 최고의 예술을 할 수 있어요"]},
 	"cheonhye": {"name": "이천혜", "sheet": preload("res://assets/sprites/boss_cheonhye.png"), "frames": PEOPLE},
+	"cheonhye_sea": {"name": "이천혜 - [ 해상전신 ]", "sheet": preload("res://assets/sprites/boss_cheonhye_sea.png"), "frames": PEOPLE, "base": "cheonhye",
+		"lines": ["그녀는 바다 위에서 절대 패배하지 않는다.", "그리고", "그녀가 있는 곳이 곧 바다일 것이다.", "\"...장전\""]},
 	"remiel": {"name": "레밀 레미엘", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": PEOPLE},
 	"remiel_erase": {"name": "레밀 레미엘 - [ 말살 ]", "sheet": preload("res://assets/sprites/boss_remiel_erase.png"), "frames": PEOPLE, "base": "remiel",
 		"lines": ["어버이시여.", "이것은, 어버이를 위한 장례입니다.", "어버이를 죽게 만든 모든 것들에게,", "공평한 죽음을."]},

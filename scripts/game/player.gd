@@ -88,6 +88,7 @@ var _motion_left := 0.0 ## 쿨타임 없이 쓴 스킬의 동작이 끝날 때�
 var charmed_left := 0.0 ## 매료에 홀린 시간(초)
 var _charmed_by: Node2D
 var _recovery_left := 0.0 ## 이번 공격으로 리커버리 프로텍트가 더 회복할 수 있는 양
+var _gear_left := 0.0 ## 장비로 더 회복할 수 있는 체력. 공격할 때마다 새로 정해진다.
 var _bleed := 0.0
 var _bleed_left := 0.0
 var floor_cap := 0.0 ## 바닥에 남은 불과 얼룩, 몹의 공격 한 번이 깎는 체력의 한도. 웨이브마다 Game이 정하고, 0이면 한도가 없다.
@@ -337,15 +338,16 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		if attacker:
 			unru.on_evade(attacker, "")
 		return false
-	if attacker and damyeon.foresees(attacker):
+	var pierces := attacker != null and not attacker.is_boss and randf() < Ember.sure() # 저절로 피하거나 막는 효과를 뚫는다.
+	if attacker and not pierces and damyeon.foresees(attacker):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
-	if attacker and amount > 0.0 and rin.deceives():
+	if attacker and not pierces and amount > 0.0 and rin.deceives():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		valentina.on_avoid()
 		return false
-	if attacker and amount > 0.0 and sienaid.dodges():
+	if attacker and not pierces and amount > 0.0 and sienaid.dodges():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
@@ -353,19 +355,19 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
-	if attacker and amount > 0.0 and cheonhye.dodges():
+	if attacker and not pierces and amount > 0.0 and cheonhye.dodges():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
-	if attacker and amount > 0.0 and riche.dodges():
+	if attacker and not pierces and amount > 0.0 and riche.dodges():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
-	if attacker and amount > 0.0 and mable.dodges(attacker):
+	if attacker and (not pierces or mable.parry_left > 0.0) and amount > 0.0 and mable.dodges(attacker):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
-	if attacker and (pilhyeon.blocks() or seonghyeon.blocks()):
+	if attacker and not pierces and (pilhyeon.blocks() or seonghyeon.blocks()):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		valentina.on_avoid()
 		return false
@@ -377,12 +379,12 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0)
 	if is_staggered():
 		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
-	if attacker and office.swan_blocks():
+	if attacker and not pierces and office.swan_blocks():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		valentina.on_avoid()
 		reflected.emit(amount, attacker)
 		return true
-	if attacker and amount > 0.0 and valentina.foresees():
+	if attacker and not pierces and amount > 0.0 and valentina.foresees():
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
@@ -418,7 +420,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 			sila.on_shielded()
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		return true
-	if attacker and pilhyeon.glimpsed(amount):
+	if attacker and not pierces and pilhyeon.glimpsed(amount):
 		_invincible = Balance.HIT_INVINCIBLE_TIME
 		unru.on_evade(attacker, "")
 		return false
@@ -1101,6 +1103,7 @@ func key_power(skill: String) -> float:
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
 func ready_leech() -> void:
 	_recovery_left = stats.max_hp() * Balance.RECOVERY_CAP
+	_gear_left = stats.max_hp() * Balance.GEAR_LEECH_CAP
 	riche.ready()
 	callisto.ready()
 	cheonhye.on_used()
@@ -1116,6 +1119,16 @@ func recover(dealt: float) -> void:
 		_recovery_left -= amount
 		heal(amount)
 	siren.sip(dealt)
+
+
+## 장비의 "준 피해만큼 회복". 100웨이브를 넘기면 피해가 끝없이 커지므로 한 번에 회복하는 양에 한도를 둔다.
+func gear_leech(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	if Ember.depth() > 0:
+		amount = minf(amount, _gear_left)
+		_gear_left -= amount
+	heal(amount)
 
 
 ## 이번 웨이브가 시작된 뒤 지난 시간(초)

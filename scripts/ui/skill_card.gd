@@ -91,7 +91,7 @@ func _init(player: Player, new_star: Dictionary, is_offer := false) -> void:
 	var lines: Array[String] = []
 	if star.has("space"):
 		var bounds := player.stats.strike_range(star.space)
-		lines.append("피해 %d~%d" % [maxi(roundi(bounds[0]), 1), roundi(bounds[1])])
+		lines.append("피해 %s~%s" % [Tally.short(maxf(bounds[0], 1.0)), Tally.short(bounds[1])])
 		lines.append("쿨타임 %s초" % _short(Balance.STRIKE_COOLDOWN[star.space]))
 	elif star.has("skill"):
 		lines.append(info.get("card_cost", "MP %s" % _short(info.mp)))

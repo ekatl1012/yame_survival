@@ -104,7 +104,7 @@ func _init(kind: String, wave: int) -> void:
 
 
 func status() -> String:
-	return "정신 피해 %d" % roundi(mind) if mind > 0.0 else ""
+	return "정신 피해 " + Tally.short(mind) if mind > 0.0 else ""
 
 
 func resist(_is_magic: bool) -> float:
@@ -445,7 +445,7 @@ func _step_trance(delta: float) -> void:
 	else:
 		mind += randi_range(1, 100)
 		_effects.play("mind", _player.position + Vector2(0, -12))
-		_effects.number(_player.position + Vector2(0, -30), "정신 피해 %d" % roundi(mind), PilhyeonSkills.DREAD_COLOR, 0.9)
+		_effects.number(_player.position + Vector2(0, -30), "정신 피해 " + Tally.short(mind), PilhyeonSkills.DREAD_COLOR, 0.9)
 		if mind >= MIND_MAX:
 			mind = 0.0
 			_player.stagger()

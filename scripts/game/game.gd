@@ -88,7 +88,7 @@ var _find := Vector2.INF ## 보스 리케에게 알린, 바닥에 떨어진 아�
 var _find_wait := 0.0
 var _hud := Hud.new()
 var _screens := CanvasLayer.new()
-var song := SkinSong.new(self) ## 스킨의 노래
+var song := SkinSong.new(self) ## 스킨과 보스의 노래
 var _emotes := EmoteView.new(self)
 var _honors := HonorView.new(self) ## 머리 위에 띄운 업적명
 var _watch_bar := WatchBar.new() ## 관전하는 동안 뜨는 이름과 화살표 버튼
@@ -132,6 +132,7 @@ var _stood := {} ## 나와 아군이 지난 프레임에 선 자리
 var _shore := Shore.new() ## 테라기담 1 테마의 바닷가
 var _has_quit := false ## 지금 스스로 쓰러지는 중인지. 누구에게 쓰러진 것으로 치지 않는다.
 var _is_cleared := false ## 시련을 끝까지 깼는지
+var _fell_at_sea := false ## 마지막 보스가 쓰러질 때 내가 바다 위에 있었는지. 보스의 방과 보스가 만든 바다는 곧 사라져서 그때 적어 둔다.
 var _is_felling := false ## 세계수가 무너지고 있는지
 var _checkpoint := {} ## 웨이브를 시작하던 때의 저장. 보스와 싸우다 나가면 이것을 남긴다.
 var _is_theme_set := false ## 저장한 판을 웨이브의 처음부터 잇는다. 테마를 새로 정하지 않는다.
@@ -174,6 +175,8 @@ func _ready() -> void:
 	effects.mimic = mimic
 	effects.summons = summons
 	effects.enemies = enemies
+	effects.clear_view = ClearView.new(player, enemies, danger)
+	effects.add_child(effects.clear_view)
 	player.allies = summons
 	_screens.layer = 10
 	_camera.position_smoothing_enabled = true
@@ -235,7 +238,7 @@ func _ready() -> void:
 	player.reflected.connect(_on_reflect, CONNECT_DEFERRED)
 	player.hurt.connect(_veil.show_hurt)
 	player.staggered.connect(_on_stagger)
-	player.warmed.connect(func(amount): note("+%d" % maxi(roundi(amount), 1), SPARK_COLOR))
+	player.warmed.connect(func(amount): note("+" + Tally.short(maxf(amount, 1.0)), SPARK_COLOR))
 	player.castled.connect(_on_castling)
 	player.shattered.connect(func(): note("파편 -%d" % Balance.SHARD_COST))
 	player.matched.connect(func(): note("성냥개비"))
@@ -737,6 +740,7 @@ func _update_sight(delta: float) -> void:
 			player.fastest_enemy = maxf(player.fastest_enemy, enemy.speed)
 		enemy.revealed = is_deep and enemy.ill("watched") > 0.0
 		enemy.modulate.a = 1.0 if enemy.always_seen or enemy.revealed else 1.0 - smoothstep(_sight - 8.0, _sight + 6.0, distance)
+	effects.clear_view.step(delta)
 
 
 # --- 웨이브 ---
@@ -1115,6 +1119,10 @@ func make_enemy(kind: String, at: Vector2) -> Enemy:
 		Trials.toughen(enemy, wave)
 	elif _theme in ["chess", "office"]:
 		enemy.damage *= Balance.CHESS_DAMAGE
+	var first := Balance.first_theme(_theme, wave)
+	enemy.hp *= first.get("hp", 1.0)
+	enemy.max_hp *= first.get("hp", 1.0)
+	enemy.damage *= first.get("damage", 1.0)
 	Ember.toughen(enemy)
 	if enemy is Seaborn:
 		enemy.codex.append(enemy.family)
@@ -1554,6 +1562,8 @@ func _finish_wave() -> void:
 	if Practice.is_on():
 		_finish_practice()
 		return
+	if not player.dead:
+		Sfx.play("clear")
 	var raised := player.finish_wave(wave)
 	if not player.dead:
 		player.heal_all(Balance.WAVE_HEAL + player.stats.perk("rest") + player.inventory.effect("rest"))
@@ -1653,11 +1663,18 @@ func _offer_cards() -> void:
 	_open(cards)
 
 
+## 이천혜의 스킨을 입고 바다 위에서 시련을 깼으면 업적을 이룬다.
+func _check_sea_trial() -> void:
+	if Skins.base(player.hero.skin()) == Cheonhye.ID and (_fell_at_sea or cheonhye_skills.is_sea(player.position)):
+		SaveData.do_deed("trial_sea")
+
+
 ## 시련을 끝까지 깼다. 보상은 저장 파일에 쌓인다.
 func _clear_trial() -> void:
 	var trial := Trials.find(Waves.trial)
 	_is_cleared = true
 	SaveData.add_trial(trial.id, Trials.level())
+	_check_sea_trial()
 	_drop_save()
 	_hud.banner(Trials.title(trial), "클리어")
 	if coop:
@@ -1727,6 +1744,7 @@ func _start_boss() -> void:
 		_gather_in()
 	player.seonghyeon.on_boss()
 	_show_ground()
+	_settle_in()
 	for id in _boss_kind.split("+"):
 		SaveData.meet("boss", id)
 	if _boss_kind == "queen":
@@ -1758,11 +1776,25 @@ func _gather_in() -> void:
 			fighter.position = area.position + area.size * Vector2(0.5, 0.4) + Vector2(ids.find(Party.now.me()) * 36.0 - 54.0, 20.0)
 
 
+## 무대 밖이나 벽 앞의 구조물 속에 있던 나와 아군을 안쪽의 빈 자리에 세운다.
+## 지난 프레임의 자리도 잊는다. 그 자리가 무대 밖이면, 구조물에 막힐 때마다 밖으로 되돌아가 가장자리에 낀다.
+func _settle_in() -> void:
+	_keep_inside()
+	for fighter in _fighters():
+		fighter.position = _scenery.push_out(fighter.position, fighter == player and _is_iron_hand())
+	_stood.clear()
+
+
 ## 싸움터 밖으로 나가지 못한다.
 func _keep_inside() -> void:
 	var area := board.area().grow(-4)
 	for fighter in _fighters():
 		fighter.position = fighter.position.clamp(area.position, area.end)
+
+
+## 지금 싸우는 보스의 이름(id, 둘이 함께면 +로 이은 것). 보스전이 아니면 빈 문자열
+func fought() -> String:
+	return _boss_kind if board.bounds.has_area() and boss else ""
 
 
 ## 지금 싸우는 보스들. 둘이 함께 나오면 두 명이다.
@@ -2030,6 +2062,7 @@ func _on_boss_fallen(player_hit := false) -> void:
 	if boss == null:
 		return
 	var body := boss
+	_fell_at_sea = cheonhye_skills.is_sea(player.position)
 	if coop and coop.is_host():
 		coop.raise_all()
 		if body is Queen:
@@ -2079,6 +2112,7 @@ func _on_boss_fallen(player_hit := false) -> void:
 	_is_stolen = false
 	if Waves.hidden != "": # 보통 플레이에서 뜬 시련도 시련이다.
 		_win_dice()
+		_check_sea_trial()
 	Waves.hidden = ""
 	_offer = ""
 	var found: Array[Dictionary] = []
@@ -2613,7 +2647,7 @@ static func _make_tree_mark() -> Enemy:
 func _bruise_tree(damage: float) -> void:
 	if _elvenheim.is_felled or not _elvenheim.visible:
 		return
-	effects.number(_elvenheim.tree + Vector2(0, -40) + _scatter(), str(roundi(damage)), Color("fff3d6"))
+	effects.number(_elvenheim.tree + Vector2(0, -40) + _scatter(), Tally.short(damage), Color("fff3d6"))
 	if damage < Balance.TREE_BLOW:
 		return
 	if coop:
@@ -2701,9 +2735,9 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		if behind:
 			var behind_hp := behind.hp
 			_hit(behind, behind.reduce(pierce), Vector2.ZERO, _scatter())
-			player.heal(pierce * leech)
+			player.gear_leech(pierce * leech)
 			player.recover(behind_hp - maxf(behind.hp, 0.0))
-	player.heal(damage * leech)
+	player.gear_leech(damage * leech)
 	player.terra.on_hit(minf(damage, maxf(enemy.hp, 0.0)), blow.has("skill"))
 	var was_bursting := enemy.ill("burst") > 0.0
 	var is_prey: bool = enemy.ills.hunted > 0 and blow.get("owner", "") == Valentina.ID
@@ -2839,7 +2873,7 @@ func extra_hit(enemy: Enemy, damage: float, color: Color) -> bool:
 		return false
 	if player.rei.is_cut("boost"):
 		damage = minf(damage, 1.0)
-	effects.number(enemy.position + _scatter(), str(maxi(roundi(damage), 1)), color, Effects.NUMBER_TIME, 24)
+	effects.damage(enemy, _scatter(), maxf(damage, 1.0), color, 24)
 	_repay(enemy, damage)
 	if not _strike(enemy, damage, Vector2.ZERO, false):
 		return false
@@ -2867,7 +2901,7 @@ func _step_repaid() -> void:
 	for who: Variant in due:
 		if is_instance_valid(who) and not who.dead and due[who] > 0.0:
 			who.take_sure_damage(due[who])
-			effects.number(who.position + Vector2(0, -30) + _scatter(), str(maxi(roundi(due[who]), 1)), REPAY_COLOR, Effects.NUMBER_TIME, 24)
+			effects.number(who.position + Vector2(0, -30) + _scatter(), Tally.short(maxf(due[who], 1.0)), REPAY_COLOR, Effects.NUMBER_TIME, 24)
 
 
 ## 출혈과 포자
@@ -2971,7 +3005,7 @@ func _hit(enemy: Enemy, damage: float, push: Vector2, note_at := Vector2.ZERO) -
 		return false
 	if player.rei.is_cut("boost"): # 강화 절단: 무엇으로 때리든 1이다.
 		damage = minf(damage, 1.0)
-	effects.number(enemy.position + note_at, str(roundi(damage)), Color("fff3d6"))
+	effects.damage(enemy, note_at, damage, Color("fff3d6"))
 	_repay(enemy, damage)
 	if not _strike(enemy, damage, push, true):
 		return false
@@ -3454,6 +3488,7 @@ func _on_ally_death(ally: Summon) -> void:
 
 
 func _on_xp(amount: int) -> void:
+	Sfx.play("xp")
 	_xp_rest += amount * (player.passive("xp") + Trials.bonus("xp") / 100.0 + (crossroad.gift("xp") if crossroad else 0.0))
 	var extra := int(_xp_rest) # 소수점은 다음 구슬로 넘긴다.
 	_xp_rest -= extra
@@ -3478,6 +3513,7 @@ func _on_melted(item: Dictionary) -> void:
 
 
 func _on_stagger() -> void:
+	Sfx.play("stagger")
 	note("흐트러짐")
 
 
@@ -4061,6 +4097,7 @@ func _close_screens() -> void:
 func make_record() -> Dictionary:
 	var s: PlayerStats = player.stats
 	return {
+		"version": Updater.current_version(),
 		"date": Time.get_datetime_string_from_system(false, true).left(16),
 		"wave": wave,
 		"trial": Waves.trial,
@@ -4078,6 +4115,7 @@ func make_record() -> Dictionary:
 		"totals": s.full(),
 		"effects": s.summary() + _hud.powers(),
 		"stars": player.techs.opened(),
+		"full": Feats.full_of(player.techs),
 		"cards": s.cards.duplicate(),
 		"look": player.look.duplicate(),
 		"equipment": player.inventory.equipment.duplicate(true),

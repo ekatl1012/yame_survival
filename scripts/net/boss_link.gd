@@ -403,7 +403,7 @@ func _rest_in(circle: HolyCircle) -> void:
 	var before := player.hp
 	player.heal(player.stats.max_hp() * Balance.PRIEST_FIELD_HEAL)
 	if player.hp > before:
-		_game.effects.number(player.position + Vector2(0, -34), "+%d" % ceili(player.hp - before), WernaPair.HEALED)
+		_game.effects.number(player.position + Vector2(0, -34), "+" + Tally.short(ceilf(player.hp - before)), WernaPair.HEALED)
 
 
 func take_signal(i: int, name: String, args: Array) -> void:

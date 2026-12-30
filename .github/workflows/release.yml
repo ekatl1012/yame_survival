@@ -54,12 +54,13 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates build
           ln -s ~/godot/templates ~/.local/share/godot/export_templates/"${GODOT/-/.}"
           sed -i "s/^config\/version=.*/config\/version=\"$VERSION\"/" project.godot
+          bash tools/songs.sh # 노래는 pck에 넣지 않고 따로 올린다.
           ~/godot/godot --headless --path . --export-release Windows build/YAME_SURVIVAL.exe
           test -s build/YAME_SURVIVAL.exe && test -s build/YAME_SURVIVAL.pck
 
       - name: 켜지는지 확인하고, 그동안 압축하기 # 확인에서 걸리면 배포하지 않는다.
         run: |
-          (cd build && zip -q -6 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck) &
+          (cd build && zip -q -6 YAME_SURVIVAL.zip YAME_SURVIVAL.exe YAME_SURVIVAL.pck songs/*.ogg) &
           packing=$!
           cd "$RUNNER_TEMP"
           for scene in boot game; do
@@ -79,5 +80,5 @@ jobs:
           engine="${GODOT%-stable}"; [[ "$engine" == *.*.* ]] || engine="$engine.0"
           printf '{"version":"%s","engine":"%s","size":%s,"sha256":"%s"}\n' "$VERSION" "$engine" \
             "$(stat -c %s YAME_SURVIVAL.pck)" "$(sha256sum YAME_SURVIVAL.pck | cut -d' ' -f1)" > version.json
-          gh release create "v$VERSION" YAME_SURVIVAL.zip YAME_SURVIVAL.pck version.json \
+          gh release create "v$VERSION" YAME_SURVIVAL.zip YAME_SURVIVAL.pck version.json songs/*.ogg \
             --target "$GITHUB_SHA" --title "YAME_SURVIVAL $VERSION" --generate-notes

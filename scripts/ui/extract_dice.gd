@@ -130,7 +130,10 @@ func _split(points: int, count: int, at: Vector2, step: float) -> Array:
 
 func _process(delta: float) -> void:
 	var was_rolling := _time < _end
+	var was_still := _time < GRIND + GATHER
 	_time += delta
+	if was_still and was_rolling and _time >= GRIND + GATHER:
+		Sfx.play("dice")
 	if was_rolling and _time >= _end:
 		_finish()
 	_canvas.queue_redraw()

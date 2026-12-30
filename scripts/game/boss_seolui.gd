@@ -330,7 +330,7 @@ func _step_breath(delta: float) -> void:
 		recover(max_hp * BREATH_HEAL)
 		_motion.land()
 		_effects.play("breathe", position + CHEST)
-		_effects.number(position + Vector2(0, -34), "+%d" % ceili(max_hp * BREATH_HEAL), Color("8fe08a"))
+		_effects.number(position + Vector2(0, -34), "+" + Tally.short(ceilf(max_hp * BREATH_HEAL)), Color("8fe08a"))
 
 
 func _break_breath() -> void:

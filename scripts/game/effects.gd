@@ -102,6 +102,12 @@ const HUNTED := preload("res://assets/ui/ill_hunted.png")
 const BLOCKED := preload("res://assets/ui/ill_blocked.png")
 const PLANTED := preload("res://assets/ui/planted_egg.png")
 
+const CALM_NUMBERS := 10 ## 피해량 숫자가 이보다 많이 떠 있으면 같은 적의 것을 더해서 보여준다.
+const MOST_NUMBERS := 16 ## 한꺼번에 띄우는 피해량 숫자의 수. 넘으면 작은 것부터 거둔다.
+const SUM_TIME := 0.3 ## 뜬 지 이만큼(초)이 안 된 숫자에만 더한다.
+const VEILED := 0.3 ## 붐빌 때 내 캐릭터를 덮는 숫자의 짙기
+
+var clear_view: ClearView
 var _numbers: Array[Dictionary] = []
 var _busy := false ## 지난 프레임에 그린 것이 있다. 마지막에 한 번 지워야 한다.
 
@@ -316,6 +322,29 @@ func shatter(at: Vector2) -> void:
 	glass.emitting = true
 
 
+## 적이 받은 피해량. 붐비면 같은 적의 것은 더하고, 큰 것만 남긴다.
+func damage(enemy: Enemy, offset: Vector2, amount: float, color: Color, font_size := 32) -> void:
+	var at := enemy.position + offset
+	if tells_numbers:
+		_tell("number", [at, Tally.short(amount), color, NUMBER_TIME, font_size])
+	var shown := _numbers.filter(func(n): return n.has("amount"))
+	if shown.size() >= CALM_NUMBERS:
+		for n: Dictionary in shown:
+			if n.who == enemy.get_instance_id() and n.age < SUM_TIME:
+				if amount > n.amount:
+					n.color = color
+				n.size = maxi(n.size, font_size)
+				n.amount += amount
+				n.text = Tally.short(n.amount)
+				return
+	if shown.size() >= MOST_NUMBERS:
+		var least: Dictionary = shown.reduce(func(a, b): return a if a.amount <= b.amount else b)
+		if amount <= least.amount:
+			return
+		_numbers.erase(least)
+	_numbers.append({"pos": at, "text": Tally.short(amount), "color": color, "age": 0.0, "time": NUMBER_TIME, "size": font_size, "who": enemy.get_instance_id(), "amount": amount})
+
+
 func number(at: Vector2, text: String, color: Color, time := NUMBER_TIME, font_size := 32) -> void:
 	if tells_numbers:
 		_tell("number", [at, text, color, time, font_size])
@@ -354,10 +383,12 @@ func _draw() -> void:
 	for ally in summons:
 		_draw_ally(ally)
 	_draw_wounds()
+	var body := clear_view.body_rect().grow(4.0) if clear_view and clear_view.is_crowded else Rect2()
 	for n in _numbers:
 		var t: float = n.age / n.time
 		var pop := 1.0 + 0.5 * maxf(1.0 - t * 6.0, 0.0)
-		_draw_text(n.pos + Vector2(0, -18.0 - 14.0 * t), n.text, n.size, n.color, pop)
+		var at: Vector2 = n.pos + Vector2(0, -18.0 - 14.0 * t)
+		_draw_text(at, n.text, n.size, n.color, pop, VEILED if n.has("amount") and body.has_point(at) else 1.0)
 	if _counting():
 		_draw_text(player.position + Vector2(0, 13), "MP %d" % ceili(player.mp) if player.luna.is_holding else "%.1f" % player.stagger_left, 24, UiKit.GOLD)
 
@@ -369,7 +400,7 @@ func _draw_shield() -> void:
 	for i in 40:
 		var at := center + Vector2.from_angle(TAU * i / 40.0) * Vector2(15, 18)
 		draw_rect(Rect2(at.round(), Vector2(1, 1) * (2.0 if i % 5 == 0 else 1.0)), Color("9fd0f0"))
-	_draw_text(center + Vector2(0, -21), str(ceili(_guarding())), 24, Color("9fd0f0"))
+	_draw_text(center + Vector2(0, -21), Tally.short(ceilf(_guarding())), 24, Color("9fd0f0"))
 
 
 ## 상태 이상: 적의 머리 위에 색이 다른 작은 점으로 보여준다. 죄와 매혹은 쌓인 수만큼 점이 늘어난다.
@@ -442,7 +473,7 @@ func _draw_ills(enemy: Enemy) -> void:
 		var middle := (enemy.position + Vector2(0, -enemy.height() * 0.45)).round()
 		draw_texture_rect_region(SCAR, Rect2(middle - Vector2(12, 12), Vector2(24, 24)), Rect2(96, 0, 24, 24))
 	if player.passive("king") > 0.0 and not SaveData.hides_hp and not enemy.is_thing:
-		_draw_text(enemy.position + Vector2(0, 11), str(maxi(ceili(enemy.hp), 1)), 24, Color("ffe9a8"))
+		_draw_text(enemy.position + Vector2(0, 11), Tally.short(maxf(ceilf(enemy.hp), 1.0)), 24, Color("ffe9a8"))
 	draw_set_transform(Vector2.ZERO)
 	var top := enemy.position + Vector2(0, -enemy.height() - 15.0)
 	var icons: Array[Texture2D] = [] # 레이가 남긴 것은 작은 그림으로
@@ -559,7 +590,7 @@ const LINES_MOST := 300
 
 
 ## 카메라가 확대하므로 글자는 크게 그린 뒤 줄여서 선명하게 한다.
-func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 1.0) -> void:
+func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 1.0, depth := 1.0) -> void:
 	var font := UiKit.BOLD if font_size >= 32 else UiKit.REGULAR
 	var key := "%d %s" % [font_size, text]
 	var line: TextLine = _lines.get(key)
@@ -573,5 +604,5 @@ func _draw_text(at: Vector2, text: String, font_size: int, color: Color, pop := 
 		_lines[key] = line
 	draw_set_transform(at, 0.0, Vector2.ONE * pop / Balance.BASE_ZOOM)
 	var corner := Vector2(-400, -line.get_line_ascent())
-	line.draw_outline(get_canvas_item(), corner, 12, UiKit.NIGHT)
-	line.draw(get_canvas_item(), corner, color)
+	line.draw_outline(get_canvas_item(), corner, 12, Color(UiKit.NIGHT, depth))
+	line.draw(get_canvas_item(), corner, Color(color, color.a * depth))

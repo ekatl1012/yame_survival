@@ -579,7 +579,7 @@ func _exist() -> void:
 			if fighter is Player and not fed[0]:
 				fed[0] = true
 				var healed := recover(max_hp * Balance.REMI_BOSS_EXIST_HEAL)
-				_effects.number(at + Vector2(0, -50), "+%d" % ceili(healed), WernaPair.HEALED))
+				_effects.number(at + Vector2(0, -50), "+" + Tally.short(ceilf(healed)), WernaPair.HEALED))
 
 
 # --- 가족의 시련 ---

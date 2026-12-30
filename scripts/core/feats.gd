@@ -122,6 +122,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "stars_taedok", "name": "쌓은 설화와 이야기, 그것들이 너가 되는 것.", "task": "한 판에 태독시의 별 전부 열기", "stars": "taedok"},
 	{"id": "stars_all", "name": "우리의 TRPG", "task": "한 판에 모든 테크의 모든 별 전부 열기", "stars": "all", "fate": 1},
 	{"id": "hell_true", "name": "영원불멸의 지옥도", "task": "업적 \"1구 7,045간 9,505자 1,221해 7,489경\"과 \"인간승리\" 달성", "deeds": ["quit_life", "fall_300"], "who": "taehyeon", "skin_gift": "taehyeon_hell"},
+	{"id": "trial_sea", "name": "이곳이 나의 바다이니", "task": "이천혜 스킨을 장착한 채로 바다 위에서 시련 클리어", "deed": "trial_sea", "who": "cheonhye", "secret": true, "skin_gift": "cheonhye_sea"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}
@@ -242,21 +243,40 @@ static func has_stars(feat: Dictionary, techs: TechTree) -> bool:
 	return _has_all(feat, techs.opened().size(), techs.has)
 
 
+## 별을 모두 연 갈래들(업적의 stars). 전적에 함께 적어, 나중에 별이 더해져도 그때 다 연 것으로 남긴다.
+static func full_of(techs: TechTree) -> Array:
+	return LIST.filter(func(feat): return has_stars(feat, techs)).map(func(feat): return feat.stars)
+
+
 ## 업적이 생기기 전에 저장한 프로필에 "인간승리"를 이룬 판이 있는지
 static func has_old_fall() -> bool:
 	return SaveData.records.any(func(record):
 		var wave := int(record.get("wave", 0))
 		if wave < TRIUMPH_WAVE or wave > SaveData.best_wave or record.get("trial", "") != "" or record.get("play", "") != "": # 최고 웨이브로 남은 판만
 			return false
-		var date := str(record.get("date", ""))
-		return date.length() == 16 and Time.get_unix_time_from_datetime_string(date + ":00") - int(Time.get_time_zone_from_system().bias) * 60 < QUIT_SINCE)
+		return _saved_at(record) < QUIT_SINCE)
 
 
-## 업적이 생기기 전에 저장한 프로필 가운데 그 업적의 별을 모두 연 것이 있는지. 게임을 켤 때만 본다.
+## 저장한 프로필 가운데, 저장하던 때에 있던 그 업적의 별을 모두 연 것이 있는지. 게임을 켤 때만 본다.
 static func has_old_stars(feat: Dictionary) -> bool:
 	return feat.has("stars") and SaveData.records.any(func(record):
+		if record.get("full") is Array:
+			return feat.stars in record.full
 		var opened = record.get("stars")
-		return opened is Array and _has_all(feat, opened.size(), opened.has))
+		if not opened is Array or opened.is_empty():
+			return false
+		var saved := _saved_at(record)
+		var later := [] # 저장한 뒤에 더해진 별
+		for step: Array in Techs.ADDED:
+			if saved < Time.get_unix_time_from_datetime_string(step[0] + ":00"):
+				later.append_array(step[1])
+		return _has_all(feat, opened.size() + later.size(), func(id): return id in opened or id in later))
+
+
+## 전적을 저장한 때(유닉스 시각). 전적에는 그 컴퓨터의 시각으로 적혀 있다. 모르면 INF
+static func _saved_at(record: Dictionary) -> float:
+	var date := str(record.get("date", ""))
+	return Time.get_unix_time_from_datetime_string(date + ":00") - int(Time.get_time_zone_from_system().bias) * 60.0 if date.length() == 16 else INF
 
 
 static func _has_all(feat: Dictionary, count: int, has: Callable) -> bool:

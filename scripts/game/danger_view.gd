@@ -26,10 +26,10 @@ func _draw() -> void:
 	for hand in _danger.moving:
 		if hand.shape:
 			_draw_rows(hand.shape.rows(), Color(RED, 0.35 if hand.warned else 0.7))
-			if _danger.is_rimmed:
+			if _is_rimmed():
 				_draw_rows(hand.shape.rim(), Color(RIM, 0.8))
 		else:
-			if _danger.is_rimmed:
+			if _is_rimmed():
 				_draw_rows(DangerShape.circle(hand.center, hand.radius).rim(), Color(RIM, 0.8))
 			_draw_disc(hand.center, hand.radius, Color(RED, 0.22))
 			_draw_disc(hand.center, hand.radius - 2.0, Color(RED, 0.2))
@@ -51,22 +51,26 @@ func _draw_zone(zone: Dictionary, progress: float) -> void:
 		draw_rect(rect, Color(RED, 0.3))
 		var half := (rect.size / 2.0 * progress).round()
 		draw_rect(Rect2(rect.get_center() - half, half * 2.0), Color(RED, 0.35))
-		_draw_frame(rect, RIM if _danger.is_rimmed else RED)
+		_draw_frame(rect, RIM if _is_rimmed() else RED)
 	if zone.shape:
 		var depth := 0.4 if zone.get("faint", false) else 1.0
 		_draw_rows(zone.shape.rows(), Color(RED, 0.38 * depth))
 		_draw_rows(zone.shape.rows(progress), Color(RED, 0.45 * depth))
-		if _danger.is_rimmed:
+		if _is_rimmed():
 			_draw_rows(zone.shape.rim(), Color(RIM, 0.8 * depth))
 	if zone.radius > 0.0:
 		_draw_disc(zone.center, zone.radius + 1.0, RED)
 		_draw_disc(zone.center, zone.radius, Color("5c1a18"))
 		_draw_disc(zone.center, zone.radius * progress, Color(RED, 0.8))
-		if _danger.is_rimmed:
+		if _is_rimmed():
 			_draw_rows(zone.get_or_add("rim", DangerShape.circle(zone.center.round(), zone.radius + 1.0).rim()), Color(RIM, 0.8))
 	for cell: Vector2i in zone.safe:
 		_draw_frame(Board.rect(cell).grow(-1), SAFE)
 		_draw_frame(Board.rect(cell).grow(-3), SAFE)
+
+
+func _is_rimmed() -> bool:
+	return _danger.is_rimmed or _danger.is_crowded
 
 
 func _draw_rows(rows: Array[Rect2], color: Color) -> void:
