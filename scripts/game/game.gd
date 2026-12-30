@@ -3543,7 +3543,7 @@ func _on_xp(amount: int) -> void:
 
 func _on_item(item: Dictionary) -> void:
 	player.inventory.add(item)
-	if item.grade >= 4: # 리케 스킨은 귀한 것을 얻으면 자랑한다.
+	if item.grade >= 3: # 리케 스킨은 귀한 것을 얻으면 자랑한다.
 		player.hero.boast(item.get("id", ""))
 	effects.number(player.position + Vector2(0, -16), Items.title(item), Items.color(item), ITEM_NOTE_TIME, 24)
 

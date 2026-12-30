@@ -68,6 +68,7 @@ const SHEETS := {
 	"contract_ao": [12, 0.5], "contract_aka": [12, 0.6], "wings_glory": [10, 0.6],
 	"spark": [7, 0.4], "refraction": [7, 0.4], "train": [2, 0.45], "swan": [4, 0.5],
 	"hell_lance": [7, 0.3], "hell_sweep": [7, 0.32], "hell_dash": [6, 0.26], "hell_bite": [7, 0.36], "hell_spill": [6, 0.34], "hell_thorn": [8, 0.45], "hell_chain": [8, 0.45], "hell_spear": [8, 0.42], "hell_veil": [8, 0.5], "hell_burst": [7, 0.4], "hell_charge": [8, 0.45], "hell_allure": [8, 0.7], "hell_feather": [2, 0.35],
+	"yellow_kynee": [8, 0.75],
 }
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상

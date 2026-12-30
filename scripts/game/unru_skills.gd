@@ -72,7 +72,7 @@ func _cast_kynee() -> void:
 func hide_player(time: float) -> void:
 	decoy.position = _player.position
 	_player.unru.hidden_left = time
-	_game.effects.play_behind("kynee", _player.position + Vector2(0, -HeroSprite.EYE_HEIGHT))
+	_game.effects.play_behind(_player.hero.fx("kynee"), _player.position + Vector2(0, -(YellowEye.HEIGHT if _player.hero.costume == YellowEye.ID else HeroSprite.EYE_HEIGHT)))
 
 
 ## 흘겨본 감각: 피했던 공격의 모양을 되살린다.

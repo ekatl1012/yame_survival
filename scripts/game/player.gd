@@ -256,6 +256,7 @@ func _process(delta: float) -> void:
 	for skill: String in _skill_waits:
 		_skill_waits[skill] = maxf(_skill_waits[skill] - rest, 0.0)
 	hero.modulate.a = 0.3 if is_hidden() else 1.0
+	hero.set_veiled(is_hidden())
 
 
 ## 플레임은 누르고 있는 동안 MP를 쓰며 계속 나가고, 끄면 쿨타임이 지나야 다시 켤 수 있다.

@@ -116,6 +116,7 @@ func _process(delta: float) -> void:
 	_invincible = maxf(_invincible - delta, 0.0)
 	hero.set_tint(HURT_COLOR if _invincible > 0.0 else STUN_COLOR if has_flag("stunned") else Color.WHITE)
 	hero.modulate.a = _alpha
+	hero.set_veiled(has_flag("hidden"))
 	hero.animate(facing, has_flag("moving"), delta)
 
 

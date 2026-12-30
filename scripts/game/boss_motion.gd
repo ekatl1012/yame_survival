@@ -46,6 +46,7 @@ const ROWS := {
 	"yehyeon": ["cut", "stab", "flame", "verdict", "time", "rampage", "rampage2", "butcher", "rage", "advent", "myeol", "sal"],
 	"mable": ["cut", "cut2", "parry", "stab", "hide", "rise", "shred", "shred2", "awe"],
 	"riche": ["smash", "sweep", "pendant", "pendant2", "knowledge", "kynee", "daze", "boast"],
+	"riche_yellow": ["smash", "sweep", "pendant", "pendant2", "knowledge", "kynee", "daze", "boast", "shut"],
 	"callisto": ["dissect", "rib", "bathe", "melody", "melody2", "melody3", "summon", "closing"],
 	"cheonhye": ["cut", "cut2", "song", "fleet", "dash", "three", "three2", "three3", "pacheon", "sky", "daze"],
 	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
@@ -74,6 +75,7 @@ enum Stage { NONE, WIND, HIT, REST, PLAY }
 var moves: Array[String] = [] ## 그림의 줄 순서대로 적은 동작의 이름
 var hold_time := HOLD
 var rest_step := REST_STEP
+var rest_move := "" ## 마지막 줄 대신 걷고 서는 데 쓰는 줄. 비어 있으면 마지막 줄
 
 var _stage := Stage.NONE
 var _is_plain := false ## 휘두르는 장면에 그려진 칼빛, 빛줄기, 창을 건너뛰고 곧바로 휘두른 자세가 된다. 겨눈 방향으로 따로 그리는 기술에 쓴다.
@@ -149,6 +151,11 @@ func is_acting() -> bool:
 	return _stage != Stage.NONE
 
 
+## 지금 보이는 동작의 이름. 걷거나 서 있으면 빈 문자열
+func move_name() -> String:
+	return moves[_row] if is_acting() and _row < moves.size() else ""
+
+
 func step(delta: float, is_walking: bool) -> void:
 	_time += delta
 	_idle += delta
@@ -175,6 +182,6 @@ func step(delta: float, is_walking: bool) -> void:
 			var part := pingpong(_time / _wind, 1.0) if _is_swaying else minf(_time / _wind, 1.0)
 			column = mini(_first + int(part * (COLUMNS - _first)), COLUMNS - 1)
 	if _stage == Stage.NONE:
-		_row = moves.size()
+		_row = moves.size() if rest_move.is_empty() else moves.find(rest_move)
 		column = int(_idle / WALK_STEP) % WALK_FRAMES if is_walking else WALK_FRAMES + int(_idle / BREATH_STEP) % BREATH_FRAMES
 	frame_coords = Vector2i(column, _row)

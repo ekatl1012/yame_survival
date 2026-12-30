@@ -11,6 +11,8 @@ signal hid ## 리케 옐바냐ㅡ퀴네에: 맞는 순간 숨는다.
 signal burst(at: Vector2) ## 가짜를 건드려 터졌다.
 
 const ID := "riche"
+const FEAT_ITEMS := 5
+const FEAT_STAT := 0.3
 const LIGHT := Color("e8b23c")
 const KEYS: Array[String] = ["skill_q", "skill_e", "skill_r"]
 const LETTERS := {"skill_q": "Q", "skill_e": "E", "skill_r": "R"}
@@ -225,6 +227,7 @@ func _snatch(is_trial: bool) -> String:
 	var item: Dictionary = picks.pick_random()
 	loot.append({"item": item, "slot": _p.inventory.lose(item)})
 	noted.emit("빼앗김: " + item.name)
+	_count_losses()
 	return item.get("id", "")
 
 
@@ -244,11 +247,19 @@ func _drain(is_trial: bool) -> int:
 	if amount <= 0:
 		return 0
 	stolen[stat] = stolen.get(stat, 0) + amount
+	_count_losses()
 	_weigh()
 	if stat == "vit":
 		_spill()
 	noted.emit("%s -%d" % [PlayerStats.NAMES[stat], amount])
 	return amount
+
+
+## 업적 "오히려 더한 지랄을 막았던 걸 지도?": 한 싸움에서 스탯 하나를 30%까지, 또는 아이템을 다섯 개 이상 빼앗겼다.
+## 다인전의 한도가 30%를 내림한 값이라 여기서도 내려서 견준다.
+func _count_losses() -> void:
+	if loot.size() >= FEAT_ITEMS or stolen.keys().any(func(stat): return stolen[stat] >= maxi(floori(_first.get(stat, 1e9) * FEAT_STAT), 1)):
+		SaveData.do_deed("robbed_riche")
 
 
 ## 가방의 칸이 줄어, 나중에 얻은 것부터 바닥에 쏟아진다. 잠근 것은 마지막까지 남는다.
@@ -275,6 +286,7 @@ func pick_up(at: Vector2) -> void:
 func keep(item: Dictionary) -> void:
 	loot.append({"item": item, "slot": ""})
 	noted.emit("빼앗김: " + item.name)
+	_count_losses()
 
 
 ## 자물쇠: Q, E, R 가운데 하나가 잠기고 spots에 열쇠가 떨어진다. 하나만 진짜다.

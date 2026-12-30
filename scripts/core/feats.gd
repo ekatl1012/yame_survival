@@ -123,6 +123,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "stars_all", "name": "우리의 TRPG", "task": "한 판에 모든 테크의 모든 별 전부 열기", "stars": "all", "fate": 1},
 	{"id": "hell_true", "name": "영원불멸의 지옥도", "task": "업적 \"1구 7,045간 9,505자 1,221해 7,489경\"과 \"인간승리\" 달성", "deeds": ["quit_life", "fall_300"], "who": "taehyeon", "skin_gift": "taehyeon_hell"},
 	{"id": "trial_sea", "name": "이곳이 나의 바다이니", "task": "이천혜 스킨을 장착한 채로 바다 위에서 시련 클리어", "deed": "trial_sea", "who": "cheonhye", "secret": true, "skin_gift": "cheonhye_sea"},
+	{"id": "robbed_riche", "name": "오히려 더한 지랄을 막았던 걸 지도?", "task": "리케에게 스탯 30% 빼앗기기, 또는 아이템 5개 이상 빼앗기기", "deed": "robbed_riche", "who": "riche", "secret": true, "skin_gift": "riche_yellow"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila"]}

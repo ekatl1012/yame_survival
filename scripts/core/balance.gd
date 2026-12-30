@@ -2616,7 +2616,7 @@ const RIC_BRANCH := {"pro": 15, "str": 10} ## 신성한 지식의 가지
 const RIC_KYNEE_CHANCE := 0.1 ## 리케 옐바냐ㅡ퀴네에: 맞을 때 숨을 확률
 const RIC_KYNEE_TIME := 1.5 ## 숨어 있는 시간
 const RIC_KYNEE_REST := 5.0 ## 한 번 숨은 뒤 이만큼은 다시 숨지 않는다.
-const RIC_BOAST := 2.0 ## 스킨: 전설이나 특이 아이템을 얻고 자랑하는 시간
+const RIC_BOAST := 2.0 ## 스킨: 신화부터 특이까지의 아이템을 얻고 자랑하는 시간
 
 # --- 보스 리케 옐바냐 ---
 const RIC_BOSS_RELIC := 0.9 ## 빼앗기: 맞았을 때 유물을 빼앗을 확률

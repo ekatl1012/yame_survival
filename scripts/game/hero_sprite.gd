@@ -234,6 +234,9 @@ const BARE := "bare" ## 웃옷을 벗은 몸
 const HAT_ROOM := Rect2i(14, 0, 8, 4) ## 앞모습의 이 자리를 덮는 머리 장비는 모자로 보고, 위로 솟은 머리를 숨긴다.
 const TATTOO := "grudge_tattoo"
 const BOAST := "boast:" ## posed로 자랑하기를 알릴 때 아이템의 id 앞에 붙인다.
+const TROPHY_HEIGHT := -62.0 ## 자랑하는 아이템의 높이
+const HOP_HEIGHT := 12.0 ## 특이 아이템을 자랑하며 뛰는 높이
+const HOP_TIME := 0.4 ## 한 번 뛰는 시간
 const EYE := "kynee_eye" ## 퀴네에는 쓰지 않고, 머리 뒤에 눈이 떠다닌다.
 const EYE_SHEET := preload("res://assets/sprites/worn_kynee_eye.png")
 const EYE_HEIGHT := 42.0 ## 발에서 눈까지
@@ -298,6 +301,7 @@ var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
 var _boast_left := 0.0
 var _trophy: Sprite2D ## 자랑하는 아이템
+var _is_hopping := false ## 특이 아이템을 자랑할 때
 var _kept: Array[Texture2D] = [] ## 모습이 바뀔 때 멈칫하지 않게 들고 있는 두 모습의 동작 그림
 var _moves_left: Array[Dictionary] = [] ## 이어서 휘두를 동작들. {move, wait}
 var _sways := false ## 서 있거나 걸을 때도 움직이는 스킨인지. 먹이나 연기가 바람에 날린다.
@@ -305,6 +309,8 @@ var _is_upright := false ## 위나 아래를 보고 있는지
 var _turn := 0 ## 번갈아 쓰는 동작의 차례
 var _time := 0.0
 var _eye := Sprite2D.new()
+var _yellow: YellowEye ## [ 특색 노란 열쇠 ]의 퀴네에
+var _is_veiled := false ## 은신하고 있는지
 var _embers := Embers.new()
 var _tassel := HangingTassel.new()
 var _drift := 0.0
@@ -315,6 +321,7 @@ var _sword := 0 ## 마티아스가 멘 레바테인의 모습. MATTHIAS_SWORDS�
 var _is_small := false ## 소인화로 작아져 있는지
 var _is_worn := false ## 웨이브를 많이 넘겨 피폐해졌는지. [ 영원불멸의 지옥도(진) ]만 모습이 바뀐다.
 var _is_bare := false
+var _is_eye_worn := false ## 아이템 퀴네에를 쓰고 있는지
 var _is_unveiled := false ## 어떤 최강의 안대를 벗고 있는지
 
 
@@ -448,6 +455,7 @@ func _wear(id: String) -> void:
 		_motion = null
 	_layers.visible = costume.is_empty()
 	_skin.visible = not _layers.visible
+	_call_eye()
 	_fit()
 	if costume.is_empty():
 		return
@@ -563,7 +571,7 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 
 ## 리케 스킨: 귀한 아이템을 얻으면 머리 위에 띄우고 자랑한다. 움직이거나 공격하면 끝난다.
 func boast(id: String) -> void:
-	if costume != Riche.ID or not Items.ICONS.has(id):
+	if Skins.base(costume) != Riche.ID or not Items.ICONS.has(id):
 		return
 	ready_motion()
 	posed.emit(BOAST + id)
@@ -571,9 +579,10 @@ func boast(id: String) -> void:
 	_motion.flip_h = _skin.flip_h
 	_motion.play("boast", 1.0, 6, true)
 	_boast_left = Balance.RIC_BOAST
+	_is_hopping = Items.find(id).get("grade", 0) == 5 # 특이는 폴짝폴짝 뛴다.
 	if _trophy == null:
 		_trophy = Sprite2D.new()
-		_trophy.position = Vector2(0, -62)
+		_trophy.position = Vector2(0, TROPHY_HEIGHT)
 		add_child(_trophy)
 	_trophy.texture = Items.ICONS[id]
 	_trophy.visible = true
@@ -582,8 +591,18 @@ func boast(id: String) -> void:
 
 func _end_boast() -> void:
 	_boast_left = 0.0
+	_is_hopping = false
+	_hop(0.0)
 	if _trophy:
 		_trophy.visible = false
+
+
+## 그림자는 땅에 두고 몸과 자랑하는 아이템만 띄운다.
+func _hop(height: float) -> void:
+	if _motion:
+		_motion.position.y = -height * _motion.scale.y
+	if _trophy:
+		_trophy.position.y = TROPHY_HEIGHT - height * (_motion.scale.y if _motion else 1.0)
 
 
 ## 동작 그림을 미리 불러 둔다. 싸우는 중에 처음 부르면 잠깐 멈칫할 수 있다.
@@ -707,7 +726,7 @@ func sword() -> int:
 func _fit() -> void:
 	var is_drawn := Skins.base(costume) == Jinyeong.ID or costume == Taehyeon.HELL
 	var size := Vector2.ONE * (SMALL_SIZE if _is_small and not is_drawn else 1.0)
-	for part: Node2D in [_layers, _skin, _motion, _eye, _embers]:
+	for part: Node2D in [_layers, _skin, _motion, _eye, _yellow, _embers]:
 		if part:
 			part.scale = size
 	if costume == Taehyeon.HELL:
@@ -769,6 +788,8 @@ func _step_motion(delta: float, moving: bool) -> void:
 	if _boast_left > 0.0:
 		_boast_left -= delta
 		_trophy.offset.y = roundf(sin(_boast_left * 5.0) * 1.5)
+		if _is_hopping:
+			_hop(roundf(absf(sin((Balance.RIC_BOAST - _boast_left) * PI / HOP_TIME)) * HOP_HEIGHT))
 		if moving or _boast_left <= 0.0:
 			stop_motion()
 	if _sways:
@@ -814,6 +835,8 @@ func set_equipment(equipment: Dictionary, hidden: Array = []) -> void:
 	elif _is_unveiled:
 		_sprites.head.visible = false
 	_eye.position.y = -_eye_height()
+	_is_eye_worn = _eye.visible
+	_eye.visible = _is_eye_worn and _yellow == null
 	var trinket: String = equipment.accessory.get("id", "") if _sprites.accessory.visible else ""
 	_embers.visible = trinket == EMBER
 	_tassel.visible = trinket == TASSEL and _sprites.weapon.visible
@@ -914,7 +937,34 @@ func animate(facing: Vector2, moving: bool, delta: float, rate := 8.0) -> void:
 	_strike_left = maxf(_strike_left - delta, 0.0)
 	if not costume.is_empty():
 		_animate_skin(facing, moving)
+		if _yellow and _motion:
+			_motion.rest_move = "shut" if _is_veiled else ""
 		_step_motion(delta, moving)
+		if _yellow:
+			_yellow.step(delta, _is_veiled or _has_shut_eyes(), _skin.flip_h, _is_veiled)
+
+
+## [ 특색 노란 열쇠 ]의 곁에는 늘 퀴네에가 떠 있다. 아이템 퀴네에의 눈은 그동안 보이지 않는다.
+func _call_eye() -> void:
+	if costume == YellowEye.ID and _yellow == null:
+		_yellow = YellowEye.new()
+		add_child(_yellow)
+		move_child(_yellow, 0)
+	elif costume != YellowEye.ID and _yellow:
+		_yellow.queue_free()
+		_yellow = null
+	_eye.visible = _is_eye_worn and _yellow == null
+
+
+## 지금 보이는 장면에서 리케가 눈을 감고 있는지
+func _has_shut_eyes() -> bool:
+	var move := _motion.move_name() if _motion else ""
+	return move != "" and move not in YellowEye.OPEN_FACED and _motion.frame_coords.x >= YellowEye.SHUT_FACE.x and _motion.frame_coords.x <= YellowEye.SHUT_FACE.y
+
+
+## 은신: [ 특색 노란 열쇠 ]는 숨어 있는 동안 리케가 눈을 감고 퀴네에가 눈을 뜬다.
+func set_veiled(on: bool) -> void:
+	_is_veiled = on
 
 
 func _eye_height() -> float:
