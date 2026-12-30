@@ -148,6 +148,7 @@ func _listen() -> void:
 	Party.now.changed.connect(_on_changed)
 	Party.now.failed.connect(_on_failed)
 	Party.now.missed.connect(_on_missed)
+	Party.now.held.connect(_show_held)
 	Party.now.started.connect(_on_started)
 
 
@@ -284,6 +285,22 @@ func _warn_strict() -> void:
 		_text("VPN을 쓰거나 공유기가 두 겹인 것 같습니다. VPN을 끄면 더 잘 이어집니다", UiKit.EMBER)
 	elif Party.now.code.is_strict and not Party.now.code.is_open:
 		_text("내 인터넷은 까다로운 종류라 이어지는 데 오래 걸리거나 안 될 수 있습니다", UiKit.EMBER)
+
+
+## 하는 중인 판에 닿았다. 웨이브가 끝나면 저절로 들어간다.
+func _show_held() -> void:
+	var news := Party.now.held_news
+	_clear("합류 대기")
+	_text(news.mode if news.is_dawn else "%s  WAVE %d" % [news.mode, maxi(news.wave, 1)], UiKit.GOLD)
+	_text(", ".join(news.names), UiKit.CREAM)
+	_gap()
+	if news.is_over:
+		_text("판이 끝났습니다. 방장이 방으로 돌아가면 함께 들어갑니다", UiKit.CREAM)
+	else:
+		_text("다음 보스를 잡으면 들어갑니다" if news.is_dawn else "이 웨이브가 끝나면 들어갑니다", UiKit.CREAM)
+		_text("하던 판이면 나가기 전의 캐릭터로 이어 하고, 처음이면 팀 평균만큼의 레벨과 운명점을 받습니다")
+	_gap()
+	_row([UiKit.button("그만두기", _leave, 240)])
 
 
 # --- 모인 뒤 ---

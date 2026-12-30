@@ -93,6 +93,12 @@ func mark_state(state: Array) -> Array:
 	return state
 
 
+## 누가 새로 들어왔다. 표를 처음부터 모두 다시 보낸다.
+func forget_sheet() -> void:
+	_sheet.clear()
+	_sheet_wait = 0.0
+
+
 ## 나간 사람의 것을 잊는다.
 func forget(id: int) -> void:
 	_books.erase(id)

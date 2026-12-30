@@ -5,6 +5,7 @@ extends Node
 signal changed ## 사람이 들어오거나 나가거나, 방의 규칙이 바뀌었다.
 signal failed(reason: String)
 signal started
+signal held ## 하는 중인 판에 닿아 웨이브가 끝나기를 기다린다. 기다리는 동안 판의 모습이 바뀔 때마다 다시 알린다.
 signal missed ## 답장 코드를 넣었는데 시간 안에 아무도 들어오지 않았다.
 
 const MOST := 8
@@ -23,6 +24,7 @@ const KEEP_GAP := 8.0 ## 공유기가 길을 닫지 않게 보내는 간격
 const JOIN_TIME := 5.0 ## 찾은 길로 이어 보는 시간
 const UID_LENGTH := 24
 const HELLO_TIME := 6.0
+const QUIET_TIME := 5000 ## 같은 사람이 다시 왔을 때, 이만큼(밀리초) 조용하던 전의 연결은 끊긴 것으로 본다.
 const STALL_TIME := 25000 ## 이만큼(밀리초) 소식이 없으면 끊어진 것으로 본다.
 
 static var now: Party ## 다인전이 아니면 null
@@ -34,6 +36,8 @@ var members := {} ## 번호 -> {name, look, color, team, away}. 방장은 1. awa
 var rules := {"kind": "coop", "trial": "", "mode": "plain", "waves": "10", "play": "", "tier": "1", "resume": {}} ## resume: 이어 할 판의 소개. 새 판이면 빈 사전. kind: coop, duel. mode: plain, rp. play: coop이면 빈 글, rush, camp, traitor, dawn, fork이고 duel이면 빈 글, siege, tag, tail. waves: 경쟁전의 마지막 웨이브
 var is_playing := false
 var resume_slot := 0 ## 방장: 이어 할 판이 저장된 칸(PartySave)
+var is_late := false ## 하는 중인 판에 들어온 사람인지
+var held_news := {} ## 참가하는 쪽: 기다리는 판의 모습 {wave, mode, names, is_over}. 기다리지 않으면 빈 사전
 var coop: Coop ## 게임 쪽에서 받는 곳
 
 var _cards := {} ## 방장: 번호 -> {uid, nick}. 저장한 캐릭터의 주인을 찾는 데만 쓰고, 다른 사람에게는 알리지 않는다.
@@ -49,6 +53,9 @@ var _punch_wait := 0.0
 var _keep_wait := KEEP_GAP
 var _strangers := {} ## 아직 인사하지 않은 번호 -> 남은 시간
 var _is_joined := false
+var _queue := {} ## 방장: 웨이브가 끝나기를 기다리는 번호 -> 그 사람의 card
+var _told_queue := {} ## 방장: 기다리는 사람에게 마지막으로 알린 판의 모습
+var _spoke := {} ## 방장: 번호 -> 마지막으로 소식이 온 때(밀리초)
 var _early: Array[Array] = [] ## 게임 화면이 열리기 전에 온 소식 [보낸 사람, 종류, 내용]
 var _small: Array = [] ## 이번 프레임에 묶어 보낼 소식
 var _passing: Array = [] ## 방장: 나눠 줄 묶음 [보낸 사람, 내용]
@@ -324,7 +331,7 @@ func _process(delta: float) -> void:
 				for i in Knock.GUESSES:
 					_punch(peer.host, punch.code.public_ip, randi_range(1024, 65535))
 		_keep_wait -= delta
-		if _keep_wait <= 0.0 and not is_playing:
+		if _keep_wait <= 0.0 and (not is_playing or takes_late()):
 			_keep_wait = KEEP_GAP
 			for address: Array in _hosts:
 				peer.host.socket_send(address[0], address[1], Stun.request())
@@ -333,6 +340,7 @@ func _process(delta: float) -> void:
 			if _strangers[id] <= 0.0:
 				_strangers.erase(id)
 				peer.disconnect_peer(id)
+		_tell_queue()
 	_pass_wait -= delta
 	if is_playing and peer and peer.host:
 		_send_small()
@@ -384,17 +392,114 @@ func _hello(token: int, version: String, card: Dictionary) -> void:
 		reason = "다른 방의 코드입니다"
 	elif version != Updater.current_version():
 		reason = "게임의 버전이 서로 다릅니다 (방장 v%s, 나 v%s). 둘 다 최신 버전으로 맞춰 주세요" % [Updater.current_version(), version.left(12)]
-	elif is_playing:
+	elif is_playing and not takes_late():
 		reason = "이미 시작한 방입니다"
-	elif size() >= MOST:
+	elif size() + _queue.size() >= MOST and ghost_of(card) == 0:
 		reason = "방이 가득 찼습니다 (최대 %d명)" % MOST
 	if reason != "":
 		_refuse.rpc_id(id, reason)
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id).peer_disconnect_later()
 		return
 	_forget_punch(id)
+	if is_playing:
+		_hold(id, card)
+		return
 	_add_member(id, card)
 	_share()
+
+
+# --- 하는 중인 판에 들어오기 ---
+
+## 하는 중에도 사람을 받는 판인지. 경쟁전과, 역할을 나눈 모닥불의 배신자는 받지 않는다.
+func takes_late() -> bool:
+	return rules.kind == "coop" and rules.play != "traitor"
+
+
+## 방장: 웨이브가 끝날 때까지 기다리게 한다.
+func _hold(id: int, card: Dictionary) -> void:
+	_queue[id] = card
+	_told_queue = {}
+	if is_instance_valid(coop):
+		coop.hail(_nick(card))
+	changed.emit()
+
+
+## 방장: 기다리는 사람들의 번호
+func queued() -> Array:
+	return _queue.keys()
+
+
+func queued_names() -> Array:
+	return _queue.values().map(_nick)
+
+
+static func _nick(card: Dictionary) -> String:
+	var nick := str(card.get("name", "")).left(SaveData.NICKNAME_LENGTH).strip_edges()
+	return nick if nick else "이름 없는 친구"
+
+
+## 방장: 기다리는 사람에게 지금 판의 모습을 알린다. 바뀔 때만 보낸다.
+func _tell_queue() -> void:
+	if _queue.is_empty() or not is_playing or not is_instance_valid(coop):
+		return
+	var news := coop.lobby_news()
+	if news == _told_queue:
+		return
+	_told_queue = news
+	for id: int in _queue:
+		_wait_here.rpc_id(id, news)
+
+
+@rpc("authority", "reliable")
+func _wait_here(news: Dictionary) -> void:
+	held_news = news
+	held.emit()
+
+
+## 방장: 이 사람의 끊어진 전 연결. 튕겼다가 바로 다시 오면 아직 남아 있을 수 있다. 없으면 0
+func ghost_of(card: Dictionary) -> int:
+	var uid := str(card.get("uid", "")).left(UID_LENGTH)
+	for id: int in members:
+		if id != 1 and uid != "" and _cards.get(id, {"uid": ""}).uid == uid and Time.get_ticks_msec() - _spoke.get(id, 0) > QUIET_TIME:
+			return id
+	return 0
+
+
+## 방장: 기다리는 사람의 끊어진 전 연결을 끝까지 기다리지 않고 치운다.
+func drop_ghosts() -> void:
+	for id: int in _queue:
+		var ghost := ghost_of(_queue[id])
+		if ghost != 0:
+			_cut.rpc(ghost)
+			(multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(ghost).set_timeout(0, 1000, 1000)
+			_on_left(ghost)
+
+
+## 방장: 기다리던 사람을 판에 넣는다. 부르기 전에 웨이브 사이인지 볼 것. 넣은 뒤에 캐릭터는 Coop이 나눠 준다.
+func admit(id: int) -> void:
+	var card: Dictionary = _queue[id]
+	_queue.erase(id)
+	_spoke[id] = Time.get_ticks_msec()
+	_add_member(id, card)
+	members[id].away = true
+	_enter_late.rpc_id(id, members, rules)
+	_share()
+
+
+## 끊어진 것이 확실한 사람을 기다리지 않고 보낸다.
+@rpc("authority", "reliable")
+func _cut(id: int) -> void:
+	if id != me():
+		_on_left(id)
+
+
+@rpc("authority", "reliable")
+func _enter_late(new_members: Dictionary, new_rules: Dictionary) -> void:
+	members = new_members
+	rules = new_rules
+	held_news = {}
+	_begin()
+	is_late = true
 
 
 @rpc("authority", "reliable")
@@ -468,6 +573,11 @@ func _share() -> void:
 
 @rpc("authority", "reliable")
 func _room(new_members: Dictionary, new_rules: Dictionary) -> void:
+	if not held_news.is_empty(): # 웨이브가 끝나기를 기다리는 중이다.
+		if new_members.has(me()): # 그사이에 판이 끝나 방으로 들어왔다.
+			held_news = {}
+		else:
+			return
 	members = new_members
 	rules = new_rules
 	changed.emit()
@@ -532,11 +642,15 @@ func start() -> void:
 ## 판이 끝난 뒤 같은 연결로 방에 돌아온다. 메뉴로 가면 방이 그대로 열린다.
 func come_back() -> void:
 	is_playing = false
+	is_late = false
 	_passing.clear()
 	coop = null
 	if is_host:
 		rules.resume = {}
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = false
+		for id: int in _queue: # 웨이브가 끝나기를 기다리던 사람은 방으로 들어온다.
+			_add_member(id, _queue[id])
+		_queue.clear()
 		_mark_back(1)
 	else:
 		_back.rpc_id(1)
@@ -562,6 +676,7 @@ func away_names() -> Array:
 @rpc("authority", "reliable", "call_local")
 func _begin() -> void:
 	is_playing = true
+	is_late = false
 	Waves.trial = rules.trial if rules.kind == "coop" and rules.play == "" else ""
 	Waves.play = rules.play
 	Trials.tier = clampi(int(rules.get("tier", "1")), 1, Trials.TIERS)
@@ -577,15 +692,20 @@ func _begin() -> void:
 	_gaps.clear()
 	_small.clear()
 	if is_host:
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = true
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = not takes_late()
 	started.emit()
 
 
 func _on_left(id: int) -> void:
 	_strangers.erase(id)
+	if _queue.erase(id):
+		changed.emit()
 	if not members.has(id):
 		return
 	var who := title(id)
+	if is_host and is_instance_valid(coop) and coop.keeper:
+		coop.keeper.note_leaving(id)
+	_spoke.erase(id)
 	members.erase(id)
 	_cards.erase(id)
 	if is_instance_valid(coop):
@@ -708,6 +828,7 @@ func _flows_up(data: PackedByteArray) -> void:
 	var from := multiplayer.get_remote_sender_id()
 	if not is_host or not members.has(from):
 		return
+	_spoke[from] = Time.get_ticks_msec()
 	_open_bundle(from, data)
 	if is_playing and size() > 2: # 둘뿐이면 나눠 줄 사람이 없다.
 		_passing.append([from, data])
@@ -742,6 +863,7 @@ func _is_fresh(from: int, kind: String, beat: int) -> bool:
 
 @rpc("any_peer", "reliable")
 func _event(kind: String, args: Array) -> void:
+	_spoke[multiplayer.get_remote_sender_id()] = Time.get_ticks_msec()
 	_take(multiplayer.get_remote_sender_id(), kind, args)
 
 

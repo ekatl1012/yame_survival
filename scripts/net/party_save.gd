@@ -1,5 +1,8 @@
 class_name PartySave
 extends RefCounted
+
+signal parted ## 나가기 전에 보낸 내 캐릭터를 방장이 받았다.
+
 ## 협력전의 저장. 웨이브를 마칠 때마다 저마다 자기 캐릭터를 방장에게 보내고, 방장이 판의 모습과 함께 한 파일에 남긴다.
 ## 이어 할 때는 방장이 나눠 준다. 사람은 저마다의 기록에 적힌 고유 번호(SaveData.my_uid)로 알아본다. 인터넷 주소는 쓰지도 남기지도 않는다.
 
@@ -16,6 +19,9 @@ var saved_wave := 0 ## 마지막으로 남긴 웨이브. 아직 남기지 않았
 var _coop: Coop
 var _game: Game
 var _people := {} ## 방장: 고유 번호 -> {name, nick, wave, level, fate, dead, sheet}. 나간 사람의 것도 남긴다.
+var _parted := {} ## 방장: 고유 번호 -> 웨이브 도중에 나간 사람이 마지막으로 보낸 캐릭터. 이 판에 다시 올 때만 쓰고 파일에는 남기지 않는다.
+var _fallen := {} ## 방장: 고유 번호 -> 나간 사람이 지금 쓰러져 있는 셈인지
+var _last_ids := {} ## 방장: 고유 번호 -> 나가기 전의 번호
 var _world := {} ## 방장: 웨이브를 마친 때의 판
 var _plan := {} ## 방장: 그다음에 연 웨이브에서 정한 테마와 보스, 히든 시련. 이어 할 때 다시 굴리지 않는다.
 var _name := "" ## 저장한 판의 이름
@@ -27,9 +33,16 @@ var _is_dropped := false
 func _init(coop: Coop, game: Game) -> void:
 	_coop = coop
 	_game = game
-	coop.listen("sheet", func(from: int, args: Array):
+	coop.listen("kept", func(from: int, args: Array):
 		if coop.is_host():
 			_take(from, args))
+	coop.listen("part", func(from: int, args: Array):
+		if coop.is_host():
+			_take(from, args, _parted)
+			Party.now.tell("parted", [], from))
+	coop.listen("parted", func(from: int, _args: Array):
+		if from == 1:
+			parted.emit())
 	coop.listen("deal", func(from: int, args: Array):
 		if from == 1 and not coop.is_host():
 			_receive(args))
@@ -94,7 +107,23 @@ func note() -> void:
 	var data := RunSave.capture(_game, "next" if _game.is_card_taken() else "cards")
 	if _coop.is_host():
 		_world = _world_of(data)
-	Party.now.tell("sheet", [_game.wave, _game.player.stats.level, _earned(_game.player), _game.player.dead, var_to_bytes(data).compress(FileAccess.COMPRESSION_GZIP)], 1)
+	Party.now.tell("kept", _sheet_of(data), 1)
+
+
+func _sheet_of(data: Dictionary) -> Array:
+	return [data.wave, _game.player.stats.level, _earned(_game.player), _game.player.dead, var_to_bytes(data).compress(FileAccess.COMPRESSION_GZIP)]
+
+
+## 참가자: 스스로 나가기 전에 지금 캐릭터를 방장에게 맡긴다. 방장이 받으면 parted가 울린다. 맡길 것이 없으면 false
+## 보스전은 도중을 남기지 않으므로 마지막으로 마친 웨이브의 것을 쓴다.
+func part() -> bool:
+	if _coop.is_host() or _is_dropped or _coop.is_over or _game.wave <= 0 or _game.boss:
+		return false
+	var data := RunSave.capture(_game, "next" if _game.is_fighting() or _game.is_card_taken() else "cards")
+	if not _is_between(): # 이 웨이브는 마치지 않았다.
+		data.wave = _game.wave - 1
+	Party.now.tell("part", _sheet_of(data), 1)
+	return true
 
 
 func step(delta: float) -> void:
@@ -133,10 +162,12 @@ func _world_of(data: Dictionary) -> Dictionary:
 
 
 ## 방장: 한 사람의 캐릭터가 왔다.
-func _take(from: int, args: Array) -> void:
+func _take(from: int, args: Array, to := _people) -> void:
 	if _is_dropped or args.size() != 5 or not args[0] is int or not args[1] is int or not args[2] is int or not args[3] is bool or not args[4] is PackedByteArray or args[4].size() > SHEET_MOST:
 		return
-	_people[Party.now.key_of(from)] = {"name": Party.now.title(from), "nick": Party.now.nick_of(from), "wave": args[0], "level": args[1], "fate": args[2], "dead": args[3], "sheet": args[4]}
+	if to == _people:
+		_parted.erase(Party.now.key_of(from))
+	to[Party.now.key_of(from)] = {"name": Party.now.title(from), "nick": Party.now.nick_of(from), "wave": args[0], "level": args[1], "fate": args[2], "dead": args[3], "sheet": args[4]}
 	if _write_wait < 0.0:
 		_write_wait = TIDY
 
@@ -200,6 +231,53 @@ func drop() -> void:
 	_is_dropped = true
 
 
+# --- 하는 중에 들어오고 나가기 ---
+
+## 방장: 웨이브를 마쳤고, 모두의 캐릭터가 이 웨이브의 것으로 모였는지
+func is_gathered() -> bool:
+	return _is_between() and Party.now.members.keys().all(func(id): return _people.get(Party.now.key_of(id), {}).get("wave", 0) == _game.wave)
+
+
+## 방장: 누가 나간다. 다시 올 때를 위해 적어 둔다.
+func note_leaving(id: int) -> void:
+	var key := Party.now.key_of(id)
+	_last_ids[key] = id
+	_fallen[key] = _coop.others.has(id) and _coop.others[id].dead
+
+
+## 방장: 보스를 잡아 모두 일어났다. 나간 사람도 일어난 셈이다.
+func raise_gone() -> void:
+	for key: String in _people.keys() + _parted.keys():
+		_fallen[key] = false
+
+
+## 방장: 방금 들인 사람이 이 판에 있던 사람이면 나가기 전의 번호, 처음이면 0
+func last_id(id: int) -> int:
+	return _last_ids.get(_old_key(id), 0)
+
+
+## 방장: 그 사람이 전에 쓰던 캐릭터의 열쇠. 처음 온 사람이면 빈 글
+func _old_key(id: int) -> String:
+	return match_up(_people.merged(_parted), Party.now).get(id, "")
+
+
+## 방장: 방금 들인 사람에게 캐릭터를 나눠 준다. 있던 사람은 하던 캐릭터로, 처음 온 사람은 팀 평균으로 시작한다.
+func deal_to(id: int) -> void:
+	var party := Party.now
+	var here := party.members.keys().filter(func(one): return one != id).map(func(one): return _people.get(party.key_of(one), {})).filter(func(one): return one.get("wave", 0) == _game.wave)
+	var start := {"level": _mean(here, "level"), "fate": _mean(here, "fate")}
+	var old := _old_key(id)
+	var one: Dictionary = _parted.get(old, _people.get(old, {}))
+	var is_down: bool = _fallen.get(old, one.get("dead", false))
+	_world = _world_of(RunSave.capture(_game, "next"))
+	if old != "" and old != party.key_of(id): # 기록을 새로 만들어 고유 번호가 바뀌었다.
+		_people[party.key_of(id)] = one
+		_people.erase(old)
+	for list: Dictionary in [_parted, _fallen, _last_ids]:
+		list.erase(old)
+	party.tell("deal", [_world, one.get("sheet", PackedByteArray()), start, not is_down, is_down], id)
+
+
 # --- 이어하기 ---
 
 ## 방에 있는 사람마다 저장한 캐릭터를 찾는다. 고유 번호로 먼저 찾고, 기록을 새로 만든 사람은 닉네임으로 찾는다. 번호 -> 저장의 열쇠
@@ -260,4 +338,4 @@ static func _mean(list: Array, key: String) -> int:
 func _receive(args: Array) -> void:
 	var sheet: Variant = bytes_to_var(args[1].decompress_dynamic(OPENED_MOST, FileAccess.COMPRESSION_GZIP)) if not args[1].is_empty() else {}
 	saved_wave = args[0].wave
-	_game.resume_party(args[0], sheet if sheet is Dictionary else {}, args[2], args[3])
+	_game.resume_party(args[0], sheet if sheet is Dictionary else {}, args[2], args[3], args.size() > 4 and args[4])

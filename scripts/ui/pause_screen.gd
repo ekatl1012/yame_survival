@@ -3,6 +3,9 @@ extends Control
 
 const FAILED := "저장하지 못했습니다"
 
+const PART_TIME := 1.5
+
+var _is_parting := false
 var _game: Game
 var _page: VBoxContainer ## 다인전에서만 쓴다.
 var _note := UiKit.label("", 24, UiKit.MUTED)
@@ -66,6 +69,8 @@ func _ask_party(is_leaving: bool) -> void:
 	if not is_leaving:
 		_page.add_child(UiKit.button("키 바꾸기", _change_keys, 360))
 		_page.add_child(_sounds())
+		if Party.now.is_host and Party.now.takes_late():
+			_page.add_child(UiKit.button("친구 부르기", func(): add_child(InviteScreen.new()), 360))
 	var can_save := _game.coop.keeper != null and _game.coop.keeper.can_save()
 	if is_leaving and can_save:
 		_page.add_child(UiKit.button("저장하고 나가기", _pick_slot, 360))
@@ -79,8 +84,8 @@ func _ask_party(is_leaving: bool) -> void:
 func _leaving_text() -> String:
 	var keeper := _game.coop.keeper
 	if not Party.now.is_host:
-		if keeper and keeper.saved_wave > 0:
-			return "WAVE %d까지 방장에게 저장되어 있습니다\n방장이 이 판을 이어 하면 내 캐릭터로 다시 들어올 수 있습니다" % keeper.saved_wave
+		if keeper and Party.now.takes_late():
+			return "내 캐릭터는 방장에게 맡겨 둡니다\n방장의 초대 코드로 다시 참가하면 웨이브가 끝날 때 이어서 합니다"
 		return "나가면 이 판에 다시 들어올 수 없습니다"
 	var text := "방장이 나가면 모두의 판이 끝납니다" if Party.now.size() > 1 else "나가면 이 판이 끝납니다"
 	if keeper and keeper.can_save():
@@ -118,7 +123,25 @@ func _save_and_leave() -> void:
 		_note.add_sibling(UiKit.button("그냥 나가기", _leave, 360))
 
 
+## 친구를 부르는 창이 열려 있는지
+func is_inviting() -> bool:
+	return get_children().any(func(child): return child is InviteScreen)
+
+
 func _leave() -> void:
+	var keeper := _game.coop.keeper if _game.coop else null
+	if keeper and keeper.part(): # 방장이 받을 때까지, 오래 걸려도 PART_TIME까지만 기다린다.
+		if _is_parting:
+			return
+		_is_parting = true
+		keeper.parted.connect(_go)
+		await get_tree().create_timer(PART_TIME).timeout
+	_go()
+
+
+func _go() -> void:
+	if not is_inside_tree():
+		return
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 

@@ -70,6 +70,13 @@ func pledge(id: int, amount: int) -> void:
 	_on_hope(Party.now.me(), [id, amount])
 
 
+## 새로 들어온 사람에게 내가 적어 둔 것을 알린다.
+func show_to(id: int) -> void:
+	for down: int in _hopes:
+		if pledged(down) > 0:
+			Party.now.tell("raise_hope", [down, pledged(down)], id)
+
+
 func forget(id: int) -> void:
 	_hopes.erase(id)
 	for parts: Dictionary in _hopes.values():

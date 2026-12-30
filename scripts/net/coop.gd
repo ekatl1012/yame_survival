@@ -35,6 +35,7 @@ var place := Vector2.ZERO ## 방장이 서 있던 자리. 바닷가와 세계수
 var left := 0 ## 아직 나오지 않은 몹의 수
 var is_waiting := false ## 카드를 다 고르고 다른 사람을 기다리는 중
 var is_over := false
+var is_opening := false ## 방장: 모두 카드를 골라 다음 웨이브를 여는 중. 테마나 히든 시련을 고르는 동안도 든다.
 var is_choosing_gift := false ## 시련에 들고 갈 스킬을 고르는 중
 
 var condition: Condition ## 사람마다 걸린 상태를 맞춘다.
@@ -127,6 +128,17 @@ func _ready() -> void:
 	if shares():
 		_join_props()
 		_join_bosses()
+	if keeper:
+		listen("hail", func(from: int, args: Array):
+			if from == 1:
+				_game.notice("%s 님이 웨이브가 끝나면 합류합니다" % args[0]))
+		listen("joined", func(from: int, args: Array):
+			if from == 1 and args[0] != Party.now.me():
+				_on_joined(args[0], args[1], args[2]))
+		listen("so_far", func(from: int, args: Array):
+			if from == 1:
+				results.merge(args[0], true)
+				results_changed.emit())
 	_game.effects.drawn.connect(func(method: String, args: Array): _drawings.append([method, args]))
 
 
@@ -367,13 +379,66 @@ func loot_scale() -> float:
 
 ## 저장한 판을 잇는 중인지
 func is_resuming() -> bool:
-	return keeper != null and not Party.now.rules.resume.is_empty()
+	return keeper != null and (Party.now.is_late or not Party.now.rules.resume.is_empty())
 
 
 ## 방장: 저장한 캐릭터를 나눠 준다. 다른 사람은 올 때까지 기다린다.
 func resume() -> void:
 	if is_host() and not keeper.deal(Party.now.resume_slot):
 		Party.now._fail("저장한 판을 읽지 못했습니다")
+
+
+## 방장: 웨이브가 끝나기를 기다리는 사람에게 알릴 판의 모습
+func lobby_news() -> Dictionary:
+	return {"wave": _game.wave, "mode": Trials.title(Trials.find(Waves.trial)) if not Trials.find(Waves.trial).is_empty() else Modes.NAMES.get(Waves.play, "일반전"),
+			"names": Party.now.members.values().map(func(member): return member.name), "is_over": is_over, "is_dawn": Modes.is_dawn()}
+
+
+## 방장: 누가 웨이브가 끝나기를 기다린다고 모두에게 알린다.
+func hail(who: String) -> void:
+	Party.now.tell("hail", [who])
+	_game.notice("%s 님이 웨이브가 끝나면 합류합니다" % who)
+
+
+## 방장: 웨이브를 마치고 모두의 캐릭터가 모였으면, 기다리던 사람들을 들인다. 들어온 사람이 준비할 때까지 다음 웨이브는 열리지 않는다.
+func _let_in() -> void:
+	if keeper == null or Party.now.queued().is_empty() or is_over:
+		return
+	Party.now.drop_ghosts()
+	if is_over or is_opening or not keeper.is_gathered():
+		return
+	for id: int in Party.now.queued():
+		Party.now.admit(id)
+		var was := keeper.last_id(id)
+		var at := _game.player.position
+		Party.now.tell("joined", [id, was, at])
+		_on_joined(id, was, at)
+		if camp:
+			camp.welcome(id, was)
+		Party.now.tell("so_far", [results], id)
+		keeper.deal_to(id)
+		tossed.show_to(id)
+
+
+## 하는 중에 한 사람이 들어왔다. was: 나갔다가 다시 온 사람이면 전의 번호, 아니면 0
+func _on_joined(id: int, was: int, at: Vector2) -> void:
+	results.erase(was)
+	results[id] = {"name": Party.now.title(id), "color": Party.now.color(id), "dealt": 0.0, "healed": 0.0, "kills": 0, "is_gone": false}
+	results_changed.emit()
+	var other := RemotePlayer.new(id, self)
+	other.stand(at)
+	others[id] = other
+	_game.add_actor(other)
+	_game.notice("%s 님이 %s" % [Party.now.title(id), "다시 돌아왔습니다" if was != 0 else "합류했습니다"])
+	# 바뀔 때만 알리던 것을 새로 온 사람에게 알려 준다.
+	_send_gear()
+	condition.forget_sheet()
+	if _game.player.dead:
+		Party.now.tell("lying", [], id)
+	if is_waiting:
+		Party.now.tell("waiting", [], id)
+	if raise_pot:
+		raise_pot.show_to(id)
 
 
 ## 저장한 판에서 쓰러져 있었다.
@@ -490,6 +555,7 @@ func call_wave(number: int, extra := {}) -> void:
 	intruder = extra.intruder
 	place = extra.place
 	arena = extra.arena
+	is_opening = false
 	_stop_waiting()
 	Party.now.tell("wave", [number, extra])
 
@@ -529,6 +595,7 @@ func choosing() -> Array:
 func _check_ready() -> void:
 	if not _ready_ones.is_empty() and Party.now.members.keys().all(func(id): return _ready_ones.has(id)):
 		_ready_ones.clear()
+		is_opening = true
 		_game.open_next()
 
 
@@ -582,6 +649,8 @@ func raise_all() -> void:
 	if is_over: # 모두 쓰러진 뒤에 보스가 뒤늦게 쓰러져도 되살아나지 않는다.
 		return
 	Party.now.tell("rise")
+	if keeper:
+		keeper.raise_gone()
 	_on_rise()
 
 
@@ -632,6 +701,7 @@ func step(delta: float) -> void:
 	ally_link.step(delta)
 	news.step(delta)
 	if is_host():
+		_let_in()
 		_list_enemies()
 		_list_zones()
 		if link:

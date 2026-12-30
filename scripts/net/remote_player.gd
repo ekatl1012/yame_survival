@@ -42,6 +42,12 @@ func _ready() -> void:
 	hero.ready_motion()
 
 
+## 하는 중에 들어온 사람. 첫 소식이 올 때까지 그 자리에 세워 둔다.
+func stand(at: Vector2) -> void:
+	position = at
+	_goal = Glide.new(at)
+
+
 func has_flag(flag: String) -> bool:
 	return _flags & 1 << FLAGS.find(flag) != 0
 

@@ -437,7 +437,7 @@ func is_card_taken() -> bool:
 
 ## 다인전: 저장한 판을 잇는다. 판의 모습은 방장의 것(world)으로 맞추고, 캐릭터는 저마다의 것(sheet)을 쓴다.
 ## 처음 온 사람은 sheet가 비어 있고, 오래 빠졌던 사람과 함께 팀 평균(start)만큼은 자란 채로 시작한다.
-func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_raised: bool) -> void:
+func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_raised: bool, is_down := false) -> void:
 	var is_new := sheet.is_empty()
 	var is_late: bool = is_new or sheet.wave < world.wave
 	if not is_new:
@@ -465,7 +465,10 @@ func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_ra
 	coop.theme = _theme
 	coop.boss_kind = _boss_kind
 	coop.place = _place
+	var owed := 0 ## 빠진 사이에 끝난 웨이브만큼 받을 카드
 	if is_late:
+		if not is_new:
+			owed = _earn_missed(sheet.wave)
 		_catch_up(start)
 		var ids := Party.now.members.keys()
 		var spot: Vector2 = to_land(world.at + Vector2.from_angle(TAU * ids.find(Party.now.me()) / ids.size()) * 28.0)
@@ -476,17 +479,46 @@ func resume_party(world: Dictionary, sheet: Dictionary, start: Dictionary, is_ra
 	_camera.reset_smoothing()
 	if is_raised and player.dead:
 		player.rise()
+	if is_down and not player.dead: # 웨이브 도중에 쓰러진 채로 나갔다.
+		player.hp = 0.0
+		player.dead = true
 	if player.dead:
 		player.hero.set_tint(Color(0.6, 0.55, 0.6))
 		player.hero.rotation = PI / 2
 		_hud.visible = false
 		coop.lie_down()
-	_hud.banner("%d번째 보스까지" % (Rush.index(wave) + 1) if Rush.is_on() else Modes.NAMES.dawn if dawn else "WAVE %d까지" % wave, "이어서 시작")
+	_hud.banner("%d번째 보스까지" % (Rush.index(wave) + 1) if Rush.is_on() else Modes.NAMES.dawn if dawn else "WAVE %d까지" % wave, "도중에 합류" if Party.now.is_late else "이어서 시작")
 	_is_card_taken = is_new or sheet.phase == "next"
+	if owed > 0:
+		if _is_card_taken: # 나가기 전의 카드는 이미 골랐다.
+			_is_card_taken = false
+			_cards.clear()
+			owed -= 1
+		card_debt += owed
 	if is_new and Waves.trial != "":
 		_offer_gift(_after_card)
 	else:
 		(_after_card if _is_card_taken else _offer_cards).call_deferred()
+
+
+## 다시 온 사람: 빠진 사이에 팀이 넘긴 웨이브의 클리어 보상을 받는다. from은 마지막으로 마친 웨이브. 골라야 할 카드의 수를 돌려준다.
+func _earn_missed(from: int) -> int:
+	var before: int = player.inventory.fate_points
+	var owed := 0
+	if Rush.is_on():
+		for at in range(from + Rush.STEP, wave + 1, Rush.STEP):
+			player.inventory.fate_points += Balance.WAVE_FATE_POINTS + Balance.BOSS_FATE_POINTS + Trials.extra_fate()
+			if not player.dead:
+				Rush.supply(player, at + Rush.STEP)
+			owed += 1
+	else:
+		for at in range(from + 1, wave + 1):
+			player.inventory.fate_points += Balance.WAVE_FATE_POINTS + (Balance.BOSS_FATE_POINTS if Waves.is_boss(at) else 0) + Trials.extra_fate()
+			if (dawn == null or Waves.is_boss(at)) and not Ember.has_no_cards(at): # 새벽까지의 카드는 보스를 잡을 때와 시간이 지날 때만 나온다.
+				owed += 1
+	var fate: int = player.inventory.fate_points - before
+	notice("놓친 웨이브 보상: " + ", ".join((["운명점 +%d" % fate] if fate > 0 else []) + (["카드 %d장" % owed] if owed > 0 else [])))
+	return owed
 
 
 ## 팀 평균보다 모자란 만큼의 레벨과 운명점을 받는다.
@@ -795,6 +827,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	if not _is_newcomer:
 		_note_wave()
 	_is_card_taken = false
+	if coop and coop.shares() and coop.is_watching(): # 쓰러진 채 이어 하는 사람은 아직 아무도 보고 있지 않다.
+		watch(coop.eye())
 	var is_new_theme := not _is_theme_set and (_theme.is_empty() or Waves.starts_block(wave) or Rush.is_on() or is_far)
 	_is_theme_set = false
 	if is_new_theme:
@@ -1639,9 +1673,11 @@ func _win_dice() -> void:
 
 
 func _offer_cards() -> void:
+	var is_inviting := false ## 방장이 친구를 부르던 중인지
 	if coop:
 		if coop.is_over:
 			return
+		is_inviting = _screens.get_children().any(func(screen): return screen is PauseScreen and screen.is_inviting())
 		_close_screens()
 		if coop.duel is Tail and (coop.duel as Tail).is_out(Party.now.me()) or coop.camp and coop.camp.is_out(Party.now.me()): # 탈락한 사람은 고르지 않고 지켜본다.
 			_next_wave()
@@ -1661,6 +1697,13 @@ func _offer_cards() -> void:
 		_autosave())
 	cards.chosen.connect(_on_card)
 	_open(cards)
+	if is_inviting:
+		var invite := InviteScreen.new()
+		cards.set_process_unhandled_key_input(false) # 코드를 적는 동안 뒤의 카드가 골라지지 않게 한다.
+		invite.tree_exited.connect(func():
+			if is_instance_valid(cards):
+				cards.set_process_unhandled_key_input(true))
+		_open(invite)
 
 
 ## 이천혜의 스킨을 입고 바다 위에서 시련을 깼으면 업적을 이룬다.

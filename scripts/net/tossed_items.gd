@@ -49,6 +49,13 @@ func put_back(list: Array) -> void:
 		_on_tossed(1, news)
 
 
+## 방장: 새로 들어온 사람에게 바닥에 놓인 것들을 알린다.
+func show_to(id: int) -> void:
+	for number: int in _floor:
+		var thing: Dictionary = _floor[number]
+		Party.now.tell("tossed", [number, thing.item, thing.at, thing.at, thing.by], id)
+
+
 func _send(item: Dictionary, from: Vector2, at: Vector2) -> void:
 	Party.now.tell("toss", [item, from, at], 1)
 

@@ -180,6 +180,14 @@ func leave(_id: int) -> void:
 	pass
 
 
+## 방장: 나갔던 사람이 새 번호로 돌아왔으면 넣은 장작의 수를 옮긴다.
+func welcome(id: int, was: int) -> void:
+	if _fed.has(was):
+		_fed[id] = _fed[was]
+		_fed.erase(was)
+	_write_scores()
+
+
 ## 승패를 스스로 정하면 살펴보고 true
 func judge() -> bool:
 	return false
