@@ -110,6 +110,16 @@ func note() -> void:
 	Party.now.tell("kept", _sheet_of(data), 1)
 
 
+## 다음 웨이브를 열기 직전이다. 그사이에 던지고 주운 것을 아직 남기지 않았으면 지금 남긴다.
+func settle() -> void:
+	if not _is_between():
+		return
+	if _dirty >= 0.0:
+		note()
+	elif _coop.is_host() and not _world.is_empty():
+		_world.tossed = _coop.tossed.lying()
+
+
 func _sheet_of(data: Dictionary) -> Array:
 	return [data.wave, _game.player.stats.level, _earned(_game.player), _game.player.dead, var_to_bytes(data).compress(FileAccess.COMPRESSION_GZIP)]
 
@@ -157,6 +167,7 @@ func _world_of(data: Dictionary) -> Dictionary:
 	for key: String in ["wave", "theme", "boss_kind", "tree", "felled", "broken", "worn", "place", "vigil_lot", "rush", "elapsed"]:
 		world[key] = data[key]
 	world.at = _game.player.position
+	world.tossed = _coop.tossed.lying()
 	world.mode = _game.shared_mode()
 	return world
 

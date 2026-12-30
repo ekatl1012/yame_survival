@@ -2,9 +2,7 @@ class_name SirenSkills
 extends SkillCaster
 ## 세이렌::유키노의 마검식과 흑조, 노래, 고통의 레퀴엠, 절망의 해협, 그리고 떠 있는 은빛 창.
 
-const SWAN := preload("res://assets/effects/srn_swan.png")
 const SPEAR := preload("res://assets/effects/srn_spear_float.png")
-const SWAN_FRAMES := 8
 const SPEAR_FRAMES := 4
 ## 그림에 그려진 크기
 const FLOW_DRAWN := 80.0
@@ -52,9 +50,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	super()
 	for swan in _swans:
-		var frame := int(_passed * 12.0) % SWAN_FRAMES
-		draw_set_transform(swan.at.round(), 0.0, Vector2(-1.0 if swan.way.x < 0.0 else 1.0, 1.0))
-		draw_texture_rect_region(SWAN, Rect2(-12, -12, 24, 24), Rect2(frame * 24, 0, 24, 24), Color(1, 1, 1, clampf(swan.left * 3.0, 0.0, 1.0)))
+		Flights.draw_swan(self, swan, _passed)
 	for i in _spears.size():
 		var spear := _spears[i]
 		draw_set_transform(_spear_at(i).round())
@@ -108,7 +104,9 @@ func _step_swans(delta: float) -> void:
 		_swan_wait = Balance.SRN_SWAN_EVERY
 		var first := randf() * TAU
 		for i in Balance.SRN_SWAN_COUNT:
-			_swans.append({"at": _middle(), "way": Vector2.from_angle(first + TAU * i / Balance.SRN_SWAN_COUNT), "left": Balance.SRN_SWAN_TIME})
+			var way := Vector2.from_angle(first + TAU * i / Balance.SRN_SWAN_COUNT)
+			_swans.append({"at": _middle(), "way": way, "left": Balance.SRN_SWAN_TIME})
+			_game.effects.launch("swan", _middle(), [way, Balance.SRN_SWAN_TIME])
 	for swan in _swans:
 		swan.left -= delta
 		swan.at += swan.way * Balance.SRN_SWAN_SPEED * delta

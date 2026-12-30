@@ -108,6 +108,7 @@ func _nearest(list: Array[Enemy]) -> Enemy:
 
 func _shoot(look: String, target: Node2D, land: Callable, from := _middle()) -> void:
 	_bolts.append({"pos": from, "target": target, "look": look, "trail": [] as Array[Vector2], "land": land})
+	_game.effects.launch("bolt", from, [look, target])
 
 
 func _process(delta: float) -> void:
@@ -119,11 +120,7 @@ func _process(delta: float) -> void:
 			continue
 		var goal: Vector2 = bolt.target.position + Vector2(0, -9)
 		var way: Vector2 = bolt.pos.direction_to(goal)
-		bolt.trail.push_front(bolt.pos)
-		if bolt.trail.size() > 8:
-			bolt.trail.pop_back()
-		bolt.pos = bolt.pos.move_toward(goal, Balance.BOLT_SPEED * delta)
-		if bolt.pos.distance_to(goal) < 4.0:
+		if Flights.step_bolt(bolt, delta):
 			_bolts.erase(bolt)
 			_game.aimed = 1
 			bolt.land.call(bolt.target, way)
@@ -132,11 +129,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for bolt in _bolts:
-		var look: Dictionary = LOOKS[bolt.look]
-		for i in range(bolt.trail.size() - 1, -1, -1):
-			var side := roundf(maxf(look.size - i * 0.6, 1.0))
-			draw_rect(Rect2((bolt.trail[i] - Vector2.ONE * side / 2.0).round(), Vector2.ONE * side), look.tail if i % 2 == 0 else look.tail2)
-		draw_rect(Rect2((bolt.pos - Vector2(2, 2)).round(), Vector2(4, 4)), look.head)
+		Flights.draw_bolt(self, bolt)
 
 
 ## 스킬이 아닌 추가 피해

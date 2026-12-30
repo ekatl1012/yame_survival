@@ -183,6 +183,12 @@ const PICTURES_MOST := 24
 const PICTURE_SIZE := 262144 ## 이보다 도트가 많은 큰 연출(펼쳐서 1MB)은 들고 있지 않는다.
 
 
+## 날아가는 작은 것(Flights)을 쏘았다. 내 것은 쏜 스킬이 그리므로 다른 사람에게만 알린다.
+func launch(kind: String, from: Vector2, more: Array) -> void:
+	if Party.now and not is_echo: # 혼자 할 때는 알릴 사람이 없다.
+		_tell("launch", [kind, from, Parcel.pack(more)])
+
+
 ## 연출의 그림. 때릴 때마다 파일에서 다시 읽지 않게 요즘 쓴 것은 들고 있는다.
 func _picture(sheet: String) -> Texture2D:
 	var picture: Texture2D = _pictures.get(sheet)

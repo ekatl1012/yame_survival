@@ -101,6 +101,7 @@ var _cards: Array = [] ## 이번 웨이브의 보상으로 나온 카드들(Card
 var _dice_won := 0 ## 이번 웨이브에서 얻은 YAME DICE
 var _theme := "" ## 이번 10웨이브 묶음의 테마(Waves.THEMES)
 var vigil_lot := randi() ## 누가 어느 사도가 되는지 정하는 제비(Vigil). 다인전에서는 방장의 것을 쓴다.
+var _flames := Node2D.new() ## 사람마다 하나씩 두는 플레임의 불줄기
 var _posed: Array[String] = [] ## 이번 프레임에 내가 한 동작
 var _boss_kind := "" ## 그 묶음의 끝에 나올 보스. 둘이 함께면 +로 잇는다.
 var _city := City.new() ## 피스 사무소 테마의 거리
@@ -225,8 +226,9 @@ func _ready() -> void:
 		Party.now.tell("prop_hit", [_prop_age, name, amount, by_iron], 1))
 	danger.struck.connect(_smash_by_enemy)
 	board.is_walled = func(at: Vector2): return _scenery.covers(at)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, riche_skills, callisto_skills, cheonhye_skills, remiel_skills, matthias_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, FlameJet.new(player), effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, riche_skills, callisto_skills, cheonhye_skills, remiel_skills, matthias_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, _flames, effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
 		add_child(node)
+	add_flame(player)
 	player.add_child(_camera)
 	_camera.zoom = Vector2.ONE * Balance.BASE_ZOOM
 	player.attacked.connect(_on_attack)
@@ -818,6 +820,8 @@ func _note_wave() -> void:
 
 ## picked: 플레이어가 고른 테마. 비어 있으면 무작위로 정한다. dice: 히든 시련의 확률을 높이려고 쓴 YAME DICE
 func _start_wave(number: int, picked := "", dice := 0) -> void:
+	if coop and coop.keeper:
+		coop.keeper.settle()
 	if dawn and _wave_running:
 		_pass_slice()
 	var is_far := dawn != null and ceili(wave / float(Waves.BLOCK)) != ceili(number / float(Waves.BLOCK)) # 새벽까지는 묶음의 첫 웨이브를 건너뛰기도 한다.
@@ -854,6 +858,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 		_prop_age = number
 		player.sienaid.start_theme(_theme == Sienaid.HOME)
 		_show_ground()
+		if coop:
+			coop.tossed.wash_in()
 		if camp:
 			camp.settle()
 	if _is_guest():
@@ -2139,6 +2145,8 @@ func _on_boss_fallen(player_hit := false) -> void:
 	var is_intruder := _own_boss != ""
 	_end_intrusion()
 	_show_ground()
+	if coop:
+		coop.tossed.wash_in()
 	if body is BossRiche:
 		player.riche.win_back()
 	if player.dead:
@@ -3826,6 +3834,16 @@ func _eye() -> Player:
 
 func add_actor(node: Node2D) -> void:
 	_actors.add_child(node)
+
+
+## 그 사람이 뿜는 플레임을 그린다. 다인전의 다른 사람 것도 보여 준다.
+func add_flame(who: Player) -> void:
+	_flames.add_child(FlameJet.new(who))
+
+
+## 다른 사람이 쏜 것을 불줄기와 같은 층에 그린다.
+func add_flights(flights: Flights) -> void:
+	_flames.add_child(flights)
 
 
 ## 몹과 사람이 서 있는 곳

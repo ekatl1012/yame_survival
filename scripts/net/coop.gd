@@ -17,7 +17,7 @@ const WARN_LATE := 0.4 ## 늦게 온 예고를 이만큼까지 당겨 떨어뜨�
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
 const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "riche_gather", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
-const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo"]
+const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo", "launch"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
 signal results_changed
@@ -62,6 +62,7 @@ var _by_id := {} ## 번호 -> 몹
 var _next_zone := 1
 var _known_zones := {} ## 받는 쪽: 이미 받은 예고의 번호
 var _warned := {} ## 번호 -> 예고한 자리
+var _flights: Flights ## 다른 사람이 쏘아 날아가는 것
 var _drawings: Array = [] ## 이번에 그린 연출. 모아서 보낸다.
 var _ready_ones := {}
 var _arrived := {}
@@ -94,6 +95,9 @@ func _ready() -> void:
 		others[id] = other
 		if shares():
 			_game.add_actor(other)
+			_game.add_flame(other)
+	_flights = Flights.new(_game)
+	_game.add_flights(_flights)
 	condition = Condition.new(self, _game)
 	ally_link = AllyLink.new(self, _game)
 	news = TeamNews.new(self, _game)
@@ -429,6 +433,7 @@ func _on_joined(id: int, was: int, at: Vector2) -> void:
 	other.stand(at)
 	others[id] = other
 	_game.add_actor(other)
+	_game.add_flame(other)
 	_game.notice("%s 님이 %s" % [Party.now.title(id), "다시 돌아왔습니다" if was != 0 else "합류했습니다"])
 	# 바뀔 때만 알리던 것을 새로 온 사람에게 알려 준다.
 	_send_gear()
@@ -1254,5 +1259,8 @@ func _draw_others(drawings: Array) -> void:
 	var most := _game._view_radius() + DRAW_MARGIN
 	for one: Array in drawings:
 		if one[0] in DRAWN and _place_of(one[1]).distance_to(center) <= most:
+			if one[0] == "launch":
+				_flights.take(one[1][0], one[1][1], Parcel.unpack(one[1][2], self))
+				continue
 			_game.effects.callv(one[0], Parcel.unpack(one[1], self) if one[0] == "echo" else one[1])
 	_game.effects.is_echo = false

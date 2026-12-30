@@ -26,6 +26,9 @@ func _init(player: Player) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(_player): # 다인전에서 나간 사람
+		queue_free()
+		return
 	for spark in _sparks:
 		spark.age += delta
 		spark.pos += spark.speed * delta

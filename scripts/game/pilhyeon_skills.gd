@@ -4,7 +4,6 @@ extends SkillCaster
 
 const DREAD_COLOR := Color("c4c0d0")
 const DARK := Color("16141c")
-const KNIFE := preload("res://assets/sprites/knife_fly.png")
 const QUOTE := "모.불.■.위."
 const NOT_SHADOWED: Array[String] = ["", "arayasaki", "tale", "whisper", "shade"] ## 그림자 분신이 따라 쓰지 않는 스킬
 const SHADE_SPOTS: Array[Vector2] = [Vector2(-22, 5), Vector2(22, 5)]
@@ -121,7 +120,9 @@ func _cast_throw() -> void:
 	var length := _range() * Balance.KNIFE_FLIGHT
 	_in_front(length, Balance.KNIFE_WIDTH) # 보스 공운루가 베낄 모양을 남긴다.
 	for i: int in [-1, 1, 0]:
-		_knives.append({"at": _middle(), "way": _player.facing.rotated(i * Balance.KNIFE_SPREAD), "left": length, "real": i == 0, "bent": false, "struck": [], "is_show": false})
+		var way := _player.facing.rotated(i * Balance.KNIFE_SPREAD)
+		_knives.append({"at": _middle(), "way": way, "left": length, "real": i == 0, "bent": false, "struck": [], "is_show": false})
+		_game.effects.launch("knife", _middle(), [way, length, i == 0])
 
 
 ## 날아가는 진짜 단도를 가장 가까운 다른 적에게 한 번 꺾는다. 꺾을 것이 없으면 false.
@@ -139,6 +140,7 @@ func bend() -> bool:
 		knife.way = knife.at.direction_to(target.position + Vector2(0, -7))
 		knife.left = maxf(knife.left, knife.at.distance_to(target.position) + 30.0)
 		_play("scare", knife.at, 0.0, 0.5)
+		_game.effects.launch("bend", knife.at, [knife.way, knife.left])
 		return true
 	return false
 
@@ -175,6 +177,7 @@ func _cast_space_dagger() -> void:
 	var length := _range() * Balance.DAGGER_REACH
 	_player.office.untouchable = maxf(_player.office.untouchable, 0.4)
 	_knives.append({"at": _middle(), "way": way, "left": length, "real": true, "bent": true, "struck": [], "is_show": true})
+	_game.effects.launch("knife", _middle(), [way, length, true])
 	if not await _wait(length / Balance.KNIFE_SPEED):
 		return
 	_play("puff", _middle())
@@ -493,6 +496,4 @@ func _draw() -> void:
 		draw_rect(Rect2(at.round() + Vector2(-2, -17), Vector2.ONE), Color.WHITE)
 		draw_rect(Rect2(at.round() + Vector2(1, -17), Vector2.ONE), Color.WHITE)
 	for knife in _knives:
-		draw_set_transform(knife.at.round(), knife.way.angle())
-		draw_texture(KNIFE, -KNIFE.get_size() / 2.0, Color.WHITE if knife.real else Color(0.6, 0.6, 0.75, 0.5))
-	draw_set_transform(Vector2.ZERO)
+		Flights.draw_knife(self, knife)

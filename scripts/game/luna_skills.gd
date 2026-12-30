@@ -2,7 +2,6 @@ class_name LunaSkills
 extends SkillCaster
 ## 루나의 Q/E/R 스킬과 신성 부여, 거울 파편, 때린 적에게 거는 장신구.
 
-const SHARD := preload("res://assets/effects/luna_shard.png")
 ## 그림 속 길이와 반지름(px)
 const BEAM_DRAWN := 200.0
 const CONE_DRAWN := 120.0
@@ -118,7 +117,9 @@ func _on_shattered() -> void:
 	_play("luna_shatter", _middle(), 0.0, 1.3)
 	for i in Balance.MIRRORS:
 		var turn := (i - (Balance.MIRRORS - 1) / 2.0) * Balance.MIRROR_SPREAD
-		_shards.append({"at": _middle(), "way": _player.facing.rotated(turn), "left": _range() * Balance.MIRROR_FLIGHT})
+		var shard := {"at": _middle(), "way": _player.facing.rotated(turn), "left": _range() * Balance.MIRROR_FLIGHT}
+		_shards.append(shard)
+		_game.effects.launch("shard", shard.at, [shard.way, shard.left])
 
 
 func _step_shards(delta: float) -> void:
@@ -169,6 +170,4 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	super()
 	for shard in _shards:
-		draw_set_transform(shard.at.round(), shard.way.angle())
-		draw_texture(SHARD, -SHARD.get_size() / 2.0)
-	draw_set_transform(Vector2.ZERO)
+		Flights.draw_shard(self, shard)

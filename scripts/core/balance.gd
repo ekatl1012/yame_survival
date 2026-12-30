@@ -353,6 +353,7 @@ const TOSS_FLIGHT := 0.45 ## 날아가는 시간(초). 떨어진 뒤부터 주�
 const TOSS_WAIT := 1.5 ## 던진 사람이 다시 줍지 못하는 시간(초)
 const TOSS_FORGET := 8.0 ## 던진 사람이 물러나지 않아도 다시 주울 수 있게 되는 시간(초)
 const TOSS_ASK_AGAIN := 2.0 ## 방장의 답이 없을 때 다시 묻기까지(초)
+const TOSS_FAR := 320.0 ## 보스전이 끝나거나 테마가 바뀔 때, 모두에게서 이보다 멀리 놓인 것은 곁으로 옮긴다.
 const TOSS_PULL := 260.0 ## 주운 사람에게 날아가는 빠르기
 const REVIVE_HP := 0.5 ## 보스를 잡아 다시 일어날 때의 체력
 const REVIVE_SAFE := 2.0

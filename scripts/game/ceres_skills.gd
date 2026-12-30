@@ -32,6 +32,7 @@ func _is_holy() -> bool:
 func trace(from: Vector2, to: Vector2, holy: bool, gray := false) -> void:
 	var way := from.direction_to(to)
 	_traces.append({"from": from + way * 10.0, "to": to, "age": 0.0, "holy": holy, "gray": gray})
+	_game.effects.launch("trace", from + way * 10.0, [to, holy, gray])
 	_game.effects.play("bang_holy" if holy else "bang", from + way * 12.0, way.angle(), 1.0, gray, false, COPY_TINT if _is_copy else Color.WHITE)
 	queue_redraw()
 
@@ -271,17 +272,21 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	super()
 	for line in _traces:
-		var t: float = line.age / TRACE_TIME
-		var length: float = line.from.distance_to(line.to)
-		var way: Vector2 = line.from.direction_to(line.to)
-		var bright: Color = GOLD_LIGHT if line.holy else Color.WHITE
-		var dim: Color = (GOLD_DARK if line.holy else STEEL) if not line.gray else Color("8a8a8a")
-		var step := 3.0
-		for i in int(length / step):
-			var k := i * step / maxf(length, 1.0)
-			if k < t * 1.2 - 0.35 or k > t * 4.0 + 0.2:
-				continue
-			var at: Vector2 = (line.from + way * i * step).round()
-			var side := 4.0 if line.holy and t < 0.5 else 3.0 if t < 0.4 else 2.0
-			draw_rect(Rect2(at - Vector2.ONE * floorf(side / 2.0), Vector2.ONE * side), dim)
-			draw_rect(Rect2(at - Vector2.ONE * floorf(side / 4.0), Vector2.ONE * maxf(side - 2.0, 1.0)), bright)
+		draw_trace(self, line)
+
+
+static func draw_trace(on: CanvasItem, line: Dictionary) -> void:
+	var t: float = line.age / TRACE_TIME
+	var length: float = line.from.distance_to(line.to)
+	var way: Vector2 = line.from.direction_to(line.to)
+	var bright: Color = GOLD_LIGHT if line.holy else Color.WHITE
+	var dim: Color = (GOLD_DARK if line.holy else STEEL) if not line.gray else Color("8a8a8a")
+	var step := 3.0
+	for i in int(length / step):
+		var k := i * step / maxf(length, 1.0)
+		if k < t * 1.2 - 0.35 or k > t * 4.0 + 0.2:
+			continue
+		var at: Vector2 = (line.from + way * i * step).round()
+		var side := 4.0 if line.holy and t < 0.5 else 3.0 if t < 0.4 else 2.0
+		on.draw_rect(Rect2(at - Vector2.ONE * floorf(side / 2.0), Vector2.ONE * side), dim)
+		on.draw_rect(Rect2(at - Vector2.ONE * floorf(side / 4.0), Vector2.ONE * maxf(side - 2.0, 1.0)), bright)

@@ -92,11 +92,11 @@ func _cast_stitch() -> void:
 	var from := _middle()
 	for enemy: Enemy in targets:
 		var at := enemy.position + Vector2(0, -10)
-		_threads.append({"from": from, "to": at, "age": 0.0})
+		_stretch(from, at)
 		_play("stitch", at, from.angle_to_point(at))
 		from = at
 	if not targets.is_empty():
-		_threads.append({"from": from, "to": _middle(), "age": 0.0})
+		_stretch(from, _middle())
 		_game.shake(3.0)
 	for enemy: Enemy in targets:
 		_hit("stitch", enemy, _stats.roll_damage("mag") * 3.0, Vector2.ZERO)
@@ -107,11 +107,17 @@ func _cast_stitch() -> void:
 	werna.counter_ratio = _ratio()
 
 
+## 금빛 실을 한 줄 잇는다.
+func _stretch(from: Vector2, to: Vector2) -> void:
+	_threads.append({"from": from, "to": to, "age": 0.0})
+	_game.effects.launch("thread", from, [to])
+
+
 ## 나를 때린 적을 금빛 바늘로 찌른다.
 func _counter(enemy: Enemy) -> void:
 	if enemy not in _game.enemies:
 		return
-	_threads.append({"from": _middle(), "to": enemy.position + Vector2(0, -10), "age": 0.0})
+	_stretch(_middle(), enemy.position + Vector2(0, -10))
 	_game.effects.play("stitch", enemy.position + Vector2(0, -10), _middle().angle_to_point(enemy.position))
 	_game.extra_hit(enemy, _player.stats.roll_damage("mag") * _player.werna.counter_ratio * _player.stats.skill_mult() * _player.power(), THREAD)
 
@@ -139,14 +145,18 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	super()
 	for thread in _threads:
-		var t: float = thread.age / THREAD_TIME
-		var side: Vector2 = thread.from.direction_to(thread.to).orthogonal()
-		var steps := maxi(int(thread.from.distance_to(thread.to) / 2.0), 1)
-		var reach := minf(t * 4.0, 1.0)
-		for i in int(steps * reach):
-			var k := float(i) / steps
-			var at: Vector2 = thread.from.lerp(thread.to, k) + side * sin(k * PI) * 9.0 * maxf(1.0 - t * 3.0, 0.0)
-			if t > 0.6 and i % 3 == 0:
-				continue
-			draw_rect(Rect2(at.round() + Vector2(0, 1), Vector2(2, 1)), THREAD_DARK)
-			draw_rect(Rect2(at.round(), Vector2(2, 1)), THREAD_LIGHT if i % 7 < 2 or t < 0.12 else THREAD)
+		draw_thread(self, thread)
+
+
+static func draw_thread(on: CanvasItem, thread: Dictionary) -> void:
+	var t: float = thread.age / THREAD_TIME
+	var side: Vector2 = thread.from.direction_to(thread.to).orthogonal()
+	var steps := maxi(int(thread.from.distance_to(thread.to) / 2.0), 1)
+	var reach := minf(t * 4.0, 1.0)
+	for i in int(steps * reach):
+		var k := float(i) / steps
+		var at: Vector2 = thread.from.lerp(thread.to, k) + side * sin(k * PI) * 9.0 * maxf(1.0 - t * 3.0, 0.0)
+		if t > 0.6 and i % 3 == 0:
+			continue
+		on.draw_rect(Rect2(at.round() + Vector2(0, 1), Vector2(2, 1)), THREAD_DARK)
+		on.draw_rect(Rect2(at.round(), Vector2(2, 1)), THREAD_LIGHT if i % 7 < 2 or t < 0.12 else THREAD)

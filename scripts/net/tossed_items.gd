@@ -56,6 +56,23 @@ func show_to(id: int) -> void:
 		Party.now.tell("tossed", [number, thing.item, thing.at, thing.at, thing.by], id)
 
 
+## 방장: 무대로 옮겨 오거나 테마가 바뀌어 멀리 남은 것과 갈 수 없는 자리에 놓인 것을, 가장 가까운 사람의 곁으로 옮긴다.
+func wash_in() -> void:
+	var spots := _coop.people().map(func(one): return one.position)
+	if not _coop.is_host() or spots.is_empty():
+		return
+	for number: int in _floor.keys():
+		var thing: Dictionary = _floor[number]
+		var near: Vector2 = spots.reduce(func(best, spot): return spot if spot.distance_to(thing.at) < best.distance_to(thing.at) else best)
+		var at := _game.to_land(thing.at)
+		if at.distance_to(near) > Balance.TOSS_FAR:
+			at = _game.to_land(near + near.direction_to(at).rotated(randf_range(-1.0, 1.0) * Balance.TOSS_SPREAD) * Balance.TOSS_REACH)
+		if at.distance_to(thing.at) > 1.0:
+			var news := [number, thing.item, at, at, thing.by]
+			Party.now.tell("tossed", news)
+			_on_tossed(1, news)
+
+
 func _send(item: Dictionary, from: Vector2, at: Vector2) -> void:
 	Party.now.tell("toss", [item, from, at], 1)
 
@@ -122,7 +139,7 @@ func _on_taken(from: int, args: Array) -> void:
 	_floor.erase(args[0])
 	_asked.erase(args[0])
 	if args[1] == 0: # 보스 리케가 주워 갔다. 던진 사람이 빼앗긴 것으로 친다.
-		if thing.by == Party.now.me():
+		if thing.by == Party.now.me() or _coop.is_host() and not Party.now.members.has(thing.by): # 던진 사람이 나갔거나 저장에서 이어 온 것은 방장이 맡는다.
 			_game.player.riche.keep(thing.item)
 		return
 	if args[1] != Party.now.me():

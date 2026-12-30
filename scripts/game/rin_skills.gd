@@ -58,9 +58,7 @@ func _draw() -> void:
 	for chain in _chains:
 		IronFloor.draw_chain(self, chain.from, chain.to)
 	for shard in _flying:
-		draw_rect(Rect2(shard.at.round() - Vector2(4, 4), Vector2(8, 8)), IronFloor.RIM)
-		draw_rect(Rect2(shard.at.round() - Vector2(3, 3), Vector2(6, 6)), IronFloor.WIRE)
-		draw_rect(Rect2(shard.at.round() - Vector2(2, 2), Vector2(3, 3)), IronFloor.LIGHT)
+		Flights.draw_iron(self, shard)
 
 
 ## 때릴 만한 적이 있으면 가장 가까운 적의 자리, 없으면 바라보는 앞
@@ -189,6 +187,7 @@ func _cast_chain_spike() -> void:
 			caught.append(behind)
 	var end: Vector2 = caught[-1].position + Vector2(0, -10)
 	_chains.append({"from": _middle(), "to": end, "left": CHAIN_TIME})
+	_game.effects.launch("chain", _middle(), [end])
 	_play("iron_spike", end, way.angle())
 	for enemy in caught:
 		if _hit("chain_spike", enemy, _stats.roll_damage("agi") * 3.0, Vector2.ZERO):
@@ -201,8 +200,11 @@ func _cast_chain_spike() -> void:
 
 func _cast_iron_recall() -> void:
 	_recall_hits.clear()
-	for spot in _player.rin.take():
+	var spots: Array = _player.rin.take()
+	for spot in spots:
 		_flying.append({"at": spot, "seen": {}})
+	if not spots.is_empty():
+		_game.effects.launch("iron", _player.position, [spots, _player])
 
 
 func _step_recall(delta: float) -> void:
