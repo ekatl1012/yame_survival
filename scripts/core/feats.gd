@@ -54,6 +54,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_werna", "name": "하나, 둘, 셋! 배꼽인사!", "task": "베르나 스킨 해금", "skin": "werna", "dice": 1},
 	{"id": "skin_ceres", "name": "화끈한 불꽃놀이!", "task": "세레스 스킨 해금", "skin": "ceres", "dice": 1},
 	{"id": "skin_mable", "name": "ㅅ,ㅅㅅㅅㅅ사람??!!", "task": "메이블 스킨 해금", "skin": "mable", "dice": 1},
+	{"id": "skin_timje", "name": "배신의 아이콘", "task": "팀제 스킨 해금", "skin": "timje", "dice": 1},
 	{"id": "skin_damyeon", "name": "{nickname} 차렷.", "nameless": "담연 누나", "task": "이담연 스킨 해금", "skin": "damyeon", "dice": 1},
 	{"id": "skin_pilhyeon", "name": "싸패셨군요!", "task": "표필현 스킨 해금", "skin": "pilhyeon", "dice": 1},
 	{"id": "skin_seolui", "name": "성현 좋아 청년", "task": "유설의 스킨 해금", "skin": "seolui", "dice": 1},
