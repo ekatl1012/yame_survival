@@ -40,12 +40,18 @@ func take(kind: String, from: Vector2, more: Array) -> void:
 		"iron": # [자리들, 부른 사람]
 			for spot: Vector2 in more[0]:
 				_flying.append({"kind": kind, "at": spot, "target": more[1]})
-		"chain": # [닿은 곳]
-			_flying.append({"kind": kind, "from": from, "to": more[0], "left": RinSkills.CHAIN_TIME})
+		"chain": # [닿은 곳, 포박대인지]
+			_flying.append({"kind": kind, "from": from, "to": more[0], "left": RinSkills.CHAIN_TIME, "band": more.size() > 1 and more[1]})
 		"trace": # [닿은 곳, 신성탄인지, 흑백인지]
 			_flying.append({"kind": kind, "from": from, "to": more[0], "age": 0.0, "holy": more[1], "gray": more[2]})
-		"thread": # [닿은 곳]
-			_flying.append({"kind": kind, "from": from, "to": more[0], "age": 0.0})
+		"thread": # [닿은 곳, 총알인지]
+			_flying.append({"kind": kind, "from": from, "to": more[0], "age": 0.0, "shot": more[1]})
+		"field": # [남은 시간, 반지름, 검은 꽃밭인지]
+			var field := FlowerField.new(more[1], more[0], more[2])
+			field.is_told = true
+			field.is_shown = true
+			field.position = from
+			_game.add_child(field)
 	while _flying.size() > MOST:
 		_flying.pop_front()
 
@@ -101,7 +107,7 @@ func _draw() -> void:
 			"shard": draw_shard(self, one)
 			"swan": draw_swan(self, one, _passed)
 			"iron": draw_iron(self, one)
-			"chain": IronFloor.draw_chain(self, one.from, one.to)
+			"chain": IronFloor.draw_chain(self, one.from, one.to, one.band)
 			"trace": CeresSkills.draw_trace(self, one)
 			"thread": WernaSkills.draw_thread(self, one)
 

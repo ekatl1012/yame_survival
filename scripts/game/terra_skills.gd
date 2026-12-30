@@ -48,40 +48,48 @@ func _tanu_range() -> float:
 
 
 ## 앞쪽 원 안을 내려찍는다. forward와 radius는 공격 범위의 배수.
-func _smash(skill: String, forward: float, radius: float, power: float) -> void:
+func _smash(skill: String, forward: float, radius: float, power: float, dice := 0) -> void:
 	var center := _middle() + _player.facing * _tanu_range() * forward
-	_play(skill, center + Vector2(0, 6), 0.0, _tanu_range() * radius / 46.0)
+	_play(_flame(skill), center + Vector2(0, 6), 0.0, _tanu_range() * radius / 46.0)
+	_spill_dice(center + Vector2(0, 12), TAU, dice)
 	_game.shake(power)
 	for enemy in _in_circle(center, _tanu_range() * radius):
 		_hit(skill, enemy, _roll(skill), _player.facing * 150.0)
 
 
 ## 앞쪽을 크게 벤다. reach는 공격 범위의 배수.
-func _slash(skill: String, reach: float, power: float) -> void:
-	_play(skill, _middle(), _player.facing.angle(), _tanu_range() * reach / 46.0)
+func _slash(skill: String, reach: float, power: float, dice := 0) -> void:
+	_play(_flame(skill), _middle(), _player.facing.angle(), _tanu_range() * reach / 46.0)
+	_spill_dice(_player.position + _player.facing * _tanu_range() * reach * 0.6, deg_to_rad(130.0), dice)
 	_game.shake(power)
 	for enemy in _game.targets_in_arc(_middle(), _player.facing, _tanu_range() * reach):
 		_hit(skill, enemy, _roll(skill), _player.facing * 170.0)
 
 
+## [ 2026 TRPG 대상 ]을 입었으면 주사위가 떨어져 구른다. 모습뿐이다.
+func _spill_dice(at: Vector2, spread: float, count: int) -> void:
+	if count > 0 and not _is_copy and _player.hero.costume == AwardDice.SKIN:
+		_game.effects.spill_dice(at, _player.facing, spread, count, Time.get_ticks_usec() % 1000000)
+
+
 func _cast_tanu_slam() -> void:
-	_smash("tanu_slam", 0.6, 0.85, 3.0)
+	_smash("tanu_slam", 0.6, 0.85, 3.0, 3)
 
 
 func _cast_tanu_heart() -> void:
-	_smash("tanu_heart", 0.75, 1.2, 5.0)
+	_smash("tanu_heart", 0.75, 1.2, 5.0, 5)
 
 
 func _cast_unpack1() -> void:
-	_slash("unpack1", 1.25, 4.0)
+	_slash("unpack1", 1.25, 4.0, 3)
 
 
 func _cast_unpack2() -> void:
-	_slash("unpack2", 1.4, 5.0)
+	_slash("unpack2", 1.4, 5.0, 4)
 
 
 func _cast_unpack3() -> void:
-	_smash("unpack3", 0.0, 1.8, 7.0)
+	_smash("unpack3", 0.0, 1.8, 7.0, 8)
 
 
 func _cast_scent() -> void:
@@ -92,7 +100,7 @@ func _cast_scent() -> void:
 func _cast_bullseye() -> void:
 	var length := _tanu_range() * Balance.BULLSEYE_REACH
 	_game.flash(Color("140408"), 0.45, 0.8)
-	_play("bullseye", _middle(), _player.facing.angle(), length / 156.0)
+	_play(_flame("bullseye"), _middle(), _player.facing.angle(), length / 156.0)
 	_game.shake(8.0)
 	for enemy in _in_front(length, Balance.THRUST_HALF_WIDTH):
 		_hit("bullseye", enemy, _roll("bullseye"), _player.facing * 260.0)

@@ -1727,6 +1727,20 @@ func _check_war_trial(id: String) -> void:
 		SaveData.do_deed("war_hero")
 
 
+## 체스조각의 스킨을 입고 자유의 시련을 깼으면 업적을 이룬다. 폰은 하나만 입어도 셋을 함께 이룬다.
+func _check_free_trial(id: String) -> void:
+	if id != "freedom":
+		return
+	match Skins.base(player.hero.skin()):
+		"sword", "spear", "hammer":
+			SaveData.do_deed("free_sword")
+			SaveData.do_deed("free_spear")
+			SaveData.do_deed("free_hammer")
+		"knight": SaveData.do_deed("free_knight")
+		"bishop": SaveData.do_deed("free_bishop")
+		"rook": SaveData.do_deed("free_rook")
+
+
 ## 시련을 끝까지 깼다. 보상은 저장 파일에 쌓인다.
 func _clear_trial() -> void:
 	var trial := Trials.find(Waves.trial)
@@ -1734,6 +1748,7 @@ func _clear_trial() -> void:
 	SaveData.add_trial(trial.id, Trials.level())
 	_check_sea_trial()
 	_check_war_trial(trial.id)
+	_check_free_trial(trial.id)
 	_drop_save()
 	_hud.banner(Trials.title(trial), "클리어")
 	if coop:
@@ -2165,9 +2180,15 @@ func _on_boss_fallen(player_hit := false) -> void:
 			SaveData.add_win(id)
 			if not is_intruder and Waves.play == "" and Waves.trial == "":
 				SaveData.keep_time(id, _boss_took, wave, player.hero.skin(), coop != null)
+		if body is Queen:
+			Feats.free_queen(player.hero.skin())
 	if Practice.is_on():
 		return
-	_drop_boss_xp(body.position, Balance.INTRUDE_POWER if is_intruder else 1.0)
+	var is_queen := body is Queen
+	_drop_boss_xp(body.position, (Balance.INTRUDE_POWER if is_intruder else 1.0) * (1.0 + (Feats.gift("queen_xp") / 100.0 if is_queen else 0.0)))
+	if is_queen and Feats.gift("queen_fate") > 0 and not player.inventory.is_fateless:
+		player.inventory.fate_points += Feats.gift("queen_fate")
+		note("퀸 처치: 운명점 +%d" % Feats.gift("queen_fate"))
 	var theme := Waves.theme_of(kind) if is_intruder else _theme
 	var loot := Items.roll_boss(theme, wave, Waves.hidden != "", _is_stolen)
 	if is_intruder:
@@ -3115,6 +3136,15 @@ func _strike(enemy: Enemy, damage: float, push: Vector2, is_hit: bool) -> bool:
 	return is_down
 
 
+## 스킬에 딸린 추가 피해를 줄 때, 그 스킬로 쓰러뜨린 것으로 친다. 쓰러뜨렸으면 true
+func extra_hit_from(skill: String, enemy: Enemy, damage: float, color: Color) -> bool:
+	var before := _last_skill
+	_last_skill = skill
+	var is_down := extra_hit(enemy, damage, color)
+	_last_skill = before
+	return is_down
+
+
 func last_skill() -> String:
 	return _last_skill
 
@@ -3634,6 +3664,8 @@ func _mark_fall() -> void:
 			foes.append_array([enemy.kind_id, enemy.faction])
 	if player.by_sea or is_instance_valid(player.last_foe) and player.last_foe is Seaborn:
 		foes.append("seaborn")
+	if is_instance_valid(player.last_foe) and (player.last_foe is RinDouble or player.last_foe is NahiaMob and player.last_foe.look == "villain"): # 빌런인 몹과 린의 분신
+		foes.append("outlaw")
 	if boss is Queen and boss.act == Queen.Act.FLIP and not is_instance_valid(player.last_foe): # 판 뒤집기의 폭발에는 때린 이가 없다.
 		foes.append("queen_flip")
 	Feats.fall(player.hero.skin(), foes, _theme, player.techs, coop == null and _is_alone())

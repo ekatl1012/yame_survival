@@ -6,6 +6,7 @@ extends Fighter
 signal struck(enemy: Enemy, way: Vector2)
 
 const ID := "do"
+const DESPAIR := "do_despair" ## 시에나이드가 [ 절망 ]을 입었을 때의 모습
 const BESIDE := Vector2(-22, 3) ## 싸울 적이 없으면 플레이어의 옆에 선다.
 const REACH := 26.0
 const FAR := 220.0 ## 플레이어와 이보다 멀어지면 곁으로 옮겨 온다.
@@ -25,7 +26,8 @@ func _init(player: Player, enemies: Array[Enemy]) -> void:
 	_enemies = enemies
 	hero.visible = false
 	position = player.position + BESIDE
-	_motion = BossMotion.new(SkinMoves.sheet(ID), SkinMoves.rows(ID))
+	var look := DESPAIR if player.hero.skin() == SkinMoves.DESPAIR else ID
+	_motion = BossMotion.new(SkinMoves.sheet(look), SkinMoves.rows(look))
 	add_child(_motion)
 	_motion.strike("appear")
 

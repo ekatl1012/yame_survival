@@ -74,6 +74,10 @@ const SHEETS := {
 	"prof_soul": [6, 0.34], "prof_grip": [8, 0.6], "prof_eclipse": [9, 0.6], "prof_total_eclipse": [10, 0.75], "prof_domain": [8, 0.5],
 	"hell_whack": [6, 0.28], "hell_mud": [7, 0.4], "hell_ride": [2, 0.45],
 	"nob_ram": [10, 0.45], "nob_harden": [10, 0.7], "nob_solid": [9, 0.7],
+	"head_wire": [7, 0.3], "head_spike": [6, 0.26], "head_blast": [7, 0.4],
+	"dsp_flurry": [7, 0.32], "dsp_cut": [7, 0.32], "dsp_thrust": [7, 0.34], "dsp_wave": [8, 0.42], "dsp_appear": [8, 0.5], "dsp_seal": [9, 0.6], "dsp_guard": [8, 0.6], "dsp_heal": [8, 0.6], "dsp_field": [9, 0.7], "dsp_gungnir": [8, 0.45], "dsp_breath": [8, 0.5], "dsp_sink": [9, 0.6], "dsp_whirl": [6, 0.32],
+	"award_yap": [6, 0.28], "award_slam": [7, 0.4], "award_heart": [8, 0.48], "award_unpack1": [7, 0.42], "award_unpack2": [7, 0.42], "award_unpack3": [9, 0.6], "award_scent": [8, 0.5], "award_bullseye": [9, 0.6],
+	"sheep_shot": [7, 0.42], "sheep_blast": [7, 0.36], "sheep_bloom": [7, 0.5], "sheep_wool": [8, 0.6], "sheep_tracer": [8, 0.45], "sheep_hit": [7, 0.4],
 }
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
@@ -111,6 +115,7 @@ const PLANTED := preload("res://assets/ui/planted_egg.png")
 const CALM_NUMBERS := 10 ## 피해량 숫자가 이보다 많이 떠 있으면 같은 적의 것을 더해서 보여준다.
 const MOST_NUMBERS := 16 ## 한꺼번에 띄우는 피해량 숫자의 수. 넘으면 작은 것부터 거둔다.
 const SUM_TIME := 0.3 ## 뜬 지 이만큼(초)이 안 된 숫자에만 더한다.
+const RAPIER_LIFT := Vector2(0, -16) ## 시에나이드 - [ 절망 ]이 찌르는 높이
 const VEILED := 0.3 ## 붐빌 때 내 캐릭터를 덮는 숫자의 짙기
 
 var clear_view: ClearView
@@ -137,8 +142,13 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 		var sheet := player.luna.sheet(kind)
 		if not gray and player.hero.fx(sheet) != sheet: # 커서 몸을 가리므로 뒤에 그린다.
 			sheet = player.hero.fx(sheet)
-			if kind.begins_with("yukhap") or sheet == "hell_whack" or kind == "jin_aura" or kind in Taehyeon.FORMS: # 몸을 가리지 않아 그대로 앞에 그린다.
-				play(sheet, at, angle, size, false, turn % 2 == 1 if kind in Taehyeon.FORMS else kind == "jin_aura" and direction.x < 0.0)
+			if sheet in ["dsp_flurry", "dsp_thrust"]: # 레이피어의 높이에 맞춘다.
+				at += RAPIER_LIFT
+			if kind.begins_with("yukhap") or sheet in ["hell_whack", "award_yap", "dsp_flurry", "dsp_thrust"] or kind == "jin_aura" or kind in Taehyeon.FORMS: # 몸을 가리지 않아 그대로 앞에 그린다.
+				play(sheet, at, angle, size, false, turn % 2 == 1 if kind in Taehyeon.FORMS else kind in ["jin_aura", "do_slash"] and direction.x < 0.0)
+				return
+			if sheet.begins_with("sheep_"): # 총구의 불꽃은 몸의 앞에 그린다.
+				play(sheet, at + SkinMoves.barrel(direction), angle, size, false, direction.x < 0.0)
 				return
 			if sheet == "nob_ram": # 던진 시종은 앞에서 날아간다. 왼쪽으로 던져도 거꾸로 서지 않게 뒤집는다.
 				play(sheet, at, angle, size, false, direction.x < 0.0)
@@ -193,6 +203,19 @@ const PICTURE_SIZE := 262144 ## 이보다 도트가 많은 큰 연출(펼쳐서 
 func launch(kind: String, from: Vector2, more: Array) -> void:
 	if Party.now and not is_echo: # 혼자 할 때는 알릴 사람이 없다.
 		_tell("launch", [kind, from, Parcel.pack(more)])
+
+
+var _award_dice: AwardDice ## 처음 떨어질 때 만든다.
+
+
+## 공격에서 주사위가 떨어져 구른다. 다인전에서는 모두의 화면에서 똑같이 구른다.
+func spill_dice(at: Vector2, way: Vector2, spread: float, count: int, chance: int) -> void:
+	_tell("spill_dice", [at, way, spread, count, chance])
+	if _award_dice == null:
+		_award_dice = AwardDice.new()
+		_award_dice.show_behind_parent = true # 피해량 숫자보다 아래
+		add_child(_award_dice)
+	_award_dice.spill(at, way, spread, count, chance)
 
 
 ## 연출의 그림. 때릴 때마다 파일에서 다시 읽지 않게 요즘 쓴 것은 들고 있는다.

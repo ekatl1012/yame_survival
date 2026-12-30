@@ -271,6 +271,7 @@ func set_sfx_volume(volume: int) -> void:
 func set_nickname(text: String) -> void:
 	nickname = text.strip_edges()
 	save_file()
+	check_feats()
 
 
 ## 이 기록의 고유 번호. 없으면 만들어 적는다. 인터넷 주소나 컴퓨터와는 상관없는 무작위 글자다.

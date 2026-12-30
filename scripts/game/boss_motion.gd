@@ -22,6 +22,7 @@ const FOOT := 20.0 ## 그림의 바닥에서 발까지의 도트 수
 ## 그림마다 위에서부터 들어 있는 동작의 이름. 마지막 줄(걷기와 서기)은 적지 않는다.
 const ROWS := {
 	"arganess": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre"],
+	"werna_sheep": ["bell", "bell_up", "bell_down", "wrap", "wrap_up", "wrap_down", "wool", "bloom", "stitch", "stitch2", "stitch3", "guard"],
 	"arganess_londinium": ["flame", "inferno", "wheel", "lattice", "lattice2", "pyre", "cigar", "cigar2", "cigar3", "flame_up", "flame_down"],
 	"argia": ["whack", "whack2", "mud", "train", "train2"],
 	"argia_hell": ["whack", "whack2", "mud", "ride", "ride2"],
@@ -35,7 +36,9 @@ const ROWS := {
 	"vigil_follower": ["stab", "stab2"],
 	"luna": ["slash", "beam", "burst", "shards", "unlock", "mirror", "warp", "stab", "unveil", "medusa", "gaze"],
 	"sienaid": ["slash", "slash2", "wave", "seal", "breath", "bless", "inferno", "gungnir", "heal", "field", "catch", "stun", "fall", "rise"],
+	"sienaid_despair": ["slash", "slash2", "flurry", "wave", "seal", "breath", "bless", "inferno", "gungnir", "heal", "field", "catch"],
 	"do": ["draw", "release", "step", "turn", "appear"],
+	"do_despair": ["draw", "release", "step", "turn", "appear"],
 	"siren_yukino": ["flow", "cut", "tide", "swan", "song", "spear", "spear2", "teleport", "requiem", "strait", "rise"],
 	"vector": ["blade", "spear", "shot", "prison", "ripper", "ripper2", "pools", "rain", "wall", "summon", "wave"],
 	"dabi": ["toss", "spread", "run", "inferno", "sink", "ignite", "unstable"],

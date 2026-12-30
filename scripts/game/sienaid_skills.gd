@@ -18,10 +18,17 @@ func _init(game: Game, is_copy := false) -> void:
 	super(game, is_copy)
 	if is_copy:
 		return
-	_player.sienaid.noted.connect(func(text): game.note(text, Sienaid.GOLD))
+	_player.sienaid.noted.connect(func(text): game.note(text, _player.sienaid.glow()))
 	_player.sienaid.returned.connect(_on_returned)
 	game.danger.landed.connect(_player.sienaid.on_attempt)
 	_player.sienaid.risen.connect(func(): game.effects.play("elf_revive", _player.position + Vector2(0, RISE_LIFT)))
+
+
+## 스킨이 바꿔 끼운 그림이 있으면 그것으로 그린다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	if _is_deep() and sheet in ["do_wave", "sie_gungnir", "sie_breath"]:
+		at += Effects.RAPIER_LIFT
+	super(_player.hero.fx(sheet), at, angle, size, gray, mirrored)
 
 
 func cast(skill: String) -> void:
@@ -89,7 +96,7 @@ func _cast_sie_heal() -> void:
 	if _player.passive("purity") > 0.0:
 		for enemy in _in_circle(_player.position, Balance.SIE_WIDE_RADIUS):
 			if Sienaid.is_monster(enemy):
-				_game.extra_hit(enemy, value * _player.power() * (1.0 + _player.sienaid.power_against(enemy, Sienaid.ID)), Sienaid.GOLD)
+				_game.extra_hit(enemy, value * _player.power() * (1.0 + _player.sienaid.power_against(enemy, Sienaid.ID)), _player.sienaid.glow())
 
 
 ## 궁니르: 거대한 은백색 창이 닿은 적을 모두 꿰뚫는다.
@@ -123,7 +130,7 @@ func _cast_sie_inferno() -> void:
 	var targets := _seen().filter(_is_evil)
 	_game.aimed = targets.size()
 	_game.shake(5.0)
-	_game.flash(Sienaid.GOLD, 0.4, 0.25)
+	_game.flash(_player.sienaid.glow(), 0.4, 0.25)
 	for enemy: Enemy in targets:
 		var is_full := enemy.ill("evil") >= Balance.KARMA_MAX
 		_play("sie_inferno", enemy.position + Vector2(0, -16))
@@ -136,7 +143,11 @@ func _pop_burn(enemy: Enemy, times: int) -> void:
 	for i in times:
 		if enemy in _game.enemies and enemy.ills.burn > 0.0:
 			_play("sie_burn", enemy.position + Vector2(0, -9))
-			_game.extra_hit(enemy, enemy.ills.burn, TerraSkills.FIRE_COLOR)
+			_game.extra_hit(enemy, enemy.ills.burn, Sienaid.DEEP if _is_deep() else TerraSkills.FIRE_COLOR)
+
+
+func _is_deep() -> bool:
+	return _player.hero.skin() == SkinMoves.DESPAIR
 
 
 # --- 도 ---
@@ -187,7 +198,7 @@ func _on_do_struck(enemy: Enemy, way: Vector2) -> void:
 		return
 	_player.ready_leech()
 	_game.aimed = 1
-	_play("do_slash", _do.position + Vector2(0, -12), way.angle(), Balance.DO_SLASH_SIZE, false, way.x < 0.0)
+	_play("dsp_cut" if _is_deep() else "do_slash", _do.position + Vector2(0, -12), way.angle(), Balance.DO_SLASH_SIZE, false, way.x < 0.0)
 	var power := _player.sienaid.spend_stacks(true) if _player.passive("do_stack") > 0.0 else 1.0
 	_hit("do_call", enemy, _stats.roll_damage("vit+agi", 1, 0.5) * 1.2 * power * (1.0 + _player.callisto.ally_power()), way * 90.0)
 

@@ -9,6 +9,7 @@ const GIRDER := preload("res://assets/sprites/iron_girder_fallen.png")
 const RIM := Color("10121c")
 const WIRE := Color("aab4c8")
 const LIGHT := Color("f0f4ff")
+const BAND := Color("8e98b0")
 const DUST: Array[Color] = [Color("2c3040"), Color("596074"), Color("9aa4b8"), Color("e8ecf8")]
 
 var is_foe := false
@@ -73,8 +74,11 @@ static func draw_wire(on: CanvasItem, from: Vector2, to: Vector2) -> void:
 
 
 ## 고리를 이은 사슬
-static func draw_chain(on: CanvasItem, from: Vector2, to: Vector2) -> void:
+static func draw_chain(on: CanvasItem, from: Vector2, to: Vector2, is_band := false) -> void:
 	var way := from.direction_to(to)
+	if is_band:
+		_draw_band(on, from, to)
+		return
 	for i in range(0, int(from.distance_to(to) / 5.0)):
 		var at := (from + way * i * 5.0).round()
 		if i % 2 == 0:
@@ -84,6 +88,21 @@ static func draw_chain(on: CanvasItem, from: Vector2, to: Vector2) -> void:
 		else:
 			on.draw_line((at - way * 3.0).round(), (at + way * 3.0).round(), RIM, 3.0)
 			on.draw_line((at - way * 3.0).round(), (at + way * 3.0).round(), LIGHT, 1.0)
+
+
+## 쇠실로 짠 납작한 포박대. 가운데가 살짝 물결친다.
+static func _draw_band(on: CanvasItem, from: Vector2, to: Vector2) -> void:
+	var side := from.direction_to(to).orthogonal()
+	var steps := maxi(int(from.distance_to(to) / 4.0), 2)
+	var line := PackedVector2Array()
+	for i in steps + 1:
+		var part := float(i) / steps
+		line.append((from.lerp(to, part) + side * sin(part * TAU * 1.5) * 4.0 * sin(part * PI)).round())
+	on.draw_polyline(line, RIM, 7.0)
+	on.draw_polyline(line, BAND, 5.0)
+	for i in range(1, steps, 2): # 짜인 결
+		on.draw_line(line[i] - side * 2.0, line[i + 1] + side * 2.0, DUST[1], 1.0)
+	on.draw_polyline(line, LIGHT, 1.0)
 
 
 func _draw_cloud(cloud: Dictionary) -> void:

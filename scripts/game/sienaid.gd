@@ -10,6 +10,7 @@ signal returned ## 도가 검으로 돌아왔다.
 const ID := "sienaid"
 const STATS: Array[String] = ["agi", "mag"]
 const GOLD := Color("ffdc78")
+const DEEP := Color("8cb8f8") ## [ 절망 ]의 푸른 물빛
 const SILVER := Color("c8e4f0")
 const DARK := Color("9c8cbc")
 const HOME := "elvenheim" ## 세계수가 있는 테마
@@ -51,6 +52,11 @@ func step(delta: float) -> void:
 		if _faith_wait <= 0.0:
 			_faith_wait += Balance.SIE_FAITH_TIME
 			_gain_faith()
+
+
+## 신성력의 빛깔. 스킨에 따라 다르다.
+func glow() -> Color:
+	return DEEP if _p.hero.skin() == SkinMoves.DESPAIR else GOLD
 
 
 func start_wave() -> void:

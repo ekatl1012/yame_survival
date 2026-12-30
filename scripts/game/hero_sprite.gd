@@ -578,11 +578,11 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 	if not data.has("gap"):
 		first = _turn % data.moves.size()
 		_turn += 1
-	_last_move = data.moves[first]
+	_last_move = data.get("down" if _is_down else "up", data.moves[first]) if _is_upright else data.moves[first]
 	var pace: float = DRAW_TIME if is_quick or _motion.is_acting() else SkinMoves.PACES.get(costume, {}).get("wind", DRAW_TIME)
 	var wind: float = data.get("wind", pace)
-	_motion.wind(data.moves[first], wind)
-	_moves_left.append({"move": data.moves[first], "wait": wind, "plain": data.has("plain") or data.has("level") and _is_upright})
+	_motion.wind(_last_move, wind)
+	_moves_left.append({"move": _last_move, "wait": wind, "plain": data.has("plain") or data.has("level") and _is_upright})
 	if data.has("gap"):
 		for i in range(1, data.moves.size()):
 			_moves_left.append({"move": data.moves[i], "wait": data.gap})

@@ -6,6 +6,7 @@ const REMIL := ["remiel"]
 
 ## 벤시인 보스. 과제 내용에는 누구인지 적지 않는다(은숙님).
 const BANSHEES := ["sila", "yukino"]
+const OUTLAWS := ["rin", "rei", "vector", "dabi"] ## 빌런과 페일러인 보스
 const THESES := 10 ## 유키노의 업적에 필요한 리치의 논문 수
 
 const TRIUMPH_WAVE := 300 ## "인간승리"를 이루는, 쓰러진 웨이브
@@ -13,6 +14,7 @@ const QUIT_SINCE := 1798536000 ## 즉사 단축키가 나온 때(v2.0.41, 유닉
 const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 
 ## id: 저장에 쓰는 이름(바꾸지 않는다), name: 업적명({nickname}은 플레이어의 닉네임, 정하지 않았으면 nameless), task: 과제 내용
+## nicks: 이 가운데 하나로 정할 닉네임. dice_text: YAME DICE의 수를 숫자 대신 적을 글
 ## 이루는 조건은 하나만 적는다. wave: 도달할 웨이브, trials: 모든 시련을 깬 횟수, stats: 모든 스탯의 값, skin: 얻을 스킨(둘이면 +로 잇는다)
 ## skins: 모든 스킨, met: 다 채울 도감의 갈래, deed: SaveData.do_deed()로 적는 일
 ## 보상은 업적 탭에서 받는다. fate: 새 판을 시작할 때마다 더 갖는 운명점, dice: 한 번 받는 YAME DICE, low와 high: 내 피해 주사위의 최솟값과 최댓값에 늘 더하는 값, elf_power와 elf_hurt: 엘프에게 가하고 받는 피해(%),
@@ -20,8 +22,8 @@ const HINT_PRICE := 1 ## 가린 과제 내용 하나를 여는 YAME DICE
 ## mourn_power, mourn_guard: 같은 팀 사람이 쓰러져 있는 동안 늘어나는 피해와 줄어드는 받는 피해(%), mending: 받는 회복(%)
 ## couple: 두 사람의 스킨을 다 얻었거나, 그 스킨을 하나씩 입은 두 사람이 한 팀으로 다인전을 하면 이룬다.
 ## skin_gift: 받으면 얻는 스킨(둘이면 +로 잇는다), prize: 그 밖의 보상을 적은 글
-## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
-## learn: 그 스킨(skin)을 입고 새길 별(star). closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서, alone이면 소환수도 팀원도 없이. also는 함께 쳐주는 스킨. deeds: 여러 판에 걸쳐 모두 해야 하는 일
+## secret이면 이루기 전에는 과제 내용을 가린다. HINT_PRICE만큼 YAME DICE를 내면 미리 볼 수 있다. slay: 그 스킨(skins)을 입고 쓰러뜨릴 보스(foes, 이름이나 소속). skill이 있으면 마지막 일격이 그 스킬이어야 하고, skills면 그 가운데 하나여야 한다. 협력전에서는 누가 마지막 일격을 넣어도 모두 쓰러뜨린 것으로 친다. 여러 가지면 하나만 이루면 된다
+## learn: 그 스킨(skin)을 입고 새길 별(star). closed: 열지 않았어야 하는 별. fall: 그 스킨(skin)을 입고 쓰러지기. foe면 그 보스(이름이나 소속, 시테러는 seaborn, 벤시는 banshee, 빌런과 페일러는 몹까지 outlaw, 퀸의 판 뒤집기는 queen_flip)에게, theme이면 그 테마에서, alone이면 소환수도 팀원도 없이. also는 함께 쳐주는 스킨. deeds: 여러 판에 걸쳐 모두 해야 하는 일
 ## lose: 그 스킨(skin)을 입고 등급이 grade 이상인 아이템을 장착했거나 가방에 넣은 채, 나나 같은 팀의 누구든(소환수도) 쓰러지기
 ## stars: 한 판에 별을 모두 열 테크의 첫 별(all이면 모든 테크). all이 아니면 보상은 새 판을 그 첫 별을 연 채로 시작하는 것이다.
 ## 아이콘은 who(없으면 skin)가 Crests.LIST의 인물이면 그 오너먼트, 아니면 게임 아이콘이다. item이 있으면 그 아이템의 그림이다.
@@ -130,13 +132,29 @@ const LIST: Array[Dictionary] = [
 	{"id": "hell_ride", "name": "나락행 열차", "task": "철도를 걷는 부츠의 열차로 피스 사무소 보스에게 피해 입히기(다인전에서는 아르지아 스킨을 장착한 채로), 또는 아르지아 스킨을 장착한 채로 피스 사무소 스킨을 장착한 아군 사망", "deed": "hell_ride", "who": "argia", "secret": true, "skin_gift": "argia_hell"},
 	{"id": "thesis_ten", "name": "졸업 논문은 다 끝났나?", "task": "유키노 스킨을 장착한 채로 인벤토리에 어느 리치의 논문 10개 보유", "deed": "thesis_ten", "who": "yukino", "secret": true, "skin_gift": "yukino_prof"},
 	{"id": "noble_gear", "name": "이제 누가 몸종이지?", "task": "뤼헨 스킨을 장착한 채로 아르가네스 전용 아이템과 메이블 전용 아이템으로 장착칸 모두 채우기", "deed": "noble_gear", "who": "ruhen", "secret": true, "skin_gift": "ruhen_noble"},
+	{"id": "free_sword", "name": "그 아이는 배우길 좋아하는 아이", "task": "폰(검), 폰(창), 폰(망치) 스킨 중 하나를 장착한 채로 자유의 시련 클리어", "deed": "free_sword", "who": "brainwashed", "secret": true, "skin_gift": "sword_free"},
+	{"id": "free_spear", "name": "그 아이는 모험을 좋아하는 아이", "task": "폰(검), 폰(창), 폰(망치) 스킨 중 하나를 장착한 채로 자유의 시련 클리어", "deed": "free_spear", "who": "brainwashed", "secret": true, "skin_gift": "spear_free"},
+	{"id": "free_hammer", "name": "그 아이는 곤충을 좋아하는 아이", "task": "폰(검), 폰(창), 폰(망치) 스킨 중 하나를 장착한 채로 자유의 시련 클리어", "deed": "free_hammer", "who": "brainwashed", "secret": true, "skin_gift": "hammer_free"},
+	{"id": "free_knight", "name": "그 아이는 뛰놀길 좋아하는 아이", "task": "나이트 스킨을 장착한 채로 자유의 시련 클리어", "deed": "free_knight", "who": "knight", "secret": true, "skin_gift": "knight_free"},
+	{"id": "free_bishop", "name": "그 아이는 기도를 좋아하는 아이", "task": "비숍 스킨을 장착한 채로 자유의 시련 클리어", "deed": "free_bishop", "who": "bishop", "secret": true, "skin_gift": "bishop_free"},
+	{"id": "free_rook", "name": "그 아이는 운동을 좋아하는 아이", "task": "룩 스킨을 장착한 채로 자유의 시련 클리어", "deed": "free_rook", "who": "rook", "secret": true, "skin_gift": "rook_free"},
+	{"id": "free_all", "name": "아이들은 무엇이든 될 수 있기에", "task": "모든 체스조각 - [ 자유의지 ] 스킨 해금", "skin": "sword_free+spear_free+hammer_free+knight_free+bishop_free+rook_free", "who": "brainwashed+knight+bishop+rook", "secret": true,
+		"chess_power": 5, "chess_guard": 5, "queen_power": 10, "queen_guard": 10, "prize": "체스조각에게 가하는 피해 +5%, 받는 피해 -5%, 퀸에게 가하는 피해 +10%, 퀸에게 받는 피해 -10%"},
+	{"id": "free_queen", "name": "아이들은 무엇을 꿈꾸며 살아가는 걸까?", "task": "업적 \"아이들은 무엇이든 될 수 있기에\" 달성 뒤 체스조각 - [ 자유의지 ] 스킨을 장착한 채로 퀸 처치", "deed": "free_queen", "who": "brainwashed+knight+bishop+rook", "secret": true,
+		"queen_xp": 10, "queen_fate": 2, "prize": "퀸 처치 시 획득 경험치 +10%, 추가 운명점 +2 획득"},
+	{"id": "fall_rin", "name": "당신의 곁에 설 자격", "task": "시로가네 린 스킨을 장착한 채로 빌런 별을 열지 않고 빌런 혹은 페일러에게 사망", "deed": "fall_rin", "fall": {"skin": "rin", "also": ["rin_mask"], "foe": "outlaw", "closed": ["villains"]}, "who": "rin", "secret": true, "skin_gift": "rin_ironhead"},
+	{"id": "despair_apostle", "name": "절망의 사도", "task": "시에나이드 스킨을 장착한 채로 세이렌::유키노의 절망 스킬로 시에나이드 또는 세이렌::유키노 쓰러뜨리기", "deed": "despair_apostle", "who": "sienaid", "secret": true, "slay": [{"skins": ["sienaid"], "foes": ["sienaid", "siren_yukino"], "skill": "srn_strait"}, {"skins": ["sienaid"], "foes": ["sienaid", "siren_yukino"], "skill": "srn_rapier"}], "skin_gift": "sienaid_despair"},
+	{"id": "trpg_award", "name": "올해의 TRPG 대상", "task": "닉네임을 AdamHada 또는 ㅇㄷㅁㄷ로 설정", "nicks": ["AdamHada", "ㅇㄷㅁㄷ"], "who": "tanu", "secret": true, "skin_gift": "tanu_award", "dice": 10, "dice_text": "2+0+2+6개"},
+	{"id": "slay_ceres", "name": "전쟁의 참상", "task": "베르나 디 바르하이트 아래의 스킬을 뺀 베르나의 스킬로 세레스 쓰러뜨리기", "deed": "slay_ceres", "slay": [{"foes": ["ceres"], "skills": ["good_faith", "bloom_field", "warm_wool"]}], "who": "werna", "secret": true, "skin_gift": "werna_sheep"},
 ]
 ## 보상이 함께 붙는 보스의 무리
 const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila", "timje"]}
 const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low": "주사위 최솟값 +%d", "high": "주사위 최댓값 +%d", "elf_power": "엘프에게 가하는 피해 +%d%%", "elf_hurt": "엘프에게 받는 피해 +%d%%",
 	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
 	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "terra2_power": "테라기담 2 소속에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
-	"mourn_power": "사망해 있는 팀원이 있을 경우, 가하는 피해 +%d%%", "mourn_guard": "사망해 있는 팀원이 있을 경우, 받는 피해 -%d%%", "mending": "받는 회복 +%d%%"}
+	"mourn_power": "사망해 있는 팀원이 있을 경우, 가하는 피해 +%d%%", "mourn_guard": "사망해 있는 팀원이 있을 경우, 받는 피해 -%d%%", "mending": "받는 회복 +%d%%",
+	"chess_power": "체스조각에게 가하는 피해 +%d%%", "chess_guard": "체스조각에게 받는 피해 -%d%%", "queen_power": "퀸에게 가하는 피해 +%d%%", "queen_guard": "퀸에게 받는 피해 -%d%%",
+	"queen_xp": "퀸 처치 시 획득 경험치 +%d%%", "queen_fate": "퀸 처치 시 추가 운명점 +%d"}
 const CURES: Array[String] = ["sie_heal", "sila_135", "bloom_field", "firm_bandage", "stitch"] ## 회복이 목적인 스킬. "생명의 칼날"에 쓴다.
 const STREAK := 3 ## 주사위가 이만큼 이어서 최솟값이나 최댓값이면 이룬다.
 
@@ -148,6 +166,8 @@ static var _counted := -1 ## _gifts를 셀 때 받은 보상의 수
 static func is_met(feat: Dictionary) -> bool:
 	if feat.has("wave"):
 		return SaveData.best_wave >= feat.wave
+	if feat.has("nicks"):
+		return SaveData.nickname in feat.nicks
 	if feat.has("trials"):
 		return Trials.LIST.all(func(trial): return SaveData.trial_clears(trial.id) >= feat.trials)
 	if feat.has("skins"):
@@ -170,6 +190,7 @@ static func power_against(enemy: Enemy) -> float:
 	var sum := gift("elf_power") if Elvenheim.is_elf(enemy) else 0
 	sum += gift(enemy.faction + "_power") if enemy.faction else 0
 	sum += gift("terra2_power") if enemy is AyaoMob else 0 # 아야오도 테라기담 2 소속이다.
+	sum += gift("chess_power") if enemy is Piece else 0
 	if enemy.is_boss:
 		sum += gift(enemy.kind_id + "_power") if REWARDS.has(enemy.kind_id + "_power") else 0
 		for group: String in GROUPS:
@@ -182,6 +203,8 @@ static func hurt_from(enemy: Enemy) -> float:
 	var sum := gift("elf_hurt") if Elvenheim.is_elf(enemy) else 0
 	if enemy.is_boss:
 		sum -= gift("office_hurt") if enemy.kind_id in GROUPS.office else 0
+		sum -= gift("queen_guard") if enemy is Queen else 0
+	sum -= gift("chess_guard") if enemy is Piece else 0
 	return 1.0 + sum / 100.0
 
 
@@ -190,16 +213,24 @@ static func slay(costume: String, kind: String, faction: String, skill: String, 
 	var skin := Skins.base(costume)
 	for feat in LIST:
 		for way: Dictionary in feat.get("slay", []):
-			if skin in way.get("skins", [skin]) and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill and not way.get("closed", []).any(techs.has):
+			if skin in way.get("skins", [skin]) and (kind in way.foes or faction in way.foes) and way.get("skill", skill) == skill and skill in way.get("skills", [skill]) and not way.get("closed", []).any(techs.has):
 				SaveData.do_deed(feat.deed)
 	if skin == "gayeomae" and kind in GROUPS.office and kind != skin:
 		SaveData.do_deed("parted_" + kind)
+
+
+## 퀸이 쓰러졌다. 퀸은 판 뒤집기까지 끝나야 쓰러지므로 slay()와 따로 본다. costume은 바탕 스킨이 아니라 입은 그 스킨이다. "아이들은 무엇이든 될 수 있기에"를 먼저 이뤄야 한다.
+static func free_queen(costume: String) -> void:
+	if SaveData.has_feat("free_all") and costume in LIST[LIST.find_custom(func(feat): return feat.id == "free_all")].skin.split("+"):
+		SaveData.do_deed("free_queen")
 
 
 ## 쓰러졌다. foes는 쓰러뜨린 보스의 이름과 소속(시테러면 seaborn)
 static func fall(costume: String, foes: Array[String], theme: String, techs: TechTree, is_alone := false) -> void:
 	if foes.any(BANSHEES.has):
 		foes.append("banshee")
+	if foes.any(OUTLAWS.has):
+		foes.append("outlaw")
 	for feat in LIST:
 		var way: Dictionary = feat.get("fall", {})
 		if way.is_empty() or way.skin != Skins.base(costume) and costume not in way.get("also", []) or way.has("alone") and not is_alone or way.get("theme", theme) != theme:
@@ -345,7 +376,10 @@ static func honor(id: String, nickname: String) -> String:
 
 static func reward_text(feat: Dictionary) -> String:
 	if feat.has("skin_gift"):
-		return ", ".join(skin_gifts(feat).map(func(id): return "스킨 " + Skins.LIST[id].name))
+		var given := skin_gifts(feat).map(func(id): return "스킨 " + Skins.LIST[id].name)
+		if feat.has("dice"):
+			given.append("YAME DICE " + feat.get("dice_text", "+%d" % feat.dice))
+		return ", ".join(given)
 	if feat.has("prize"):
 		return feat.prize
 	if feat.get("stars", "all") != "all":

@@ -93,7 +93,7 @@ func pierce(enemies: Array[Enemy]) -> void:
 	for enemy in enemies:
 		if enemy in _game.enemies:
 			_play("srn_rapier", enemy.position + Vector2(0, -9), _player.facing.angle())
-			_strike_extra(enemy, _stats.roll_damage("str", 1, share))
+			_game.extra_hit_from("srn_rapier", enemy, _stats.roll_damage("str", 1, share) * _player.power(), EXTRA_COLOR)
 
 
 # --- 흑조와 노래 ---
@@ -217,7 +217,7 @@ func _cast_srn_strait() -> void:
 		var is_down := _hit("srn_strait", enemy, _stats.roll_damage("mag") * Balance.SRN_STRAIT_POWER * power, Vector2.ZERO)
 		if not is_down and depth > Balance.SRN_STRAIT_SURE_LINE:
 			var share := Balance.SRN_STRAIT_SURE_BOSS if enemy.is_boss else Balance.SRN_STRAIT_SURE
-			is_down = _game.extra_hit(enemy, enemy.max_hp * _time(share) * (depth - Balance.SRN_STRAIT_SURE_LINE), TerraSkills.SURE_COLOR)
+			is_down = _game.extra_hit_from("srn_strait", enemy, enemy.max_hp * _time(share) * (depth - Balance.SRN_STRAIT_SURE_LINE), TerraSkills.SURE_COLOR)
 		if not is_down:
 			enemy.ills.despair /= 2
 

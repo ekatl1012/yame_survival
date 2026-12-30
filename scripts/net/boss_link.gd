@@ -257,14 +257,14 @@ func _send_props() -> void:
 
 
 func _is_prop(node: Node) -> bool:
-	return node is HolyCircle or node is FlowerField or node is TaleProp or node is TrickVector or node is BloodPool
+	return node is HolyCircle or node is FlowerField and not node.is_told or node is TaleProp or node is TrickVector or node is BloodPool
 
 
 func _describe(node: Node2D) -> Array:
 	if node is HolyCircle:
 		return ["circle", node.position, node.radius, node.left, node._is_prayer, node._gold == HolyCircle.GREEN[0]]
 	if node is FlowerField:
-		return ["field", node.position, node.left, node.radius]
+		return ["field", node.position, node.left, node.radius, node.is_black]
 	if node is TaleProp:
 		return ["tale", node.position, node._kind]
 	if node is TrickVector:
@@ -276,7 +276,7 @@ func add_prop(id: int, what: Array) -> void:
 	var node: Node2D
 	match what[0]:
 		"circle": node = HolyCircle.new(what[1], what[2], what[3], what[4], what[5])
-		"field": node = FlowerField.new(what[3], what[2])
+		"field": node = FlowerField.new(what[3], what[2], what[4])
 		"tale": node = TaleProp.new(what[2], what[1])
 		"trick": node = TrickVector.new(Vector2.LEFT if what[2] else Vector2.RIGHT, what[3])
 		_: node = BloodPool.new()

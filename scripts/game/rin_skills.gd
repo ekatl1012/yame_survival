@@ -26,6 +26,11 @@ func _init(game: Game, is_copy := false) -> void:
 		game.effects.play("iron_fake", _middle() + Vector2(0, -8)))
 
 
+## 입은 스킨의 연출로 바꿔 띄운다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(sheet if _is_copy else _player.hero.fx(sheet), at, angle, size, gray, mirrored)
+
+
 ## 철제 조작과 쇳가루(아이템): SPACE 스킬 한 번에 한 번만 부른다.
 func on_space_hit(targets: Array[Enemy]) -> void:
 	if _player.passive("iron_control") > 0.0:
@@ -56,7 +61,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	super()
 	for chain in _chains:
-		IronFloor.draw_chain(self, chain.from, chain.to)
+		IronFloor.draw_chain(self, chain.from, chain.to, chain.band)
 	for shard in _flying:
 		Flights.draw_iron(self, shard)
 
@@ -186,8 +191,10 @@ func _cast_chain_spike() -> void:
 		if behind:
 			caught.append(behind)
 	var end: Vector2 = caught[-1].position + Vector2(0, -10)
-	_chains.append({"from": _middle(), "to": end, "left": CHAIN_TIME})
-	_game.effects.launch("chain", _middle(), [end])
+	var is_band := not _is_copy and _player.hero.skin() == "rin_ironhead" # 사슬 대신 포박대를 뻗는다.
+	var from := _player.position + Vector2(clampf(end.x - _player.position.x, -46.0, 46.0), -35) if is_band else _middle() # 포박대는 뻗은 손에서 나간다.
+	_chains.append({"from": from, "to": end, "left": CHAIN_TIME, "band": is_band})
+	_game.effects.launch("chain", from, [end, is_band])
 	_play("iron_spike", end, way.angle())
 	for enemy in caught:
 		if _hit("chain_spike", enemy, _stats.roll_damage("agi") * 3.0, Vector2.ZERO):

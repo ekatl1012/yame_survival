@@ -336,7 +336,7 @@ func _warn_last() -> void:
 func _crush(fighters: Array[Fighter], ratio: float) -> void:
 	_motion.land()
 	for fighter in fighters.filter(func(f): return not _is_flip_proof(f)):
-		fighter.take_sure_damage(fighter.stats.max_hp() * ratio)
+		fighter.take_sure_damage(fighter.stats.max_hp() * ratio * (Feats.hurt_from(self) if fighter == _player else 1.0)) # 업적의 보상은 내 것만 안다.
 
 
 ## 이음: 여섯 명을 모두 열면 판 뒤집기에 다치지 않는다.
