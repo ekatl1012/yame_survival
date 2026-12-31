@@ -40,6 +40,7 @@ var riche := Riche.new(self) ## 도시 유람기 2의 리케 옐바냐
 var callisto := Callisto.new(self) ## 도시 유람기 2의 칼리스토
 var cheonhye := Cheonhye.new(self) ## 태독시의 이천혜
 var timje := Timje.new(self) ## 테라기담 2의 팀제
+var anastasia := Anastasia.new(self) ## 테라기담 2의 아냐스타샤 볼코바
 var remiel := Remiel.new(self) ## 도시 유람기 2의 레밀 레미엘
 var matthias := Matthias.new(self) ## 도시 유람기 2의 마티아스
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
@@ -186,6 +187,7 @@ func _process(delta: float) -> void:
 	callisto.step(delta)
 	cheonhye.step(delta)
 	timje.step(delta)
+	anastasia.step(delta)
 	remiel.step(delta)
 	matthias.step(delta)
 	bond.step(delta)
@@ -275,6 +277,16 @@ func _step_attack(delta: float, interval: float) -> void:
 			_stop_flame(interval)
 		_cooldown = maxf(_cooldown - delta, 0.0)
 		return
+	if anastasia.heat >= 0.0: # 심장을 겨누는 동안에는 기본 공격을 하지 못한다.
+		_cooldown = maxf(_cooldown - delta, 0.0)
+		return
+	if strike() == Anastasia.SHOT:
+		_cooldown = maxf(_cooldown - delta, 0.0)
+		var is_held_down := Input.is_action_pressed("attack") and not is_busy and terra.domain_left <= 0.0
+		if anastasia.hold(delta, is_held_down, _cooldown <= 0.0):
+			_cooldown = interval
+			attacked.emit(self)
+		return
 	if strike() != FLAME:
 		if is_flaming:
 			_stop_flame(interval)
@@ -327,6 +339,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		mat_gear.on_hurt()
 		office.on_hurt()
 		wounded.emit()
+		anastasia.on_wounded()
 		luna.on_hurt(attacker)
 		rei.on_hurt(attacker)
 		dabi.on_hurt()
@@ -385,7 +398,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		if attacker.is_held("no_boost") and not attacker.is_boss: # 강화 절단
 			amount = minf(amount, 1.0)
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
-	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0) * timje.shocked()
+	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0) * timje.shocked() * anastasia.suffer()
 	if is_staggered():
 		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
 	if attacker and not pierces and office.swan_blocks():
@@ -446,6 +459,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		cheonhye.on_wounded(attacker)
 	office.on_hurt()
 	wounded.emit()
+	anastasia.on_wounded()
 	luna.on_hurt(attacker)
 	rei.on_hurt(attacker)
 	dabi.on_hurt()
@@ -592,7 +606,7 @@ func _lose(amount: float) -> void:
 		if terra.endure():
 			hp = 1.0
 			return
-		if damyeon.endure() or pilhyeon.endure() or seonghyeon.endure() or seolui.endure() or werna.endure() or sienaid.endure():
+		if damyeon.endure() or pilhyeon.endure() or seonghyeon.endure() or seolui.endure() or werna.endure() or sienaid.endure() or anastasia.endure():
 			return
 		if inventory.effect("guardian") > 0.0 and not allies.is_empty():
 			var ally: Summon = allies.pick_random()
@@ -875,6 +889,7 @@ func skill_wait_ratio(skill: String) -> float:
 
 ## 웨이브마다 새로 시작하는 것들
 func start_wave(wave: int) -> void:
+	inventory.block = (wave - 1) / 10
 	_wave_time = 0.0
 	is_revealed = false
 	techs.start_wave()
@@ -896,6 +911,7 @@ func start_wave(wave: int) -> void:
 	callisto.start_wave()
 	cheonhye.start_wave()
 	timje.start_wave()
+	anastasia.start_wave()
 	remiel.start_wave()
 	matthias.start_wave()
 	bond.start_wave()
@@ -990,6 +1006,9 @@ func finish_wave(wave: int) -> Array[String]:
 		if techs.passive("tj_arts") > 0.0:
 			for stat in Timje.STATS:
 				change_stats(stats.raise.bind(stat, Balance.TJ_ARTS_RAISE))
+		if techs.passive("ana_visitor") > 0.0:
+			for stat in Anastasia.STATS:
+				change_stats(stats.raise.bind(stat, Balance.ANA_VISITOR_RAISE))
 		if techs.passive("remi_third") > 0.0:
 			for stat in Remiel.STATS:
 				change_stats(stats.raise.bind(stat, Balance.REMI_THIRD_RAISE))
@@ -1019,6 +1038,7 @@ func finish_wave(wave: int) -> Array[String]:
 	callisto.finish_wave()
 	cheonhye.finish_wave()
 	timje.finish_wave()
+	anastasia.finish_wave()
 	remiel.finish_wave()
 	matthias.finish_wave()
 	taehyeon.finish_wave()
@@ -1152,7 +1172,7 @@ func wave_time() -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power() + cheonhye.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + riche.power()) * (1.0 + timje.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power() + cheonhye.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + riche.power()) * (1.0 + timje.power()) * (1.0 + anastasia.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -1234,6 +1254,8 @@ func skill_mp(star: Dictionary) -> float:
 	if star.get("skill") == "stone" and harden >= Balance.HARDEN_MAX:
 		return 0.0
 	if damyeon.blind_left > 0.0 or siren.is_free():
+		return 0.0
+	if star.get("skill") == Anastasia.HEART and anastasia.heat >= 0.0: # 겨누기 시작할 때 이미 썼다.
 		return 0.0
 	if star.get("skill") == "srn_spear":
 		return siren.spear_mp()
@@ -1331,7 +1353,7 @@ func stagger() -> void:
 		stagger_left = 0.0
 		matched.emit()
 		return
-	stagger_left = maxf((damyeon.stagger_time() + pilhyeon.stagger_more() - seolui.stagger_less()) * (1.0 - Trials.bonus("calm") / 100.0), 0.5)
+	stagger_left = maxf((damyeon.stagger_time() + pilhyeon.stagger_more() - seolui.stagger_less()) * (1.0 - Trials.bonus("calm") / 100.0) * (1.0 - inventory.effect("ana_calm")), 0.5)
 	_fall_apart()
 	staggered.emit()
 
@@ -1352,6 +1374,7 @@ func _fall_apart() -> void:
 	pilhyeon.stage = "" # 무대화도 끝난다.
 	office.on_stagger()
 	terra.on_stagger()
+	anastasia.on_stagger()
 	stats.sealed = true
 	reveal("ruen")
 
@@ -1386,7 +1409,7 @@ func move_speed() -> float:
 	var base := stats.move_speed() * (1.0 + pilhyeon.speed()) * (1.0 + inventory.effect("speed") + mable.speed() + sila.speed() + (rush if rush_left > 0.0 else 0.0)) * rival_pace * Ember.pace()
 	if is_staggered():
 		return base if inventory.effect("rail") > 0.0 else base * Balance.STAGGER_SPEED_MULT
-	base *= (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
+	base *= anastasia.drag() * (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
 	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed() + vector.speed() + dabi.speed() + cheonhye.speed() + timje.speed()) * rei.drag() * mable.drag() * siren.drag() * cheonhye.drag() * (1.0 + seolui.speed()) * (1.0 - slowed) * (Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * (1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * (1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * (1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
@@ -1399,7 +1422,7 @@ func speed_ratio() -> float:
 func sight() -> float:
 	if run_pace >= 0.0:
 		return Balance.TAG_SIGHT
-	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * (1.0 + inventory.effect("sight")) * shaded * road_sight * smothered * damyeon.sight() * pilhyeon.sight() * luna.sight()
+	return stats.sight() * (Balance.STAGGER_SIGHT_MULT if is_staggered() else 1.0) * (Balance.DIM_SIGHT_MULT if dimmed_left > 0.0 else 1.0) * (Balance.HAZE_SIGHT_MULT if hazed_left > 0.0 else 1.0) * (1.0 + inventory.effect("sight")) * shaded * road_sight * smothered * damyeon.sight() * pilhyeon.sight() * luna.sight() * anastasia.sight()
 
 
 ## 정해진 양을 회복한다. 마력이 높을수록 많이 회복한다.

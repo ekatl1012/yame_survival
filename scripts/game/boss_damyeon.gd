@@ -57,7 +57,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "remiel": ["remi_flash", "섬격"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "remiel": ["remi_flash", "섬격"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -455,6 +455,14 @@ func _cast_page(page: String) -> void:
 				_after(i * 0.45, func():
 					var ray := _aim()
 					_warn(DangerShape.line(from, from + ray * Balance.TBOSS_LANCE.x, 11.0), 1.0, 1.4, func(): _effects.fly("tj_lance", from + CHEST * 0.5, ray, Balance.TBOSS_LANCE.x, 0.22)))
+		"anastasia": # 심장 노리기. 줄 둘이 나를 사이에 두고 벌어진다.
+			for i in 2:
+				var ray := way.rotated(deg_to_rad(Balance.ABOSS_HEART_SPREAD) * (i - 0.5))
+				var end := from + ray * Balance.ABOSS_HEART.x
+				_warn(DangerShape.line(from, end, Balance.ABOSS_HEART.y), 1.0, 1.7, func():
+					_effects.line(from + CHEST, ray, Balance.ABOSS_HEART.x, Color("ffd0c0"))
+					_effects.fly("ana_bolt", from + CHEST, ray, Balance.ABOSS_HEART.x, 0.12, Color.WHITE, 1.4)
+					_effects.play("ana_loose", from + CHEST, ray.angle(), 1.2))
 		"remiel": # 긴 줄이 나를 가로지르고, 한 박자 뒤 다른 쪽에서 한 번 더 가로지른다.
 			for i in 2:
 				_after(i * 0.45, func():

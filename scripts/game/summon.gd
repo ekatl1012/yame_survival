@@ -72,6 +72,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 	if dead or _invincible > 0.0:
 		return false
 	_master.terra.on_attacked(attacker)
+	_master.anastasia.on_ally_struck(attacker)
 	var protect := _master.passive("protect")
 	if protect > 0.0:
 		_invincible = Balance.HIT_INVINCIBLE_TIME

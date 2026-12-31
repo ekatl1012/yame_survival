@@ -42,8 +42,8 @@ func take(kind: String, from: Vector2, more: Array) -> void:
 				_flying.append({"kind": kind, "at": spot, "target": more[1]})
 		"chain": # [닿은 곳, 포박대인지]
 			_flying.append({"kind": kind, "from": from, "to": more[0], "left": RinSkills.CHAIN_TIME, "band": more.size() > 1 and more[1]})
-		"trace": # [닿은 곳, 신성탄인지, 흑백인지]
-			_flying.append({"kind": kind, "from": from, "to": more[0], "age": 0.0, "holy": more[1], "gray": more[2]})
+		"trace": # [닿은 곳, 신성탄인지, 흑백인지, 리볼버의 총알인지]
+			_flying.append({"kind": kind, "from": from, "to": more[0], "age": 0.0, "holy": more[1], "gray": more[2], "shot": more.size() > 3 and more[3]})
 		"thread": # [닿은 곳, 총알인지]
 			_flying.append({"kind": kind, "from": from, "to": more[0], "age": 0.0, "shot": more[1]})
 		"field": # [남은 시간, 반지름, 검은 꽃밭인지]
@@ -92,7 +92,7 @@ func _step(one: Dictionary, delta: float) -> bool:
 			one.left -= delta
 			return one.left > 0.0
 	one.age += delta
-	return one.age < (CeresSkills.TRACE_TIME if one.kind == "trace" else WernaSkills.THREAD_TIME)
+	return one.age < (CeresSkills.trace_time(one) if one.kind == "trace" else WernaSkills.THREAD_TIME)
 
 
 func _is_there(target: Variant) -> bool:

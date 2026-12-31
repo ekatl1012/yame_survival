@@ -147,7 +147,7 @@ func _pop_burn(enemy: Enemy, times: int) -> void:
 
 
 func _is_deep() -> bool:
-	return _player.hero.skin() == SkinMoves.DESPAIR
+	return _player.sienaid.is_deep()
 
 
 # --- 도 ---

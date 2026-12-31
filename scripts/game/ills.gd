@@ -40,6 +40,7 @@ var yeh_sin_left := 0.0
 var scar := 0.0 ## 메이블의 흉터
 var tj_ghost := false ## 팀제의 잔상. 터질 때까지 남는다.
 var tj_frail := 0.0 ## 잔상이 터져 주는 피해가 줄어든 시간
+var ana_frail := 0.0 ## 아냐스타샤의 일대일 결투로 급소가 드러나 더 아프게 맞는 시간
 var afterimage := 0.0 ## 필연쇄의 잔영: 다음에 베일 때까지. 0이면 잔영이 없다. Game이 센다.
 var unheal := 0.0 ## 공간참에 베여 덜 회복하는 시간
 var despair := 0 ## 세이렌::유키노의 [절망]. 시간이 지나도 줄지 않는다.
@@ -183,6 +184,7 @@ func step(delta: float) -> float:
 	collapse = maxf(collapse - delta, 0.0)
 	scar = maxf(scar - delta, 0.0)
 	tj_frail = maxf(tj_frail - delta, 0.0)
+	ana_frail = maxf(ana_frail - delta, 0.0)
 	song = maxf(song - delta * haste, 0.0)
 	ptsd = maxf(ptsd - delta, 0.0)
 	strait = maxf(strait - delta * haste, 0.0)

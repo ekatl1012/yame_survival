@@ -44,6 +44,7 @@ const BOOK := {
 	"callisto": ["cal_bathe", "cal_melody"],
 	"cheonhye": ["chh_song", "chh_fleet", "chh_pacheon"],
 	"timje": ["tj_gi", "tj_lance"],
+	"anastasia": ["ana_pierce", "ana_heart"],
 	"remiel": ["remi_flash", "remi_family"],
 	"matthias": ["mat_spin", "mat_fun"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],

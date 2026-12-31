@@ -2,7 +2,7 @@ class_name RemotePlayer
 extends Player
 ## 다인전에서 다른 사람이 움직이는 캐릭터. 보내 온 모습을 그대로 보여주고, 맞은 것은 그 사람에게 넘겨 스스로 계산하게 한다.
 
-const FLAGS: Array[String] = ["moving", "hidden", "staggered", "small", "revealed", "slaying", "unveiled", "stunned", "leaping", "walking", "sword1", "sword2", "sword4", "worn"]
+const FLAGS: Array[String] = ["moving", "hidden", "staggered", "small", "revealed", "slaying", "unveiled", "stunned", "leaping", "walking", "sword1", "sword2", "sword4", "worn", "aiming"]
 const FOLLOW := 14.0 ## 보내 온 자리로 따라붙는 빠르기
 const JUMP := 160.0 ## 이보다 멀어지면 바로 옮긴다.
 
@@ -20,6 +20,7 @@ var _placed := Vector2.ZERO ## 이쪽에서 마지막으로 놓은 자리. 여�
 var _pushes: Array[Array] = [] ## 그 사람이 아직 옮기지 못한, 보스가 민 거리 [순서, 거리]
 var _hit_at := -1 ## 마지막으로 맞은 프레임
 var _is_beside := false
+var has_hero_sword := false ## “용사”의 검을 들고 있는지
 var _techs_sheet := {"stars": [], "chosen": [], "strike": Techs.BASIC, "switches": 1}
 
 
@@ -36,6 +37,7 @@ func _init(new_id: int, coop: Coop) -> void:
 	bond = RemoteBond.new(self)
 	riche = RemoteRiche.new(self)
 	timje = RemoteTimje.new(self)
+	anastasia = RemoteAnastasia.new(self)
 
 
 func _ready() -> void:
@@ -83,7 +85,7 @@ static func state_of(player: Player) -> Array:
 	var now := {
 		"moving": player.is_moving, "hidden": player.is_hidden(), "staggered": player.is_staggered(), "small": player.jinyeong.is_small(),
 		"revealed": player.is_revealed, "slaying": player.hero.is_slaying(), "unveiled": player.hero.is_unveiled(), "stunned": player.stunned > 0.0, "leaping": player.is_leaping(), "walking": player.is_walking() and not is_busy,
-		"sword1": player.hero.sword() & 1 != 0, "sword2": player.hero.sword() & 2 != 0, "sword4": player.hero.sword() & 4 != 0, "worn": player.hero.is_worn(),
+		"sword1": player.hero.sword() & 1 != 0, "sword2": player.hero.sword() & 2 != 0, "sword4": player.hero.sword() & 4 != 0, "worn": player.hero.is_worn(), "aiming": player.anastasia.heat >= 0.0,
 	}
 	var flags := 0
 	for i in FLAGS.size():
@@ -105,6 +107,7 @@ func take_sheet(sheet: Dictionary) -> void:
 	most.speed = sheet.get("speed", most.speed)
 	pace = sheet.get("pace", pace)
 	flame = sheet.get("flame", flame)
+	has_hero_sword = sheet.get("hero_sword", has_hero_sword)
 	last_key = sheet.get("last_key", last_key)
 	is_flaming = sheet.get("is_flaming", is_flaming)
 

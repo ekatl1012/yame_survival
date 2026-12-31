@@ -118,6 +118,9 @@ const LIST := {
 		"fx": {"good_faith": "sheep_shot", "face_it": "sheep_blast", "bloom": "sheep_bloom", "warm_wool": "sheep_wool", "firm_bandage": "sheep_tracer", "stitch": "sheep_hit"},
 		"lines": ["삼 초 내로, 고개를 숙이세요.", "하나, 둘, 셋.", "*탕ㅡ*", "먼저 쏘기 전에 쏴야, 다시 잃지 않는 거겠죠.", "살려드린다곤 안 했으니... 그럼 안녕히 가세요."]},
 	"ceres": {"name": "세레스", "sheet": preload("res://assets/sprites/boss_ceres.png"), "frames": PEOPLE},
+	"ceres_gunner": {"name": "세레스 - [ 서부 총잡이 ]", "sheet": preload("res://assets/sprites/boss_ceres_gunner.png"), "frames": PEOPLE, "base": "ceres",
+		"fx": {"bang": "gun_bang", "bang_holy": "gun_bang_holy", "bang_hit": "gun_hit", "bang_hit_holy": "gun_hit_holy", "pop_bang": "gun_pop", "firework": "gun_firework", "sparkle_bomb": "gun_bomb"},
+		"lines": ["와아~... 이런 게 결투인 걸까요?", "그러면 한 번, '정정당당'히...", "가보자고요!"]},
 	"mable": {"name": "메이블", "sheet": preload("res://assets/sprites/boss_mable.png"), "frames": PEOPLE},
 	"sila": {"name": "실라", "sheet": preload("res://assets/sprites/boss_sila.png"), "frames": PEOPLE},
 	"sila_knot": {"name": "실라 - [ 푸른 생쪽매듭 ]", "sheet": preload("res://assets/sprites/boss_sila_knot.png"), "frames": PEOPLE, "base": "sila",
@@ -134,6 +137,10 @@ const LIST := {
 	"cheonhye_sea": {"name": "이천혜 - [ 해상전신 ]", "sheet": preload("res://assets/sprites/boss_cheonhye_sea.png"), "frames": PEOPLE, "base": "cheonhye",
 		"lines": ["그녀는 바다 위에서 절대 패배하지 않는다.", "그리고", "그녀가 있는 곳이 곧 바다일 것이다.", "\"...장전\""]},
 	"timje": {"name": "팀제", "sheet": preload("res://assets/sprites/boss_timje.png"), "frames": PEOPLE},
+	"anastasia": {"name": "아냐스타샤 볼코바", "sheet": preload("res://assets/sprites/boss_anastasia.png"), "frames": PEOPLE},
+	"timje_possess": {"name": "팀제 - [ 빙의 ]", "sheet": preload("res://assets/sprites/boss_timje_possess.png"), "frames": PEOPLE, "base": "timje",
+		"fx": {"tj_cut": "pos_cut", "tj_cut2": "pos_cut2", "tj_cut3": "pos_cut3", "tj_magi": "pos_magi", "tj_charge": "pos_charge", "tj_gi": "pos_gi", "tj_lance": "pos_lance", "tj_flow": "pos_flow", "tj_shard": "pos_shard", "tj_echo": "pos_echo", "tj_aura": "pos_aura"},
+		"lines": ["... 아.", "들려.", "목소리가, 들려..."]},
 	"remiel": {"name": "레밀 레미엘", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": PEOPLE},
 	"remiel_erase": {"name": "레밀 레미엘 - [ 말살 ]", "sheet": preload("res://assets/sprites/boss_remiel_erase.png"), "frames": PEOPLE, "base": "remiel",
 		"lines": ["어버이시여.", "이것은, 어버이를 위한 장례입니다.", "어버이를 죽게 만든 모든 것들에게,", "공평한 죽음을."]},
@@ -143,6 +150,8 @@ const LIST := {
 	"sienaid_despair": {"name": "시에나이드 - [ 절망 ]", "sheet": preload("res://assets/sprites/boss_sienaid_despair.png"), "frames": PEOPLE, "base": "sienaid",
 		"fx": {"do_slash": "dsp_flurry", "sie_light": "dsp_thrust", "do_wave": "dsp_wave", "do_appear": "dsp_appear", "sie_seal": "dsp_seal", "sie_guard": "dsp_guard", "sie_heal": "dsp_heal", "sie_field": "dsp_field", "sie_gungnir": "dsp_gungnir", "sie_breath": "dsp_breath", "sie_inferno": "dsp_sink", "sie_burn": "dsp_whirl"},
 		"lines": ["... 이젠 알 것도 같습니다, 유키노.", "당신이 어찌 그리 절망하며, 울부짖었는지.", "... ... ... 자비로우신 여신조차도,", "당신을 구원하시기에는 무리였던 걸까요.", "그렇다면, 저는... 당신을 대신해 울겠습니다."]},
+	"do_despair": {"name": "도 - [ 절망 ]", "sheet": preload("res://assets/sprites/boss_do_despair.png"), "frames": PEOPLE, "base": "do",
+		"fx": {"do_slash": "dsp_cut", "sie_light": "dsp_thrust", "do_wave": "dsp_wave", "do_appear": "dsp_appear", "sie_seal": "dsp_seal", "sie_guard": "dsp_guard", "sie_heal": "dsp_heal", "sie_field": "dsp_field", "sie_gungnir": "dsp_gungnir", "sie_breath": "dsp_breath", "sie_inferno": "dsp_sink", "sie_burn": "dsp_whirl"}},
 	"siren_yukino": {"name": "세이렌::유키노", "sheet": preload("res://assets/sprites/boss_siren_yukino.png"), "frames": PEOPLE},
 	"siren_yukino_despair": {"name": "세이렌::유키노 - [ 절망 ]", "sheet": preload("res://assets/sprites/boss_siren_yukino_despair.png"), "frames": PEOPLE, "base": "siren_yukino",
 		"lines": ["봐, 결국 너도 죽었잖아.", "빛나길 바란다느니, 망령됨을 끊어낸다느니.", "전부... 허황된 꿈이었을 뿐이야."]},
@@ -150,6 +159,7 @@ const LIST := {
 	"vector_teacher": {"name": "벡터 - [ 선생님 ]", "sheet": preload("res://assets/sprites/boss_vector_teacher.png"), "frames": PEOPLE, "base": "vector",
 		"lines": ["사람은, 살아가는 것 만으로도...", "자신을 사랑하는 이에게 구원이니까요.", "보세요, 이 아이들처럼."]},
 	"dabi": {"name": "다비", "sheet": preload("res://assets/sprites/boss_dabi.png"), "frames": PEOPLE},
+	"dabi_student": {"name": "다비 - [ 학생 ]", "sheet": preload("res://assets/sprites/boss_dabi_student.png"), "frames": PEOPLE, "base": "dabi"},
 }
 const FACE := 36 ## 얼굴 그림의 한 변(도트)
 const HEAD := 14 ## 머리의 폭(도트)

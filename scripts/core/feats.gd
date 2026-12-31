@@ -56,6 +56,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_werna", "name": "하나, 둘, 셋! 배꼽인사!", "task": "베르나 스킨 해금", "skin": "werna", "dice": 1},
 	{"id": "skin_ceres", "name": "화끈한 불꽃놀이!", "task": "세레스 스킨 해금", "skin": "ceres", "dice": 1},
 	{"id": "skin_mable", "name": "ㅅ,ㅅㅅㅅㅅ사람??!!", "task": "메이블 스킨 해금", "skin": "mable", "dice": 1},
+	{"id": "skin_anastasia", "name": "알코올 중독자", "task": "아냐스타샤 볼코바 스킨 해금", "skin": "anastasia", "dice": 1},
 	{"id": "skin_timje", "name": "배신의 아이콘", "task": "팀제 스킨 해금", "skin": "timje", "dice": 1},
 	{"id": "skin_damyeon", "name": "{nickname} 차렷.", "nameless": "담연 누나", "task": "이담연 스킨 해금", "skin": "damyeon", "dice": 1},
 	{"id": "skin_pilhyeon", "name": "싸패셨군요!", "task": "표필현 스킨 해금", "skin": "pilhyeon", "dice": 1},
@@ -97,7 +98,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_siren", "name": "이것이, 저의 절망[晢望]입니다.", "task": "시에나이드 스킨을 입고 세이렌::유키노 쓰러뜨리기", "deed": "slay_siren", "slay": [{"skins": ["sienaid"], "foes": ["siren_yukino"]}], "who": "sienaid", "secret": true, "prize": "시에나이드 테크 전부 해금 시 세이렌::유키노의 청정투척창 해금"},
 	{"id": "slay_sienaid", "name": "... 결국 너도 절망할 뿐이야.", "task": "세이렌::유키노 스킨을 입고 시에나이드 쓰러뜨리기", "deed": "slay_sienaid", "slay": [{"skins": ["siren_yukino"], "foes": ["sienaid"]}], "who": "siren_yukino", "secret": true, "skin_gift": "siren_yukino_despair"},
 	{"id": "slay_same", "name": "결국 너도 똑같아.", "task": "표필현 스킨을 입고 이담연이나 이예현 쓰러뜨리기", "deed": "slay_same", "slay": [{"skins": ["pilhyeon"], "foes": ["damyeon", "yehyeon"]}], "who": "pilhyeon", "secret": true, "skin_gift": "pilhyeon_dosal"},
-	{"id": "fall_vector", "name": "삶 자체로, 누군가의 구원이니까", "task": "벡터 스킨을 입고 빌런과 페일러를 해금하지 않은 채 사망", "deed": "fall_vector", "fall": {"skin": "vector", "closed": ["villains", "failer"]}, "who": "vector", "secret": true, "skin_gift": "vector_teacher"},
+	{"id": "fall_vector", "name": "삶 자체로, 누군가의 구원이니까", "task": "벡터 스킨을 입고 빌런과 페일러를 해금하지 않은 채 사망", "deed": "fall_vector", "fall": {"skin": "vector", "closed": ["villains", "failer"]}, "who": "vector", "secret": true, "skin_gift": "vector_teacher+dabi_student"},
 	{"id": "cure_rei", "name": "생명의 칼날", "task": "키리사키 레이 스킨을 입고 힐 스킬 사용하기", "deed": "cure_rei", "who": "rei", "secret": true, "skin_gift": "rei_doctor"},
 	{"id": "fall_unru", "name": "종욕파례위불인(從欲破禮爲不仁)", "task": "공운루 스킨을 입고 보스 공운루에게 사망", "deed": "fall_unru", "fall": {"skin": "unru", "foe": "unru"}, "who": "unru", "secret": true, "skin_gift": "unru_truth"},
 	{"id": "fall_eka", "name": "벽을 넘어서지 못한 채로", "task": "에카 스킨을 입고 체스조각 테마에서 사망", "deed": "fall_eka", "fall": {"skin": "eka", "theme": "chess"}, "who": "eka", "secret": true, "skin_gift": "eka_rook"},
@@ -128,7 +129,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "hell_true", "name": "영원불멸의 지옥도", "task": "업적 \"1구 7,045간 9,505자 1,221해 7,489경\"과 \"인간승리\" 달성", "deeds": ["quit_life", "fall_300"], "who": "taehyeon", "skin_gift": "taehyeon_hell"},
 	{"id": "trial_sea", "name": "이곳이 나의 바다이니", "task": "이천혜 스킨을 장착한 채로 바다 위에서 시련 클리어", "deed": "trial_sea", "who": "cheonhye", "secret": true, "skin_gift": "cheonhye_sea"},
 	{"id": "robbed_riche", "name": "오히려 더한 지랄을 막았던 걸 지도?", "task": "리케에게 스탯 30% 빼앗기기, 또는 아이템 5개 이상 빼앗기기", "deed": "robbed_riche", "who": "riche", "secret": true, "skin_gift": "riche_yellow"},
-	{"id": "war_hero", "name": "그대 또한, 전쟁을 아는가.", "task": "아르가네스 스킨을 장착한 채로 살카즈(유키노, 실라)의 시련 또는 발렌치나의 시련 클리어", "deed": "war_hero", "who": "arganess", "secret": true, "skin_gift": "arganess_londinium"},
+	{"id": "war_hero", "name": "그대 또한, 전쟁을 아는가.", "task": "아르가네스 스킨을 장착한 채로 살카즈(유키노, 실라)나 발렌치나, 베르나, 아냐스타샤의 시련 클리어", "deed": "war_hero", "who": "arganess", "secret": true, "skin_gift": "arganess_londinium"},
 	{"id": "hell_ride", "name": "나락행 열차", "task": "철도를 걷는 부츠의 열차로 피스 사무소 보스에게 피해 입히기(다인전에서는 아르지아 스킨을 장착한 채로), 또는 아르지아 스킨을 장착한 채로 피스 사무소 스킨을 장착한 아군 사망", "deed": "hell_ride", "who": "argia", "secret": true, "skin_gift": "argia_hell"},
 	{"id": "thesis_ten", "name": "졸업 논문은 다 끝났나?", "task": "유키노 스킨을 장착한 채로 인벤토리에 어느 리치의 논문 10개 보유", "deed": "thesis_ten", "who": "yukino", "secret": true, "skin_gift": "yukino_prof"},
 	{"id": "noble_gear", "name": "이제 누가 몸종이지?", "task": "뤼헨 스킨을 장착한 채로 아르가네스 전용 아이템과 메이블 전용 아이템으로 장착칸 모두 채우기", "deed": "noble_gear", "who": "ruhen", "secret": true, "skin_gift": "ruhen_noble"},
@@ -143,12 +144,14 @@ const LIST: Array[Dictionary] = [
 	{"id": "free_queen", "name": "아이들은 무엇을 꿈꾸며 살아가는 걸까?", "task": "업적 \"아이들은 무엇이든 될 수 있기에\" 달성 뒤 체스조각 - [ 자유의지 ] 스킨을 장착한 채로 퀸 처치", "deed": "free_queen", "who": "brainwashed+knight+bishop+rook", "secret": true,
 		"queen_xp": 10, "queen_fate": 2, "prize": "퀸 처치 시 획득 경험치 +10%, 추가 운명점 +2 획득"},
 	{"id": "fall_rin", "name": "당신의 곁에 설 자격", "task": "시로가네 린 스킨을 장착한 채로 빌런 별을 열지 않고 빌런 혹은 페일러에게 사망", "deed": "fall_rin", "fall": {"skin": "rin", "also": ["rin_mask"], "foe": "outlaw", "closed": ["villains"]}, "who": "rin", "secret": true, "skin_gift": "rin_ironhead"},
-	{"id": "despair_apostle", "name": "절망의 사도", "task": "시에나이드 스킨을 장착한 채로 세이렌::유키노의 절망 스킬로 시에나이드 또는 세이렌::유키노 쓰러뜨리기", "deed": "despair_apostle", "who": "sienaid", "secret": true, "slay": [{"skins": ["sienaid"], "foes": ["sienaid", "siren_yukino"], "skill": "srn_strait"}, {"skins": ["sienaid"], "foes": ["sienaid", "siren_yukino"], "skill": "srn_rapier"}], "skin_gift": "sienaid_despair"},
+	{"id": "despair_apostle", "name": "절망의 사도", "task": "시에나이드 스킨을 장착한 채로 세이렌::유키노의 절망 스킬로 시에나이드 또는 세이렌::유키노 쓰러뜨리기", "deed": "despair_apostle", "who": "sienaid", "secret": true, "slay": [{"skins": ["sienaid"], "foes": ["sienaid", "siren_yukino"], "skill": "srn_strait"}, {"skins": ["sienaid"], "foes": ["sienaid", "siren_yukino"], "skill": "srn_rapier"}], "skin_gift": "sienaid_despair+do_despair"},
 	{"id": "trpg_award", "name": "올해의 TRPG 대상", "task": "닉네임을 AdamHada 또는 ㅇㄷㅁㄷ로 설정", "nicks": ["AdamHada", "ㅇㄷㅁㄷ"], "who": "tanu", "secret": true, "skin_gift": "tanu_award", "dice": 10, "dice_text": "2+0+2+6개"},
 	{"id": "slay_ceres", "name": "전쟁의 참상", "task": "베르나 디 바르하이트 아래의 스킬을 뺀 베르나의 스킬로 세레스 쓰러뜨리기", "deed": "slay_ceres", "slay": [{"foes": ["ceres"], "skills": ["good_faith", "bloom_field", "warm_wool"]}], "who": "werna", "secret": true, "skin_gift": "werna_sheep"},
+	{"id": "slay_timje", "name": "고대의 영혼", "task": "팀제 스킨을 입고 팀제 쓰러뜨리기", "deed": "slay_timje", "slay": [{"skins": ["timje"], "foes": ["timje"]}], "who": "timje", "secret": true, "skin_gift": "timje_possess"},
+	{"id": "fair_duel", "name": "총잡이들의 결투는 정정당당해야 하는 법", "task": "세레스 스킨을 장착한 채로 보스 세레스와 1대1 상황에서 둘 중 하나가 사망", "deed": "fair_duel", "who": "ceres", "secret": true, "skin_gift": "ceres_gunner"},
 ]
 ## 보상이 함께 붙는 보스의 무리
-const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila", "timje"]}
+const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila", "timje", "anastasia"]}
 const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low": "주사위 최솟값 +%d", "high": "주사위 최댓값 +%d", "elf_power": "엘프에게 가하는 피해 +%d%%", "elf_hurt": "엘프에게 받는 피해 +%d%%",
 	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
 	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "terra2_power": "테라기담 2 소속에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
@@ -237,6 +240,12 @@ static func fall(costume: String, foes: Array[String], theme: String, techs: Tec
 			continue
 		if (not way.has("foe") or way.foe in foes) and not way.get("closed", []).any(techs.has):
 			SaveData.do_deed(feat.deed)
+
+
+## 보스 세레스와의 1대1이 끝났다. 이겼든 졌든 세레스의 스킨을 입고 있으면 이룬다.
+static func showdown(costume: String) -> void:
+	if Skins.base(costume) == Ceres.ID:
+		SaveData.do_deed("fair_duel")
 
 
 ## 나나 같은 팀의 누군가가 쓰러졌다. 소환수도 센다. items는 내가 장착했거나 가방에 넣은 것들

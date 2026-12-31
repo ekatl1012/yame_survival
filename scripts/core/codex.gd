@@ -414,6 +414,16 @@ const BOSSES := [
 		["목소리", "어디선가 목소리가 들리면 멈춰 서서 귀를 기울이다가, 물결이 퍼지는 곳으로 달려가며 닥치는 대로 벱니다. 물결에서 멀리 떨어지세요. 끝나면 3초 동안 지쳐서 20% 더 아프게 맞습니다."],
 		["불반의 파편", "체력이 절반 아래로 내려가면 발현합니다. 20초 동안 더 세고 빨라지지만 자기 체력을 잃고, 꺼진 뒤 3초 동안은 20% 더 아프게 맞습니다."],
 	]},
+	{"id": "anastasia", "name": "아냐스타샤 볼코바", "theme": "garden", "sheet": preload("res://assets/sprites/boss_anastasia.png"), "frames": 5, "notes": [
+		["관통샷", "길게 겨눠 화살을 쏩니다. 구조물 말고는 막을 수 없으니 옆으로 한 걸음 비키세요. 체력이 절반 아래면 두 발을 잇따라 쏩니다."],
+		["일대일 결투", "가까이 붙으면 활로 두 번 후려칩니다. 맞으면 5초 동안 받는 피해가 20% 늘어나니, 첫 타 뒤에 바로 물러나세요."],
+		["물러나며 쏘기", "뒤로 뛰며 화살 셋을 부채처럼 쏩니다. 줄 사이로 따라붙으세요."],
+		["집중", "1초 동안 멈춰 시가를 고쳐 뭅니다. 다음 기술의 피해가 30% 늘어나니 꼭 피하세요."],
+		["심장 노리기", "붉은 줄이 나를 따라오고 1초마다 예열이 쌓입니다. 겨누는 동안 최대 체력의 2.5%만큼 피해를 주면 끊기고 2.5초 기절합니다. 못 끊으면 줄이 멈춘 뒤 비키세요. 체력이 절반 아래면 쏜 뒤 한 번 더 겨눕니다."],
+		["원호 사격", "아야오가 나를 맞히면 내 자리로 화살이 날아옵니다. 5초에 한 번이니 아야오부터 처치하세요."],
+		["숙취", "처음 5초는 주는 피해가 10% 적고, 그 뒤 5초마다 5%씩 30%까지 세집니다. 심장 노리기를 끊으면 처음으로 돌아갑니다."],
+		["후회의 시련", "내 피해 주사위에서 가장 큰 눈이 가장 작은 눈으로 바뀝니다. 체력이 절반 아래로 내려가면 10초 동안 주는 피해가 25% 늘고, 체력이 다하면 1로 버티며 10초 동안 20% 더 세게 싸우다가 쓰러집니다. 이때는 때리지 말고 피하세요."],
+	]},
 	{"id": "remiel", "name": "레밀 레미엘", "theme": "tsa", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": 5, "notes": [
 		["갈증", "체력 막대 아래의 피 다섯 칸이 3초마다 하나씩 줄고, 나를 맞히면 가득 차며 체력을 1% 회복합니다. 모두 비면 3초 동안 무릎을 꿇고 받는 피해가 20% 늘어납니다. 피하며 버텼다가 이때 몰아치세요."],
 		["점멸", "공격하기 직전에 사라졌다가 공격할 자리에 나타납니다. 붉은 영역은 나타난 뒤에 뜨니, 잔상이 아니라 붉은 영역을 보고 움직이세요. 기술을 마친 뒤와 무릎을 꿇은 동안에는 점멸하지 않습니다."],
@@ -722,6 +732,8 @@ const ILLS := [
 		"text": "잔상이 터진 적은 5초 동안 주는 피해가 10% 줄어듭니다."},
 	{"id": "tj_shock", "name": "오리지늄 파장 충격", "icon": preload("res://assets/ui/ill_tj_shock.png"), "color": Color("d8283c"), "on": "나",
 		"text": "배신의 시련에서 보스 팀제의 선혈의 창에 맞으면 5초 동안 받는 피해가 25% 늘어납니다."},
+	{"id": "ana_frail", "name": "드러난 급소", "icon": preload("res://assets/ui/ill_ana_frail.png"), "color": Color("d8a860"), "on": "나와 적",
+		"text": "적: 일대일 결투에 맞으면 5초 동안 받는 피해가 20%(보스는 10%) 늘어납니다.\n나: 보스 아냐스타샤 볼코바의 일대일 결투에 맞으면 5초 동안 받는 피해가 20% 늘어납니다."},
 	{"id": "crumble", "name": "붕괴", "icon": preload("res://assets/ui/ill_crumble.png"), "color": Color("e8404c"), "on": "적",
 		"text": "레밀류 파혈식을 열면 레미엘의 1식과 2식이 맞을 때마다 1 남깁니다(최대 5). 8초 동안 이어지고, 1마다 받는 피해가 2% 늘어납니다."},
 	{"id": "hook", "name": "작살", "icon": preload("res://assets/ui/ill_hook.png"), "color": Color("c4182c"), "on": "나와 적",
@@ -885,6 +897,10 @@ const POWERS := [
 		"text": "모으며베기를 쓸 때마다 2 얻습니다(최대 4). 기써베기가 2마다 한 번씩 더 벱니다. 웨이브마다 사라집니다."},
 	{"id": "tj_shard", "name": "불반의 파편", "icon": preload("res://assets/ui/count_tj_shard.png"), "on": "나",
 		"text": "켜 두는 동안 주는 피해가 25%, 이동속도가 5% 늘고 받는 피해가 10% 줄어듭니다. 5초마다 최대 체력의 2.5%를 잃습니다. 체력이 10% 이하가 되거나 웨이브가 끝나면 꺼지고, 끈 뒤 15초 동안 다시 켤 수 없습니다."},
+	{"id": "ana_hang", "name": "숙취", "icon": preload("res://assets/ui/count_ana_hang.png"), "on": "나",
+		"text": "숙취를 열면 웨이브의 첫 5초 동안은 전율로 주는 피해가 10% 줄어듭니다. 그 뒤로 5초마다 주는 피해가 5%씩 늘어나고, 30%가 되면 5% 더 늘어납니다. 웨이브마다 처음부터 다시 셉니다."},
+	{"id": "ana_hero", "name": "용사의 숨결", "icon": preload("res://assets/ui/count_ana_breath.png"), "on": "나",
+		"text": "“용사”의 검을 장착하면 1에서 19까지 쌓입니다. 5초가 지날 때, 5초 안에 아군을 때린 적을 맞힐 때, 5초 동안 맞지 않고 공격을 맞힐 때, 체력이 절반 이하로 5초를 버틸 때 1씩 얻고, 저마다 5초에 한 번입니다.\n10 이상이면 근력을 쓰는 공격의 피해가 10%, 19이면 20% 늘어납니다. 19일 때 쓰러질 피해를 받으면 체력 1로 버티며 10초 동안 역전의 용사가 됩니다. 그동안 쓰러지지 않고 주는 피해가 20% 늘어나지만, 끝날 때까지 웨이브를 끝내지 못하면 쓰러집니다."},
 	{"id": "ric_learn", "name": "지식", "icon": preload("res://assets/ui/count_ric_learn.png"), "on": "나",
 		"text": "지식 집착을 열면, 리케의 스킬이 맞을 때마다 1 얻습니다(최대 20). 1마다 숙련이 1 늘고, 지식을 담아가 모두 써서 1마다 피해가 10% 늘어납니다. 웨이브마다 사라집니다."},
 	{"id": "ric_pendant", "name": "잃은 숙련", "icon": preload("res://assets/ui/count_ric_lost.png"), "on": "나",
@@ -959,6 +975,7 @@ static func has_ill(id: String, player: Player, enemies: Array[Enemy]) -> bool:
 		"radiance": if player.radiance > 0: return true
 		"crescendo": if player.crescendo > 0: return true
 		"tj_shock": return player.timje.shock_left > 0.0
+		"ana_frail": if player.anastasia.frail_left > 0.0: return true
 		"tj_ghost": return enemies.any(func(enemy): return enemy.ills.tj_ghost)
 		"scar": if player.mable.scars > 0: return true
 		"hook": return player.remiel.hooked != null

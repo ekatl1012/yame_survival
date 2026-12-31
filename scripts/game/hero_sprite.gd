@@ -56,6 +56,12 @@ const WORN := {
 	"tj_scar": "res://assets/sprites/worn_tj_scar.png",
 	"tj_chip": "res://assets/sprites/worn_tj_chip.png",
 	"tj_white": "res://assets/sprites/worn_tj_white.png",
+	"ana_bow": "res://assets/sprites/worn_ana_bow.png",
+	"ana_sword": "res://assets/sprites/worn_ana_sword.png",
+	"ana_boots": "res://assets/sprites/worn_ana_boots.png",
+	"ana_tune": "res://assets/sprites/worn_ana_tune.png",
+	"ana_cigar": "res://assets/sprites/worn_ana_cigar.png",
+	"ana_forge": "res://assets/sprites/worn_ana_forge.png",
 	"remi_sword": "res://assets/sprites/worn_remi_sword.png",
 	"remi_shoes": "res://assets/sprites/worn_remi_shoes.png",
 	"remi_cape": "res://assets/sprites/worn_remi_cape.png",
@@ -287,6 +293,10 @@ const CELL_HEIGHT := 42.0
 const WIDEST := 360.0 ## 화면(UI)에서 본래 스킨 한 칸이 이보다 넓어지지 않는다.
 const USUAL := 60.0 ## 보통 인물의 키(도트). 이보다 큰 인물도 화면(UI)에서 이만큼의 인물보다 덜 키우지 않는다.
 const DRAW_TIME := 0.08 ## 스킬의 동작이 곧바로 떨어지기 전에 무기를 당기는 시간(초)
+const AIM_TIME := 2.0 ## 시위를 끝까지 당기는 시간(초)
+const AIM_FULL := 13 ## 끝까지 당긴 장면. 그 뒤의 두 장면은 떨림
+const SNAP_FRAMES := 2 ## 휘두르는 장면 가운데 아직 시위를 쥐고 있는 장면의 수
+const SMOKE_TIME := 2.6 ## 시가를 빼고 후 내뿜은 뒤 다시 무는 시간
 const STRIKE_TIME := 0.22 ## 스킨이 공격한 자세로 서 있는 시간(초)
 
 static var _hats := {} ## 머리 장비의 그림 -> 모자인지
@@ -304,6 +314,11 @@ var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
+var _aim := "" ## 겨누고 있는 동작의 이름
+var _aim_time := 0.0
+var _frozen := 0.0 ## 멈칫하는 시간
+var _quiet := 0.0 ## 가만히 서 있은 시간
+var _smoke_at := 6.0 ## 이만큼 가만히 있으면 연기를 내뿜는다.
 var _boast_left := 0.0
 var _trophy: Sprite2D ## 자랑하는 아이템
 var _is_hopping := false ## 특이 아이템을 자랑할 때
@@ -458,6 +473,8 @@ static func _is_hat(sheet: Texture2D) -> bool:
 ## 스킨을 입으면 그림이 통째로 바뀌고, 장비는 보이지 않는다.
 func _wear(id: String) -> void:
 	costume = id if not Skins.find(id).is_empty() else ""
+	_aim = ""
+	_frozen = 0.0
 	_moves_left.clear()
 	_kept.clear()
 	_drop_swords()
@@ -533,11 +550,22 @@ func _tell_height(s: Sprite2D) -> void:
 ## 공격한 자세를 잠깐 보여준다. 기본 모습에는 그런 그림이 없다.
 func strike() -> void:
 	var is_new := _strike_left < STRIKE_TIME * 0.5
+	_aim = ""
 	if is_new:
 		posed.emit("")
 	_strike_left = STRIKE_TIME
 	if is_new and not SkinMoves.always(costume).is_empty():
 		_perform(SkinMoves.always(costume), false)
+
+
+## 바라보는 쪽. 왼쪽이면 -1
+func side() -> float:
+	return -1.0 if _skin.flip_h else 1.0
+
+
+## 지금 하는 동작의 이름. 하지 않으면 빈 문자열
+func move_name() -> String:
+	return _motion.move_name() if _motion else ""
 
 
 ## 입은 스킨의 인물이 쓰던 스킬이면 그 동작을 한다. 했으면 true. SPACE는 공격의 이름을 준다.
@@ -553,8 +581,34 @@ func act(skill: String, is_quick := false) -> bool:
 				_perform(SkinMoves.always(costume), is_quick)
 		return false
 	posed.emit(skill)
+	if data.has("aim"):
+		_take_aim(data.moves[0])
+		return true
+	if data.has("snap"):
+		_aim = ""
 	_perform(data, is_quick)
 	return true
+
+
+## 쏘거나 그만둘 때까지 겨눈다. 그사이 다른 스킬을 쓰면 그 동작을 한 뒤에 다시 겨눈다.
+func _take_aim(move: String) -> void:
+	_end_boast()
+	ready_motion()
+	_moves_left.clear()
+	_motion.stop()
+	_aim = move
+	_aim_time = 0.0
+
+
+## 하고 있는 동작이 없을 때에만 거드는 동작을 한다.
+func assist(skill: String) -> void:
+	if not SkinMoves.find(costume, skill).is_empty() and not (_motion and _motion.is_acting() and _motion.move_name() != "smoke") and _aim.is_empty():
+		act(skill)
+
+
+## 멈칫: 그동안 동작이 멈춘다.
+func freeze(time: float) -> void:
+	_frozen = maxf(_frozen, time)
 
 
 func _perform(data: Dictionary, is_quick: bool) -> void:
@@ -566,6 +620,12 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 	_motion.flip_h = _skin.flip_h
 	if data.has("hold"):
 		_motion.hold(data.get("down" if _is_down else "up", data.moves[0]) if _is_upright else data.moves[0])
+		return
+	if data.has("snap"):
+		_last_move = data.moves[0]
+		_motion.strike(_last_move)
+		_motion.skip(SNAP_FRAMES) # 멈칫하는 동안 이미 놓은 자세가 보인다.
+		_show_motion()
 		return
 	if data.has("times"): # 그림 한 줄씩을 통째로 이어서 보여 준다.
 		_motion.play(data.moves[0], data.times[0])
@@ -798,6 +858,7 @@ func set_slaying(on: bool) -> void:
 
 func stop_motion() -> void:
 	_end_boast()
+	_aim = ""
 	posed.emit("-")
 	if _motion:
 		_moves_left.clear()
@@ -806,6 +867,10 @@ func stop_motion() -> void:
 
 
 func _step_motion(delta: float, moving: bool) -> void:
+	_frozen -= delta
+	if _frozen > 0.0:
+		return
+	_step_smoke(delta, moving)
 	if _boast_left > 0.0:
 		_boast_left -= delta
 		_trophy.offset.y = roundf(sin(_boast_left * 5.0) * 1.5)
@@ -832,8 +897,50 @@ func _step_motion(delta: float, moving: bool) -> void:
 				_motion.strike(next.move, next.get("plain", false))
 			if not _moves_left.is_empty():
 				_moves_left[0].wait += late
+	_aim_time += delta
+	if not _aim.is_empty() and not _motion.is_acting():
+		_hold_aim(moving)
+		return
 	_motion.step(delta, moving)
 	_show_motion()
+
+
+## 오래 겨눌수록 활이 더 휘고 시위가 길게 당겨진다. 끝까지 당기면 팔이 떨린다.
+func _hold_aim(moving: bool) -> void:
+	var column := roundi(minf(_aim_time / AIM_TIME, 1.0) * AIM_FULL)
+	if column >= AIM_FULL:
+		column = AIM_FULL + 1 + int(_aim_time * 11.0) % 2
+	_motion.flip_h = _skin.flip_h
+	_motion.frame_coords = Vector2i(column, _motion.moves.find(_aim))
+	_motion.visible = true
+	_skin.visible = false
+
+
+## 아냐스타샤는 가만히 서 있으면 가끔 시가를 빼고 연기를 내뿜은 뒤 다시 문다.
+func _step_smoke(delta: float, moving: bool) -> void:
+	if Skins.base(costume) != Anastasia.ID:
+		return
+	var is_smoking := _motion != null and _motion.move_name() == "smoke"
+	if moving or not _aim.is_empty() or _strike_left > 0.0:
+		_quiet = 0.0
+		if is_smoking:
+			_motion.stop()
+		return
+	if _motion and _motion.is_acting():
+		_quiet = 0.0 if not is_smoking else _quiet
+		if is_smoking and _quiet >= SMOKE_TIME:
+			_motion.stop()
+			_quiet = 0.0
+		elif is_smoking:
+			_quiet += delta
+		return
+	_quiet += delta
+	if _quiet >= _smoke_at:
+		_quiet = 0.0
+		_smoke_at = randf_range(6.0, 14.0)
+		ready_motion()
+		_motion.flip_h = _skin.flip_h
+		_motion.play("smoke", SMOKE_TIME)
 
 
 func _show_motion() -> void:

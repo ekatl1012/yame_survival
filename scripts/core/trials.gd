@@ -61,6 +61,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "ignorance", "name": "무지의 시련", "theme": "web", "bosses": "callisto", "boss": {"hp": 2.8, "damage": 1.7, "tempo": 0.75, "interval": 0.6, "hurry": 1.0, "chain": 2}, "gain": "ally_power", "amount": 2.0, "max": 50.0, "text": "소환된 아군이\n주는 피해 +%s%%"},
 	{"id": "myeongnyang", "name": "명량의 시련", "theme": "taedok", "bosses": "cheonhye", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "space_power", "amount": 1.0, "max": 25.0, "text": "SPACE 스킬 피해\n+%s%%"},
 	{"id": "betrayal", "name": "배신의 시련", "theme": "garden", "bosses": "timje", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "twice", "amount": 1.0, "max": 20.0, "text": "내 공격이 한 번 더\n맞을 확률 +%s%%"},
+	{"id": "regret", "name": "후회의 시련", "theme": "garden", "bosses": "anastasia", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "far", "amount": 1.0, "max": 20.0, "text": "멀리 있는 적에게\n주는 피해 +%s%%"},
 	{"id": "family", "name": "가족의 시련", "theme": "tsa", "bosses": "remiel", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "pace", "amount": 1.0, "max": 20.0, "text": "이동속도\n+%s%%"},
 ]
 

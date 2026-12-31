@@ -36,6 +36,15 @@ static func make_aura() -> Sprite2D:
 	return s
 
 
+## 스킨이 바꾸는 연출. 베낀 스킬은 본래 그림을 쓴다.
+func _fx(sheet: String) -> String:
+	return sheet if _is_copy else _player.hero.fx(sheet)
+
+
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(_fx(sheet), at, angle, size, gray, mirrored)
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	if _is_copy:
@@ -43,6 +52,7 @@ func _process(delta: float) -> void:
 	_time_passed += delta
 	_aura.visible = _player.timje.is_on and not _player.dead
 	_aura.position = _player.position
+	_aura.texture = load("res://assets/effects/%s.png" % _fx("tj_aura"))
 	_aura.frame = int(_time_passed * 10.0) % AURA_FRAMES
 	if _player.passive("tj_die") > 0.0:
 		_player.timje.watch(_game.danger.zones)
@@ -115,7 +125,7 @@ func _burst(enemy: Enemy) -> void:
 	enemy.ills.tj_frail = Balance.TJ_FRAIL_TIME
 	var at := enemy.position
 	var damage := _stats.roll_damage("str+mag", 1, 0.5)
-	_game.effects.play("tj_echo", at + Vector2(0, -12))
+	_game.effects.play(_fx("tj_echo"), at + Vector2(0, -12))
 	var near := _game.enemies.filter(func(other): return other != enemy and not other.is_thing and other.position.distance_to(at) <= Balance.TJ_ECHO_REACH)
 	near.sort_custom(func(a, b): return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
 	_strike_extra(enemy, damage)
@@ -190,7 +200,7 @@ func _cast_tj_lance() -> void:
 		if i > 0 and not await _wait(Balance.TJ_LANCE_GAP):
 			return
 		var way := _player.facing
-		_game.effects.fly("tj_lance", _middle(), way, length, 0.2)
+		_game.effects.fly(_fx("tj_lance"), _middle(), way, length, 0.2)
 		for enemy in _in_front(length, Balance.TJ_LANCE_HALF):
 			_hit("tj_lance", enemy, _stats.roll_damage("mag") * Balance.TJ_LANCE[i] * power, way * 50.0)
 

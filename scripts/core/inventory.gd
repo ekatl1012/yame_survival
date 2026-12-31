@@ -23,6 +23,8 @@ var dice: Array[int] = [0, 0, 0, 0, 0, 0] ## 등급마다 가진 강화 주사�
 
 var is_elf := false ## 엘프로 취급되는지. 엘프 장비의 추가 효과를 받는다.
 
+var block := 0 ## 지금 웨이브가 든 10웨이브 묶음
+var tuned_block := -1 ## 음색의 기억을 마지막으로 쓴 묶음
 var is_stilled := false ## 보스 팀제의 현상 유지: 아이템의 효과가 멈춘 동안
 var _stats: PlayerStats
 
@@ -192,13 +194,23 @@ func set_shown(slot: String, shown: bool) -> void:
 ## 포인트는 주사위가 멈춘 뒤에 부르는 쪽에서 fate_points에 더한다.
 func extract(picked: Array[Dictionary]) -> Array[Dictionary]:
 	var rolls: Array[Dictionary] = []
+	var tuned := _tune(picked)
 	for item in picked:
 		var index := _find(item)
 		if index >= 0 and not Items.is_locked(item):
 			items.remove_at(index)
-			rolls.append({"item": item, "points": Items.roll_points(item)})
+			rolls.append({"item": item, "points": Items.point_range(item)[1] if is_same(item, tuned) else Items.roll_points(item)})
 	changed.emit()
 	return rolls
+
+
+## 음색의 기억: 10웨이브에 한 번, 고른 것 가운데 등급이 가장 높은 하나의 주사위가 가장 높은 눈으로 나온다.
+func _tune(picked: Array[Dictionary]) -> Dictionary:
+	var ready := picked.filter(func(item): return _find(item) >= 0 and not Items.is_locked(item))
+	if ready.is_empty() or effect("ana_tune") <= 0.0 or tuned_block == block:
+		return {}
+	tuned_block = block
+	return ready.reduce(func(a, b): return a if a.grade >= b.grade else b)
 
 
 ## 고른 아이템을 갈아 하나마다 같은 등급의 강화 주사위를 만든다. 갈린 것을 [{item}]으로 돌려준다.
@@ -216,7 +228,8 @@ func make_dice(picked: Array[Dictionary]) -> Array[Dictionary]:
 
 ## 강화 주사위를 굴려 아이템의 칸에 끼운다. 이미 찬 칸이면 전의 강화는 사라진다.
 func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
-	dice[grade] -= 1
+	if not _forge_free(item):
+		dice[grade] -= 1
 	var gain := {"grade": grade, "stat": PlayerStats.ORDER.pick_random(), "value": Items.roll_enhance(grade)}
 	var sockets := Items.sockets(item)
 	sockets[socket] = gain
@@ -225,6 +238,17 @@ func enhance(item: Dictionary, socket: int, grade: int) -> Dictionary:
 	_apply_enhance()
 	changed.emit()
 	return gain
+
+
+## 니엔의 1회용 단조 기계: 장착해 두면 강화 한 번이 주사위를 쓰지 않고, 쓰면 사라진다.
+func _forge_free(item: Dictionary) -> bool:
+	if effect("ana_forge") <= 0.0:
+		return false
+	for slot: String in equipment.keys():
+		if equipment[slot].get("effects", {}).has("ana_forge") and not is_same(equipment[slot], item):
+			equipment.erase(slot)
+			return true
+	return false
 
 
 ## item보다 등급이 낮은 아이템들을 바쳐 웨이브 카드 하나를 무작위로 붙인다. 붙은 카드를 돌려주고, 바칠 수 없으면 빈 사전.

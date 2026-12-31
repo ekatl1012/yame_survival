@@ -36,6 +36,7 @@ const BOSS_ICONS := {
 	"ric_loot": preload("res://assets/ui/count_ric_loot.png"),
 	"cal_view": preload("res://assets/ui/count_cal_view.png"),
 	"tj_charge": preload("res://assets/ui/count_tj_charge.png"),
+	"ana_hang": preload("res://assets/ui/count_ana_hang.png"),
 	"chh_gwisal": preload("res://assets/ui/count_chh_gwisal.png"),
 }
 ## 테크나 아이템으로 쌓이는 수치. 쓸 수 있게 된 것만 왼쪽 위에 보인다.
@@ -50,6 +51,8 @@ const COUNTERS := {
 	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
 	"tj_charge": ["팀제ㅡ기", preload("res://assets/ui/count_tj_charge.png")],
 	"tj_shard": ["불반의 파편", preload("res://assets/ui/count_tj_shard.png")],
+	"ana_hang": ["숙취", preload("res://assets/ui/count_ana_hang.png")],
+	"ana_hero": ["용사의 숨결", preload("res://assets/ui/count_ana_breath.png")],
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
 	"ric_learn": ["지식", preload("res://assets/ui/count_ric_learn.png")],
 	"ric_pendant": ["열쇠파 펜던트로 잃은 숙련", preload("res://assets/ui/count_ric_lost.png")],
@@ -542,6 +545,8 @@ func _count(id: String) -> String:
 		"sila_burst": return str(_game.player.sila.resist)
 		"tj_charge": return str(_game.player.timje.charge)
 		"tj_shard": return "켜짐" if _game.player.timje.is_on else "-"
+		"ana_hang": return "%+d%%" % roundi(_game.player.anastasia.hangover() * 100.0)
+		"ana_hero": return "버티는 중 %d초" % ceili(_game.player.anastasia.turn_left) if _game.player.anastasia.turn_left > 0.0 else str(_game.player.anastasia.breath)
 		"ric_learn": return str(_game.player.riche.knowledge)
 		"ric_pendant": return String.num(_game.player.riche.lost, 1).trim_suffix(".0")
 		"cal_view": return str(_game.player.callisto.view)

@@ -3,11 +3,12 @@ extends SkillCaster
 ## 세레스의 스킬. 두 자루의 총으로 탄창을 비우며 쏘고, 맞은 적에게 광휘를 쌓는다.
 
 const TRACE_TIME := 0.16
+const SHOT_TIME := 0.24 ## [ 서부 총잡이 ]의 총알이 지나가고 연기가 걷히는 시간
 const GOLD_LIGHT := Color("fff6cf")
 const GOLD_DARK := Color("c8902c")
 const STEEL := Color("8ea2bd")
 
-var _traces: Array[Dictionary] = [] ## 총알이 지나간 자리. {from, to, age, holy, gray}
+var _traces: Array[Dictionary] = [] ## 총알이 지나간 자리. {from, to, age, holy, gray, shot}
 var _lit := {} ## 이번 스킬로 광휘를 더 얻은 적
 var _cracker_wait := 0.0
 var _cracker_frame := -1 ## 폭죽이 나올지 마지막으로 굴린 프레임. 여럿이 함께 맞아도 한 번만 굴린다.
@@ -30,15 +31,63 @@ func _is_holy() -> bool:
 
 ## 총구의 불꽃과 총알이 지나간 자리
 func trace(from: Vector2, to: Vector2, holy: bool, gray := false) -> void:
+	if _is_gun() and not gray:
+		_fire(to, holy)
+		return
 	var way := from.direction_to(to)
-	_traces.append({"from": from + way * 10.0, "to": to, "age": 0.0, "holy": holy, "gray": gray})
+	_traces.append({"from": from + way * 10.0, "to": to, "age": 0.0, "holy": holy, "gray": gray, "shot": false})
 	_game.effects.launch("trace", from + way * 10.0, [to, holy, gray])
 	_game.effects.play("bang_holy" if holy else "bang", from + way * 12.0, way.angle(), 1.0, gray, false, COPY_TINT if _is_copy else Color.WHITE)
 	queue_redraw()
 
 
+## [ 서부 총잡이 ]의 리볼버. 뻗은 총의 총구에서 불꽃과 총알이 나간다.
+func _fire(to: Vector2, holy: bool) -> void:
+	var hero := _player.hero
+	var chest := _player.position + Vector2(0, -30)
+	var is_second := hero.move_name() == "rapid2"
+	var way := chest.direction_to(to)
+	if hero.move_name().begins_with("rapid") and way.x * hero.side() < -0.35: # 잇따라 쏠 때는 등 뒤의 적 때문에 몸을 돌리지 않는다.
+		var front := _player.position + SkinMoves.muzzle(Vector2(hero.side(), 0), hero.side(), is_second)
+		_play("bang_holy" if holy else "bang", front, 0.0 if hero.side() > 0.0 else PI, 1.0, false, hero.side() < 0.0)
+		_draw_line(chest + way * minf(24.0, chest.distance_to(to) * 0.5), to, holy)
+		return
+	var tip := _player.position + SkinMoves.muzzle(way, hero.side(), is_second)
+	if chest.distance_to(to) < chest.distance_to(tip) + 8.0: # 코앞의 적은 총구가 지나치지 않게 당겨 쏜다.
+		tip = chest.lerp(to, 0.5)
+	_fire_from(tip, to, holy)
+
+
+## 불꽃놀이!: 하늘로 든 두 총을 번갈아 쏘아 올린다.
+func _fire_up(turn: int, holy: bool) -> void:
+	var tip := _player.position + Vector2(_player.hero.side() * (13.0 if turn == 0 else -15.0), -65.0)
+	_fire_from(tip, tip + Vector2(0, -150), holy)
+
+
+func _fire_from(tip: Vector2, to: Vector2, holy: bool) -> void:
+	var way := tip.direction_to(to)
+	_draw_line(tip, to, holy)
+	_play("bang_holy" if holy else "bang", tip, way.angle(), 1.0, false, way.x < 0.0)
+
+
+func _draw_line(from: Vector2, to: Vector2, holy: bool) -> void:
+	_traces.append({"from": from, "to": to, "age": 0.0, "holy": holy, "gray": false, "shot": true})
+	_game.effects.launch("trace", from, [to, holy, false, true])
+	queue_redraw()
+
+
+## 베낀 스킬은 본래 것이다.
+func _is_gun() -> bool:
+	return not _is_copy and _player.hero.costume == SkinMoves.GUNNER
+
+
+## 입은 스킨에 맞는 그림으로 그린다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(sheet if _is_copy or gray else _player.hero.fx(sheet), at, angle, size, gray, mirrored)
+
+
 func spark(at: Vector2, holy: bool, gray := false) -> void:
-	_game.effects.play("bang_hit_holy" if holy else "bang_hit", at, 0.0, 1.0, gray, false, COPY_TINT if _is_copy else Color.WHITE)
+	_play("bang_hit_holy" if holy else "bang_hit", at, 0.0, 1.0, gray)
 
 
 ## 광휘를 쌓는다. 피해는 쌓을 때의 민첩으로 정해진다.
@@ -98,7 +147,8 @@ func _cast_bang_bang() -> void:
 		_lit = lit
 		_ready_copy()
 		var at := _aim_at(_range() * Balance.POP_REACH)
-		trace(_middle(), at, holy)
+		if not _is_gun(): # [ 서부 총잡이 ]는 쏘지 않고 다이너마이트를 던진다.
+			trace(_middle(), at, holy)
 		_play("pop_bang", at)
 		_game.shake(2.0)
 		var struck := _in_circle(at, Balance.POP_RADIUS)
@@ -120,8 +170,11 @@ func _cast_fireworks() -> void:
 			return
 		_lit = lit
 		_ready_copy()
-		trace(_middle(), at, holy)
-		_play("firework", at, i * PI / 9.0, Balance.FIREWORK_RADIUS / 64.0)
+		if _is_gun():
+			_fire_up(i, holy)
+		else:
+			trace(_middle(), at, holy)
+		_play("firework", at, i * (PI / 6.0 if _is_gun() else PI / 9.0), Balance.FIREWORK_RADIUS / 64.0)
 		_game.shake(3.0)
 		for enemy in _in_circle(at, Balance.FIREWORK_RADIUS):
 			if not _hit("fireworks", enemy, _stats.roll_damage("agi") * (0.9 if i == 0 else 1.4) * power, at.direction_to(enemy.position) * 70.0):
@@ -202,7 +255,7 @@ func _on_fired() -> void:
 	_player.heal(_player.stats.max_hp() * Balance.BOMB_HEAL)
 	_shoot("sparkle", target, func(enemy: Enemy, _way: Vector2):
 		var at := enemy.position + Vector2(0, -7)
-		_game.effects.play("sparkle_bomb", at)
+		_play("sparkle_bomb", at)
 		for near in _in_circle(at, Balance.BOMB_RADIUS):
 			var sides := int((_player.stats.total("str") + _player.stats.total("agi")) / 2.0)
 			_strike_extra(near, _player.stats.throw_damage(1, sides) * _player.stats.skill_mult())
@@ -264,7 +317,7 @@ func _process(delta: float) -> void:
 		return
 	for line in _traces:
 		line.age += delta
-	_traces = _traces.filter(func(line): return line.age < TRACE_TIME)
+	_traces = _traces.filter(func(line): return line.age < trace_time(line))
 	queue_redraw()
 
 
@@ -275,7 +328,37 @@ func _draw() -> void:
 		draw_trace(self, line)
 
 
+static func trace_time(line: Dictionary) -> float:
+	return SHOT_TIME if line.shot else TRACE_TIME
+
+
+## 놋쇠빛 총알 하나가 달궈진 꼬리를 끌고 곧게 날아가고, 지나간 자리에 옅은 화약 연기가 남는다.
+static func _draw_shot(on: CanvasItem, line: Dictionary) -> void:
+	var t: float = line.age / SHOT_TIME
+	var length: float = line.from.distance_to(line.to)
+	var head := minf(length * (0.35 + t * 3.2), length)
+	var is_flying := t < 0.24
+	on.draw_set_transform(line.from.round(), line.from.angle_to_point(line.to))
+	var veil := Color("d8cabc") if not line.holy else Color("f6e2a4")
+	for i in int(head / 6.0): # 연기는 띄엄띄엄 부풀었다가 걷힌다.
+		var puff := 1.0 + float((i * 7) % 3) * 0.5
+		if t > 0.12:
+			on.draw_rect(Rect2(i * 6.0, -puff * 0.5 + sin(i * 1.7) * t * 2.0, 5.0, puff), Color(veil, 0.5 * (1.0 - t)))
+	if is_flying:
+		var tail := minf(head, 46.0)
+		var hot := Color("f08228") if not line.holy else Color("f0b830")
+		on.draw_rect(Rect2(head - tail, -1.0, tail, 2.0), Color(hot, 0.75))
+		on.draw_rect(Rect2(head - tail * 0.5, -1.5, tail * 0.5, 3.0), hot)
+		on.draw_rect(Rect2(head - tail * 0.35, -0.5, tail * 0.35, 1.0), Color("fffbe8"))
+		on.draw_rect(Rect2(head - 5.0, -2.0, 6.0, 4.0), Color("7c4e1c")) # 총알
+		on.draw_rect(Rect2(head - 5.0, -1.0, 7.0, 2.0), Color("ffe08a") if line.holy else Color("e8eef8"))
+	on.draw_set_transform(Vector2.ZERO)
+
+
 static func draw_trace(on: CanvasItem, line: Dictionary) -> void:
+	if line.shot:
+		_draw_shot(on, line)
+		return
 	var t: float = line.age / TRACE_TIME
 	var length: float = line.from.distance_to(line.to)
 	var way: Vector2 = line.from.direction_to(line.to)

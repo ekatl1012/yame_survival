@@ -12,6 +12,7 @@ const SHEETS := {
 ## gap은 여러 동작이 이어질 때 다음 동작까지의 시간(초). 없으면 한 번 쓸 때마다 다음 동작으로 바꿔 가며 쓴다.
 ## plain이면 그림에 그려진 빛줄기나 창 없이 자세만 쓴다. 스킬의 연출이 같은 것을 겨눈 쪽으로 그릴 때 쓴다.
 ## level이면 옆으로 뻗은 그림이라, 위나 아래를 보고 쓸 때만 plain처럼 자세만 쓴다.
+## snap이면 이미 겨누고 있던 것이라 힘을 모으지 않고 곧바로 쏜다. aim이면 그만둘 때까지 겨눈 자세로 있는다.
 ## wind는 힘을 모으는 시간(초), hold는 누르고 있는 동안 그 자세를 이어 가는 스킬.
 const LIST := {
 	"sword": {"cleave": "cleave"},
@@ -59,6 +60,8 @@ const LIST := {
 	"callisto_nohat": CALLISTO,
 	"cheonhye": {"chh_sword": {"moves": ["cut", "cut2"], "gap": Balance.HIT_GAP}, "chh_song": "song", "chh_fleet": "fleet", "chh_sunsal": "dash", "chh_samgeom": {"moves": ["three", "three2", "three3"], "gap": Balance.CHH_THREE_GAP}, "chh_samyeon": {"moves": ["three", "three2", "sky"], "gap": Balance.CHH_THREE_GAP * 1.4}, "chh_pacheon": "pacheon"},
 	"timje": {"tj_mak": {"moves": ["cut", "cut2", "cut3"], "gap": Balance.HIT_GAP}, "tj_magi": "arts", "tj_charge": {"moves": ["charge", "charge2"]}, "tj_gi": {"moves": ["burst", "burst2"]}, "tj_lance": "lance", "tj_flow": "guard", "tj_shard": "shard"},
+	"anastasia": {"ana_shot": {"moves": ["shot"], "snap": true}, "ana_focus": {"moves": ["focus"], "wind": 0.45}, "ana_duel": {"moves": ["duel", "duel2"], "wind": 0.06, "gap": Balance.ANA_DUEL_TIMES[1]}, "ana_heart": {"moves": ["heart"], "snap": true},
+		"ana_cover": "support", "ana_aim": {"moves": ["aim"], "aim": true}, "ana_heartaim": {"moves": ["heartaim"], "aim": true}, "ana_bash": {"moves": ["bash"], "wind": 0.04}, "ana_kick": {"moves": ["kick"], "wind": 0.04}},
 	"remiel": {"remi_cut": {"moves": ["cut", "cut2"]}, "remi_flash": {"moves": ["flash"], "level": true}, "remi_blood": "blood", "remi_family": {"moves": ["family"], "level": true}, "remi_harpoon": {"moves": ["harpoon"], "level": true}, "remi_border": "border", "remi_exist": "exist"},
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
@@ -76,7 +79,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## loop면 누르고 있는 동안 휘두르는 장면의 그 자리부터 끝까지를 되풀이한다.
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}, "sword_free": {"sways": true}, "spear_free": {"sways": true}, "hammer_free": {"sways": true}, "knight_free": {"sways": true}, "bishop_free": {"sways": true}, "rook_free": {"sways": true}, "rin_ironhead": {"sways": true}, "sienaid_despair": {"sways": true}, "tanu_award": {"sways": true}, "werna_sheep": {"wind": 0.05, "sways": true}}
+const PACES := {"anastasia": {"sways": true}, "ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}, "sword_free": {"sways": true}, "spear_free": {"sways": true}, "hammer_free": {"sways": true}, "knight_free": {"sways": true}, "bishop_free": {"sways": true}, "rook_free": {"sways": true}, "rin_ironhead": {"sways": true}, "sienaid_despair": {"sways": true}, "do_despair": {"sways": true}, "tanu_award": {"sways": true}, "werna_sheep": {"wind": 0.05, "sways": true}, "dabi_student": {"sways": true}, "timje_possess": {"sways": true}, "ceres_gunner": {"sways": true}}
 
 const LONDINIUM := "arganess_londinium"
 const CIGAR := "deathfire_cigar" ## [ 런더니움 전쟁 영웅 ]이 죽음에서 타오르는 불꽃을 쓸 때 가끔 하는 동작. 시가를 꺼내 물고, 터지는 불꽃으로 불을 붙이고, 다 쓰면 던진다.
@@ -100,6 +103,21 @@ static func barrel(way: Vector2) -> Vector2:
 	return Vector2(0, -17)
 
 
+const GUNNER := "ceres_gunner"
+const FANNING := {"moves": ["rapid", "rapid2"], "wind": 0.0} ## [ 서부 총잡이 ]는 잇따라 쏠 때 총을 다시 당기지 않고 겨눈 채로 반동만 받는다.
+
+
+## [ 서부 총잡이 ]가 뻗은 리볼버의 총구. 발에서 잰다. side는 왼쪽이면 -1, is_second면 번갈아 쏘는 다른 쪽 총
+static func muzzle(way: Vector2, side: float, is_second := false) -> Vector2:
+	if absf(way.x) > 0.35:
+		side = signf(way.x)
+	if is_second:
+		return Vector2(side * 28.0, -35.0)
+	if absf(way.y) > absf(way.x) + 0.01:
+		return Vector2(side * 30.0, -54.0 if way.y < 0.0 else -34.0)
+	return Vector2(side * 36.0, -39.0)
+
+
 ## 기본 공격과 다른 인물의 스킬까지, 무엇을 하든 번갈아 하는 동작
 const ALWAYS := {"jogam_vigil": {"moves": ["wing", "wing2", "staff"]}}
 const LENT := {"moves": ["stab", "stab2"]} ## 사도(Skins.LENT)는 무엇을 하든 이것이다.
@@ -113,6 +131,8 @@ static func find(costume: String, skill: String) -> Dictionary:
 		return DESPAIR_MOVES
 	if costume == LONDINIUM and skill == "flame":
 		return JET_MOVES
+	if costume == GUNNER and skill == "bang_rapid":
+		return FANNING
 	if costume == SHEEP and SHOTS.has(skill):
 		return SHOTS[skill]
 	if skill == CIGAR:
@@ -123,6 +143,8 @@ static func find(costume: String, skill: String) -> Dictionary:
 
 ## 스킬을 쓸 때 할 동작의 이름. 다인전에서는 이 이름을 보내므로 모두에게 같은 동작이 보인다.
 static func pick(costume: String, skill: String) -> String:
+	if skill == Techs.BASIC and Skins.base(costume) == Anastasia.ID: # 술병으로 깨거나 걷어찬다.
+		return ["ana_bash", "ana_kick"].pick_random()
 	return CIGAR if costume == LONDINIUM and skill == "deathfire" and randf() < CIGAR_CHANCE else skill
 
 

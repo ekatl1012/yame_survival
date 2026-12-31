@@ -56,7 +56,12 @@ func step(delta: float) -> void:
 
 ## 신성력의 빛깔. 스킨에 따라 다르다.
 func glow() -> Color:
-	return DEEP if _p.hero.skin() == SkinMoves.DESPAIR else GOLD
+	return DEEP if is_deep() else GOLD
+
+
+## 시에나이드나 도의 [ 절망 ]을 입었는지
+func is_deep() -> bool:
+	return _p.hero.skin() in [SkinMoves.DESPAIR, DoAlly.DESPAIR]
 
 
 func start_wave() -> void:

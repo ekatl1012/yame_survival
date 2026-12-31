@@ -39,7 +39,7 @@ const SHEETS := {
 	"twin_blades": [6, 0.26], "body_cut": [7, 0.34], "func_block": [8, 0.5], "quirk_cut": [8, 0.42], "quirk_line": [7, 0.36], "rei_stab": [6, 0.28], "incision": [6, 0.3], "rei_sword": [1, 0.16],
 	"hero_punch": [6, 0.26], "hero_slam": [7, 0.34], "blood_lance": [7, 0.3], "blood_sweep": [7, 0.32], "blood_dash": [6, 0.26], "blood_bite": [7, 0.36], "blood_spill": [6, 0.34], "blood_thorn": [8, 0.45], "blood_chain": [8, 0.45], "blood_spear": [8, 0.42], "blood_veil": [8, 0.5], "blood_burst": [7, 0.4], "blood_charge": [8, 0.45], "allure": [8, 0.7], "feather": [2, 0.35],
 	"good_faith": [7, 0.42], "face_it": [7, 0.36], "bloom": [7, 0.5], "warm_wool": [8, 0.6], "firm_bandage": [8, 0.45], "stitch": [7, 0.4], "ayao_butt": [6, 0.28], "ayao_flop": [6, 0.34], "ink_splash": [7, 0.42],
-	"bang": [6, 0.22], "bang_holy": [6, 0.26], "bang_hit": [6, 0.26], "bang_hit_holy": [7, 0.34], "pop_bang": [7, 0.36], "firework": [9, 0.6], "sparkle_bomb": [7, 0.38], "tentacle_sense": [8, 0.5], "tentacle_proof": [8, 0.5], "tentacle_descend": [8, 0.55],
+	"bang": [6, 0.22], "bang_holy": [6, 0.26], "bang_hit": [6, 0.26], "bang_hit_holy": [7, 0.34], "pop_bang": [7, 0.36], "firework": [9, 0.6], "sparkle_bomb": [7, 0.38], "gun_bang": [6, 0.26], "gun_bang_holy": [6, 0.3], "gun_hit": [6, 0.28], "gun_hit_holy": [7, 0.36], "gun_pop": [7, 0.42], "gun_firework": [9, 0.6], "gun_bomb": [7, 0.4], "tentacle_sense": [8, 0.5], "tentacle_proof": [8, 0.5], "tentacle_descend": [8, 0.55],
 	"bell_ring": [7, 0.45], "holy_beam": [8, 0.45], "wool_burst": [8, 0.45], "star_fall": [9, 0.5],
 	"luna_dagger": [7, 0.3], "luna_dagger_free": [7, 0.3], "luna_beam": [8, 0.42], "luna_beam_free": [8, 0.42], "luna_medusa": [8, 0.5], "luna_medusa_free": [8, 0.5], "luna_gaze": [8, 0.5], "luna_gaze_free": [8, 0.5], "luna_chaos": [7, 0.34], "luna_unseal": [9, 0.6], "luna_bless": [6, 0.32], "luna_bless_free": [6, 0.32], "luna_shatter": [6, 0.34],
 	"do_slash": [7, 0.32], "sie_slash": [7, 0.32], "do_wave": [8, 0.42], "do_appear": [8, 0.5], "sie_light": [7, 0.34], "sie_seal": [9, 0.6], "sie_guard": [8, 0.6], "sie_heal": [8, 0.6], "sie_field": [9, 0.7], "sie_gungnir": [8, 0.45], "sie_lance": [8, 0.5], "sie_breath": [8, 0.5], "sie_breath_gold": [8, 0.4], "sie_inferno": [9, 0.6], "sie_burn": [6, 0.32],
@@ -58,7 +58,8 @@ const SHEETS := {
 	"ric_smash": [6, 0.26], "ric_sweep": [8, 0.34], "ric_steal": [7, 0.34], "ric_pendant": [6, 0.3], "ric_knowledge": [8, 0.5],
 	"cal_dissect": [6, 0.26], "cal_rib": [6, 0.26], "cal_cage": [8, 0.55], "cal_bathe": [8, 0.36], "cal_melody": [8, 0.55], "cal_closing": [8, 0.6],
 	"chh_cut": [7, 0.3], "chh_cut2": [7, 0.3], "chh_song": [8, 0.5], "chh_sunsal": [7, 0.36], "chh_again": [7, 0.36], "chh_three": [8, 0.36], "chh_pacheon": [9, 0.55], "chh_sky": [10, 0.7], "chh_boom": [8, 0.42], "chh_shot": [4, 0.3],
-	"tj_cut": [7, 0.3], "tj_cut2": [7, 0.3], "tj_cut3": [7, 0.3], "tj_magi": [7, 0.32], "tj_charge": [7, 0.3], "tj_gi": [8, 0.36], "tj_lance": [4, 0.2], "tj_shard": [8, 0.5], "tj_flow": [8, 0.45], "tj_echo": [7, 0.36], "tj_voice": [8, 0.7], "tj_ray": [7, 0.32],
+	"tj_cut": [7, 0.3], "tj_cut2": [7, 0.3], "tj_cut3": [7, 0.3], "tj_magi": [7, 0.32], "tj_charge": [7, 0.3], "tj_gi": [8, 0.36], "tj_lance": [4, 0.2], "tj_shard": [8, 0.5], "tj_flow": [8, 0.45], "tj_echo": [7, 0.36], "tj_voice": [8, 0.7], "tj_ray": [7, 0.32], "tj_aura": [8, 0.8],
+	"ana_bolt": [4, 0.12], "ana_loose": [6, 0.24], "ana_hit": [7, 0.26], "ana_cut_hit": [7, 0.28], "ana_heart_hit": [7, 0.34], "ana_glass": [7, 0.34], "ana_focus": [8, 0.5], "ana_duel": [7, 0.26],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -78,6 +79,7 @@ const SHEETS := {
 	"dsp_flurry": [7, 0.32], "dsp_cut": [7, 0.32], "dsp_thrust": [7, 0.34], "dsp_wave": [8, 0.42], "dsp_appear": [8, 0.5], "dsp_seal": [9, 0.6], "dsp_guard": [8, 0.6], "dsp_heal": [8, 0.6], "dsp_field": [9, 0.7], "dsp_gungnir": [8, 0.45], "dsp_breath": [8, 0.5], "dsp_sink": [9, 0.6], "dsp_whirl": [6, 0.32],
 	"award_yap": [6, 0.28], "award_slam": [7, 0.4], "award_heart": [8, 0.48], "award_unpack1": [7, 0.42], "award_unpack2": [7, 0.42], "award_unpack3": [9, 0.6], "award_scent": [8, 0.5], "award_bullseye": [9, 0.6],
 	"sheep_shot": [7, 0.42], "sheep_blast": [7, 0.36], "sheep_bloom": [7, 0.5], "sheep_wool": [8, 0.6], "sheep_tracer": [8, 0.45], "sheep_hit": [7, 0.4],
+	"pos_cut": [7, 0.3], "pos_cut2": [7, 0.3], "pos_cut3": [7, 0.3], "pos_magi": [7, 0.32], "pos_charge": [7, 0.3], "pos_gi": [8, 0.36], "pos_lance": [4, 0.2], "pos_flow": [8, 0.45], "pos_shard": [8, 0.5], "pos_echo": [7, 0.36], "pos_aura": [8, 0.8],
 }
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
@@ -115,7 +117,7 @@ const PLANTED := preload("res://assets/ui/planted_egg.png")
 const CALM_NUMBERS := 10 ## 피해량 숫자가 이보다 많이 떠 있으면 같은 적의 것을 더해서 보여준다.
 const MOST_NUMBERS := 16 ## 한꺼번에 띄우는 피해량 숫자의 수. 넘으면 작은 것부터 거둔다.
 const SUM_TIME := 0.3 ## 뜬 지 이만큼(초)이 안 된 숫자에만 더한다.
-const RAPIER_LIFT := Vector2(0, -16) ## 시에나이드 - [ 절망 ]이 찌르는 높이
+const RAPIER_LIFT := Vector2(0, -16) ## 시에나이드와 도의 [ 절망 ]이 무기를 뻗는 높이
 const VEILED := 0.3 ## 붐빌 때 내 캐릭터를 덮는 숫자의 짙기
 
 var clear_view: ClearView
@@ -142,9 +144,9 @@ func strike(kind: String, origin: Vector2, direction: Vector2, reach: float, gra
 		var sheet := player.luna.sheet(kind)
 		if not gray and player.hero.fx(sheet) != sheet: # 커서 몸을 가리므로 뒤에 그린다.
 			sheet = player.hero.fx(sheet)
-			if sheet in ["dsp_flurry", "dsp_thrust"]: # 레이피어의 높이에 맞춘다.
+			if sheet in ["dsp_flurry", "dsp_thrust", "dsp_cut"]: # 무기를 든 손의 높이에 맞춘다.
 				at += RAPIER_LIFT
-			if kind.begins_with("yukhap") or sheet in ["hell_whack", "award_yap", "dsp_flurry", "dsp_thrust"] or kind == "jin_aura" or kind in Taehyeon.FORMS: # 몸을 가리지 않아 그대로 앞에 그린다.
+			if kind.begins_with("yukhap") or sheet in ["hell_whack", "award_yap", "dsp_flurry", "dsp_thrust", "dsp_cut", "pos_magi"] or kind == "jin_aura" or kind in Taehyeon.FORMS: # 몸을 가리지 않아 그대로 앞에 그린다.
 				play(sheet, at, angle, size, false, turn % 2 == 1 if kind in Taehyeon.FORMS else kind in ["jin_aura", "do_slash"] and direction.x < 0.0)
 				return
 			if sheet.begins_with("sheep_"): # 총구의 불꽃은 몸의 앞에 그린다.
@@ -523,6 +525,8 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(Timje.GHOST_ICON)
 	if ills.tj_frail + team.tj_frail > 0.0:
 		icons.append(Timje.FRAIL_ICON)
+	if ills.ana_frail + team.ana_frail > 0.0:
+		icons.append(Anastasia.FRAIL_ICON)
 	if ills.crumble + team.crumble > 0:
 		icons.append(Remiel.CRUMBLE_ICON)
 	if enemy == player.remiel.hooked:
@@ -585,6 +589,8 @@ func _draw_wounds() -> void:
 		icons.append(Mable.SCAR_ICON)
 	if player.timje.shock_left > 0.0:
 		icons.append(Timje.SHOCK_ICON)
+	if player.anastasia.frail_left > 0.0:
+		icons.append(Anastasia.FRAIL_ICON)
 	if player.siren.weak_left > 0.0:
 		icons.append(Siren.SWAN_ICON)
 	if player.siren.lull_left > 0.0:

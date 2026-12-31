@@ -34,6 +34,7 @@ var always_most := false ## 필중: Q, E, R 스킬의 피해 주사위가 최댓
 var throws_twice := false ## 뒈질래: 피해 주사위를 두 번 굴려 높은 쪽을 쓴다.
 var top_strength := false ## 태산 밀기: 근력으로 굴리는 피해 주사위가 최댓값으로 나온다.
 var insists := false ## 안 되면 되게 하라!: 아주 낮게 나온 피해 주사위를 다시 굴리고 값을 더한다.
+var regrets := false ## 보스 아냐스타샤의 후회의 편지: 피해 주사위의 가장 큰 눈이 가장 작은 눈이 된다.
 var second_chance := false ## 바로잡을 기회: 다음에 낮게 나온 피해 주사위를 한 번 다시 굴린다.
 var top_bonus := 0.0 ## 튀어나온 진심: 최댓값에 가까운 주사위의 추가 피해
 var omen_bonus := 0.0 ## 문명 :: 장엄제: 기댓값보다 높게 나온 주사위의 추가 피해
@@ -251,7 +252,8 @@ func _throw(count: int, sides: int, low := 1) -> int:
 	var sum := 0
 	low = clampi(low, low_face(sides), sides)
 	for i in count:
-		sum += randi_range(low, sides)
+		var face := randi_range(low, sides)
+		sum += low if regrets and face == sides else face
 	if is_mine and low < sides:
 		_count_streak(sum == low * count, sum == sides * count)
 	return sum

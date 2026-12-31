@@ -56,6 +56,7 @@ const ROWS := {
 	"callisto": ["dissect", "rib", "bathe", "melody", "melody2", "melody3", "summon", "closing"],
 	"cheonhye": ["cut", "cut2", "song", "fleet", "dash", "three", "three2", "three3", "pacheon", "sky", "daze"],
 	"timje": ["cut", "cut2", "cut3", "arts", "charge", "charge2", "burst", "burst2", "lance", "guard", "shard", "voice"],
+	"anastasia": ["shot", "focus", "duel", "duel2", "heart", "support", "aim", "heartaim", "smoke", "bash", "kick"],
 	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
 	"sila": ["hwa", "hyeol", "geom", "gi", "stage"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],
@@ -126,6 +127,12 @@ func strike(move: String, is_plain := false) -> void:
 	_row = moves.find(move)
 	_stage = Stage.HIT
 	_time = 0.0
+
+
+## 휘두르기 시작한 동작의 앞 장면 몇 개를 건너뛴다.
+func skip(frames: int) -> void:
+	_time = frames * HIT_STEP
+	step(0.0, false)
 
 
 ## 휘두른 자세를 그대로 이어 간다. 계속 나가는 공격이 끝날 때까지 부른다.
