@@ -109,7 +109,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
 		"tally": game.tally.save(), "rush": game.rush_order.duplicate(true), "intruder": game.intruder, "intruder_wave": game._intruder_wave, "mode": game.mode_state(),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "riche": _state(player.riche), "callisto": _state(player.callisto), "cheonhye": _state(player.cheonhye), "timje": _state(player.timje), "anastasia": _state(player.anastasia), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "riche": _state(player.riche), "callisto": _state(player.callisto), "cheonhye": _state(player.cheonhye), "timje": _state(player.timje), "anastasia": _state(player.anastasia), "yongin": _state(player.yongin), "sisya": _state(player.sisya), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -194,6 +194,8 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.cheonhye, data.get("cheonhye", {}))
 	_apply(player.timje, data.get("timje", {}))
 	_apply(player.anastasia, data.get("anastasia", {}))
+	_apply(player.yongin, data.get("yongin", {}))
+	_apply(player.sisya, data.get("sisya", {}))
 	_apply(player.remiel, data.get("remiel", {}))
 	_apply(player.matthias, data.get("matthias", {}))
 	_apply(player.taehyeon, data.get("taehyeon", {}))
@@ -240,6 +242,8 @@ static func _apply_fighter(fighter: Fighter, saved: Dictionary) -> void:
 	fighter.position = saved.at
 	_apply(fighter.stats, saved.stats)
 	_apply(fighter, saved.state)
+	if fighter.hp < 0.0 and not fighter.dead: # 회복이 체력을 깎던 v2.0.55까지의 저장
+		fighter.hp = fighter.stats.max_hp()
 
 
 ## 지금도 있는 변수에만 넣는다. 목록은 함께 쓰는 곳이 있으므로 바꾸지 않고 채운다.

@@ -18,6 +18,8 @@ var _motion: BossMotion
 var _wait := 0.4
 var _wind := 0.0
 var _target: Enemy
+var acts := 0 ## 지금까지 한 동작의 수
+var last_act := "" ## 가장 최근의 동작. 다인전에서 다른 사람에게 알린다.
 
 
 func _init(player: Player, enemies: Array[Enemy]) -> void:
@@ -52,6 +54,7 @@ func _process(delta: float) -> void:
 			_wind = WIND
 			_face(_target.position.x - position.x)
 			_motion.wind("draw", WIND)
+			_note("draw")
 	_motion.step(delta, position != from)
 	hero.visible = not hero.lent().is_empty()
 	_motion.visible = not hero.visible
@@ -75,6 +78,7 @@ func _move(delta: float) -> void:
 	if position.distance_to(_player.position) > FAR:
 		position = _player.position + BESIDE
 		_motion.strike("step")
+		_note("step")
 		return
 	var goal := _player.position + BESIDE
 	if _target:
@@ -82,6 +86,11 @@ func _move(delta: float) -> void:
 	if position.distance_to(goal) > 3.0:
 		_face(goal.x - position.x)
 		position = position.move_toward(goal, Balance.DO_SPEED * delta)
+
+
+func _note(act: String) -> void:
+	acts += 1
+	last_act = act
 
 
 func _face(side: float) -> void:
@@ -117,6 +126,10 @@ func add_nerve(_amount: float) -> void:
 
 ## 머리 위의 체력
 func _draw() -> void:
+	draw_health(self, _player.sienaid.do_left)
+
+
+static func draw_health(on: CanvasItem, part: float) -> void:
 	var at := Vector2(-9, -62)
-	draw_rect(Rect2(at, Vector2(18, 3)), UiKit.NIGHT)
-	draw_rect(Rect2(at + Vector2.ONE, Vector2(ceilf(16.0 * _player.sienaid.do_left), 1)), UiKit.HP)
+	on.draw_rect(Rect2(at, Vector2(18, 3)), UiKit.NIGHT)
+	on.draw_rect(Rect2(at + Vector2.ONE, Vector2(ceilf(16.0 * part), 1)), UiKit.HP)

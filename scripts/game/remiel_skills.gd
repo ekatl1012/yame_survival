@@ -162,7 +162,7 @@ func _border_hit(enemy: Enemy, damage: float) -> void:
 	var was_bleeding := enemy.ill("bleed") > 0.0
 	var before := enemy.hp
 	if not _game.extra_hit(enemy, damage, Color.WHITE):
-		_player.remiel.on_hit(enemy, before - enemy.hp, Remiel.ID, "remi_border", was_bleeding)
+		_player.remiel.on_hit(enemy, enemy.lost(before), Remiel.ID, "remi_border", was_bleeding)
 
 
 ## 실존: 웅크렸던 피가 둘레로 터진다.
@@ -175,7 +175,7 @@ func _cast_remi_exist() -> void:
 	for enemy in _in_circle(_middle(), radius):
 		var before := enemy.hp
 		_hit("remi_exist", enemy, _stats.roll_damage("pro") * 1.5 + _stats.roll_damage("mag") + Balance.EXIST_FLAT, _middle().direction_to(enemy.position) * 200.0)
-		dealt += before - maxf(enemy.hp, 0.0)
+		dealt += enemy.lost(before)
 	_player.heal(minf(dealt, _stats.max_hp() * Balance.EXIST_HEAL) * _player.care())
 
 
@@ -189,9 +189,11 @@ func _draw() -> void:
 	var enemy := _player.remiel.hooked
 	if enemy.is_unseen() or enemy.position.distance_to(_player.position) > _player.sight() + Enemy.RADIUS:
 		return
-	var from := _middle()
-	var to := enemy.position + Vector2(0, -9)
+	draw_chain(self, _middle(), enemy.position + Vector2(0, -9))
+
+
+static func draw_chain(on: CanvasItem, from: Vector2, to: Vector2) -> void:
 	var count := int(from.distance_to(to) / 6.0)
 	for i in range(2, count):
 		var at := from.lerp(to, i / float(count)) + Vector2(0, sin(PI * i / float(count)) * 5.0)
-		draw_rect(Rect2(at.round(), Vector2(3, 2) if i % 2 == 0 else Vector2(2, 1)), CHAIN if i % 2 == 0 else CHAIN_LIGHT)
+		on.draw_rect(Rect2(at.round(), Vector2(3, 2) if i % 2 == 0 else Vector2(2, 1)), CHAIN if i % 2 == 0 else CHAIN_LIGHT)

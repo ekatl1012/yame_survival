@@ -14,11 +14,14 @@ var _holding := {} ## R을 누르고 있는 괴담의 별
 var _held := 0.0
 var _is_long := false ## 이번 괴담은 무대화
 var _shades: Array[HeroSprite] = []
+var echoed := 0 ## 분신이 따라 쓴 횟수
+var last_echo := "" ## 분신이 가장 최근에 따라 쓴 스킬
 var _echoes := {} ## 분신이 따라 쓰는 중인 스킬 -> {shade, left}
 var _whisper_left := 0.0
 var _whisper_tick := 0.0
 var _hat_wait := 0.0
 var _props: Array[TaleProp] = []
+var _shown: Array = [] ## 나와 있는 모든 형상. 다인전에서 다른 사람에게 알린다.
 var _guard_prop: TaleProp ## 등 뒤를 지키는 귀신이나 곁을 따르는 모자 쓴 남자
 var _stage_tick := 0.0
 var _stage_from := ""
@@ -210,6 +213,8 @@ func shadow(enemy: Enemy, dealt: float, blow: Dictionary) -> void:
 		if shade:
 			shade.strike()
 			shade.act(from)
+			echoed += 1
+			last_echo = from
 		_echoes[from] = {"shade": shade, "left": 1.2}
 	if dealt <= 0.0 or not await _wait(Balance.SHADE_DELAY) or not is_instance_valid(enemy) or enemy not in _game.enemies:
 		return
@@ -339,7 +344,22 @@ func _on_haunt(id: String) -> void:
 func _add_prop(kind: String, at: Vector2, time := INF) -> TaleProp:
 	var prop := TaleProp.new(kind, at, time)
 	_game._actors.add_child(prop)
+	_shown.append(prop)
 	return prop
+
+
+## 지금 나와 있는 괴담의 형상들
+func shown() -> Array:
+	_shown = _shown.filter(func(prop): return is_instance_valid(prop) and not prop.is_queued_for_deletion())
+	return _shown
+
+
+## 일어난 그림자
+static func draw_shadow(on: CanvasItem, at: Vector2) -> void:
+	on.draw_rect(Rect2(at.round() + Vector2(-4, -20), Vector2(8, 9)), DARK)
+	on.draw_rect(Rect2(at.round() + Vector2(-6, -12), Vector2(12, 13)), DARK)
+	on.draw_rect(Rect2(at.round() + Vector2(-2, -17), Vector2.ONE), Color.WHITE)
+	on.draw_rect(Rect2(at.round() + Vector2(1, -17), Vector2.ONE), Color.WHITE)
 
 
 ## 무서운 이야기는 민첩과 마력 가운데 높은 쪽으로 굴린다.
@@ -490,10 +510,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	super()
-	for at in _shadows: # 일어난 그림자
-		draw_rect(Rect2(at.round() + Vector2(-4, -20), Vector2(8, 9)), DARK)
-		draw_rect(Rect2(at.round() + Vector2(-6, -12), Vector2(12, 13)), DARK)
-		draw_rect(Rect2(at.round() + Vector2(-2, -17), Vector2.ONE), Color.WHITE)
-		draw_rect(Rect2(at.round() + Vector2(1, -17), Vector2.ONE), Color.WHITE)
+	for at in _shadows:
+		draw_shadow(self, at)
 	for knife in _knives:
 		Flights.draw_knife(self, knife)

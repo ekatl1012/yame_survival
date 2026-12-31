@@ -8,6 +8,7 @@ extends Backdrop
 ## 벡터와 다비는 폐창고(한쪽만 그을린 벽, 깨진 천창의 푸른 빛, 낡은 경고판, 새는 물)에서 싸운다.
 ## 세이렌::유키노는 달이 뜬 해협의 얕은 물에서 싸운다. 앞은 바다로 끊어진 낭떠러지, 나머지는 바위가 막는다.
 ## 성국의 루나는 둥근 천장이 있는 신전, 시에나이드와 도는 세계수의 밑동 앞 이끼 낀 석단에서 싸운다.
+## 시샤는 흐린 첨탑이 보이는 항구의, 물에 잠긴 부두에서 싸운다.
 ## 레미엘은 붉은 초승달이 뜬 무너진 저택의 홀에서 싸운다.
 
 const CELL := Vector2(96, 80) ## 가구 그림 한 칸
@@ -95,6 +96,15 @@ const ROOMS := {
 		props = [[0, 0.08], [1, 0.3], [2, 0.7], [3, 0.92]],
 		strong = [70.0, 20.0, 40.0, 80.0],
 		corner = "res://assets/sprites/library_light.png",
+	},
+	"sisya": {
+		floor = "res://assets/sprites/harbor.png",
+		wall = "res://assets/sprites/harbor_wall.png",
+		furniture = "res://assets/sprites/harbor_props.png",
+		props = [[0, 0.05], [1, 0.2], [2, 0.35], [2, 0.68], [3, 0.82], [0, 0.95]],
+		strong = [90.0, 60.0, 30.0, 70.0],
+		irons = [1],
+		ripples = 16,
 	},
 	"remiel": {
 		floor = "res://assets/sprites/tsa_floor.png",

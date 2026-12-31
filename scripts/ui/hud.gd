@@ -51,6 +51,10 @@ const COUNTERS := {
 	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
 	"tj_charge": ["팀제ㅡ기", preload("res://assets/ui/count_tj_charge.png")],
 	"tj_shard": ["불반의 파편", preload("res://assets/ui/count_tj_shard.png")],
+	"sis_score": ["악성되어 가는 악보", preload("res://assets/ui/count_sis_score.png")],
+	"sis_tea": ["사시단청호", preload("res://assets/ui/count_sis_tea.png")],
+	"sis_prelude": ["빨라지는 선율", preload("res://assets/ui/count_sis_melody.png")],
+	"sis_light": ["소중한 순간", preload("res://assets/ui/count_sis_moment.png")],
 	"ana_hang": ["숙취", preload("res://assets/ui/count_ana_hang.png")],
 	"ana_hero": ["용사의 숨결", preload("res://assets/ui/count_ana_breath.png")],
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
@@ -120,6 +124,8 @@ const COUNTERS := {
 	"bloom_ego": ["망월, 삭월", preload("res://assets/ui/count_syzygy.png")],
 }
 
+const DASH := preload("res://assets/ui/yj_dash.png")
+const MANA := preload("res://assets/ui/yj_mana.png") ## 용인::조감의 마나
 const FEATHER := preload("res://assets/ui/item_icarus_wings.png") ## 이카로스의 날개. 장착했을 때만 스킬 칸 옆에 보인다.
 const MAT_SEALS: Array[Texture2D] = [preload("res://assets/ui/count_mat_seal.png"), preload("res://assets/ui/count_mat_seal1.png"), preload("res://assets/ui/count_mat_seal2.png"), preload("res://assets/ui/count_mat_seal3.png")] ## 풀린 단계마다의 레바테인
 const FORESIGHT_HOT := preload("res://assets/ui/foresight_hot.png") ## 예지안이 0일 때
@@ -164,6 +170,8 @@ var _card_button: Button ## 다인전에서 싸우는 동안 쌓인 카드를 �
 var _skills: Array[Control] = []
 var _feather_slot := Control.new()
 var _feather_shade: ColorRect
+var _dash_slot: Control ## 용인::조감의 충왕. 별을 열었을 때만 보인다.
+var _dash_shade: ColorRect
 var _magazine := Control.new() ## 세레스의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
 var _gauges := Control.new() ## 물과 열기. 벡터나 다비의 스킬을 장착했을 때만 스킬 칸 위에 보인다.
 const EXACT := 1e6 ## 체력과 마력은 이보다 작으면 줄이지 않고 그대로 적는다.
@@ -333,6 +341,9 @@ func _process(_delta: float) -> void:
 		_update_slot(key)
 	_feather_slot.visible = p.inventory.effect("feathers") > 0.0
 	_feather_shade.size.y = snappedf(48.0 * p.taehyeon.feather_wait / Balance.FEATHER_EVERY, UiKit.PX)
+	_dash_slot.visible = p.techs.passive("yj_dash") > 0.0
+	_dash_slot.position.x = 431.0 - (72.0 if _feather_slot.visible else 0.0)
+	_dash_shade.size.y = snappedf(48.0 * p.yongin.dash_wait / maxf(p.techs.passive("yj_dash"), 0.1), UiKit.PX)
 	_magazine.visible = _uses_ammo()
 	_magazine.queue_redraw()
 	_gauges.position.y = 580.0 if _magazine.visible else 604.0
@@ -374,10 +385,14 @@ func _draw_gauges() -> void:
 	var p := _game.player
 	var drops := p.vector.most() if p.techs.passive("water") > 0.0 and _wields(Vector.ID) else 0
 	var is_hot := p.techs.passive("heat") > 0.0 and _wields(Dabi.ID)
-	var wide := drops * DROP_STEP + (HEAT_BAR.x + 20.0 if is_hot else 0.0) + (GAUGE_GAP if drops > 0 and is_hot else 0.0)
+	var pips := p.yongin.most if _wields(Yongin.ID) else 0
+	var mana_wide := pips * DROP_STEP + (GAUGE_GAP if pips > 0 and (drops > 0 or is_hot) else 0.0)
+	var wide := mana_wide + drops * DROP_STEP + (HEAT_BAR.x + 20.0 if is_hot else 0.0) + (GAUGE_GAP if drops > 0 and is_hot else 0.0)
 	var left := roundf((_gauges.size.x - wide) / 2.0)
+	for i in pips:
+		_gauges.draw_texture_rect(MANA, Rect2(left + i * DROP_STEP, 2, 10, 16), false, Color.WHITE if i < p.yongin.mana else Color(0.3, 0.28, 0.32))
 	for i in drops:
-		_gauges.draw_texture_rect(DROP[i < p.vector.water], Rect2(left + i * DROP_STEP, 2, 10, 16), false)
+		_gauges.draw_texture_rect(DROP[i < p.vector.water], Rect2(left + mana_wide + i * DROP_STEP, 2, 10, 16), false)
 	if not is_hot:
 		return
 	left += wide - HEAT_BAR.x
@@ -391,29 +406,37 @@ func _draw_gauges() -> void:
 
 ## 이카로스의 날개(F) 칸
 func _build_feather_slot() -> void:
-	_feather_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_feather_slot, Rect2(431, 632, 60, 60))
+	_feather_shade = _build_side_slot(_feather_slot, "이카로스의 날개", FEATHER, "item_skill", UiKit.GOLD)
+	_dash_slot = Control.new()
+	_dash_shade = _build_side_slot(_dash_slot, "충왕", DASH, "dash", Yongin.LIGHT)
+
+
+## 스킬 칸 왼쪽에 붙는 작은 칸. 쿨타임을 가리는 그늘을 돌려준다.
+func _build_side_slot(slot: Control, title: String, picture: Texture2D, action: String, color: Color) -> ColorRect:
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(slot, Rect2(431, 632, 60, 60))
 	var panel := Panel.new()
-	panel.tooltip_text = "이카로스의 날개"
+	panel.tooltip_text = title
 	panel.size = Vector2(60, 60)
-	panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.GOLD))
-	_feather_slot.add_child(panel)
-	var icon := UiKit.icon(FEATHER, 2)
+	panel.add_theme_stylebox_override("panel", UiKit.box(color))
+	slot.add_child(panel)
+	var icon := UiKit.icon(picture, 2)
 	icon.position = Vector2(0, -4)
 	icon.size = Vector2(60, 60)
-	_feather_slot.add_child(icon)
-	_feather_shade = ColorRect.new()
-	_feather_shade.color = Color(UiKit.NIGHT, 0.7)
-	_feather_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_feather_shade.position = Vector2(6, 6)
-	_feather_shade.size = Vector2(48, 0)
-	_feather_slot.add_child(_feather_shade)
+	slot.add_child(icon)
+	var shade := ColorRect.new()
+	shade.color = Color(UiKit.NIGHT, 0.7)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.position = Vector2(6, 6)
+	shade.size = Vector2(48, 0)
+	slot.add_child(shade)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.position = Vector2(-10, 48)
 	holder.size = Vector2(80, 28)
-	holder.add_child(UiKit.action_cap("item_skill"))
-	_feather_slot.add_child(holder)
+	holder.add_child(UiKit.action_cap(action))
+	slot.add_child(holder)
+	return shade
 
 
 func _update_boss() -> void:
@@ -524,7 +547,7 @@ func _is_counted(id: String) -> bool:
 		return p.bond.power() > 0.0
 	if id == "bond_guard":
 		return p.bond.guard() > 0.0
-	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id in ["ric_pendant", "tj_charge", "tj_shard"] and p.techs.has(id) or id == "plate" and p.inventory.effect("unbreakable") > 0.0
+	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id in ["ric_pendant", "tj_charge", "tj_shard", "sis_prelude"] and p.techs.has(id) or id == "plate" and p.inventory.effect("unbreakable") > 0.0
 
 
 func _count(id: String) -> String:
@@ -545,6 +568,10 @@ func _count(id: String) -> String:
 		"sila_burst": return str(_game.player.sila.resist)
 		"tj_charge": return str(_game.player.timje.charge)
 		"tj_shard": return "켜짐" if _game.player.timje.is_on else "-"
+		"sis_score": return str(_game.player.sisya.score)
+		"sis_tea": return str(_game.player.sisya.tea)
+		"sis_prelude": return "광란 %d초" % ceili(_game.player.sisya.frenzy_left) if _game.player.sisya.frenzy_left > 0.0 else str(_game.player.sisya.melody)
+		"sis_light": return str(_game.player.sisya.won.count(true))
 		"ana_hang": return "%+d%%" % roundi(_game.player.anastasia.hangover() * 100.0)
 		"ana_hero": return "버티는 중 %d초" % ceili(_game.player.anastasia.turn_left) if _game.player.anastasia.turn_left > 0.0 else str(_game.player.anastasia.breath)
 		"ric_learn": return str(_game.player.riche.knowledge)

@@ -73,7 +73,7 @@ func step(delta: float, seen: Array) -> void:
 	_calm += delta
 	_sure_left -= delta
 	if _sure_left <= 0.0:
-		_p.stats.always_most = false
+		_p.stats.always_most = _p.sisya.is_tuned()
 	_thrill_left -= delta
 	if _thrill_left <= 0.0:
 		thrill = 0
@@ -294,7 +294,7 @@ func on_cast(skill: String) -> void:
 		sure_skill = skill
 		_sure_left = 1.5
 		noted.emit("필중")
-	_p.stats.always_most = sure_skill != ""
+	_p.stats.always_most = _p.sisya.tune(skill) or sure_skill != ""
 
 
 ## 지금 그 스킬을 쓸 수 없는 까닭. 쓸 수 있으면 빈 문자열.

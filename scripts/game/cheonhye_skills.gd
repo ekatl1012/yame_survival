@@ -122,7 +122,7 @@ func _cast_chh_sunsal() -> void:
 	for enemy in _game.targets_in(func(at: Vector2): return _game.in_line(at - from, way, length, Balance.CHH_SUNSAL_HALF)):
 		var before := enemy.hp
 		_hit("chh_sunsal", enemy, _stats.roll_damage("str") * Balance.CHH_SUNSAL_POWER, way * 40.0)
-		var dealt := before - maxf(enemy.hp, 0.0)
+		var dealt := enemy.lost(before)
 		if dealt > 0.0 and enemy in _game.enemies:
 			_home()._again.append({"enemy": enemy, "left": Balance.CHH_SUNSAL_LATE, "damage": dealt})
 
@@ -184,6 +184,12 @@ func _leap() -> void:
 	var hero := _player.hero
 	if Skins.base(hero.costume) == Cheonhye.ID and not _is_copy:
 		return
+	rise(hero)
+	if _game.coop:
+		Party.now.tell("chh_leap")
+
+
+static func rise(hero: HeroSprite) -> void:
 	var tween := hero.create_tween()
 	tween.tween_property(hero, "position:y", -74.0, Balance.CHH_SKY_WAIT * 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(hero, "position:y", 0.0, Balance.CHH_SKY_WAIT * 0.3).set_delay(Balance.CHH_SKY_WAIT * 0.15).set_ease(Tween.EASE_IN)

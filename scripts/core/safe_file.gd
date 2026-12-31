@@ -28,11 +28,17 @@ static func read(path: String, tries := 1) -> Dictionary:
 	for i in tries:
 		if i > 0:
 			OS.delay_msec(READ_WAIT)
-		var json := JSON.new()
 		var file := FileAccess.open(path, FileAccess.READ)
-		if file != null and json.parse(file.get_buffer(file.get_length()).get_string_from_utf8()) == OK and json.data is Dictionary:
-			return json.data
+		var data := parse(file.get_buffer(file.get_length())) if file != null else {}
+		if not data.is_empty():
+			return data
 	return {}
+
+
+## 파일의 내용에서 읽은 기록. 읽을 수 없으면 빈 사전
+static func parse(bytes: PackedByteArray) -> Dictionary:
+	var json := JSON.new()
+	return json.data if json.parse(bytes.get_string_from_utf8()) == OK and json.data is Dictionary else {}
 
 
 ## 파일이 있는데 열 수 없으면 true. 안에 멀쩡한 기록이 있을 수 있다.

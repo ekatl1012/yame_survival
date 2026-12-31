@@ -62,6 +62,18 @@ const WORN := {
 	"ana_tune": "res://assets/sprites/worn_ana_tune.png",
 	"ana_cigar": "res://assets/sprites/worn_ana_cigar.png",
 	"ana_forge": "res://assets/sprites/worn_ana_forge.png",
+	"yj_teeth": "res://assets/sprites/worn_yj_teeth.png",
+	"yj_replica": "res://assets/sprites/worn_yj_replica.png",
+	"yj_cloth": "res://assets/sprites/worn_yj_cloth.png",
+	"yj_rope": "res://assets/sprites/worn_yj_rope.png",
+	"yj_shirt": "res://assets/sprites/worn_yj_shirt.png",
+	"sis_daggers": "res://assets/sprites/worn_sis_daggers.png",
+	"sis_compass": "res://assets/sprites/worn_sis_compass.png",
+	"sis_pin": "res://assets/sprites/worn_sis_pin.png",
+	"sis_boots": "res://assets/sprites/worn_sis_boots.png",
+	"sis_map": "res://assets/sprites/worn_sis_map.png",
+	"sis_shell": "res://assets/sprites/worn_sis_shell.png",
+	"sis_wrist": "res://assets/sprites/worn_sis_wrist.png",
 	"remi_sword": "res://assets/sprites/worn_remi_sword.png",
 	"remi_shoes": "res://assets/sprites/worn_remi_shoes.png",
 	"remi_cape": "res://assets/sprites/worn_remi_cape.png",
@@ -1041,6 +1053,13 @@ func set_cracked(on: bool) -> void:
 	for s: Sprite2D in [_skin, _motion]:
 		if s and s.material and not costume.is_empty():
 			s.material.set_shader_parameter("cracked", on)
+
+
+## 몸이 거의 사라지는 동안(진혼곡) 외곽선도 몸만큼 흐리게 한다.
+func set_faint(value: float) -> void:
+	for s: Sprite2D in [_skin, _motion]:
+		if s and s.material and not costume.is_empty():
+			s.material.set_shader_parameter("faint", value)
 
 
 ## 균열은 물들이지 않아 맞는 동안에도 노란색으로 보인다.

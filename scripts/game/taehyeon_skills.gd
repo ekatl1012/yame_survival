@@ -62,7 +62,7 @@ func _cast_blood_bite() -> void:
 	_play("blood_bite", enemy.position + Vector2(0, -12))
 	var before := enemy.hp
 	var is_down := _hit("blood_bite", enemy, _stats.roll_damage("str") * 2.0, way * 60.0)
-	var dealt := before - (0.0 if is_down else maxf(enemy.hp, 0.0))
+	var dealt := maxf(before, 0.0) if is_down else enemy.lost(before)
 	if dealt > 0.0:
 		var healed := _player.taehyeon.bite(enemy, dealt, is_down, Balance.dog_stats(_game.wave).hp)
 		_game.effects.number(_player.position + Vector2(0, -30), "+" + Tally.short(maxf(healed, 1.0)), BLOOD, 0.8, 24)
@@ -215,10 +215,14 @@ func _draw() -> void:
 	super()
 	if _is_copy or _player.taehyeon.don_left <= 0.0:
 		return
-	# 발밑을 도는 피바람
-	var dark := Color("050207") if _is_dark() else Color("7a0c1c")
-	var bright := Color("4a0914") if _is_dark() else BLOOD
+	draw_gale(self, _player.position, _game.elapsed, _is_dark())
+
+
+## 발밑을 도는 피바람
+static func draw_gale(on: CanvasItem, center: Vector2, time: float, is_dark: bool) -> void:
+	var dark := Color("050207") if is_dark else Color("7a0c1c")
+	var bright := Color("4a0914") if is_dark else BLOOD
 	for i in 14:
-		var turn := _game.elapsed * 5.0 + TAU * i / 14.0
-		var at := _player.position + Vector2.from_angle(turn) * Vector2(15.0 + i % 3 * 3.0, 6.0 + i % 3)
-		draw_rect(Rect2(at.round(), Vector2(3, 1) if i % 2 == 0 else Vector2(2, 2)), dark if i % 2 == 0 else bright)
+		var turn := time * 5.0 + TAU * i / 14.0
+		var at := center + Vector2.from_angle(turn) * Vector2(15.0 + i % 3 * 3.0, 6.0 + i % 3)
+		on.draw_rect(Rect2(at.round(), Vector2(3, 1) if i % 2 == 0 else Vector2(2, 2)), dark if i % 2 == 0 else bright)

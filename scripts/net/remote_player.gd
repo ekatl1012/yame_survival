@@ -2,7 +2,7 @@ class_name RemotePlayer
 extends Player
 ## 다인전에서 다른 사람이 움직이는 캐릭터. 보내 온 모습을 그대로 보여주고, 맞은 것은 그 사람에게 넘겨 스스로 계산하게 한다.
 
-const FLAGS: Array[String] = ["moving", "hidden", "staggered", "small", "revealed", "slaying", "unveiled", "stunned", "leaping", "walking", "sword1", "sword2", "sword4", "worn", "aiming"]
+const FLAGS: Array[String] = ["moving", "hidden", "staggered", "small", "revealed", "slaying", "unveiled", "stunned", "leaping", "walking", "sword1", "sword2", "sword4", "worn", "aiming", "dear0", "dear1", "dear2"]
 const FOLLOW := 14.0 ## 보내 온 자리로 따라붙는 빠르기
 const JUMP := 160.0 ## 이보다 멀어지면 바로 옮긴다.
 
@@ -10,6 +10,7 @@ var id := 0
 var view := 200.0 ## 그 사람의 시야
 var pace := -1.0 ## 그 사람의 지금 이동속도
 var flame := 0.0 ## 불줄기가 닿는 거리
+var gear := [{}, []] ## 그 사람의 장비와 숨긴 칸
 var pressed := {} ## 의식의 세계에서 방금 누른 방향키
 
 var _coop: Coop
@@ -85,7 +86,7 @@ static func state_of(player: Player) -> Array:
 	var now := {
 		"moving": player.is_moving, "hidden": player.is_hidden(), "staggered": player.is_staggered(), "small": player.jinyeong.is_small(),
 		"revealed": player.is_revealed, "slaying": player.hero.is_slaying(), "unveiled": player.hero.is_unveiled(), "stunned": player.stunned > 0.0, "leaping": player.is_leaping(), "walking": player.is_walking() and not is_busy,
-		"sword1": player.hero.sword() & 1 != 0, "sword2": player.hero.sword() & 2 != 0, "sword4": player.hero.sword() & 4 != 0, "worn": player.hero.is_worn(), "aiming": player.anastasia.heat >= 0.0,
+		"sword1": player.hero.sword() & 1 != 0, "sword2": player.hero.sword() & 2 != 0, "sword4": player.hero.sword() & 4 != 0, "worn": player.hero.is_worn(), "aiming": player.anastasia.heat >= 0.0, "dear0": player.sisya.met[0], "dear1": player.sisya.met[1], "dear2": player.sisya.met[2],
 	}
 	var flags := 0
 	for i in FLAGS.size():
@@ -120,6 +121,7 @@ func _process(delta: float) -> void:
 	_invincible = maxf(_invincible - delta, 0.0)
 	hero.set_tint(HURT_COLOR if _invincible > 0.0 else STUN_COLOR if has_flag("stunned") else Color.WHITE)
 	hero.modulate.a = _alpha
+	hero.set_faint(_alpha if _alpha <= Balance.SIS_GONE_ALPHA else 1.0)
 	hero.set_veiled(has_flag("hidden"))
 	hero.animate(facing, has_flag("moving"), delta)
 

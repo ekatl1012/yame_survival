@@ -336,7 +336,7 @@ func _add_star(id: String, at: Vector2) -> void:
 	var is_door := _tree.is_door(id) and id not in _tree.chain(_page)
 	var text := SaveData.key_text(star.name)
 	if not is_door and star.has("cost"):
-		text += " (%d)" % star.cost
+		text += " (%d)" % Player.tech_cost(star)
 	_add_node(star, text, at, star.get("big", false) or is_door, is_door)
 
 
@@ -499,7 +499,7 @@ func _refresh() -> void:
 
 
 func _can_engrave(star: Dictionary) -> bool:
-	return _player.techs.is_reachable(star) and _player.inventory.fate_points >= star.cost
+	return _player.techs.is_reachable(star) and _player.inventory.fate_points >= Player.tech_cost(star)
 
 
 ## 이미 새긴 별만 모아 만든 작은 별자리. 가운데에서 떨어진 자리로 적는다. {dots: 별들의 자리, threads: [자리, 자리]}
@@ -896,7 +896,7 @@ func _show_goal() -> void:
 static func _cost(stars: Array[Dictionary]) -> int:
 	var sum := 0
 	for star in stars:
-		sum += int(star.cost)
+		sum += Player.tech_cost(star)
 	return sum
 
 
@@ -952,7 +952,7 @@ func _press_star(star: Dictionary, is_again := false) -> void:
 		if now.size() < steps.size():
 			status += "\n모두 새기려면 운명점 %d, 지금 %d" % [_cost(steps), _player.inventory.fate_points]
 	elif not steps.is_empty():
-		action = "새기기 %d" % star.cost
+		action = "새기기 %d" % Player.tech_cost(star)
 		is_ready = _can_engrave(star)
 	elif is_engraved and star.id == "king":
 		action = "체력 숫자 켜기" if SaveData.hides_hp else "체력 숫자 끄기"
@@ -1007,7 +1007,7 @@ func _affordable(steps: Array[Dictionary]) -> Array[Dictionary]:
 	var left := _player.inventory.fate_points
 	var list: Array[Dictionary] = []
 	for step in steps:
-		left -= int(step.cost)
+		left -= Player.tech_cost(step)
 		if left < 0:
 			break
 		list.append(step)
@@ -1087,7 +1087,7 @@ func _status(star: Dictionary) -> String:
 		return "RP 모드에서는 새로 새기지 않습니다"
 	if not _player.techs.is_reachable(star):
 		return "먼저 새길 별: " + ", ".join(star.needs.filter(func(id): return not _player.techs.has(id)).map(func(id): return _tree.stars[id].name).map(SaveData.key_text))
-	if _player.inventory.fate_points < star.cost:
+	if _player.inventory.fate_points < Player.tech_cost(star):
 		return "운명점이 모자랍니다"
 	return "새길 수 있음"
 

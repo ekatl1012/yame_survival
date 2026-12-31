@@ -155,7 +155,7 @@ func heal(amount: float) -> void:
 
 ## 회복을 줄이는 것과 상관없이 체력을 채운다.
 func _mend(amount: float) -> void:
-	hp = minf(hp + amount, stats.max_hp())
+	hp = minf(hp + maxf(amount, 0.0), stats.max_hp()) # 회복량이 음수로 셈해져도 체력을 깎지 않는다.
 
 
 func _lose(amount: float) -> void:

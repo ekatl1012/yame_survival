@@ -20,11 +20,16 @@ func _init(game: Game, is_copy := false) -> void:
 		return
 	_player.sila.noted.connect(func(text): game.note(text, Sila.BLOOD))
 	_player.sila.dyed.connect(func(): game.note("날염", Sila.BLOOD))
-	_aura = Sprite2D.new()
-	_aura.hframes = AURA_FRAMES
-	_aura.z_index = Effects.BEHIND
-	_aura.visible = false
+	_aura = make_aura()
 	add_child(_aura)
+
+
+static func make_aura() -> Sprite2D:
+	var s := Sprite2D.new()
+	s.hframes = AURA_FRAMES
+	s.z_index = Effects.BEHIND
+	s.visible = false
+	return s
 
 
 func _process(delta: float) -> void:
@@ -34,11 +39,17 @@ func _process(delta: float) -> void:
 	_player.sila.is_fighting = _game.foes_left() > 0
 	_aura.visible = _player.sila.is_dyed() and not _is_worn() and not _player.dead and not _player.is_hidden()
 	if _aura.visible:
-		if not _aura.texture:
-			_aura.texture = load(AURA)
-		_aura.frame = int(Time.get_ticks_msec() / 90.0) % AURA_FRAMES
-		_aura.position = (_player.position + BODY * _body_size()).round()
-		_aura.scale = Vector2.ONE * _body_size()
+		wrap_aura(_aura, _player)
+
+
+## 붉은 기운을 그 사람의 몸에 두른다.
+static func wrap_aura(aura: Sprite2D, who: Player) -> void:
+	if not aura.texture: # 처음 두를 때 불러온다.
+		aura.texture = load(AURA)
+	var size := SMALL if who.hero.costume.is_empty() else 1.0
+	aura.frame = int(Time.get_ticks_msec() / 90.0) % AURA_FRAMES
+	aura.position = (who.position + BODY * size).round()
+	aura.scale = Vector2.ONE * size
 
 
 ## 실라의 스킨에는 몸을 감싸는 실이 동작에 이미 그려져 있다.

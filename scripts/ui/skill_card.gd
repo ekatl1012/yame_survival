@@ -37,6 +37,8 @@ const COLORS := {
 	"chh_sword": Color("5c8ce0"), "chh_song": Color("5c8ce0"), "chh_fleet": Color("5c8ce0"), "chh_sunsal": Color("5c8ce0"), "chh_samgeom": Color("5c8ce0"), "chh_pacheon": Color("5c8ce0"), "chh_samyeon": Color("5c8ce0"),
 	"tj_mak": Color("e8ecf4"), "tj_magi": Color("e8ecf4"), "tj_charge": Color("e8ecf4"), "tj_gi": Color("e8ecf4"), "tj_lance": Color("e8ecf4"), "tj_shard": Color("e8ecf4"), "tj_flow": Color("e8ecf4"),
 	"ana_shot": Color("a01c28"), "ana_focus": Color("a01c28"), "ana_duel": Color("a01c28"), "ana_heart": Color("a01c28"),
+	"yj_sword": Color("6e8a4e"), "yj_thunder": Color("6e8a4e"), "yj_breath": Color("6e8a4e"), "yj_zero": Color("6e8a4e"),
+	"sis_cross": Color("7fa8e0"), "sis_dance": Color("7fa8e0"), "sis_prelude": Color("7fa8e0"), "sis_lunch": Color("7fa8e0"), "sis_requiem": Color("7fa8e0"),
 	"remi_cut": Color("c4182c"), "remi_harpoon": Color("c4182c"), "remi_flash": Color("c4182c"), "remi_blood": Color("c4182c"), "remi_family": Color("c4182c"), "remi_border": Color("e4e2e6"), "remi_exist": Color("c4182c"),
 	"mat_come": Color("9a5ce8"), "mat_spin": Color("9a5ce8"), "mat_fun": Color("9a5ce8"), "mat_stamp": Color("9a5ce8"), "mat_bullseye": Color("9a5ce8"), "mat_unwrap1": Color("f08a34"), "mat_unwrap2": Color("f08a34"), "mat_unwrap3": Color("f08a34"),
 	"srn_sword": Color("bcb0f6"), "srn_teleport": Color("bcb0f6"), "srn_spear": Color("bcb0f6"), "srn_requiem": Color("c04cb0"), "srn_strait": Color("c04cb0"),

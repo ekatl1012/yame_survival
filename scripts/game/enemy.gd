@@ -152,7 +152,7 @@ func body() -> Array[Vector2]:
 
 ## 모습을 감추고 있는지. 머리 위의 표시도 함께 감춘다.
 func is_unseen() -> bool:
-	return false
+	return is_gulped()
 
 
 ## 몸을 이루는 그림들
@@ -236,6 +236,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.MAB_SCAR_SLOW_BOSS if is_boss else Balance.MAB_SCAR_SLOW)
 	if ills.song > 0.0:
 		slow = maxf(slow, Balance.SRN_SONG_SLOW_BOSS if is_boss else Balance.SRN_SONG_SLOW)
+	if ills.yj_cold > 0.0:
+		slow = maxf(slow, ills.yj_cold_slow)
 	if ills.strait > 0.0:
 		slow = maxf(slow, Balance.SRN_STRAIT_SLOW)
 	if ills.sea > 0.0:
@@ -276,6 +278,11 @@ func hit(amount: float, push: Vector2) -> bool:
 func lose(amount: float) -> bool:
 	hp -= amount
 	return hp <= 0.0
+
+
+## before였던 체력에서 실제로 깎인 만큼. 이미 쓰러진 적이면 before가 음수이므로 0으로 본다.
+func lost(before: float) -> float:
+	return maxf(maxf(before, 0.0) - maxf(hp, 0.0), 0.0)
 
 
 ## 겁에 질린다. 칸에 서는 몹은 달아나지 못하고 얼어붙고, 보스는 느려지기만 한다.
@@ -388,6 +395,11 @@ func is_held(ill: String) -> bool:
 	if ill == "no_boost" and shared.no_boost > 0.0: # 나머지는 방장이 grips로 안다.
 		return true
 	return ills.get(ill) > 0.0 or not grips.is_empty() and grips.keys().any(func(id): return is_gripped(id, ill))
+
+
+## 시샤에게 삼켜졌는지. 움직이지도 맞지도 않는다.
+func is_gulped() -> bool:
+	return not is_boss and (ills.sis_gulp > 0.0 or shared.sis_gulp > 0.0)
 
 
 func stun_left() -> float:

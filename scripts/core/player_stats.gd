@@ -17,12 +17,14 @@ var bonus := {
 } ## 카드로 얻은 값
 var fused := {} ## 장착한 아이템의 합성으로 얻은 값. 키는 bonus와 같다.
 var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
+var agi_more := 0.0 ## 빨라지는 선율로 늘어나는 민첩의 비율
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
 var gear_katana := false ## 시 협회의 일본도를 들었다. 민첩 주사위를 다르게 굴린다.
 var tattoo := false ## 마티아스의 원한 문신: 근력과 체력이 4마다 1씩 더 오른다.
+var even := 0.0 ## 압도적인 생존력: 평균보다 낮은 스탯은 평균까지, 나머지는 이만큼 높게 친다.
 var emperor := 0 ## 제왕귀환: 스탯이 이만큼마다 1씩 더 오른다. 0이면 없다.
 var gear_bag := 0 ## 장착한 아이템으로 늘어난 인벤토리 칸
 var stature := 1.0 ## 소인화와 전인화: 모든 스탯에 곱한다. 최대 MP는 그대로다.
@@ -64,10 +66,27 @@ func base(stat: String) -> int:
 ## base()에 잠시 더해진 값과 강화로 오른 값을 더한 스탯.
 ## 체력과 마력은 최대 HP, MP가 출렁이지 않도록 흐트러져도 그대로 둔다.
 func raw(stat: String) -> float:
+	var value := _plain(stat)
+	return value if even <= 0.0 or _is_sealed(stat) else _evened(value)
+
+
+func _plain(stat: String) -> float:
 	var value: float = base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0) + shift.get(stat, 0.0)
 	if stat == "str" and stole > 0.0:
-		value += floorf(raw("pro") * stole)
+		value += floorf(_plain("pro") * stole)
 	return value if _is_sealed(stat) else value + _inked(stat, value) + _crowned(stat)
+
+
+## 흐트러져도 값이 출렁이지 않게, 평균은 봉인을 빼고 센다.
+func _evened(value: float) -> float:
+	var was_sealed := sealed
+	sealed = false
+	var sum := 0.0
+	for stat in ORDER:
+		sum += _plain(stat)
+	sealed = was_sealed
+	var mean := sum / ORDER.size()
+	return roundf(mean if value < mean else value * (1.0 + even))
 
 
 ## 원한 문신으로 더 오르는 값. 이렇게 오른 값은 다시 세지 않는다.
@@ -86,8 +105,9 @@ func full() -> Dictionary:
 	for stat in ORDER:
 		var value: float = base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0) + shift.get(stat, 0.0)
 		if stat == "str" and stole > 0.0:
-			value += floorf(raw("pro") * stole)
-		list[stat] = roundi(value + _inked(stat, value) + _crowned(stat))
+			value += floorf(_plain("pro") * stole)
+		value += _inked(stat, value) + _crowned(stat)
+		list[stat] = roundi(_evened(value) if even > 0.0 else value)
 	return list
 
 
@@ -115,7 +135,7 @@ func total(stat: String) -> float:
 		for part in stat.split("+"):
 			sum += total(part)
 		return sum
-	var value := raw(stat)
+	var value := raw(stat) * (1.0 + agi_more if stat == "agi" else 1.0)
 	if diagonal <= 0.0 or _is_sealed(stat):
 		return value * stature
 	return value * stature * (1.0 + diagonal if int(value) % 2 == 0 else 1.0 - diagonal)

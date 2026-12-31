@@ -141,6 +141,8 @@ const LIST := {
 	"timje_possess": {"name": "팀제 - [ 빙의 ]", "sheet": preload("res://assets/sprites/boss_timje_possess.png"), "frames": PEOPLE, "base": "timje",
 		"fx": {"tj_cut": "pos_cut", "tj_cut2": "pos_cut2", "tj_cut3": "pos_cut3", "tj_magi": "pos_magi", "tj_charge": "pos_charge", "tj_gi": "pos_gi", "tj_lance": "pos_lance", "tj_flow": "pos_flow", "tj_shard": "pos_shard", "tj_echo": "pos_echo", "tj_aura": "pos_aura"},
 		"lines": ["... 아.", "들려.", "목소리가, 들려..."]},
+	"yongin": {"name": "용인::조감", "sheet": preload("res://assets/sprites/boss_yongin.png"), "frames": PEOPLE},
+	"sisya": {"name": "시샤", "sheet": preload("res://assets/sprites/boss_sisya.png"), "frames": PEOPLE},
 	"remiel": {"name": "레밀 레미엘", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": PEOPLE},
 	"remiel_erase": {"name": "레밀 레미엘 - [ 말살 ]", "sheet": preload("res://assets/sprites/boss_remiel_erase.png"), "frames": PEOPLE, "base": "remiel",
 		"lines": ["어버이시여.", "이것은, 어버이를 위한 장례입니다.", "어버이를 죽게 만든 모든 것들에게,", "공평한 죽음을."]},
@@ -189,6 +191,12 @@ static func base(id: String) -> String:
 ## 테크로 얻는 스킨들
 static func earned() -> Array:
 	return LIST.keys().filter(func(id): return base(id) == id)
+
+
+## 테크로 얻는 스킨들에, 같은 별로 함께 얻는 스킨(가면을 쓴 린 등)을 더한 것
+static func with_twins(ids: Array) -> Array:
+	var stars := ids.filter(func(id): return base(id) == id).map(func(id): return LIST.get(id, {}).get("star", id))
+	return ids + earned().filter(func(id): return id not in ids and LIST[id].get("star", id) in stars)
 
 
 ## 그 별을 새겨서 갈래가 끝까지 열린 스킨들

@@ -52,10 +52,14 @@ func _draw() -> void:
 	for swan in _swans:
 		Flights.draw_swan(self, swan, _passed)
 	for i in _spears.size():
-		var spear := _spears[i]
-		draw_set_transform(_spear_at(i).round())
-		draw_texture_rect_region(SPEAR, Rect2(-10, -24, 20, 48), Rect2(int(_passed * 6.0 + i) % SPEAR_FRAMES * 20, 0, 20, 48), COPY_TINT if spear.power < 1.0 else Color.WHITE)
-	draw_set_transform(Vector2.ZERO)
+		draw_spear(self, _spear_at(i), i, _passed, _spears[i].power < 1.0)
+
+
+## 떠 있는 창 하나. 다인전의 다른 사람 것도 이것으로 그린다.
+static func draw_spear(on: CanvasItem, at: Vector2, index: int, time: float, is_copied: bool) -> void:
+	on.draw_set_transform(at.round())
+	on.draw_texture_rect_region(SPEAR, Rect2(-10, -24, 20, 48), Rect2(int(time * 6.0 + index) % SPEAR_FRAMES * 20, 0, 20, 48), COPY_TINT if is_copied else Color.WHITE)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 # --- SPACE ---
@@ -247,8 +251,13 @@ func spear_hits() -> int:
 
 
 func _spear_at(index: int) -> Vector2:
-	var side: float = (index - (_spears.size() - 1) / 2.0) * 20.0
-	return _player.position + Vector2(side, -46.0 + absf(side) * 0.3 + sin(_passed * 3.0 + index) * 2.0)
+	return _player.position + spear_spot(index, _spears.size(), _passed)
+
+
+## 발에서 잰, 떠 있는 창의 자리
+static func spear_spot(index: int, count: int, time: float) -> Vector2:
+	var side: float = (index - (count - 1) / 2.0) * 20.0
+	return Vector2(side, -46.0 + absf(side) * 0.3 + sin(time * 3.0 + index) * 2.0)
 
 
 ## SPACE 스킬을 쓸 때마다 창마다 가까운 적을 하나씩 찌른다. [절망]은 새기지 않는다.

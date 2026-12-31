@@ -57,7 +57,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "remiel": ["remi_flash", "섬격"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "yongin": ["yj_thunder", "뇌전"], "sisya": ["sis_requiem", "진혼곡"], "remiel": ["remi_flash", "섬격"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -463,6 +463,19 @@ func _cast_page(page: String) -> void:
 					_effects.line(from + CHEST, ray, Balance.ABOSS_HEART.x, Color("ffd0c0"))
 					_effects.fly("ana_bolt", from + CHEST, ray, Balance.ABOSS_HEART.x, 0.12, Color.WHITE, 1.4)
 					_effects.play("ana_loose", from + CHEST, ray.angle(), 1.2))
+		"yongin": # 뇌전: 내 둘레에 번개 여섯이 안쪽부터 차례로 떨어진다.
+			var spots := BossYongin.thunder_spots(at, way, Balance.YJ_BOSS_THUNDER_COUNT, _area)
+			for i in spots.size():
+				_after(i * Balance.YJ_BOSS_THUNDER.z, func():
+					_warn_circle(spots[i], Balance.YJ_BOSS_THUNDER.x, 0.9, 1.3, func(): BossYongin.show_thunder(_effects, spots[i])))
+		"sisya": # 진혼곡: 가는 줄 여섯이 차례로 나를 가로지른다.
+			var turn := randf() * PI
+			for i in 6:
+				_after(i * 0.32, func():
+					var ray := Vector2.from_angle(turn + PI * 0.62 * i)
+					var spot := _player.position + ray.orthogonal() * (20.0 * (i % 2))
+					var ends: Array[Vector2] = [spot - ray * 130.0, spot + ray * 130.0]
+					_warn(DangerShape.line(ends[0], ends[1], 11.0), 0.95, 1.2, func(): _show_line("sis_requiem", ends[0] + CHEST * 0.5, ends[1] + CHEST * 0.5, BossSisya.LINE_DRAWN, true)))
 		"remiel": # 긴 줄이 나를 가로지르고, 한 박자 뒤 다른 쪽에서 한 번 더 가로지른다.
 			for i in 2:
 				_after(i * 0.45, func():

@@ -29,6 +29,9 @@ const INNER := {
 	"bond_over": ["bond", "take_over"], "bond_share": ["bond", "take_share"],
 }
 
+## 움직이지 못하는 동안(is_entranced) 눌렀다고 방장에게 알리는 키. attack은 보스 시샤에게 삼켜졌을 때
+const PRESSED: Array[String] = ["move_left", "move_right", "move_up", "move_down", "attack"]
+
 ## 다른 사람이 방장의 보스에게 시킬 수 있는 것
 const ASKED: Array[String] = ["turn_back", "lock_skill", "on_skilled", "glimpses", "dodges", "strike_iron", "riche_took", "riche_sees", "riche_got", "hide_away"]
 
@@ -81,7 +84,7 @@ func step(delta: float) -> void:
 	to_push -= part
 	_report(delta)
 	if player.is_entranced and not Fighter.is_busy:
-		for key: String in BossPilhyeon.KEYS:
+		for key: String in PRESSED:
 			if Input.is_action_just_pressed(key):
 				Party.now.tell("keys", [key], 1)
 
@@ -194,7 +197,7 @@ func _on_condition(from: int, args: Array) -> void:
 
 
 func _on_keys(from: int, args: Array) -> void:
-	if _coop.others.has(from) and args[0] in BossPilhyeon.KEYS:
+	if _coop.others.has(from) and args[0] in PRESSED:
 		_coop.others[from].pressed[args[0]] = true
 
 
@@ -365,6 +368,12 @@ func dodges(enemy: Enemy) -> bool:
 		if way == BossRiche.Dodge.HIDE:
 			ask(enemy, "hide_away")
 		return way != BossRiche.Dodge.NONE
+	if enemy is BossYongin: # 육감은 10초에 한 번이라, 방장의 소식이 오기 전에도 쓴 것으로 친다.
+		if not (enemy as BossYongin).can_dodge():
+			return false
+		ask(enemy, "dodges")
+		(enemy as BossYongin).spend_sense()
+		return true
 	if not enemy is BossMable:
 		return enemy.dodges()
 	if not (enemy as BossMable).can_dodge():

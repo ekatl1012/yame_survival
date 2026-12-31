@@ -45,6 +45,8 @@ const BOOK := {
 	"cheonhye": ["chh_song", "chh_fleet", "chh_pacheon"],
 	"timje": ["tj_gi", "tj_lance"],
 	"anastasia": ["ana_pierce", "ana_heart"],
+	"yongin": ["yj_thunder", "yj_zero"],
+	"sisya": ["sis_dance", "sis_requiem"],
 	"remiel": ["remi_flash", "remi_family"],
 	"matthias": ["mat_spin", "mat_fun"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],

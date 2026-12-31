@@ -29,6 +29,7 @@ const KEYS := { ## 조작마다 처음에 정해진 키. 첫 번째만 바꿀 �
 	"skill_r": [KEY_R],
 	"attack": [KEY_SPACE],
 	"item_skill": [KEY_F],
+	"dash": [KEY_SHIFT],
 	"profile": [KEY_C, KEY_I],
 	"table": [KEY_T],
 	"pause": [KEY_ESCAPE],
@@ -48,6 +49,9 @@ const KEY_MARKS := { ## 이름이 길거나 기호인 키를 화면에 적는 �
 	KEY_BACKSPACE: "Back", KEY_CAPSLOCK: "Caps", KEY_INSERT: "Ins", KEY_DELETE: "Del", KEY_PAGEUP: "PgUp", KEY_PAGEDOWN: "PgDn", KEY_SCROLLLOCK: "ScrLk",
 	KEY_KP_ADD: "Num+", KEY_KP_SUBTRACT: "Num-", KEY_KP_MULTIPLY: "Num*", KEY_KP_DIVIDE: "Num/", KEY_KP_PERIOD: "Num.",
 }
+const KEPT_LISTS: Array[String] = ["skins", "styles", "feats", "feat_gifts", "feat_hints", "deeds", "brought"] ## 기록에서 줄어들 일이 없는 목록
+const COUNTS: Array[String] = ["defeated", "trials"] ## 이름마다 횟수를 세는 기록
+const BESTS: Array[String] = ["best_wave", "best_rush", "mode_best", "trial_tiers", "save_slots"] ## 큰 쪽만 남기는 기록
 const KEYCAPS := "keycaps" ## 키 이름을 적은 글자들의 무리
 const KEY_WORDS := {"Q": "skill_q", "E": "skill_e", "R": "skill_r", "SPACE": "attack"} ## 별과 아이템의 설명에 적힌 키 -> 조작
 
@@ -87,6 +91,7 @@ var brought: Array[String] = [] ## YAME DICE까지 옮겨 온 기록들의 고�
 
 var _toast := FeatToast.new()
 var _later_skins: Array = [] ## 이 버전이 모르는 스킨. 더 새로운 버전에서 얻은 것이라 그대로 다시 적는다.
+var _seen := PackedByteArray() ## 마지막으로 읽거나 쓴 기록 파일의 내용. 지금 파일이 이것과 다르면 그사이 함께 켜 둔 다른 게임이 적은 것이다.
 var _is_unread := false ## 기록 파일이 있는데 아직 열지 못했다. 읽기 전에는 덮어쓰지 않는다.
 
 
@@ -594,11 +599,77 @@ func _forget() -> void:
 func save_file() -> bool:
 	if _is_unread and not _read_late():
 		return false
+	_catch_up()
 	var bytes := JSON.stringify(_record(), "\t").to_utf8_buffer()
-	if not SafeFile.write(_path(), bytes):
-		return false
-	SafeFile.keep_spare(_path(), bytes)
-	return true
+	var is_done := SafeFile.write(_path(), bytes)
+	if is_done:
+		_seen = bytes
+	SafeFile.keep_spare(_path(), bytes) # 기록 파일에 쓰지 못했어도 남긴다. 얻은 것은 다음에 켤 때 여기서 채운다.
+	return is_done
+
+
+## 게임을 둘 켜 두면 서로 상대가 얻은 것을 모른 채 덮어쓴다. 쓰기 전에, 그사이 다른 게임이 적은 것을 지금 기록에 합친다.
+func _catch_up() -> void:
+	var bytes := FileAccess.get_file_as_bytes(_path()) if FileAccess.file_exists(_path()) else PackedByteArray()
+	if bytes.is_empty() or bytes == _seen:
+		return
+	var theirs := SafeFile.parse(bytes)
+	if theirs.is_empty():
+		return
+	var base := SafeFile.parse(_seen)
+	_seen = bytes
+	var mine: Dictionary = JSON.parse_string(JSON.stringify(_record()))
+	var both := _join(base, mine, theirs)
+	# 전적 화면이 차례로 가리키고 있으므로, 내 전적은 그대로 두고 다른 게임에서 저장한 것만 뒤에 붙인다.
+	var known: Array = (_list(base, "records") + _list(mine, "records")).map(_bare_record)
+	var my_records := records
+	both.records = mine.records + _list(theirs, "records").filter(func(one): return _bare_record(one) not in known)
+	var my_keys := keys
+	_forget()
+	_take(both)
+	records = my_records + records.slice(my_records.size())
+	if keys != my_keys:
+		_bind_keys()
+
+
+static func _list(data: Dictionary, key: String) -> Array:
+	return data[key] if data.get(key) is Array else []
+
+
+## 함께 읽었던 base에서 갈라진 두 기록을 합친다. 얻은 것은 모두 모으고, 세는 것은 양쪽에서 늘거나 준 만큼 더하고, 고르는 것은 바꾼 쪽을 따른다.
+static func _join(base: Dictionary, mine: Dictionary, theirs: Dictionary) -> Dictionary:
+	var both := theirs.duplicate(true)
+	for key: String in mine:
+		var my: Variant = mine[key]
+		var other: Variant = theirs.get(key)
+		var old: Variant = base.get(key)
+		if other == null:
+			both[key] = my
+		elif key in KEPT_LISTS and my is Array and other is Array:
+			both[key] = my + other.filter(func(one): return one not in my)
+		elif key == "met" and my is Dictionary and other is Dictionary:
+			both[key] = _blend(other, my)
+		elif key == "boss_times" and my is Dictionary and other is Dictionary:
+			both[key] = _blend_times(other, my)
+		elif key in COUNTS and my is Dictionary and other is Dictionary:
+			for id: String in my:
+				both[key][id] = _add_up(old.get(id) if old is Dictionary else null, my[id], other.get(id))
+		elif key == "yame_dice":
+			both[key] = _add_up(old, my, other)
+		elif key in BESTS and my is float and other is float:
+			both[key] = maxf(my, other)
+		elif key in BESTS and my is Dictionary and other is Dictionary:
+			both[key] = _blend(other, my)
+		elif my != old:
+			both[key] = my
+	return both
+
+
+## old에서 갈라진 두 수. 갈라지기 전을 모르면 큰 쪽
+static func _add_up(old: Variant, my: Variant, other: Variant) -> Variant:
+	if not my is float or not other is float:
+		return my if my is float else other
+	return maxf(my + other - old, 0.0) if old is float else maxf(my, other)
 
 
 func _record() -> Dictionary:
@@ -610,6 +681,7 @@ func load_file() -> void:
 	var path := SafeFile.find(_path())
 	var data := {}
 	_is_unread = false
+	_seen = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	if FileAccess.file_exists(path):
 		data = SafeFile.read(path, SafeFile.READ_TRIES)
 		if not data.is_empty():
@@ -638,7 +710,7 @@ static func _fill(data: Dictionary, spare: Dictionary) -> void:
 	for key: String in spare:
 		if not data.has(key):
 			data[key] = spare[key]
-		elif key in ["skins", "styles", "feats", "feat_gifts", "feat_hints", "deeds"] and data[key] is Array and spare[key] is Array:
+		elif key in KEPT_LISTS and data[key] is Array and spare[key] is Array:
 			data[key].append_array(spare[key].filter(func(one): return one not in data[key]))
 
 
@@ -654,6 +726,7 @@ func _read_late() -> bool:
 	if SafeFile.is_held(path):
 		return false
 	_is_unread = false
+	_seen = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	var late := SafeFile.read(path)
 	if not late.is_empty():
 		var data := _blend(late, JSON.parse_string(JSON.stringify(_record())))
@@ -766,6 +839,11 @@ func _take(data: Dictionary) -> void:
 		feat_gifts.assign(data.feat_gifts.filter(func(id): return id is String))
 		for feat: Dictionary in Feats.LIST: # 옛 버전으로 한 번 켜면 그때 없던 스킨은 지워진다.
 			for id: String in Feats.skin_gifts(feat) if feat.id in feat_gifts else []:
+				if id not in skins:
+					skins.append(id)
+	for feat: Dictionary in Feats.LIST: # 스킨을 얻어야 이루는 업적을 이뤘으면 그 스킨도 얻은 것이다.
+		if feat.has("skin") and feat.id in feats:
+			for id: String in Skins.with_twins(feat.skin.split("+")):
 				if id not in skins:
 					skins.append(id)
 	if data.get("feat_hints") is Array:

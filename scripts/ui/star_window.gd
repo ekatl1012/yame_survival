@@ -45,6 +45,8 @@ func _init(player: Player, star: Dictionary, on_right: bool, status: String, act
 	var left := CARD_PAD if _has_card else PAD
 	var width := 760.0 if _has_card else 600.0
 	var full := SaveData.key_text(Techs.describe(star))
+	if star.id == "yj_stomach" and not player.yongin.traits.is_empty():
+		full += "\n얻은 특성: " + SaveData.key_text(", ".join(player.yongin.trait_names()))
 	if _rows(full, width - left - PAD) > LONG:
 		width += 260.0
 	var beside := left if _has_card else PAD + (CREST + 8.0 if _person >= 0 else 0.0)

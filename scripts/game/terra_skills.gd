@@ -475,7 +475,7 @@ func _cast_release() -> void:
 	for enemy in _seen():
 		var before := enemy.hp
 		_hit("release", enemy, _stats.total("mag") * terra.light / 10.0 + _stats.roll_damage("mag", 1, 2.0), Vector2.ZERO)
-		most = maxf(most, before - maxf(enemy.hp, 0.0))
+		most = maxf(most, enemy.lost(before))
 	terra.give_heal(terra.company(), most * 0.5)
 
 

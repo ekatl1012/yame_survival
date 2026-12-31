@@ -60,6 +60,8 @@ const SHEETS := {
 	"chh_cut": [7, 0.3], "chh_cut2": [7, 0.3], "chh_song": [8, 0.5], "chh_sunsal": [7, 0.36], "chh_again": [7, 0.36], "chh_three": [8, 0.36], "chh_pacheon": [9, 0.55], "chh_sky": [10, 0.7], "chh_boom": [8, 0.42], "chh_shot": [4, 0.3],
 	"tj_cut": [7, 0.3], "tj_cut2": [7, 0.3], "tj_cut3": [7, 0.3], "tj_magi": [7, 0.32], "tj_charge": [7, 0.3], "tj_gi": [8, 0.36], "tj_lance": [4, 0.2], "tj_shard": [8, 0.5], "tj_flow": [8, 0.45], "tj_echo": [7, 0.36], "tj_voice": [8, 0.7], "tj_ray": [7, 0.32], "tj_aura": [8, 0.8],
 	"ana_bolt": [4, 0.12], "ana_loose": [6, 0.24], "ana_hit": [7, 0.26], "ana_cut_hit": [7, 0.28], "ana_heart_hit": [7, 0.34], "ana_glass": [7, 0.34], "ana_focus": [8, 0.5], "ana_duel": [7, 0.26],
+	"yj_sword": [7, 0.3], "yj_thunder": [7, 0.34], "yj_breath": [9, 0.5], "yj_zero": [9, 0.6], "yj_iai": [8, 0.4], "yj_ember": [6, 0.6], "yj_ice": [8, 0.5], "yj_hit": [6, 0.26],
+	"sis_cut": [6, 0.2], "sis_cut2": [6, 0.2], "sis_cross": [6, 0.24], "sis_hit": [6, 0.24], "sis_melody": [8, 0.5], "sis_spit": [8, 0.4], "sis_prelude": [6, 0.24], "sis_lunch": [6, 0.24], "sis_requiem": [6, 0.24],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -437,10 +439,15 @@ func _draw() -> void:
 func _draw_shield() -> void:
 	draw_set_transform(Vector2.ZERO)
 	var center := player.position.round() + Vector2(0, -11)
+	draw_ward(self, center)
+	_draw_text(center + Vector2(0, -21), Tally.short(ceilf(_guarding())), 24, Color("9fd0f0"))
+
+
+## 캐릭터를 감싼 보호막의 고리
+static func draw_ward(on: CanvasItem, center: Vector2) -> void:
 	for i in 40:
 		var at := center + Vector2.from_angle(TAU * i / 40.0) * Vector2(15, 18)
-		draw_rect(Rect2(at.round(), Vector2(1, 1) * (2.0 if i % 5 == 0 else 1.0)), Color("9fd0f0"))
-	_draw_text(center + Vector2(0, -21), Tally.short(ceilf(_guarding())), 24, Color("9fd0f0"))
+		on.draw_rect(Rect2(at.round(), Vector2(1, 1) * (2.0 if i % 5 == 0 else 1.0)), Color("9fd0f0"))
 
 
 ## 상태 이상: 적의 머리 위에 색이 다른 작은 점으로 보여준다. 죄와 매혹은 쌓인 수만큼 점이 늘어난다.
@@ -525,6 +532,8 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(Timje.GHOST_ICON)
 	if ills.tj_frail + team.tj_frail > 0.0:
 		icons.append(Timje.FRAIL_ICON)
+	if ills.sis_mark + team.sis_mark > 0.0:
+		icons.append(Sisya.MARK_ICON)
 	if ills.ana_frail + team.ana_frail > 0.0:
 		icons.append(Anastasia.FRAIL_ICON)
 	if ills.crumble + team.crumble > 0:

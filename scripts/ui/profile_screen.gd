@@ -66,6 +66,10 @@ func _init(player: Player) -> void:
 	_inventory = player.inventory
 
 
+var _mana: Label ## 마나하트를 새겼을 때만 있다.
+var _buy_mana: Button
+
+
 func _ready() -> void:
 	UiKit.cover(self, 0.3)
 	var center := CenterContainer.new()
@@ -206,7 +210,30 @@ func _build_stats() -> Control:
 			c.mouse_exited.connect(_say_hint)
 		v.add_child(row)
 		_rows[stat] = {"value": value, "buttons": [one, five]}
+	if _player.techs.passive("yj_mana") > 0.0:
+		v.add_child(_build_mana())
 	return v
+
+
+## 용인::조감의 마나하트: 스탯 포인트로 최대 마나를 찍는다.
+func _build_mana() -> Control:
+	var name_label := UiKit.label("마나", 24, UiKit.INK)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mana = UiKit.label("", 32, UiKit.INK, UiKit.BOLD)
+	_buy_mana = UiKit.paper_button("+1 (%d점)" % Balance.YJ_MANA_COST, func():
+		_player.yongin.buy()
+		_refresh()
+		_say(_mana_effect()), Vector2(90, 32))
+	var row := UiKit.row(6, [name_label, _mana, _buy_mana])
+	for c: Control in [row, _buy_mana]:
+		c.mouse_filter = Control.MOUSE_FILTER_STOP
+		c.mouse_entered.connect(func(): _say(_mana_effect()))
+		c.mouse_exited.connect(_say_hint)
+	return row
+
+
+func _mana_effect() -> String:
+	return "최대 마나 %d/%d, 마력 +%d" % [_player.yongin.most, Balance.YJ_MANA_MOST, _player.yongin.most * Balance.YJ_MANA_MAG]
 
 
 func _build_book() -> Control:
@@ -591,6 +618,9 @@ func _refresh() -> void:
 		parts.eye.icon = UiKit.scaled(EYE if shown else EYE_OFF, 2)
 		parts.eye.tooltip_text = "외형 끄기" if shown else "외형 켜기"
 
+	if _mana:
+		_mana.text = str(_player.yongin.most)
+		_buy_mana.disabled = not _player.yongin.can_buy()
 	_trade.visible = s.points >= Balance.FATE_FOR_POINTS and not s.can_invest() and not _inventory.is_fateless
 	_points.text = ("포인트 %d" if _trade.visible else "남은 스탯 포인트 %d") % s.points
 	_trade.text = "운명점 %d로" % (s.points / Balance.FATE_FOR_POINTS)

@@ -57,6 +57,8 @@ const ROWS := {
 	"cheonhye": ["cut", "cut2", "song", "fleet", "dash", "three", "three2", "three3", "pacheon", "sky", "daze"],
 	"timje": ["cut", "cut2", "cut3", "arts", "charge", "charge2", "burst", "burst2", "lance", "guard", "shard", "voice"],
 	"anastasia": ["shot", "focus", "duel", "duel2", "heart", "support", "aim", "heartaim", "smoke", "bash", "kick"],
+	"yongin": ["slash", "slash2", "axe", "stiletto", "bastard", "maul", "rapier", "greatsword", "chain", "cone", "scythe", "thunder", "breath", "zero", "dash", "iai", "daze"],
+	"sisya": ["cut", "cut2", "cross", "prelude", "lunch", "requiem"],
 	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
 	"sila": ["hwa", "hyeol", "geom", "gi", "stage"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],

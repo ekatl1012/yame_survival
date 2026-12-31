@@ -40,6 +40,7 @@ var is_choosing_gift := false ## 시련에 들고 갈 스킬을 고르는 중
 
 var condition: Condition ## 사람마다 걸린 상태를 맞춘다.
 var ally_link: AllyLink ## 소환수를 맞춘다.
+var look_link: LookLink ## 몸에 두르거나 바닥에 남긴 것을 맞춘다.
 var news: TeamNews ## 맞은 것을 같은 팀에게 알린다.
 var tossed: TossedItems ## 던진 아이템
 var pot: TrialPot ## 함께 정하는 히든 시련
@@ -101,6 +102,7 @@ func _ready() -> void:
 	condition = Condition.new(self, _game)
 	listen("tj_foul", _game.timje_skills.take_foul)
 	ally_link = AllyLink.new(self, _game)
+	look_link = LookLink.new(self, _game)
 	news = TeamNews.new(self, _game)
 	add_child(WaitBar.new(self))
 	if is_duel():
@@ -485,6 +487,7 @@ func on_left(id: int, who: String) -> void:
 	if _watch == id:
 		_watch = 0
 	ally_link.clear(other)
+	look_link.clear(id)
 	condition.forget(id)
 	others.erase(id)
 	_game.player.friends.erase(other)
@@ -705,6 +708,7 @@ func step(delta: float) -> void:
 		keeper.step(delta)
 	condition.step(delta)
 	ally_link.step(delta)
+	look_link.step(delta)
 	news.step(delta)
 	if is_host():
 		_let_in()
@@ -1163,6 +1167,7 @@ func take(from: int, kind: String, args: Array) -> void:
 				_pose(other.hero, args[0])
 		"gear":
 			if other:
+				other.gear = args
 				other.hero.set_equipment(args[0], args[1])
 				other.mat_gear.take_gear(args[0])
 		"draw":

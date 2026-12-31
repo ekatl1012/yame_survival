@@ -10,6 +10,7 @@ uniform bool inky = false; // 라 마리오네트 데 헤르메스처럼 먹이 
 uniform bool wisps = false; // 일 푸모 파사토처럼 연기를 두르는 모습. 살짝 비치게 그린 것(연기, 머리 위의 붉은 눈, 칼 자국)에는 외곽선을 두르지 않는다.
 uniform bool eyes_open = false; // 공운루가 삭망을 써서 앞머리에 가린 눈이 보인다.
 uniform sampler2D cracks : filter_nearest;
+uniform float faint = 1.0; // 시샤의 진혼곡처럼 몸이 거의 사라질 때 외곽선도 함께 흐려진다.
 uniform vec4 gold : source_color = vec4(0.94, 0.85, 0.46, 1.0);
 
 #include "res://scripts/game/unru_eye.gdshaderinc"
@@ -42,7 +43,7 @@ void fragment() {
 					thick = texture(TEXTURE, at).a > 0.99;
 				}
 				if (thick) {
-					COLOR = gold;
+					COLOR = vec4(gold.rgb, gold.a * faint);
 				}
 			}
 		}

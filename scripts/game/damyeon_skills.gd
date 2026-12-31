@@ -15,8 +15,8 @@ var _blind_wait := 0.0
 
 func _init(game: Game) -> void:
 	super(game)
-	for id: String in ["chess", "office", "terra", "unru", "ruen", "pilhyeon", "seolui", "seonghyeon", Jinyeong.ID, Yehyeon.ID, Mable.ID, Sila.ID, Riche.ID, Callisto.ID, Cheonhye.ID, Timje.ID, Anastasia.ID, Remiel.ID, Matthias.ID, "taehyeon", "rin", "rei", "werna", "ceres", Luna.ID, Sienaid.ID, Siren.ID, Vector.ID, Dabi.ID, Valentina.ID]:
-		var caster: SkillCaster = {"chess": ChessSkills, "office": OfficeSkills, "terra": TerraSkills, "unru": UnruSkills, "ruen": RuenSkills, "pilhyeon": PilhyeonSkills, "seolui": SeoluiSkills, "seonghyeon": SeonghyeonSkills, Jinyeong.ID: JinyeongSkills, Yehyeon.ID: YehyeonSkills, Mable.ID: MableSkills, Sila.ID: SilaSkills, Riche.ID: RicheSkills, Callisto.ID: CallistoSkills, Cheonhye.ID: CheonhyeSkills, Timje.ID: TimjeSkills, Anastasia.ID: AnastasiaSkills, Remiel.ID: RemielSkills, Matthias.ID: MatthiasSkills, "taehyeon": TaehyeonSkills, "rin": RinSkills, "rei": ReiSkills, "werna": WernaSkills, "ceres": CeresSkills, Luna.ID: LunaSkills, Sienaid.ID: SienaidSkills, Siren.ID: SirenSkills, Vector.ID: VectorSkills, Dabi.ID: DabiSkills, Valentina.ID: ValentinaSkills}[id].new(game, true)
+	for id: String in ["chess", "office", "terra", "unru", "ruen", "pilhyeon", "seolui", "seonghyeon", Jinyeong.ID, Yehyeon.ID, Mable.ID, Sila.ID, Riche.ID, Callisto.ID, Cheonhye.ID, Timje.ID, Anastasia.ID, Yongin.ID, Sisya.ID, Remiel.ID, Matthias.ID, "taehyeon", "rin", "rei", "werna", "ceres", Luna.ID, Sienaid.ID, Siren.ID, Vector.ID, Dabi.ID, Valentina.ID]:
+		var caster: SkillCaster = {"chess": ChessSkills, "office": OfficeSkills, "terra": TerraSkills, "unru": UnruSkills, "ruen": RuenSkills, "pilhyeon": PilhyeonSkills, "seolui": SeoluiSkills, "seonghyeon": SeonghyeonSkills, Jinyeong.ID: JinyeongSkills, Yehyeon.ID: YehyeonSkills, Mable.ID: MableSkills, Sila.ID: SilaSkills, Riche.ID: RicheSkills, Callisto.ID: CallistoSkills, Cheonhye.ID: CheonhyeSkills, Timje.ID: TimjeSkills, Anastasia.ID: AnastasiaSkills, Yongin.ID: YonginSkills, Sisya.ID: SisyaSkills, Remiel.ID: RemielSkills, Matthias.ID: MatthiasSkills, "taehyeon": TaehyeonSkills, "rin": RinSkills, "rei": ReiSkills, "werna": WernaSkills, "ceres": CeresSkills, Luna.ID: LunaSkills, Sienaid.ID: SienaidSkills, Siren.ID: SirenSkills, Vector.ID: VectorSkills, Dabi.ID: DabiSkills, Valentina.ID: ValentinaSkills}[id].new(game, true)
 		_copies[id] = caster
 		add_child(caster)
 	var damyeon := _player.damyeon
@@ -222,7 +222,7 @@ func _process(delta: float) -> void:
 
 
 func _step_spirit(delta: float) -> void:
-	var home := _player.position + Vector2(cos(_time_passed * 1.1) * 20.0, -34.0 + sin(_time_passed * 2.3) * 4.0)
+	var home := _player.position + spirit_spot(_time_passed)
 	_spirit = home if _spirit.distance_to(home) > 160.0 else _spirit.lerp(home, minf(delta * 6.0, 1.0))
 	_spirit_wait -= delta
 	if _spirit_wait > 0.0:
@@ -237,11 +237,19 @@ func _draw() -> void:
 	super()
 	if _player.dead or _player.passive("starlight") <= 0.0:
 		return
-	var at := _spirit.round()
-	var long := 4 if fmod(_time_passed, 0.8) < 0.4 else 3
+	draw_spirit(self, _spirit.round(), _time_passed)
+
+
+## 정령이 떠 있으려는, 발에서 잰 자리
+static func spirit_spot(time: float) -> Vector2:
+	return Vector2(cos(time * 1.1) * 20.0, -34.0 + sin(time * 2.3) * 4.0)
+
+
+static func draw_spirit(on: CanvasItem, at: Vector2, time: float) -> void:
+	var long := 4 if fmod(time, 0.8) < 0.4 else 3
 	for i in range(long, 0, -1): # 십자 별
 		var color: Color = SPIRIT_COLORS[mini(i - 1, 2)]
 		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_rect(Rect2(at + side * i, Vector2.ONE), color)
-	draw_rect(Rect2(at - Vector2.ONE, Vector2.ONE * 3), SPIRIT_COLORS[1])
-	draw_rect(Rect2(at, Vector2.ONE), Color.WHITE)
+			on.draw_rect(Rect2(at + side * i, Vector2.ONE), color)
+	on.draw_rect(Rect2(at - Vector2.ONE, Vector2.ONE * 3), SPIRIT_COLORS[1])
+	on.draw_rect(Rect2(at, Vector2.ONE), Color.WHITE)

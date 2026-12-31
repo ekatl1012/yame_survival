@@ -10,6 +10,7 @@ var is_loose := false ## RP 모드: 쓰는 스킬을 횟수 없이 바꾼다.
 
 var _opened := {} ## 별 id -> 별
 var _chosen := {} ## 키 -> 그 키로 쓰는 별
+var extra := {} ## 패시브 -> 별을 열지 않고 얻은 값. 경이로운 위장의 특성이고, Yongin이 채운다.
 var _sums := {} ## 패시브 -> 연 별들의 합. 한 프레임에 수백 번 읽으므로 적어 둔다.
 var _summed := 0 ## _sums를 적을 때 연 별의 수. 별은 늘기만 하므로 수가 같으면 그대로다.
 
@@ -92,7 +93,7 @@ func passive(effect: String) -> float:
 		_summed = _opened.size()
 		_sums.clear()
 	if not _sums.has(effect):
-		var total := 0.0
+		var total: float = extra.get(effect, 0.0)
 		for star: Dictionary in _opened.values():
 			total += star.get("passive", {}).get(effect, 0.0)
 		_sums[effect] = total

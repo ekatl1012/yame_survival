@@ -121,7 +121,7 @@ func _cast_monster() -> void:
 	for enemy in _in_circle(center, radius):
 		var before := enemy.hp
 		_hit("monster", enemy, dice + Balance.MONSTER_FLAT, _player.facing * 150.0)
-		dealt += before - maxf(enemy.hp, 0.0)
+		dealt += enemy.lost(before)
 	_player.heal(minf(dealt, _stats.max_hp() * Balance.MONSTER_HEAL) * _player.care())
 	for stat in ["str", "agi"]:
 		_stats.add_boost(stat, roundf(dice * Balance.MONSTER_RAISE))
@@ -142,7 +142,7 @@ func _cast_existence() -> void:
 	for enemy in _in_circle(_middle(), radius):
 		var before := enemy.hp
 		_hit("existence", enemy, stats.roll_damage("pro") * 1.5 + stats.roll_damage("mag") + Balance.EXIST_FLAT, _middle().direction_to(enemy.position) * 200.0)
-		dealt += before - maxf(enemy.hp, 0.0)
+		dealt += enemy.lost(before)
 	_player.heal(minf(dealt, stats.max_hp() * Balance.EXIST_HEAL) * _player.care())
 
 
@@ -177,7 +177,7 @@ func _draw() -> void:
 	if is_instance_valid(unru.worst) and not unru.worst.is_unseen():
 		_draw_worst(unru.worst)
 	if unru.is_blooming:
-		_draw_moon(unru.is_full)
+		draw_moon(self, _player, unru.is_full)
 
 
 ## 가장 악한 자: 보이면 머리 위에 눈을, 보이지 않으면 그쪽을 가리키는 화살표를 그린다.
@@ -194,6 +194,7 @@ func _draw_worst(enemy: Enemy) -> void:
 			draw_rect(Rect2(at.round(), Vector2(2, 2)), JADE)
 
 
-func _draw_moon(is_full: bool) -> void:
+## 머리 위에 뜬 달
+static func draw_moon(on: CanvasItem, who: Player, is_full: bool, lift := 26.0) -> void:
 	var moon := preload("res://assets/ui/moon_full.png") if is_full else preload("res://assets/ui/moon_new.png")
-	draw_texture(moon, (_player.position + Vector2(-moon.get_width() / 2.0, -_player.hero.height() - 26.0)).round())
+	on.draw_texture(moon, (who.position + Vector2(-moon.get_width() / 2.0, -who.hero.height() - lift)).round())

@@ -161,7 +161,7 @@ func _cast_do_wave() -> void:
 	for enemy in _in_front(length, Balance.DO_WAVE_HALF):
 		var before := enemy.hp
 		_hit("do_wave", enemy, (_stats.roll_damage("str") * 0.8 + _stats.roll_damage("mag") * 1.8) * _power, _player.facing * 120.0)
-		dealt += maxf(before - maxf(enemy.hp, 0.0), 0.0)
+		dealt += enemy.lost(before)
 	if not _is_copy:
 		_player.sienaid.on_blade(dealt)
 
