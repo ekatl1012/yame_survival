@@ -39,7 +39,13 @@ func _process(delta: float) -> void:
 	var state := _player.yehyeon
 	_looks.position = _player.position
 	_looks.is_behind = _player.facing != Vector2.UP
+	_looks.costume = _player.hero.costume
 	_looks.show_state(delta, state.judge_left > 0.0, state.slay_left > 0.0, state.advent_left > 0.0 and not _player.dead)
+
+
+## 스킨이 바꾸는 연출. 베낀 스킬은 본래 그림을 쓴다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(sheet if _is_copy else _player.hero.fx(sheet), at, angle, size, gray, mirrored)
 
 
 # --- 죄를 묻는 검 ---
@@ -137,7 +143,7 @@ func _cast_yeh_butcher() -> void:
 
 ## 치솟는 불길. 얼굴을 가리지 않게 캐릭터의 뒤에 그린다.
 func _rise(sheet: String, at: Vector2, size := 1.0) -> void:
-	_game.effects.play_behind(sheet, at, size, false, COPY_TINT if _is_copy else Color.WHITE)
+	_game.effects.play_behind(sheet if _is_copy else _player.hero.fx(sheet), at, size, false, COPY_TINT if _is_copy else Color.WHITE)
 
 
 ## 도살의 시간

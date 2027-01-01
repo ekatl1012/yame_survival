@@ -11,22 +11,23 @@ const ORDER: Array[String] = ["warn", "cards", "heal", "hp", "harm"]
 const PICKS := {"warn": 4, "heal": 3, "hp": 0, "harm": 0, "slow": 4, "swing": 4, "dry": 0}
 const OFFERS := 2
 const TEXTS := {
-	"warn": "적의 공격 예고가\n15% 짧아집니다",
+	"warn": "적의 공격 예고가\n5% 짧아집니다",
 	"cards": "보상 카드가\n2장만 나옵니다",
-	"heal": "받는 모든 회복이\n절반이 됩니다",
-	"hp": "적의 체력이\n25% 늘어납니다",
-	"harm": "적의 피해가\n25% 늘어납니다",
-	"slow": "내 이동속도가\n20% 줄어듭니다",
-	"swing": "내 공격 속도가\n20% 줄어듭니다",
-	"dry": "아이템 등장 확률이\n1%p 줄어듭니다",
+	"heal": "받는 모든 회복이\n5% 줄어듭니다",
+	"hp": "적의 체력이\n5% 늘어납니다",
+	"harm": "적의 피해가\n5% 늘어납니다",
+	"slow": "내 이동속도가\n5% 줄어듭니다",
+	"swing": "내 공격 속도가\n5% 줄어듭니다",
+	"dry": "아이템 등장 확률이\n0.5%p 줄어듭니다",
 }
-const WARN := 0.85
-const HEAL := 0.5
-const HP := 0.25
-const HARM := 0.25
-const SLOW := 0.8
-const SWING := 0.8
-const DRY := 0.01
+## 규칙 하나의 세기는 보상 카드 한 장(Cards.LIST의 5%, 드랍율 0.5%)과 같다.
+const WARN := 0.95
+const HEAL := 0.95
+const HP := 0.05
+const HARM := 0.05
+const SLOW := 0.95
+const SWING := 0.95
+const DRY := 0.005
 const FEW_CARDS := 2
 ## 고르는 규칙과 따로, LAST_CARD를 넘긴 웨이브마다 저절로 깊어지는 것
 const DEEP_HEAL := 0.99 ## 받는 회복에 웨이브마다 곱하는 값
@@ -96,7 +97,7 @@ static func now_text(id: String) -> String:
 		"hp": return "적의 체력 +%d%%" % roundi((hp() - 1.0) * 100.0)
 		"harm": return "적의 피해 +%d%%" % roundi((harm() - 1.0) * 100.0)
 		"swing": return "공격 속도 -%d%%" % roundi((1.0 - swing()) * 100.0)
-		"dry": return "아이템 등장 확률 -%d%%p" % roundi(dry() * 100.0)
+		"dry": return "아이템 등장 확률 -%s%%p" % String.num(dry() * 100.0, 1).trim_suffix(".0")
 	return "이동속도 -%d%%" % roundi((1.0 - pace()) * 100.0)
 
 

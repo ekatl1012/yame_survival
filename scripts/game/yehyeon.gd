@@ -7,6 +7,7 @@ signal noted(text: String)
 signal faded ## 강림이 끝났다.
 
 const ID := "yehyeon"
+const JUDGE := "yehyeon_judge" ## 스킨 [ 광기의 심판자 ]
 ## 합쳐진 스킬 -> 모두 열어야 하는 두 별
 const MERGED := {
 	"yeh_myeol": ["yeh_flame", "yeh_rampage"],

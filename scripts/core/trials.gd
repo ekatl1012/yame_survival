@@ -64,6 +64,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "regret", "name": "후회의 시련", "theme": "garden", "bosses": "anastasia", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "far", "amount": 1.0, "max": 20.0, "text": "멀리 있는 적에게\n주는 피해 +%s%%"},
 	{"id": "courage", "name": "용기의 시련", "theme": "taedok", "bosses": "yongin", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "yj_courage", "amount": 1.0, "max": 25.0, "text": "내 체력이 50%% 이하일 때\n주는 피해 +%s%%"},
 	{"id": "gluttony", "name": "악식의 시련", "theme": "garden", "bosses": "sisya", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "again", "amount": 1.0, "max": 15.0, "text": "Q, E, R 쿨타임이\n바로 돌아올 확률 +%s%%"},
+	{"id": "melody", "name": "선율의 시련", "theme": "garden", "bosses": "eloise", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "allied", "amount": 0.25, "max": 5.0, "text": "아군 하나마다\n주는 피해 +%s%%"},
 	{"id": "family", "name": "가족의 시련", "theme": "tsa", "bosses": "remiel", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "pace", "amount": 1.0, "max": 20.0, "text": "이동속도\n+%s%%"},
 ]
 

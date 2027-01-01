@@ -6,7 +6,7 @@ signal tab_picked(tab: String)
 
 const BOOK := preload("res://assets/ui/paper_book.png")
 const PAGE := Vector2(376, 500)
-const TABS := {"profile": "프로필", "bag": "가방", "codex": "도감"}
+const TABS := {"profile": "프로필", "bag": "가방", "cards": "카드", "codex": "도감"}
 
 var left := VBoxContainer.new()
 var right := VBoxContainer.new()

@@ -1,6 +1,6 @@
 class_name BossUnru
 extends OfficeBoss
-## 공운루: 아주 빠르게 돌아다니고, 빗나간 플레이어의 공격을 베껴서 되돌려 쓴다. 공격한 뒤에만 잠깐 멈춘다.
+## 공운루: 아주 빠르게 돌아다니고, 빗나간 플레이어의 공격을 베껴서 되돌려 쓴다. 일반전에서는 공격하는 동안과 그 뒤에, 시련에서는 공격한 뒤에만 잠깐 멈춘다.
 
 signal vanished ## 퀴네에: 완전히 사라진다. 다시 나타날 때까지 맞지 않는다.
 signal returned
@@ -294,7 +294,7 @@ func _close_in(gap: float, action: Callable) -> void:
 
 # --- 기술 ---
 
-## 시련에서는 벨 자리만 남겨 두고 몸은 계속 움직인다. 공격이 떨어진 뒤에만 멈춘다.
+## 시련에서는 공격할 자리만 남겨 두고 몸은 계속 움직인다. 일반전에서는 공격이 떨어질 때까지 멈춰 선다.
 func _slip(time: float) -> void:
 	if trial:
 		_roam = time * tempo
@@ -322,7 +322,7 @@ func _slash(time: float, ratio: float, move := "galla") -> void:
 
 func _snail() -> void:
 	noted.emit("우렁각시")
-	_roam = 0.9 * tempo
+	_slip(0.9)
 	_act("snail", 0.9)
 	var at := _player.position
 	_warn_circle(at, 36.0, 0.9, 2.0, func(): _effects.play("snail", at + Vector2(0, -8), 0.0, 0.8), func(fighter: Fighter):

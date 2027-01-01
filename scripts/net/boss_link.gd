@@ -8,7 +8,7 @@ const FOLLOW := 16.0
 const BODY_TICK := 1.0 / 30.0 ## 자리만 따로 알리는 간격. 늦게 온 소식에 발이 묶이지 않게 놓쳐도 되는 길로 보낸다.
 const JUMP := 60.0
 ## 보내지 않는 변수: 각자 따로 쓰거나 이쪽에서 정하는 것
-const SKIPPED: Array[String] = ["ills", "shared", "grips", "quarry", "quarry_left", "net_id", "knockback", "danger", "duo", "stains", "codex", "revealed", "seed_slow", "_stun", "_flash", "_effects", "_skills", "_later", "_was", "_ghost_wait", "hp", "_touch_waits", "_waits", "_sheets", "_fields", "_board", "_call", "_queue", "_history", "_bag", "_flowers", "_pool_waits", "_rolled", "_grudge_at", "_kept_wait", "_kept_chain", "_finds", "_missed"]
+const SKIPPED: Array[String] = ["ills", "shared", "grips", "quarry", "quarry_left", "net_id", "knockback", "danger", "duo", "stains", "codex", "revealed", "seed_slow", "_stun", "_flash", "_effects", "_skills", "_later", "_was", "_ghost_wait", "hp", "_touch_waits", "_waits", "_sheets", "_fields", "_board", "_call", "_queue", "_history", "_bag", "_flowers", "_pool_waits", "_rolled", "_grudge_at", "_kept_wait", "_kept_chain", "_finds", "_missed", "_felt"]
 ## 방장의 보스가 부른 신호 가운데 다른 화면에서도 똑같이 부를 것
 const SIGNALS: Array[String] = ["noted", "shaken", "flashed", "closing", "opened", "posted", "darkened", "vanished", "returned", "eggs_laid", "charge_broken", "descended", "flipping", "last_warning", "covered", "shown", "splashed"]
 const SHOWN: Array[String] = ["_fly_shard", "_show_ghost"] ## shown으로 부를 수 있는 것

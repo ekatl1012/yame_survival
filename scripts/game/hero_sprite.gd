@@ -74,6 +74,12 @@ const WORN := {
 	"sis_map": "res://assets/sprites/worn_sis_map.png",
 	"sis_shell": "res://assets/sprites/worn_sis_shell.png",
 	"sis_wrist": "res://assets/sprites/worn_sis_wrist.png",
+	"el_flute": "res://assets/sprites/worn_el_flute.png",
+	"el_string": "res://assets/sprites/worn_el_string.png",
+	"el_glow": "res://assets/sprites/worn_el_glow.png",
+	"el_wing": "res://assets/sprites/worn_el_wing.png",
+	"el_bag": "res://assets/sprites/worn_el_bag.png",
+	"el_bear": "res://assets/sprites/worn_el_bear.png",
 	"remi_sword": "res://assets/sprites/worn_remi_sword.png",
 	"remi_shoes": "res://assets/sprites/worn_remi_shoes.png",
 	"remi_cape": "res://assets/sprites/worn_remi_cape.png",
@@ -281,6 +287,7 @@ const BARE_SIENAID := {"sheet": preload("res://assets/sprites/boss_sienaid_bare.
 const SMALL_JINYEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_s.png"), "moves": "res://assets/sprites/move_jinyeong_s.png"} ## 소인화한 이진영
 const SMALL_BAEKCHEONG := {"sheet": preload("res://assets/sprites/boss_jinyeong_baekcheong_s.png"), "moves": "res://assets/sprites/move_jinyeong_baekcheong_s.png"} ## 소인화해 머리가 백청색으로 길어지고 온몸이 빛나는 [ 백청문주 ]
 const SLAY_YEHYEON := {"sheet": preload("res://assets/sprites/boss_yehyeon_s.png"), "moves": "res://assets/sprites/move_yehyeon_s.png"} ## 도살의 시간이나 강림 동안의 이예현
+const SLAY_JUDGE := {"sheet": preload("res://assets/sprites/boss_yehyeon_judge_s.png"), "moves": "res://assets/sprites/move_yehyeon_judge_s.png"} ## 도살의 시간이나 강림 동안 갑옷과 날개가 검게 그을린 [ 광기의 심판자 ]
 const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: 봉인, 1단계, 2단계, 다 풀린 모습, 던져서 등에 없는 모습
 	{"sheet": preload("res://assets/sprites/boss_matthias.png"), "moves": "res://assets/sprites/move_matthias.png"},
 	{"sheet": preload("res://assets/sprites/boss_matthias_s1.png"), "moves": "res://assets/sprites/move_matthias_s1.png"},
@@ -290,7 +297,7 @@ const MATTHIAS_SWORDS: Array[Dictionary] = [ ## 마티아스의 레바테인: �
 ]
 const OPEN_WINGS := {"sheet": preload("res://assets/sprites/boss_damyeon_wings_open.png"), "moves": "res://assets/sprites/move_damyeon_wings_open.png"} ## 눈을 가린 날개를 펼친 이담연
 const OPENING := {"moves": ["unveil"], "wind": 0.4} ## 눈을 가린 날개가 펼쳐지는 동작
-const OTHER_FORMS := {"damyeon_wings": OPEN_WINGS, "ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "jinyeong_baekcheong": SMALL_BAEKCHEONG, "yehyeon": SLAY_YEHYEON} ## 싸우다 바뀌는 모습
+const OTHER_FORMS := {"damyeon_wings": OPEN_WINGS, "ruen": BARE_RUEN, "luna": FREE_LUNA, "sila": FREE_SILA, "sila_knot": FREE_KNOT, "sienaid": BARE_SIENAID, "jinyeong": SMALL_JINYEONG, "jinyeong_baekcheong": SMALL_BAEKCHEONG, "yehyeon": SLAY_YEHYEON, "yehyeon_judge": SLAY_JUDGE} ## 싸우다 바뀌는 모습
 const HELL_FORMS := { ## [ 영원불멸의 지옥도(진) ]의 다른 모습. w: 30웨이브를 넘긴 모습, s: 이진영의 소인화로 작아진 모습
 	"w": {"sheet": preload("res://assets/sprites/boss_taehyeon_hell_w.png"), "moves": "res://assets/sprites/move_taehyeon_hell_w.png"},
 	"s": {"sheet": preload("res://assets/sprites/boss_taehyeon_hell_s.png"), "moves": "res://assets/sprites/move_taehyeon_hell_s.png"},
@@ -612,6 +619,11 @@ func _take_aim(move: String) -> void:
 	_aim_time = 0.0
 
 
+## 지금 그 동작을 하고 있는지
+func is_doing(move: String) -> bool:
+	return _motion != null and _motion.move_name() == move
+
+
 ## 하고 있는 동작이 없을 때에만 거드는 동작을 한다.
 func assist(skill: String) -> void:
 	if not SkinMoves.find(costume, skill).is_empty() and not (_motion and _motion.is_acting() and _motion.move_name() != "smoke") and _aim.is_empty():
@@ -646,18 +658,19 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 		_moves_left.append({"move": "", "wait": data.times[-1], "time": 0.0})
 		_show_motion()
 		return
+	var moves: Array = data.get("downs" if _is_down else "ups", data.moves) if _is_upright else data.moves ## 위나 아래를 볼 때의 줄이 따로 있으면 그것
 	var first := 0
 	if not data.has("gap"):
 		first = _turn % data.moves.size()
 		_turn += 1
-	_last_move = data.get("down" if _is_down else "up", data.moves[first]) if _is_upright else data.moves[first]
+	_last_move = data.get("down" if _is_down else "up", moves[first]) if _is_upright else moves[first]
 	var pace: float = DRAW_TIME if is_quick or _motion.is_acting() else SkinMoves.PACES.get(costume, {}).get("wind", DRAW_TIME)
 	var wind: float = data.get("wind", pace)
 	_motion.wind(_last_move, wind)
 	_moves_left.append({"move": _last_move, "wait": wind, "plain": data.has("plain") or data.has("level") and _is_upright})
 	if data.has("gap"):
 		for i in range(1, data.moves.size()):
-			_moves_left.append({"move": data.moves[i], "wait": data.gap})
+			_moves_left.append({"move": moves[i], "wait": data.gap})
 	_show_motion()
 
 
@@ -835,10 +848,10 @@ func _fit() -> void:
 		_skin.texture = MATTHIAS_SWORDS[_sword].sheet
 	elif costume == Matthias.PETERPAN:
 		_skin.texture = load(_peterpan("boss", _sword))
-	elif costume == Yehyeon.ID:
-		_skin.texture = SLAY_YEHYEON.sheet if _is_slaying else Skins.LIST.yehyeon.sheet
+	elif Skins.base(costume) == Yehyeon.ID:
+		_skin.texture = OTHER_FORMS[costume].sheet if _is_slaying else Skins.LIST[costume].sheet
 		if _motion:
-			_motion.texture = load(SLAY_YEHYEON.moves) if _is_slaying else SkinMoves.sheet(Yehyeon.ID)
+			_motion.texture = load(OTHER_FORMS[costume].moves) if _is_slaying else SkinMoves.sheet(costume)
 
 
 func _hell_form() -> String:

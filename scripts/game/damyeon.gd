@@ -47,6 +47,7 @@ const BOOK := {
 	"anastasia": ["ana_pierce", "ana_heart"],
 	"yongin": ["yj_thunder", "yj_zero"],
 	"sisya": ["sis_dance", "sis_requiem"],
+	"eloise": ["el_weave", "el_fall"],
 	"remiel": ["remi_flash", "remi_family"],
 	"matthias": ["mat_spin", "mat_fun"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],

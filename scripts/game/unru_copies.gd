@@ -42,6 +42,7 @@ const SHEETS: Array[Array] = [
 	["anastasia_shot", "anastasia_focus", "anastasia_duel", "anastasia_duel2", "anastasia_heart"],
 	["yongin_slash", "yongin_slash2", "yongin_thunder", "yongin_breath", "yongin_zero"],
 	["sisya_cut", "sisya_cut2", "sisya_cross", "sisya_prelude", "sisya_lunch", "sisya_requiem"],
+	["eloise_shot", "eloise_over", "eloise_form", "eloise_merge", "eloise_fall", "eloise_maze", "eloise_weave"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -85,6 +86,7 @@ const MOVES := {
 	"ana_shot": ["anastasia_shot"], "ana_focus": ["anastasia_focus"], "ana_duel": ["anastasia_duel", "anastasia_duel2"], "ana_heart": ["anastasia_heart"],
 	"yj_sword": ["yongin_slash", "yongin_slash2"], "yj_thunder": ["yongin_thunder"], "yj_breath": ["yongin_breath"], "yj_zero": ["yongin_zero"],
 	"sis_cross": ["sisya_cut", "sisya_cut2", "sisya_cross"], "sis_dance": ["sisya_cut", "sisya_cut2", "sisya_cross"], "sis_prelude": ["sisya_prelude"], "sis_lunch": ["sisya_lunch"], "sis_requiem": ["sisya_requiem"],
+	"el_bolt": ["eloise_shot"], "el_over": ["eloise_over"], "el_form": ["eloise_form"], "el_again": ["eloise_merge"], "el_fall": ["eloise_fall"], "el_maze": ["eloise_maze"], "el_weave": ["eloise_weave"],
 	"remi_cut": ["remiel_cut", "remiel_cut2"], "remi_flash": ["remiel_flash"], "remi_blood": ["remiel_blood"], "remi_family": ["remiel_family"], "remi_harpoon": ["remiel_harpoon"],
 	"mat_come": ["matthias_come"], "mat_spin": ["matthias_spin"], "mat_fun": ["matthias_fun"], "mat_stamp": ["matthias_stamp"], "mat_bullseye": ["matthias_throw"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],

@@ -12,17 +12,20 @@ const ROLL_TIME := 0.6 ## 굴러가는 동안에는 잘못 누르지 않게 입�
 var _cards: Array[Dictionary] = []
 var _can_adventure := false
 var _wave := 0
+var _stats: PlayerStats ## 지금까지 고른 카드를 모아 볼 때 쓴다. 없으면 버튼을 두지 않는다.
 var _row := GridContainer.new()
 var _is_full := false ## 전체 목록을 편 상태
 var _title := UiKit.title("능력을 하나 고르세요")
 var _adventure: Button
 var _reroll := UiKit.dice_button("다시 굴리기", _on_reroll)
+var _past: Button
 var _ready_to_pick := false
 
 
 ## ids는 나온 카드들. wave는 방금 끝낸 웨이브. can_adventure는 완벽한 모험을 아직 쓰지 않았는지
-func _init(ids: Array, can_adventure := false, wave := 0) -> void:
+func _init(ids: Array, can_adventure := false, wave := 0, stats: PlayerStats = null) -> void:
 	_wave = wave
+	_stats = stats
 	_cards.assign(ids.map(_shown))
 	_can_adventure = can_adventure
 
@@ -39,7 +42,12 @@ func _ready() -> void:
 	_row.add_theme_constant_override("h_separation", 28)
 	v.add_child(_row)
 	_deal()
-	v.add_child(_reroll)
+	var buttons := UiKit.row(16, [_reroll])
+	if _stats and not _stats.cards.is_empty():
+		_past = UiKit.button("고른 카드 보기", _show_past)
+		_past.focus_mode = Control.FOCUS_NONE
+		buttons.add_child(_past)
+	v.add_child(buttons)
 	if _can_adventure:
 		_adventure = UiKit.button("완벽한 모험: 전체 목록에서 고르기", _show_all)
 		_adventure.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -76,13 +84,23 @@ func _deal() -> void:
 		_row.add_child(_card(i))
 
 
+## 지금까지 고른 카드를 모아 본다. 보는 동안 숫자 키로 뒤의 카드가 골라지지 않게 한다.
+func _show_past() -> void:
+	if not _ready_to_pick:
+		return
+	set_process_unhandled_key_input(false)
+	var book := CardBook.new(_stats)
+	book.tree_exited.connect(func(): set_process_unhandled_key_input(true))
+	add_child(book)
+
+
 ## 완벽한 모험: 모든 카드를 펼친다.
 func _show_all() -> void:
 	if not _ready_to_pick:
 		return
 	adventured.emit()
 	_adventure.queue_free()
-	_reroll.queue_free()
+	_reroll.get_parent().queue_free()
 	_is_full = true
 	_title.text = "원하는 능력을 고르세요"
 	_clear()
@@ -140,6 +158,8 @@ func _roll_fate(index: int, card: Dictionary) -> void:
 			_row.get_child(i).modulate.a = 0.35
 	if is_instance_valid(_reroll):
 		_reroll.disabled = true
+	if is_instance_valid(_past):
+		_past.disabled = true
 	if is_instance_valid(_adventure):
 		_adventure.disabled = true
 	var v: VBoxContainer = _row.get_child(index).get_child(0)

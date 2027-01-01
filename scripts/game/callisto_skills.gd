@@ -127,7 +127,7 @@ func _on_struck(doll: CallistoDoll, way: Vector2) -> void:
 	_game.tally.source = CallistoDoll.NAME
 	for enemy in _game.targets_in(func(spot: Vector2): return (spot.distance_to(at) <= data.reach + Enemy.RADIUS and (spot.distance_to(at) <= 14.0 or absf(way.angle_to(spot - at)) <= angle)) if is_slash else _game.in_line(spot - at, way, data.reach, 9.0), false):
 		if not _game._is_dodged(enemy):
-			_game._land_blow(enemy, _player.stats.roll_damage("pro") * data.power * (1.0 + _player.callisto.ally_power()) * (1.0 + _player.sienaid.power()), way * 30.0, {}, _game._scatter())
+			_game._land_blow(enemy, _player.stats.roll_damage("pro") * data.power * (1.0 + _player.callisto.ally_power()) * (1.0 + _player.sienaid.power()) * (1.0 + _player.eloise.power()), way * 30.0, {}, _game._scatter())
 	_game.tally.source = source
 
 

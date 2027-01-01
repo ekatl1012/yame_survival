@@ -62,6 +62,7 @@ const SHEETS := {
 	"ana_bolt": [4, 0.12], "ana_loose": [6, 0.24], "ana_hit": [7, 0.26], "ana_cut_hit": [7, 0.28], "ana_heart_hit": [7, 0.34], "ana_glass": [7, 0.34], "ana_focus": [8, 0.5], "ana_duel": [7, 0.26],
 	"yj_sword": [7, 0.3], "yj_thunder": [7, 0.34], "yj_breath": [9, 0.5], "yj_zero": [9, 0.6], "yj_iai": [8, 0.4], "yj_ember": [6, 0.6], "yj_ice": [8, 0.5], "yj_hit": [6, 0.26],
 	"sis_cut": [6, 0.2], "sis_cut2": [6, 0.2], "sis_cross": [6, 0.24], "sis_hit": [6, 0.24], "sis_melody": [8, 0.5], "sis_spit": [8, 0.4], "sis_prelude": [6, 0.24], "sis_lunch": [6, 0.24], "sis_requiem": [6, 0.24],
+	"el_bolt": [6, 0.26], "el_over": [8, 0.4], "el_form": [8, 0.5], "el_again": [10, 0.75], "el_fall": [9, 0.5], "el_maze": [8, 0.36], "el_weave": [10, 0.6], "el_shot": [4, 0.3], "el_shot2": [4, 0.3], "el_petal": [5, 0.3], "el_gem": [5, 0.3], "el_boom": [9, 0.55], "el_heal": [8, 0.5], "el_guard": [8, 0.5], "el_beam": [7, 0.4], "el_echo": [8, 0.45], "el_dust": [8, 0.6],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -82,6 +83,9 @@ const SHEETS := {
 	"award_yap": [6, 0.28], "award_slam": [7, 0.4], "award_heart": [8, 0.48], "award_unpack1": [7, 0.42], "award_unpack2": [7, 0.42], "award_unpack3": [9, 0.6], "award_scent": [8, 0.5], "award_bullseye": [9, 0.6],
 	"sheep_shot": [7, 0.42], "sheep_blast": [7, 0.36], "sheep_bloom": [7, 0.5], "sheep_wool": [8, 0.6], "sheep_tracer": [8, 0.45], "sheep_hit": [7, 0.4],
 	"pos_cut": [7, 0.3], "pos_cut2": [7, 0.3], "pos_cut3": [7, 0.3], "pos_magi": [7, 0.32], "pos_charge": [7, 0.3], "pos_gi": [8, 0.36], "pos_lance": [4, 0.2], "pos_flow": [8, 0.45], "pos_shard": [8, 0.5], "pos_echo": [7, 0.36], "pos_aura": [8, 0.8],
+	"jdg_sword": [7, 0.3], "jdg_stab": [7, 0.3], "jdg_flame": [8, 0.45], "jdg_blade": [9, 0.55], "jdg_pillar_w": [9, 0.5], "jdg_judge": [10, 0.7], "jdg_advent": [10, 0.75], "jdg_spin2": [8, 0.4],
+	"yh_sword": [7, 0.3], "yh_iai": [8, 0.4], "yh_hit": [6, 0.26], "yh_ray": [7, 0.3], "yh_blink": [8, 0.34], "yh_leave": [8, 0.4],
+	"acm_whip": [7, 0.34], "acm_hit": [7, 0.28],
 }
 
 var player: Player ## 흐트러짐 남은 시간을 발밑에 보여줄 대상
@@ -297,6 +301,16 @@ func fly(sheet: String, from: Vector2, direction: Vector2, length: float, time: 
 	s.flip_v = direction.x < 0.0 # 왼쪽으로 날아가도 뒤집혀 보이지 않게 한다.
 	_play(s, false, time)
 	s.create_tween().tween_property(s, "position", from + direction * length, time)
+
+
+## 두 자리를 잇는 빛줄기. 굵기는 그대로 두고 길이만 늘인다.
+func span(sheet: String, from: Vector2, to: Vector2) -> void:
+	_tell("span", [sheet, from, to])
+	var data: Array = SHEETS[sheet]
+	var s := _sprite(_picture(sheet), (from + to) / 2.0, Color.WHITE, data[0])
+	s.rotation = from.angle_to_point(to)
+	s.scale = Vector2(maxf(from.distance_to(to), 1.0) * data[0] / s.texture.get_width(), 1.0)
+	_play(s, false, data[1])
 
 
 ## 앞으로 길게 찌르는 궤적

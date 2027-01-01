@@ -39,6 +39,7 @@ const COLORS := {
 	"ana_shot": Color("a01c28"), "ana_focus": Color("a01c28"), "ana_duel": Color("a01c28"), "ana_heart": Color("a01c28"),
 	"yj_sword": Color("6e8a4e"), "yj_thunder": Color("6e8a4e"), "yj_breath": Color("6e8a4e"), "yj_zero": Color("6e8a4e"),
 	"sis_cross": Color("7fa8e0"), "sis_dance": Color("7fa8e0"), "sis_prelude": Color("7fa8e0"), "sis_lunch": Color("7fa8e0"), "sis_requiem": Color("7fa8e0"),
+	"el_bolt": Color("7078c8"), "el_over": Color("7078c8"), "el_form": Color("7078c8"), "el_again": Color("7078c8"), "el_fall": Color("7078c8"), "el_maze": Color("7078c8"), "el_weave": Color("7078c8"),
 	"remi_cut": Color("c4182c"), "remi_harpoon": Color("c4182c"), "remi_flash": Color("c4182c"), "remi_blood": Color("c4182c"), "remi_family": Color("c4182c"), "remi_border": Color("e4e2e6"), "remi_exist": Color("c4182c"),
 	"mat_come": Color("9a5ce8"), "mat_spin": Color("9a5ce8"), "mat_fun": Color("9a5ce8"), "mat_stamp": Color("9a5ce8"), "mat_bullseye": Color("9a5ce8"), "mat_unwrap1": Color("f08a34"), "mat_unwrap2": Color("f08a34"), "mat_unwrap3": Color("f08a34"),
 	"srn_sword": Color("bcb0f6"), "srn_teleport": Color("bcb0f6"), "srn_spear": Color("bcb0f6"), "srn_requiem": Color("c04cb0"), "srn_strait": Color("c04cb0"),

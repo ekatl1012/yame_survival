@@ -59,6 +59,11 @@ func _is_worn() -> bool:
 	return Skins.base(_player.hero.costume) == Anastasia.ID
 
 
+## 스킨마다 다른 연출이 있으면 그것으로 보여 준다.
+func _play(sheet: String, at: Vector2, angle := 0.0, size := 1.0, gray := false, mirrored := false) -> void:
+	super(sheet if _is_copy or gray else _player.hero.fx(sheet), at, angle, size, gray, mirrored)
+
+
 ## 화살이 나가는 자리
 func muzzle(way: Vector2) -> Vector2:
 	var x := 0.0 if absf(way.y) > absf(way.x) + 0.01 else signf(way.x) * BOW.x
@@ -168,14 +173,14 @@ func lag(move: String) -> float:
 	return Balance.ANA_BASIC_LAG if move in ["ana_bash", "ana_kick"] else 0.0
 
 
-## 술병이나 발이 닿았다.
+## 술병이나 발이 닿았다. [ 전장 사령관 ]은 술병 대신 권총으로 후려치므로 유리 조각 대신 불똥이 튄다(스킨의 fx).
 func land_basic(move: String, targets: Array[Enemy], direction: Vector2) -> void:
 	if targets.is_empty():
 		return
 	for enemy in targets.slice(0, 3):
 		_game.effects.play("ana_hit", enemy.position + CHEST, direction.angle(), 0.7)
 		if move == "ana_bash":
-			_game.effects.play("ana_glass", enemy.position + Vector2(0, -enemy.height() * 0.7))
+			_game.effects.play(_player.hero.fx("ana_glass"), enemy.position + Vector2(0, -enemy.height() * 0.7))
 	_game.shake(4.0)
 	_game.hitstop(Balance.ANA_STOP_BASIC)
 

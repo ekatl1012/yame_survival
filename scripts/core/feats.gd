@@ -58,6 +58,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_mable", "name": "ㅅ,ㅅㅅㅅㅅ사람??!!", "task": "메이블 스킨 해금", "skin": "mable", "dice": 1},
 	{"id": "skin_anastasia", "name": "알코올 중독자", "task": "아냐스타샤 볼코바 스킨 해금", "skin": "anastasia", "dice": 1},
 	{"id": "skin_timje", "name": "배신의 아이콘", "task": "팀제 스킨 해금", "skin": "timje", "dice": 1},
+	{"id": "skin_sisya", "name": "해파리 아니라고", "task": "시샤 스킨 해금", "skin": "sisya", "dice": 1},
 	{"id": "skin_damyeon", "name": "{nickname} 차렷.", "nameless": "담연 누나", "task": "이담연 스킨 해금", "skin": "damyeon", "dice": 1},
 	{"id": "skin_pilhyeon", "name": "싸패셨군요!", "task": "표필현 스킨 해금", "skin": "pilhyeon", "dice": 1},
 	{"id": "skin_seolui", "name": "성현 좋아 청년", "task": "유설의 스킨 해금", "skin": "seolui", "dice": 1},
@@ -65,6 +66,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_seolui_seonghyeon", "name": "제발좀고백갈기라고뭐하는데", "task": "유설의, 이성현 스킨 해금", "skin": "seolui+seonghyeon", "item": "couple_ring", "dice": 1},
 	{"id": "skin_jinyeong", "name": "이젠 당신이 가장 작네요!", "task": "이진영 스킨 해금", "skin": "jinyeong", "dice": 1},
 	{"id": "skin_yehyeon", "name": "서울역 제일의 멘헤라", "task": "이예현 스킨 해금", "skin": "yehyeon", "dice": 1},
+	{"id": "skin_yongin", "name": "아니 그걸 왜 쳐먹어", "task": "용인::조감 스킨 해금", "skin": "yongin", "dice": 1},
 	{"id": "skin_taehyeon", "name": "{nickname}, 나 좋은 생각이 났다.", "nameless": "산초야", "task": "이태현 스킨 해금", "skin": "taehyeon", "dice": 1},
 	{"id": "skin_rin", "name": "아이자와빼고진심다뒤졌으면", "task": "시로가네 린 스킨 해금", "skin": "rin", "dice": 1},
 	{"id": "skin_rei", "name": "개성이 있었는데요? 없었습니다!", "task": "키리사키 레이 스킨 해금", "skin": "rei", "dice": 1},
@@ -149,9 +151,12 @@ const LIST: Array[Dictionary] = [
 	{"id": "slay_ceres", "name": "전쟁의 참상", "task": "베르나 디 바르하이트 아래의 스킬을 뺀 베르나의 스킬로 세레스 쓰러뜨리기", "deed": "slay_ceres", "slay": [{"foes": ["ceres"], "skills": ["good_faith", "bloom_field", "warm_wool"]}], "who": "werna", "secret": true, "skin_gift": "werna_sheep"},
 	{"id": "slay_timje", "name": "고대의 영혼", "task": "팀제 스킨을 입고 팀제 쓰러뜨리기", "deed": "slay_timje", "slay": [{"skins": ["timje"], "foes": ["timje"]}], "who": "timje", "secret": true, "skin_gift": "timje_possess"},
 	{"id": "fair_duel", "name": "총잡이들의 결투는 정정당당해야 하는 법", "task": "세레스 스킨을 장착한 채로 보스 세레스와 1대1 상황에서 둘 중 하나가 사망", "deed": "fair_duel", "who": "ceres", "secret": true, "skin_gift": "ceres_gunner"},
+	{"id": "slay_pilhyeon", "name": "에덴 제일의 멘헤라", "task": "이예현 스킨을 착용한 채로 표필현 쓰러뜨리기", "deed": "slay_pilhyeon", "slay": [{"skins": ["yehyeon"], "foes": ["pilhyeon"]}], "who": "yehyeon", "secret": true, "skin_gift": "yehyeon_judge"},
+	{"id": "beat_fear", "name": "내 안의 두려움을 이기고", "task": "용인::조감 스킨을 장착한 채로 용기의 시련 클리어", "deed": "beat_fear", "who": "yongin", "secret": true, "skin_gift": "yongin_hero"},
+	{"id": "sober_day", "name": "술 없이 견딜 수 없던 그 날", "task": "아냐스타샤 볼코바 스킨을 장착한 채로 극복의 시련 혹은 무례의 시련 클리어", "deed": "sober_day", "who": "anastasia", "secret": true, "skin_gift": "anastasia_commander"},
 ]
 ## 보상이 함께 붙는 보스의 무리
-const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila", "timje", "anastasia"]}
+const GROUPS := {"office": ["yami", "argia", "eka", "jogam", "gayeomae", "ieum"], "lady": ["jogam", "yukino", "arganess"], "terra2": ["werna", "ceres", "mable", "sila", "timje", "anastasia", "sisya", "eloise"]}
 const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low": "주사위 최솟값 +%d", "high": "주사위 최댓값 +%d", "elf_power": "엘프에게 가하는 피해 +%d%%", "elf_hurt": "엘프에게 받는 피해 +%d%%",
 	"index_power": "검지에게 가하는 피해 +%d%%", "finger_power": "손가락에게 가하는 피해 +%d%%", "gayeomae_power": "가여매에게 가하는 피해 +%d%%", "unru_power": "공운루에게 가하는 피해 +%d%%",
 	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "terra2_power": "테라기담 2 소속에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",

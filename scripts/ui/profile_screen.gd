@@ -569,7 +569,11 @@ func _open_book(tab: String) -> void:
 	_page.visible = tab == "profile"
 	if tab == "profile":
 		return
-	var book: BookScreen = BagScreen.new(_inventory) if tab == "bag" else CodexScreen.new(true)
+	var book: BookScreen
+	match tab:
+		"bag": book = BagScreen.new(_inventory)
+		"cards": book = CardBook.new(_player.stats, true)
+		_: book = CodexScreen.new(true)
 	_book_open = book
 	book.tab_picked.connect(_open_book)
 	book.tree_exited.connect(func():

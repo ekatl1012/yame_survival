@@ -77,6 +77,15 @@ static func fuse_text(id: String, count: int) -> String:
 	return FUSE_TEXTS[id] % _short(gains[id] * (1.0 if id in FUSE_COUNTED else 100.0))
 
 
+## 웨이브 보상으로 count번 고른 카드의 효과를 모두 더해 적은 글. 운명 굴리기는 나온 눈이 따로 있어 여기서 적지 않는다.
+static func total_text(id: String, count: int) -> String:
+	var gains: Dictionary = find(id).gains
+	if id == "pact":
+		return "공격력 +%s%%, 최대 체력 -%s%%" % [_short(gains.attack * count * 100.0), _short((1.0 - pow(1.0 - Balance.PACT_COST, count)) * 100.0)]
+	var value: float = gains[id] * count * (1.0 if id in FUSE_COUNTED else 100.0)
+	return FUSE_TEXTS[id] % _short(minf(value, 100.0) if id == "spark" else value)
+
+
 ## 소수는 한 자리까지, 0이면 떼고 적는다.
 static func _short(value: float) -> String:
 	return ("%.1f" % value).trim_suffix(".0")

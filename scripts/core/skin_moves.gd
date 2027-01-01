@@ -65,6 +65,7 @@ const LIST := {
 	"yongin": {"yj_sword": {"moves": ["slash", "slash2"]}, "yj_thunder": "thunder", "yj_breath": "breath", "yj_zero": "zero", "yj_dash": "dash", "yj_iai": "iai", "yj_daze": "daze",
 		"axe": "axe", "stiletto": "stiletto", "bastard": "bastard", "maul": "maul", "rapier": "rapier", "greatsword": "greatsword", "chain": "chain", "cone": "cone", "scythe": "scythe"},
 	"sisya": {"sis_cross": {"moves": ["cut", "cut2", "cross"], "gap": Balance.HIT_GAP}, "sis_dance": {"moves": ["cut", "cut2", "cross"], "gap": Balance.HIT_GAP}, "sis_prelude": "prelude", "sis_lunch": "lunch", "sis_requiem": "requiem"},
+	"eloise": {"el_bolt": "shot", "el_over": "over", "el_form": "form", "el_again": "merge", "el_fall": "fall", "el_maze": "maze", "el_weave": "weave"},
 	"remiel": {"remi_cut": {"moves": ["cut", "cut2"]}, "remi_flash": {"moves": ["flash"], "level": true}, "remi_blood": "blood", "remi_family": {"moves": ["family"], "level": true}, "remi_harpoon": {"moves": ["harpoon"], "level": true}, "remi_border": "border", "remi_exist": "exist"},
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
@@ -82,7 +83,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## loop면 누르고 있는 동안 휘두르는 장면의 그 자리부터 끝까지를 되풀이한다.
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"sisya": {"sways": true}, "anastasia": {"sways": true}, "ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}, "sword_free": {"sways": true}, "spear_free": {"sways": true}, "hammer_free": {"sways": true}, "knight_free": {"sways": true}, "bishop_free": {"sways": true}, "rook_free": {"sways": true}, "rin_ironhead": {"sways": true}, "sienaid_despair": {"sways": true}, "do_despair": {"sways": true}, "tanu_award": {"sways": true}, "werna_sheep": {"wind": 0.05, "sways": true}, "dabi_student": {"sways": true}, "timje_possess": {"sways": true}, "ceres_gunner": {"sways": true}}
+const PACES := {"sisya": {"sways": true}, "anastasia": {"sways": true}, "ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}, "sword_free": {"sways": true}, "spear_free": {"sways": true}, "hammer_free": {"sways": true}, "knight_free": {"sways": true}, "bishop_free": {"sways": true}, "rook_free": {"sways": true}, "rin_ironhead": {"sways": true}, "sienaid_despair": {"sways": true}, "do_despair": {"sways": true}, "tanu_award": {"sways": true}, "werna_sheep": {"wind": 0.05, "sways": true}, "dabi_student": {"sways": true}, "timje_possess": {"sways": true}, "ceres_gunner": {"sways": true}, "yehyeon_judge": {"sways": true}, "yongin_hero": {"hold": 0.16, "sways": true}, "anastasia_commander": {"sways": true}}
 
 const LONDINIUM := "arganess_londinium"
 const CIGAR := "deathfire_cigar" ## [ 런더니움 전쟁 영웅 ]이 죽음에서 타오르는 불꽃을 쓸 때 가끔 하는 동작. 시가를 꺼내 물고, 터지는 불꽃으로 불을 붙이고, 다 쓰면 던진다.
@@ -94,6 +95,9 @@ const SHOTS := {"good_faith": {"moves": ["bell"], "up": "bell_up", "down": "bell
 const CIGAR_MOVES := {"moves": ["cigar", "cigar2", "cigar3"], "wind": 0.22, "gap": 0.52}
 const DESPAIR := "sienaid_despair"
 const DESPAIR_MOVES := {"moves": ["flurry"]} ## [ 절망 ]의 시에나이드는 베지 않고 레이피어로 잇따라 찌른다.
+const HERO := "yongin_hero"
+## [ 역전의 용사 ]의 벽력일섬은 떠난 자리에 발도 자세만 남기고 사라졌다가, 멈춘 곳에 나타나 검을 검집에 넣는다. 뇌전은 번개가 되어 튀는 동안 선 자리에 흐릿하게만 남는다.
+const HERO_MOVES := {"yj_iai": {"moves": ["iai"], "times": [1.2]}, "yj_thunder": {"moves": ["thunder"], "hold": true}}
 const RIDER := "argia_hell"
 const RIDE := "hell_train" ## [ 지옥락 ]이 지옥행 급행 열차로 티켓을 쓸 때 하는 동작. 등 뒤에서 나온 새 열차가 몸을 감은 열차를 들이받아 부수고 그 자리를 차지한다.
 const RIDE_MOVES := {"moves": ["ride", "ride2"], "times": [0.72, 0.85]}
@@ -107,6 +111,9 @@ static func barrel(way: Vector2) -> Vector2:
 
 
 const GUNNER := "ceres_gunner"
+const COMMANDER := "anastasia_commander"
+## [ 전장 사령관 ]은 일대일 결투 때 활로 후려치지 않고 권총을 두 번 쏜다. 위나 아래를 보고 쏘면 총도 그쪽을 겨눈다.
+const PISTOL := {"moves": ["duel", "duel2"], "ups": ["duel_up", "duel2_up"], "downs": ["duel_down", "duel2_down"], "wind": 0.06, "gap": Balance.ANA_DUEL_TIMES[1]}
 const FANNING := {"moves": ["rapid", "rapid2"], "wind": 0.0} ## [ 서부 총잡이 ]는 잇따라 쏠 때 총을 다시 당기지 않고 겨눈 채로 반동만 받는다.
 
 
@@ -130,10 +137,14 @@ const LENT := {"moves": ["stab", "stab2"]} ## 사도(Skins.LENT)는 무엇을 �
 static func find(costume: String, skill: String) -> Dictionary:
 	if skill == RIDE:
 		return RIDE_MOVES if costume == RIDER else {}
+	if costume == HERO and HERO_MOVES.has(skill):
+		return HERO_MOVES[skill]
 	if costume == DESPAIR and skill == "do_slash":
 		return DESPAIR_MOVES
 	if costume == LONDINIUM and skill == "flame":
 		return JET_MOVES
+	if costume == COMMANDER and skill == "ana_duel":
+		return PISTOL
 	if costume == GUNNER and skill == "bang_rapid":
 		return FANNING
 	if costume == SHEEP and SHOTS.has(skill):

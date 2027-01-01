@@ -57,7 +57,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "yongin": ["yj_thunder", "뇌전"], "sisya": ["sis_requiem", "진혼곡"], "remiel": ["remi_flash", "섬격"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "yongin": ["yj_thunder", "뇌전"], "sisya": ["sis_requiem", "진혼곡"], "eloise": ["el_fall", "낙화"], "remiel": ["remi_flash", "섬격"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -476,6 +476,11 @@ func _cast_page(page: String) -> void:
 					var spot := _player.position + ray.orthogonal() * (20.0 * (i % 2))
 					var ends: Array[Vector2] = [spot - ray * 130.0, spot + ray * 130.0]
 					_warn(DangerShape.line(ends[0], ends[1], 11.0), 0.95, 1.2, func(): _show_line("sis_requiem", ends[0] + CHEST * 0.5, ends[1] + CHEST * 0.5, BossSisya.LINE_DRAWN, true)))
+		"eloise": # 낙화: 발밑에 빛줄기 셋이 차례로 떨어진다.
+			for i in 3:
+				_after(i * Balance.ELBOSS_FALL_GAP, func():
+					var spot := _player.position
+					_warn_circle(spot, Balance.ELBOSS_FALL_RADIUS, 0.95, 1.2, func(): BossEloise.show_beam(_effects, spot)))
 		"remiel": # 긴 줄이 나를 가로지르고, 한 박자 뒤 다른 쪽에서 한 번 더 가로지른다.
 			for i in 2:
 				_after(i * 0.45, func():

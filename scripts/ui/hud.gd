@@ -36,6 +36,7 @@ const BOSS_ICONS := {
 	"ric_loot": preload("res://assets/ui/count_ric_loot.png"),
 	"cal_view": preload("res://assets/ui/count_cal_view.png"),
 	"tj_charge": preload("res://assets/ui/count_tj_charge.png"),
+	"el_key": preload("res://assets/ui/count_el_key.png"),
 	"ana_hang": preload("res://assets/ui/count_ana_hang.png"),
 	"chh_gwisal": preload("res://assets/ui/count_chh_gwisal.png"),
 }
@@ -55,6 +56,9 @@ const COUNTERS := {
 	"sis_tea": ["사시단청호", preload("res://assets/ui/count_sis_tea.png")],
 	"sis_prelude": ["빨라지는 선율", preload("res://assets/ui/count_sis_melody.png")],
 	"sis_light": ["소중한 순간", preload("res://assets/ui/count_sis_moment.png")],
+	"el_days": ["이대로의 나날들", preload("res://assets/ui/count_el_days.png")],
+	"el_key": ["미래로 나아갈 열쇠ㅡ모아 둔 피해", preload("res://assets/ui/count_el_key.png")],
+	"el_bag": ["축제 용품 가방", preload("res://assets/ui/count_el_bag.png")],
 	"ana_hang": ["숙취", preload("res://assets/ui/count_ana_hang.png")],
 	"ana_hero": ["용사의 숨결", preload("res://assets/ui/count_ana_breath.png")],
 	"sila_burst": ["저항", preload("res://assets/ui/count_resist.png")],
@@ -572,6 +576,9 @@ func _count(id: String) -> String:
 		"sis_tea": return str(_game.player.sisya.tea)
 		"sis_prelude": return "광란 %d초" % ceili(_game.player.sisya.frenzy_left) if _game.player.sisya.frenzy_left > 0.0 else str(_game.player.sisya.melody)
 		"sis_light": return str(_game.player.sisya.won.count(true))
+		"el_days": return "+%d%%" % roundi(_game.player.eloise.days() * 100.0)
+		"el_key": return Tally.short(ceilf(_game.player.eloise.stored))
+		"el_bag": return Eloise.BAG_NAMES[_game.player.eloise.bag] if _game.player.eloise.bag > 0 else "-"
 		"ana_hang": return "%+d%%" % roundi(_game.player.anastasia.hangover() * 100.0)
 		"ana_hero": return "버티는 중 %d초" % ceili(_game.player.anastasia.turn_left) if _game.player.anastasia.turn_left > 0.0 else str(_game.player.anastasia.breath)
 		"ric_learn": return str(_game.player.riche.knowledge)

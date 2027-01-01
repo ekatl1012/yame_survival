@@ -43,6 +43,7 @@ var timje := Timje.new(self) ## 테라기담 2의 팀제
 var anastasia := Anastasia.new(self) ## 테라기담 2의 아냐스타샤 볼코바
 var yongin := Yongin.new(self) ## 태독시의 용인::조감
 var sisya := Sisya.new(self) ## 테라기담 2의 시샤
+var eloise := Eloise.new(self) ## 테라기담 2의 엘로이즈 벨리에
 var remiel := Remiel.new(self) ## 도시 유람기 2의 레밀 레미엘
 var matthias := Matthias.new(self) ## 도시 유람기 2의 마티아스
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
@@ -192,6 +193,7 @@ func _process(delta: float) -> void:
 	anastasia.step(delta)
 	yongin.step(delta)
 	sisya.step(delta)
+	eloise.step(delta)
 	remiel.step(delta)
 	matthias.step(delta)
 	bond.step(delta)
@@ -943,6 +945,7 @@ func start_wave(wave: int) -> void:
 	anastasia.start_wave()
 	yongin.start_wave()
 	sisya.start_wave()
+	eloise.start_wave()
 	remiel.start_wave()
 	matthias.start_wave()
 	bond.start_wave()
@@ -1075,6 +1078,7 @@ func finish_wave(wave: int) -> Array[String]:
 	anastasia.finish_wave()
 	yongin.finish_wave()
 	sisya.finish_wave()
+	eloise.finish_wave()
 	remiel.finish_wave()
 	matthias.finish_wave()
 	taehyeon.finish_wave()
@@ -1167,7 +1171,7 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * office.gale_power(skill_gear("gale_power", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.owners(Techs.SKILLS[skill])) * cheonhye.skill_power()
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * office.gale_power(skill_gear("gale_power", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.owners(Techs.SKILLS[skill])) * cheonhye.skill_power() * eloise.key_power()
 
 
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
@@ -1208,7 +1212,7 @@ func wave_time() -> float:
 
 ## 가하는 모든 피해의 배수
 func power() -> float:
-	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power() + cheonhye.power() + yongin.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + riche.power()) * (1.0 + timje.power()) * (1.0 + sisya.power()) * (1.0 + anastasia.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
+	return (1.0 + card_power()) * (1.0 + passive("power") + office.power() + terra.power() + taehyeon.power() + rin.power() + rei.power() + ceres.power() + yehyeon.power() + cheonhye.power() + yongin.power()) * rei.hindered() * mable.hindered() * siren.hindered() * (1.0 + siren.power()) * (1.0 + office.queen_bonus()) * (1.0 + damyeon.rage()) * ruen.power() * (1.0 + valentina.power()) * (1.0 + matthias.power()) * (1.0 + riche.power()) * (1.0 + timje.power()) * (1.0 + sisya.power()) * (1.0 + eloise.power()) * (1.0 + anastasia.power()) * (1.0 + bond.power()) * (1.0 + pilhyeon.power()) * (1.0 + seonghyeon.grit()) * werna.power() * (1.0 + sienaid.power()) * (1.0 + favor.value("judge")) * shade() * (1.0 + chase * Balance.SALVATION_GAIN)
 
 
 ## 타오르는 시작과 배수진으로 늘어나는 피해의 비율
@@ -1296,10 +1300,10 @@ func skill_mp(star: Dictionary) -> float:
 	if star.get("skill") == "srn_spear":
 		return siren.spear_mp()
 	if star.get("skill") == "bookmark":
-		return damyeon.mp() * sisya.thrift()
+		return damyeon.mp() * sisya.thrift() * eloise.thrift(star)
 	if terra.is_reusing(star.get("skill", "")):
 		return Balance.REUSE_MP
-	return Techs.skill_info(star).mp * sisya.thrift()
+	return Techs.skill_info(star).mp * sisya.thrift() * eloise.thrift(star)
 
 
 ## 적이 쓰러질 때마다 부른다. 아군이 쓰러뜨린 적도 센다.
@@ -1311,6 +1315,7 @@ func count_kill() -> void:
 	terra.on_kill()
 	unru.on_kill()
 	pilhyeon.on_kill()
+	eloise.on_kill()
 	var most := int(Trials.bonus("chase"))
 	if most > 0:
 		chase = mini(chase + 1, most)
@@ -1463,7 +1468,7 @@ func move_speed() -> float:
 	if is_staggered():
 		return base if inventory.effect("rail") > 0.0 else base * Balance.STAGGER_SPEED_MULT
 	base *= anastasia.drag() * (1.0 + unru.shawl_speed()) * (1.0 + valentina.speed())
-	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed() + vector.speed() + dabi.speed() + cheonhye.speed() + timje.speed() + sisya.speed()) * rei.drag() * mable.drag() * siren.drag() * cheonhye.drag() * (1.0 + seolui.speed()) * yongin.ease(1.0 - slowed) * yongin.ease(Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * yongin.ease(1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * yongin.ease(1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * yongin.ease(1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
+	var speed := base * (1.0 + wave_kills * passive("stealth")) * (Balance.COWARD_SPEED_MULT if haste_left > 0.0 else 1.0) * (1.0 + office.speed() + terra.speed() + unru.speed() + ruen.speed() + taehyeon.speed() + rin.speed() + rei.speed() + werna.speed() + vector.speed() + dabi.speed() + cheonhye.speed() + timje.speed() + sisya.speed() + eloise.speed()) * rei.drag() * mable.drag() * siren.drag() * cheonhye.drag() * (1.0 + seolui.speed()) * yongin.ease(1.0 - slowed) * yongin.ease(Balance.SNARE_SPEED_MULT if snared_left > 0.0 else 1.0) * yongin.ease(1.0 - BossRin.TANGLE if tangled_left > 0.0 else 1.0) * yongin.ease(1.0 - BossRin.RUST if rusty_left > 0.0 else 1.0) * yongin.ease(1.0 - Balance.INK_SLOW if inked_left > 0.0 else 1.0)
 	return maxf(speed, fastest_enemy * Balance.MARCH_LEAD) if passive("march") > 0.0 else speed
 
 

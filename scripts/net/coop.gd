@@ -17,7 +17,7 @@ const WARN_LATE := 0.4 ## 늦게 온 예고를 이만큼까지 당겨 떨어뜨�
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
 const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "timje_shock", "ana_expose", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "riche_gather", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
-const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "wave", "shatter", "slash", "number", "echo", "launch", "spill_dice"]
+const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "span", "wave", "shatter", "slash", "number", "echo", "launch", "spill_dice"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
 signal results_changed
@@ -778,6 +778,8 @@ func _spec(enemy: Enemy) -> Array:
 		return ["tv"]
 	if enemy is CalStatue:
 		return ["statue"]
+	if enemy is EloiseDragonFoe:
+		return ["dragon", enemy.kind]
 	if enemy is RedLily:
 		return ["lily"]
 	if enemy is RinDouble:
@@ -911,6 +913,7 @@ func _on_spawn(id: int, spec: Array, at: Vector2, hp: float, max_hp: float) -> v
 		"tv": enemy = TaleTv.new(_game.wave)
 		"lily": enemy = RedLily.new()
 		"statue": enemy = CalStatue.new()
+		"dragon": enemy = EloiseDragonFoe.new(spec[1] if spec[1] in ["form", "rite", "drake"] else "form")
 		"double", "shade":
 			var master: Boss = link.boss_of(spec[1]) if link else null
 			if master is BossRin:

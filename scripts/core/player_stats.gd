@@ -17,6 +17,7 @@ var bonus := {
 } ## 카드로 얻은 값
 var fused := {} ## 장착한 아이템의 합성으로 얻은 값. 키는 bonus와 같다.
 var granted := {} ## 스탯 -> 별과 별의 패시브로 영구히 오른 값. 투자한 스탯(values)과 달리 MAX_STAT을 넘는다.
+var agi_tilt := 0.0 ## 늦잠 자는 카나리아로 달라지는 민첩의 비율
 var agi_more := 0.0 ## 빨라지는 선율로 늘어나는 민첩의 비율
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
@@ -46,6 +47,7 @@ var _highs := 0 ## 이어서 나온 최댓값의 수
 var rerolls := 0 ## 아집: 이번 스킬에서 낮게 나온 주사위를 더 굴릴 수 있는 횟수
 var worn := 0 ## 아집으로 이번 웨이브 동안 줄어든 최대 체력(%)
 var cards := {} ## 카드 id -> 선택 횟수
+var fates: Array = [] ## 운명 굴리기에서 나온 것들. [스탯, 눈]
 
 var stole := 0.0 ## 영대: 숙련의 이 비율만큼 근력이 늘어난다. Riche가 채운다.
 var shift := {} ## 스탯 -> 지식과 펜던트, 보스 리케의 빼앗기로 달라진 값. Riche가 채운다.
@@ -135,7 +137,7 @@ func total(stat: String) -> float:
 		for part in stat.split("+"):
 			sum += total(part)
 		return sum
-	var value := raw(stat) * (1.0 + agi_more if stat == "agi" else 1.0)
+	var value := raw(stat) * (1.0 + agi_more + agi_tilt if stat == "agi" else 1.0)
 	if diagonal <= 0.0 or _is_sealed(stat):
 		return value * stature
 	return value * stature * (1.0 + diagonal if int(value) % 2 == 0 else 1.0 - diagonal)
@@ -452,4 +454,5 @@ func add_card(card: Dictionary) -> void:
 		bonus[key] += card.gains[key]
 	if card.has("face"):
 		raise(card.stat, card.face)
+		fates.append([card.stat, card.face])
 	cards[card.id] = cards.get(card.id, 0) + 1

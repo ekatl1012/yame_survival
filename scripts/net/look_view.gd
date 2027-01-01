@@ -134,6 +134,7 @@ func _step_body(delta: float, is_seen: bool) -> void:
 	hero.set_ringing(_looks.has("ringing"))
 	_flames.position = _who.position
 	_flames.is_behind = _who.facing != Vector2.UP
+	_flames.costume = hero.costume
 	_flames.show_state(delta, is_seen and _looks.has("judge"), is_seen and _looks.has("slay"), is_seen and _looks.has("advent"))
 	_dye.visible = is_seen and _looks.has("dye")
 	if _dye.visible:
