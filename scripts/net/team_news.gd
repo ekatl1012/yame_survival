@@ -68,13 +68,13 @@ func _on_struck(from: int, args: Array) -> void:
 		player.anastasia.on_ally_struck(foe)
 
 
-## 내가 때린 적을, 원호 사격술을 연 같은 팀에게 알린다.
+## 내가 때린 적을, 원호 사격술이나 준비는 됐나.를 연 같은 팀에게 알린다.
 func tell_hit(enemy: Enemy) -> void:
 	var name := _name_of(enemy)
 	if name.is_empty():
 		return
 	for friend: RemotePlayer in _game.player.friends:
-		if friend.techs.passive("ana_cover") > 0.0:
+		if friend.techs.passive("ana_cover") > 0.0 or friend.techs.passive("jr_ready") > 0.0 and Crews.person(_game.player.hero.skin()) in Jaro.MATES:
 			Party.now.tell("mate_hit", [name], friend.id)
 
 
@@ -84,3 +84,5 @@ func _on_mate_hit(from: int, args: Array) -> void:
 	var foe := _foe_of(args[0])
 	if foe and foe in _game.enemies:
 		_game.player.anastasia.on_ally_hit(foe)
+	if foe and foe in _game.enemies:
+		_game.jaro_skills.on_mate_hit(foe, _coop.others[from].hero.skin())

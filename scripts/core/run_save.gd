@@ -101,7 +101,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"wave": game.wave, "kills": game.kills, "elapsed": game.elapsed,
 		"theme": game._theme, "tree": game._elvenheim.tree, "felled": game._elvenheim.is_felled, "boss_kind": game._boss_kind,
 		"to_spawn": game.to_spawn.duplicate(), "spawn_timer": game._spawn_timer, "spawn_interval": game._spawn_interval,
-		"summoned": game._summoned.duplicate(), "vigil_lot": game.vigil_lot, "split_used": game.split_used, "broken": game.prop_state().broken, "worn": game.prop_state().worn, "place": game._place,
+		"summoned": game._summoned.duplicate(), "vigil_lot": game.vigil_lot, "slain": game.slain.duplicate(), "split_used": game.split_used, "broken": game.prop_state().broken, "worn": game.prop_state().worn, "place": game._place,
 		"cards": game._cards.duplicate(), "stagger_next": game._stagger_next, "offer": game._offer, "xp_rest": game._xp_rest,
 		"orbs": game.orbs._orbs.duplicate(true), "drops": game.drops._drops.duplicate(true),
 		"player": _fighter(player),
@@ -109,7 +109,7 @@ static func capture(game: Game, phase: String) -> Dictionary:
 		"stars": player.techs.opened(), "strike": player.techs.strike, "switches": player.techs.switches,
 		"chosen": player.techs._chosen.keys().map(func(key): return player.techs._chosen[key].id),
 		"tally": game.tally.save(), "rush": game.rush_order.duplicate(true), "intruder": game.intruder, "intruder_wave": game._intruder_wave, "mode": game.mode_state(),
-		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "riche": _state(player.riche), "callisto": _state(player.callisto), "cheonhye": _state(player.cheonhye), "timje": _state(player.timje), "anastasia": _state(player.anastasia), "yongin": _state(player.yongin), "sisya": _state(player.sisya), "eloise": _state(player.eloise), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
+		"office": _state(player.office), "terra": _state(player.terra), "unru": _state(player.unru), "damyeon": _state(player.damyeon), "ruen": _state(player.ruen), "valentina": _state(player.valentina), "pilhyeon": _state(player.pilhyeon), "seolui": _state(player.seolui), "seonghyeon": _state(player.seonghyeon), "jinyeong": _state(player.jinyeong), "yehyeon": _state(player.yehyeon), "mable": _state(player.mable), "sila": _state(player.sila), "riche": _state(player.riche), "callisto": _state(player.callisto), "cheonhye": _state(player.cheonhye), "timje": _state(player.timje), "anastasia": _state(player.anastasia), "yongin": _state(player.yongin), "sisya": _state(player.sisya), "eloise": _state(player.eloise), "shinwoo": _state(player.shinwoo), "jagong": _state(player.jagong), "jaro": _state(player.jaro), "remiel": _state(player.remiel), "matthias": _state(player.matthias), "taehyeon": _state(player.taehyeon), "rin": _state(player.rin), "rei": _state(player.rei), "werna": _state(player.werna), "ceres": _state(player.ceres), "luna": _state(player.luna), "sienaid": _state(player.sienaid), "siren": _state(player.siren), "vector": _state(player.vector), "dabi": _state(player.dabi), "favor": _state(player.favor),
 		"allies": game.summons.map(func(ally): return {"kind": ally.kind, "state": _fighter(ally)}),
 		"blessed": game.summons.find(player.terra.blessed),
 		"enemies": [],
@@ -153,6 +153,7 @@ static func restore(game: Game, data: Dictionary) -> void:
 	game.wave = data.wave
 	game.kills = data.kills
 	game.elapsed = data.elapsed
+	game.slain = Array(data.get("slain", [])).filter(func(kind): return kind in Feats.WRATH)
 	game._theme = data.theme
 	game._elvenheim.tree = data.get("tree", Vector2.INF)
 	game._elvenheim.is_felled = data.get("felled", false)
@@ -197,6 +198,9 @@ static func restore(game: Game, data: Dictionary) -> void:
 	_apply(player.yongin, data.get("yongin", {}))
 	_apply(player.sisya, data.get("sisya", {}))
 	_apply(player.eloise, data.get("eloise", {}))
+	_apply(player.shinwoo, data.get("shinwoo", {}))
+	_apply(player.jagong, data.get("jagong", {}))
+	_apply(player.jaro, data.get("jaro", {}))
 	_apply(player.remiel, data.get("remiel", {}))
 	_apply(player.matthias, data.get("matthias", {}))
 	_apply(player.taehyeon, data.get("taehyeon", {}))

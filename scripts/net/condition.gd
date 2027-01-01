@@ -17,15 +17,15 @@ const TOLD_TIMES: Array[String] = ["boss_trapped_left", "charmed_left", "rei:exp
 const TOLD_VALUES: Array[String] = ["crescendo", "radiance", "rei:exposed_hits", "rei:cut", "werna:resist", "sila:resist", "siren:despair"]
 
 ## 맞았을 때에만 따라오는 것들. 그 사람이 피했으면 함께 사라진다.
-const AFTER: Array[String] = ["dash", "add_bleed", "add_radiance", "add_crescendo", "add_nerve", "lose_mp", "stain", "drench", "trap", "cage", "rei_suffer", "rei_expose", "rei_block", "mable_wound", "timje_shock", "ana_expose", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle"]
+const AFTER: Array[String] = ["dash", "add_bleed", "add_radiance", "add_crescendo", "add_nerve", "lose_mp", "stain", "drench", "trap", "cage", "rei_suffer", "rei_expose", "rei_block", "mable_wound", "timje_shock", "ana_expose", "jg_mark", "jg_shut", "jr_prey", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle"]
 const BLOWS: Array[String] = ["take_damage", "seep"]
 ## 테크의 객체에 있는 함수. 이름 -> [객체, 함수]
 const INNER := {
 	"rei_suffer": ["rei", "suffer"], "rei_expose": ["rei", "expose"], "rei_block": ["rei", "block"], "rei_clear": ["rei", "clear"],
-	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"], "timje_shock": ["timje", "shock"], "ana_expose": ["anastasia", "expose"],
+	"rei_struck": ["rei", "on_struck_back"], "mable_wound": ["mable", "wound"], "timje_shock": ["timje", "shock"], "ana_expose": ["anastasia", "expose"], "jg_mark": ["jagong", "mark"], "jg_shut": ["jagong", "shut"], "jr_prey": ["jaro_prey", "mark"],
 	"siren_despair": ["siren", "add_despair"], "siren_weaken": ["siren", "weaken"], "siren_lull": ["siren", "lull"], "siren_sink": ["siren", "sink_down"], "siren_pin": ["siren", "pin"], "siren_grieve": ["siren", "grieve"],
 	"riche_rob": ["riche", "rob"], "riche_lock": ["riche", "lock"], "riche_shuffle": ["riche", "shuffle"], "riche_bait": ["riche", "drop_bait"], "riche_litter": ["riche", "litter"], "riche_pick": ["riche", "pick_up"], "riche_gather": ["riche", "gather"], "ward": ["werna", "wards"], "sila_ward": ["sila", "wards"], "sila_shelter": ["sila", "shelter"],
-	"bond_wool": ["bond", "take_wool"], "bond_aid": ["bond", "take_aid"], "bond_bless": ["bond", "take_bless"], "bond_domain": ["bond", "take_domain"],
+	"bond_wool": ["bond", "take_wool"], "bond_aid": ["bond", "take_aid"], "bond_bless": ["bond", "take_bless"], "bond_domain": ["bond", "take_domain"], "bond_together": ["bond", "take_together"], "bond_command": ["bond", "take_command"], "bond_escort": ["bond", "take_escort"], "bond_parry": ["bond", "take_parry"],
 	"bond_over": ["bond", "take_over"], "bond_share": ["bond", "take_share"],
 }
 

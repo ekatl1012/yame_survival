@@ -5,9 +5,9 @@ extends RefCounted
 ## 여러 사람이 같은 것을 걸었으면 가장 센 것 하나만 남긴다. 경쟁전의 다른 팀에게는 보내지도 받지도 않는다.
 
 const TICK := 0.15 ## 달라진 것을 모아 보내는 간격(초)
-const FLAGS: Array[String] = ["bleed", "burn", "burst", "sink", "slime", "wet", "exposed", "scar", "rust", "foretold", "watched", "panic", "collapse", "weak", "hushed", "blocked", "no_boost", "chaos", "swan", "sea", "unheal", "tj_frail", "ana_frail", "sis_mark", "sis_gulp"] ## 걸려 있는지만 알린다. 양과 남은 시간은 보내지 않는다.
-const COUNTS: Array[String] = ["bind", "fear", "evil", "crescendo", "decrescendo", "scorch", "crumble"] ## 쌓인 수까지 알린다.
-const HEAD := 6 ## 몹 하나의 번호(2)와 걸린 것의 표(4). 뒤에 COUNTS가 표에 있는 만큼 1바이트씩 붙는다.
+const FLAGS: Array[String] = ["bleed", "burn", "burst", "sink", "slime", "wet", "exposed", "scar", "rust", "foretold", "watched", "panic", "collapse", "weak", "hushed", "blocked", "no_boost", "chaos", "swan", "sea", "unheal", "tj_frail", "ana_frail", "sis_mark", "sis_gulp", "jg_slow", "jr_slow"] ## 걸려 있는지만 알린다. 양과 남은 시간은 보내지 않는다.
+const COUNTS: Array[String] = ["bind", "fear", "evil", "crescendo", "decrescendo", "scorch", "crumble", "jg_result"] ## 쌓인 수까지 알린다.
+const HEAD := 10 ## 몹 하나의 번호(2)와 걸린 것의 표(8, 이름은 모두 63개까지). 뒤에 COUNTS가 표에 있는 만큼 1바이트씩 붙는다.
 
 var _coop: Coop
 var _game: Game
@@ -97,7 +97,7 @@ static func pack(id: int, ills: Ills) -> PackedByteArray:
 		if count > 0:
 			bits |= 1 << FLAGS.size() + i
 			data.append(mini(count, 255))
-	data.encode_u32(2, bits)
+	data.encode_s64(2, bits)
 	return data
 
 
@@ -112,7 +112,7 @@ func _on_ills(from: int, args: Array) -> void:
 	var at := 0
 	while at + HEAD <= data.size():
 		var id := data.decode_u16(at)
-		var bits := data.decode_u32(at + 2)
+		var bits := data.decode_s64(at + 2)
 		at += HEAD
 		var counts := {}
 		for i in COUNTS.size():

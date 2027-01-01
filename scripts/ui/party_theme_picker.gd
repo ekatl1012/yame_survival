@@ -23,7 +23,8 @@ func _init(pot: ThemePot) -> void:
 func _ready() -> void:
 	UiKit.cover(self, 0.9)
 	var v := UiKit.centered(self, 14)
-	v.add_child(UiKit.title("다음 테마를 고를까요?" if _pot.is_versus() else "추천만 해도 그 테마의 확률이 %d%% 오릅니다" % int(Balance.LEAN_CHANCE * 100), 36))
+	_hint = UiKit.title("다음 테마를 고를까요?", 36)
+	v.add_child(_hint)
 	var grid := GridContainer.new()
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 12)
@@ -98,6 +99,8 @@ func _refresh() -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line.clip_text = true
 		_people.add_child(line)
+	if not _pot.is_versus(): # 확률은 방장의 것으로 정하므로, 업적의 몫은 방장에게만 보인다.
+		_hint.text = "추천만 해도 그 테마의 확률이 %d%% 오릅니다" % roundi((Waves.lean(_picked) if Party.now.is_host else Balance.LEAN_CHANCE) * 100.0)
 	_pay.disabled = SaveData.yame_dice <= 0
 	_pay.text = "다이스 도로 넣기" if _is_paying else "YAME DICE 1개 내기 (%d개)" % SaveData.yame_dice
 	if Party.now.is_host:

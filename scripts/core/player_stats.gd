@@ -21,6 +21,7 @@ var agi_tilt := 0.0 ## 늦잠 자는 카나리아로 달라지는 민첩의 비�
 var agi_more := 0.0 ## 빨라지는 선율로 늘어나는 민첩의 비율
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
+var crew := 0.0 ## 다인전의 팀 효과(Crews)로 오른 공격력의 비율. Coop이 채운다.
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
 var gear_katana := false ## 시 협회의 일본도를 들었다. 민첩 주사위를 다르게 굴린다.
@@ -34,6 +35,7 @@ var is_mine := false ## 플레이어 자신의 스탯. 시련의 주사위 보�
 var sealed := false ## 흐트러진 동안 true. 근력, 민첩, 숙련에 붙은 효과가 사라진다.
 var always_top := false ## 격분: 모든 피해 주사위가 최댓값으로 나온다.
 var always_most := false ## 필중: Q, E, R 스킬의 피해 주사위가 최댓값으로 나온다. SPACE 공격에는 붙지 않는다.
+var fated := 0.0 ## 다이스 신의 미움을 받는 자: 보스전에서 주사위가 최댓값의 이 비율 아래면 한 번 더 굴려 더한다.
 var throws_twice := false ## 뒈질래: 피해 주사위를 두 번 굴려 높은 쪽을 쓴다.
 var top_strength := false ## 태산 밀기: 근력으로 굴리는 피해 주사위가 최댓값으로 나온다.
 var insists := false ## 안 되면 되게 하라!: 아주 낮게 나온 피해 주사위를 다시 굴리고 값을 더한다.
@@ -55,9 +57,9 @@ var shift := {} ## 스탯 -> 지식과 펜던트, 보스 리케의 빼앗기로 
 var _thrown := Vector2.ZERO ## 허세: 이번에 나온 피해 주사위의 합과, 두 번 굴려 높은 쪽만 썼을 때의 합
 
 
-## 카드로 얻은 값에 장착한 아이템의 합성을 더한 값
+## 카드로 얻은 값에 장착한 아이템의 합성과 팀 효과를 더한 값
 func perk(key: String) -> float:
-	return bonus[key] + fused.get(key, 0.0)
+	return bonus[key] + fused.get(key, 0.0) + (crew if key == "attack" else 0.0)
 
 
 ## 투자한 값과 별로 영구히 오른 값
@@ -123,6 +125,8 @@ func summary() -> Array[String]:
 		"이동속도 +%d%%, MP 회복 +%d%%" % [roundi((move_speed() / Balance.BASE_MOVE_SPEED - 1.0) * 100.0), roundi((mp_gain_mult() - 1.0) * 100.0)],
 	]
 	sealed = was_sealed
+	if crew > 0.0:
+		lines.append("팀 효과 공격력 +%d%%" % roundi(crew * 100.0))
 	return lines
 
 
@@ -245,6 +249,8 @@ func throw_damage(count: int, sides: int, low := 1) -> int:
 					break
 				sum = maxi(sum, _throw(count, sides, low))
 				added += top * Balance.INSIST_ADD
+	if fated > 0.0 and sum < top * fated:
+		sum += _throw(count, sides, low)
 	var mult := 1.0 + top_bonus if sum > top * 0.9 else 1.0
 	if omen_bonus > 0.0 and sum >= (top + count) / 2.0 * Balance.OMEN_LINE:
 		mult *= 1.0 + omen_bonus

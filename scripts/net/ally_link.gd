@@ -23,6 +23,7 @@ func _init(coop: Coop, game: Game) -> void:
 	coop.listen("ally_pose", _on_pose)
 	coop.listen("dolls", func(from: int, args: Array): game.callisto_skills.on_told(from, args))
 	coop.listen("dragons", func(from: int, args: Array): game.eloise_skills.on_told(from, args))
+	coop.listen("sw_thorn", func(from: int, args: Array): game.shinwoo_skills.on_thorn(from, args))
 	coop.listen("chh_news", func(from: int, args: Array): game.cheonhye_skills.on_told(from, args))
 	coop.listen("ally_suffer", _on_suffer)
 

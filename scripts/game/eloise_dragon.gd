@@ -80,6 +80,23 @@ func mouth() -> Vector2:
 func _process(delta: float) -> void:
 	if _player.dead or dead:
 		return
+	var from := position
+	_step(delta)
+	hero.modulate = sprite.modulate
+	Vigil.dress(hero, sprite, sado_apart(kind, turn), position != from, delta)
+
+
+## 사도끼리, 그리고 주인과 겹치지 않게 벌려 그리는 거리. 실제로 있는 자리는 그대로이다.
+static func sado_apart(look: String, place: int) -> Vector2:
+	return Vector2(0, 36) if look == "drake" else Vector2(signf(SPOTS[place % SPOTS.size()].x) * 20.0, 0)
+
+
+## 공격이 닿은 뒤의 장면인지
+static func has_landed(frame: int) -> bool:
+	return frame >= LAND and frame < COLUMNS
+
+
+func _step(delta: float) -> void:
 	var most := maxf(_player.stats.max_hp() * Balance.EL_DRAGONET.hp, 1.0) # 내 최대 체력이 달라지면 비율을 지키며 따라간다.
 	hp *= most / max_hp
 	max_hp = most
@@ -113,6 +130,8 @@ func _step_act(delta: float) -> void:
 		if not is_instance_valid(_foe) or _foe not in _enemies:
 			_foe = _nearest()
 		if _foe:
+			if hero.lent():
+				hero.strike()
 			struck.emit(self, _foe)
 	if _act >= WINDS[kind] + 0.4:
 		_act = -1.0
@@ -124,7 +143,9 @@ func _fly(delta: float) -> bool:
 	if is_drake():
 		goal += Vector2(-58.0 if _player.facing.x >= 0.0 else 58.0, -8.0)
 	else:
-		goal += SPOTS[turn % SPOTS.size()] + Vector2(sin(_time * 1.3 + turn * 2.0) * 7.0, cos(_time * 1.7 + turn) * 4.0)
+		goal += SPOTS[turn % SPOTS.size()]
+		if hero.lent().is_empty(): # 사도는 땅에 서므로 떠다니지 않는다.
+			goal += Vector2(sin(_time * 1.3 + turn * 2.0) * 7.0, cos(_time * 1.7 + turn) * 4.0)
 	var gap := position.distance_to(goal)
 	if gap > Balance.EL_FAR:
 		position = goal
@@ -194,11 +215,13 @@ func leave() -> void:
 ## 머리 위의 체력. 드레이크는 남은 시간을 보인다.
 func _draw() -> void:
 	var ratio := _player.eloise.drake_left / Balance.EL_DRAKE.time if is_drake() else hp / max_hp
-	draw_bar(self, kind, ratio, Eloise.LIGHT if is_drake() else UiKit.HP, shield / max_hp)
+	draw_bar(self, kind, ratio, Eloise.LIGHT if is_drake() else UiKit.HP, shield / max_hp, sado_apart(kind, turn) + Vector2(0, Vigil.BAR) if hero.lent() else Vector2.ZERO)
 
 
-static func draw_bar(on: CanvasItem, look: String, ratio: float, color: Color, cover := 0.0) -> void:
+static func draw_bar(on: CanvasItem, look: String, ratio: float, color: Color, cover := 0.0, sado := Vector2.ZERO) -> void:
 	var at := Vector2(-9, -44) if look == "dragonet" else Vector2(-20, -112)
+	if sado != Vector2.ZERO:
+		at = sado + Vector2(at.x, 0)
 	var wide := -at.x * 2.0
 	on.draw_rect(Rect2(at, Vector2(wide, 3)), UiKit.NIGHT)
 	on.draw_rect(Rect2(at + Vector2.ONE, Vector2(ceilf((wide - 2.0) * clampf(ratio, 0.0, 1.0)), 1)), color)

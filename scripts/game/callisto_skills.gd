@@ -184,10 +184,20 @@ func _share(delta: float) -> void:
 	for id: int in _guests:
 		var kept: Dictionary = _guests[id]
 		for doll: Sprite2D in kept.dolls.values():
-			doll.position = doll.position.lerp(doll.get_meta("goal"), minf(delta * 14.0, 1.0))
+			var goal: Vector2 = doll.get_meta("goal")
+			doll.position = doll.position.lerp(goal, minf(delta * 14.0, 1.0))
+			Vigil.dress(doll.get_meta("sado"), doll, Vector2.ZERO, doll.position.distance_to(goal) > 1.5, delta)
 		if kept.art:
 			kept.time += delta
 			kept.art.frame = _art_frame(kept.time)
+
+
+## 그 사람의 인형의 겉모습마다 [사도를 정할 이름, HeroSprite] (Vigil). 주인이 붙인 번호를 써서 모두에게 같게 보인다.
+func looks(id: int, is_mine: bool) -> Array:
+	if is_mine:
+		return dolls().map(func(doll): return ["doll%d" % doll.get_instance_id(), doll.hero])
+	var theirs: Dictionary = _guests.get(id, {}).get("dolls", {})
+	return theirs.keys().map(func(number): return ["doll%d" % number, theirs[number].get_meta("sado")])
 
 
 ## 다른 사람이 알려 온 인형과 미술품
@@ -203,10 +213,17 @@ func on_told(from: int, args: Array) -> void:
 			doll = Sprite2D.new()
 			CallistoDoll.dress(doll, row[1])
 			doll.position = row[2]
+			var sado := HeroSprite.new()
+			sado.visible = false
+			doll.add_child(sado)
+			doll.set_meta("sado", sado)
 			kept.dolls[row[0]] = doll
 			_game._actors.add_child(doll)
 		doll.set_meta("goal", row[2])
-		doll.frame = clampi(row[3], 0, doll.hframes - 1)
+		var frame := clampi(row[3], 0, doll.hframes - 1)
+		if doll.get_meta("sado").lent() and CallistoDoll.is_striking(frame) and not CallistoDoll.is_striking(doll.frame):
+			doll.get_meta("sado").strike()
+		doll.frame = frame
 		doll.flip_h = row[4]
 	for id: int in kept.dolls.keys():
 		if not here.has(id):

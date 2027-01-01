@@ -65,6 +65,8 @@ const LIST: Array[Dictionary] = [
 	{"id": "courage", "name": "용기의 시련", "theme": "taedok", "bosses": "yongin", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "yj_courage", "amount": 1.0, "max": 25.0, "text": "내 체력이 50%% 이하일 때\n주는 피해 +%s%%"},
 	{"id": "gluttony", "name": "악식의 시련", "theme": "garden", "bosses": "sisya", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "again", "amount": 1.0, "max": 15.0, "text": "Q, E, R 쿨타임이\n바로 돌아올 확률 +%s%%"},
 	{"id": "melody", "name": "선율의 시련", "theme": "garden", "bosses": "eloise", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "allied", "amount": 0.25, "max": 5.0, "text": "아군 하나마다\n주는 피해 +%s%%"},
+	{"id": "faith", "name": "신념의 시련", "theme": "taedok", "bosses": "shinwoo", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "sw_faith", "amount": 1.0, "max": 25.0, "text": "체력을 잃은 만큼\n주는 피해 최대 +%s%%"},
+	{"id": "humanity", "name": "인(仁)의 시련", "theme": "china", "bosses": "jaro+jagong", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "jr_humanity", "amount": 0.1, "max": 2.5, "text": "숙련 10마다\n스킬 피해 +%s%%"},
 	{"id": "family", "name": "가족의 시련", "theme": "tsa", "bosses": "remiel", "boss": {"hp": 2.8, "damage": 1.8, "tempo": 0.7, "interval": 0.6, "hurry": 1.3, "chain": 2}, "gain": "pace", "amount": 1.0, "max": 20.0, "text": "이동속도\n+%s%%"},
 ]
 

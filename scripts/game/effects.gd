@@ -13,6 +13,8 @@ const NUMBER_TIME := 0.6
 ## 스킬마다 따로 그린 연출: [장면 수, 걸리는 시간(초)]. 그림은 assets/effects에 있고 오른쪽을 본다.
 const BEHIND := -3 ## 캐릭터보다 아래, 바닥의 장식보다 위
 const SHEETS := {
+	"jr_zon": [8, 0.3], "jr_trail": [7, 0.32], "jr_sunbo": [8, 0.3], "jr_pyo": [10, 0.42], "jr_chuk": [9, 0.38], "jr_guard": [7, 0.3], "jr_howi": [9, 0.38], "jr_stance": [15, 1.5], "jr_cut": [7, 0.26], "jr_nun": [10, 0.45], "jr_unhae": [11, 0.55], "jr_cloud": [16, 1.4], "jr_hit": [6, 0.24], "jr_myo": [7, 0.28], "jr_burst": [7, 0.3],
+	"jg_command": [8, 0.34], "jg_quick": [8, 0.3], "jg_read": [9, 0.4], "jg_plan": [14, 0.85], "jg_plan_burst": [9, 0.5], "jg_star": [18, 1.15], "jg_beam": [8, 0.45], "jg_thread": [7, 0.35], "jg_hush": [11, 0.55], "jg_scan": [12, 0.6], "jg_hit": [7, 0.28], "jg_order": [14, 0.8], "jg_seal": [10, 0.7], "jg_cell": [8, 0.42], "jg_w_command": [12, 0.8], "jg_w_quick": [12, 0.8], "jg_w_plan": [12, 0.8], "jg_w_star": [12, 0.8], "jg_w_hush": [12, 0.8], "jg_w_oh": [12, 0.8], "jg_w_read": [12, 0.8], 
 	"step": [6, 0.32], "whack": [6, 0.28], "whip": [7, 0.36], "clock": [9, 0.45], "cloud": [6, 0.26], "gold": [6, 0.28],
 	"breath": [7, 0.36], "danji": [10, 0.75], "mud": [7, 0.4], "grasp": [8, 0.45], "bond": [8, 0.45],
 	"ground": [7, 0.45], "barrage": [8, 0.4], "harpoon": [5, 0.38], "curtain": [10, 0.7], "cloudcut": [9, 0.55], "crossing": [4, 0.4],
@@ -63,6 +65,7 @@ const SHEETS := {
 	"yj_sword": [7, 0.3], "yj_thunder": [7, 0.34], "yj_breath": [9, 0.5], "yj_zero": [9, 0.6], "yj_iai": [8, 0.4], "yj_ember": [6, 0.6], "yj_ice": [8, 0.5], "yj_hit": [6, 0.26],
 	"sis_cut": [6, 0.2], "sis_cut2": [6, 0.2], "sis_cross": [6, 0.24], "sis_hit": [6, 0.24], "sis_melody": [8, 0.5], "sis_spit": [8, 0.4], "sis_prelude": [6, 0.24], "sis_lunch": [6, 0.24], "sis_requiem": [6, 0.24],
 	"el_bolt": [6, 0.26], "el_over": [8, 0.4], "el_form": [8, 0.5], "el_again": [10, 0.75], "el_fall": [9, 0.5], "el_maze": [8, 0.36], "el_weave": [10, 0.6], "el_shot": [4, 0.3], "el_shot2": [4, 0.3], "el_petal": [5, 0.3], "el_gem": [5, 0.3], "el_boom": [9, 0.55], "el_heal": [8, 0.5], "el_guard": [8, 0.5], "el_beam": [7, 0.4], "el_echo": [8, 0.45], "el_dust": [8, 0.6],
+	"sw_band": [8, 0.44], "sw_band2": [8, 0.5], "sw_pierce": [6, 0.24], "sw_cleave": [7, 0.3], "sw_rend": [7, 0.32], "sw_space": [9, 0.5], "sw_mace": [7, 0.42], "sw_one": [8, 0.42], "sw_two": [9, 0.5], "sw_three": [10, 0.62], "sw_gather": [8, 0.5], "sw_flash": [4, 0.12], "sw_shots": [6, 0.24], "sw_burst": [4, 0.12], "sw_charge": [12, 1.5], "sw_hole": [7, 0.34], "sw_sun": [9, 0.7], "sw_thorn": [8, 0.5], "sw_thorn_wrap": [6, 0.6], "sw_bloom": [10, 0.8], "sw_release": [6, 0.3], "sw_boom": [6, 0.28], "sw_match": [8, 0.55],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -548,6 +551,15 @@ func _draw_ills(enemy: Enemy) -> void:
 		icons.append(Timje.FRAIL_ICON)
 	if ills.sis_mark + team.sis_mark > 0.0:
 		icons.append(Sisya.MARK_ICON)
+	var results := maxi(ills.jg_result, team.jg_result)
+	if results > 0:
+		icons.append(Jagong.RESULT_ICON)
+	elif ills.jg_gauge > 0:
+		icons.append(Jagong.GAUGE_ICON)
+	if ills.jr_swift > 0:
+		icons.append(Jaro.SWIFT_ICON)
+	if ills.jr_break > 0:
+		icons.append(Jaro.BREAK_ICON)
 	if ills.ana_frail + team.ana_frail > 0.0:
 		icons.append(Anastasia.FRAIL_ICON)
 	if ills.crumble + team.crumble > 0:

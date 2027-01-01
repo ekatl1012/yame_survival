@@ -23,6 +23,7 @@ var is_blooming := false
 var is_full := true ## 망월이면 true, 삭월이면 false
 var worst: Enemy ## 가장 악한 자
 var heaven_stack := 0 ## 천이성도 아이템: 회피할 때마다 반격이 곱해진다.
+var cheonyi := 0 ## 천이성: 회피할 때마다 쌓이고, 맞으면 줄어든다.
 var ambush := 0 ## 퀴네에 아이템: 은신 중에 회피한 횟수
 var glance := "" ## 마지막으로 회피한 공격의 모양
 var mastered: Array[String] = []
@@ -93,6 +94,7 @@ func finish_wave() -> void:
 	hidden_left = 0.0
 	_is_lifted = false
 	heaven_stack = 0
+	cheonyi = 0
 	ambush = 0
 
 
@@ -120,13 +122,16 @@ func on_evade(attacker: Enemy, shape: String) -> void:
 		countered.emit(attacker)
 
 
-## 천이성도와 퀴네에 아이템: 같은 이름의 별을 열었다면 회피가 쌓인다.
+## 천이성, 그리고 같은 이름의 별을 연 천이성도와 퀴네에 아이템: 회피가 쌓인다.
 func _stack() -> void:
 	if _stack_wait > 0.0:
 		return
 	_stack_wait = Balance.STACK_WAIT
 	if has_true_heaven():
 		heaven_stack = mini(heaven_stack + 1, Balance.HEAVEN_STACKS)
+	if _p.passive("cheonyi") > 0.0 and cheonyi < Balance.CHEONYI_MAX:
+		cheonyi += 1
+		_p.stats.add_boost("agi", Balance.CHEONYI_AGI)
 	if has_true_kynee() and hidden_left > 0.0:
 		hidden_left += Balance.AMBUSH_HIDE
 		ambush = mini(ambush + 1, Balance.AMBUSH_STACKS)
@@ -142,6 +147,14 @@ func has_true_kynee() -> bool:
 
 func on_hurt() -> void:
 	heaven_stack = 0
+	if cheonyi > 0:
+		cheonyi -= 1
+		_p.stats.add_boost("agi", -Balance.CHEONYI_AGI)
+
+
+## 천이성으로 늘어나는 SPACE 스킬 피해의 비율
+func space_power() -> float:
+	return cheonyi * Balance.CHEONYI_SPACE if _p.passive("cheonyi") > 0.0 else 0.0
 
 
 ## 반격에 곱하는 값

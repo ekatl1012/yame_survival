@@ -15,8 +15,8 @@ const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지
 const JUMP := 120.0
 const WARN_LATE := 0.4 ## 늦게 온 예고를 이만큼까지 당겨 떨어뜨린다(초).
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
-const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "timje_shock", "ana_expose", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "riche_gather", "ward", "sila_ward", "sila_shelter"]
-const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
+const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "timje_shock", "ana_expose", "jg_mark", "jg_shut", "jr_prey", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "riche_gather", "ward", "sila_ward", "sila_shelter"]
+const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_together", "bond_escort", "bond_parry", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "span", "wave", "shatter", "slash", "number", "echo", "launch", "spill_dice"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
 
@@ -685,9 +685,11 @@ func _on_risen(from: int) -> void:
 func step(delta: float) -> void:
 	_game.player.is_mourning = others.values().any(func(other): return other.dead and not Party.now.are_foes(Party.now.me(), other.id))
 	_game.player.friends.assign(standing().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)))
+	var skins := others.values().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)).map(func(other): return other.hero.skin())
+	_game.player.stats.crew = Crews.power(_game.player.hero.skin(), skins + [_game.player.hero.skin()])
 	_tally_wait -= delta
 	if _tally_wait <= 0.0:
-		Feats.meet(_game.player.hero.skin(), others.values().filter(func(other): return not Party.now.are_foes(Party.now.me(), other.id)).map(func(other): return other.hero.skin()))
+		Feats.meet(_game.player.hero.skin(), skins)
 		_tally_wait += TALLY_TICK
 		tell_tally()
 	_state_wait -= delta
@@ -1242,6 +1244,8 @@ func take(from: int, kind: String, args: Array) -> void:
 
 ## 같은 팀이 준 회복이나 보호막인지
 func _is_kindness(from: int, args: Array) -> bool:
+	if args[0] == "bond_command": # 자공의 지휘는 묶음 하나로 오고, 값은 받는 쪽이 걸러 읽는다.
+		return others.has(from) and not Party.now.are_foes(from, Party.now.me()) and args[1].size() == 1 and args[1][0] is Dictionary
 	return args[0] in KIND and others.has(from) and not Party.now.are_foes(from, Party.now.me()) \
 			and args[1].all(func(value): return value is float and is_finite(value) and value >= 0.0)
 

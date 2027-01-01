@@ -39,3 +39,7 @@ func status_icon() -> String:
 ## 체력바 아래에 칸으로 보여줄 것 (찬 칸, 모든 칸). 모든 칸이 0이면 보여주지 않는다.
 func pips() -> Vector2i:
 	return Vector2i.ZERO
+
+
+func pip_color() -> Color:
+	return Color("c81e34")

@@ -80,6 +80,23 @@ const WORN := {
 	"el_wing": "res://assets/sprites/worn_el_wing.png",
 	"el_bag": "res://assets/sprites/worn_el_bag.png",
 	"el_bear": "res://assets/sprites/worn_el_bear.png",
+	"sw_unknown": "res://assets/sprites/worn_sw_unknown.png",
+	"sw_mystery": "res://assets/sprites/worn_sw_mystery.png",
+	"sw_crown": "res://assets/sprites/worn_sw_crown.png",
+	"sw_bracer": "res://assets/sprites/worn_sw_bracer.png",
+	"sw_clown": "res://assets/sprites/worn_sw_clown.png",
+	"sw_scope": "res://assets/sprites/worn_sw_scope.png",
+	"sw_pack": "res://assets/sprites/worn_sw_pack.png",
+	"jg_seongseon": "res://assets/sprites/worn_jg_seongseon.png",
+	"jg_rope": "res://assets/sprites/worn_jg_rope.png",
+	"jg_pauldron": "res://assets/sprites/worn_jg_pauldron.png",
+	"jg_guan": "res://assets/sprites/worn_jg_guan.png",
+	"jg_shoes": "res://assets/sprites/worn_jg_shoes.png",
+	"jr_map_sword": "res://assets/sprites/worn_jr_map_sword.png",
+	"jr_sheath": "res://assets/sprites/worn_jr_sheath.png",
+	"jr_hat": "res://assets/sprites/worn_jr_hat.png",
+	"jr_scarf": "res://assets/sprites/worn_jr_scarf.png",
+	"jr_sash": "res://assets/sprites/worn_jr_sash.png",
 	"remi_sword": "res://assets/sprites/worn_remi_sword.png",
 	"remi_shoes": "res://assets/sprites/worn_remi_shoes.png",
 	"remi_cape": "res://assets/sprites/worn_remi_cape.png",
@@ -332,6 +349,11 @@ var _dye := "" ## 고른 옷 색. 고르지 않았으면 빈 문자열
 var _layers := Node2D.new()
 var _skin := Sprite2D.new()
 var _strike_left := 0.0
+const DAZE_TIME := 0.9 ## 자로가 검을 꽂고 기대기까지(초)
+const DAZE_LOOP := 0.5 ## 눈이 한 바퀴 도는 시간(초)
+const DAZE_FIRST := 12 ## 그때부터 되풀이하는 장면
+var _is_cracked := false
+var _daze_left := 0.0
 var _motion: BossMotion ## 스킨이 자기 스킬을 쓸 때의 동작. 처음 쓸 때 만든다.
 var _aim := "" ## 겨누고 있는 동작의 이름
 var _aim_time := 0.0
@@ -642,6 +664,8 @@ func _perform(data: Dictionary, is_quick: bool) -> void:
 	ready_motion()
 	_moves_left.clear()
 	_motion.flip_h = _skin.flip_h
+	if Skins.base(costume) == Shinwoo.ID: # 마지막에 꺼낸 무기를 들고 걷는다.
+		_motion.rest_move = "" if data.moves[0] == "mace" else "sword"
 	if data.has("hold"):
 		_motion.hold(data.get("down" if _is_down else "up", data.moves[0]) if _is_upright else data.moves[0])
 		return
@@ -721,7 +745,9 @@ func ready_motion() -> void:
 	_motion.loop = pace.get("loop", -1)
 	if OTHER_FORMS.has(costume):
 		_kept = [_motion.texture, load(OTHER_FORMS[costume].moves)]
-	_motion.material = _skin_material(_motion, BossMotion.FOOT)
+	if Skins.base(costume) == Shinwoo.ID:
+		_motion.stalls = Shinwoo.STALLS
+	_motion.material = _skin_material(_motion, _motion.foot)
 	_motion.visible = false
 	add_child(_motion)
 	set_revealed(_is_revealed)
@@ -922,12 +948,30 @@ func _step_motion(delta: float, moving: bool) -> void:
 				_motion.strike(next.move, next.get("plain", false))
 			if not _moves_left.is_empty():
 				_moves_left[0].wait += late
+	if Crews.person(costume) == Jaro.ID:
+		_step_daze(delta, moving)
 	_aim_time += delta
 	if not _aim.is_empty() and not _motion.is_acting():
 		_hold_aim(moving)
 		return
 	_motion.step(delta, moving)
 	_show_motion()
+
+
+## 자로는 흐트러지면 검을 땅에 꽂고 기댄다. 움직이면 다시 들고 걷는다. [ 사복 ]은 그동안 눈이 빙글빙글 돈다.
+func _step_daze(delta: float, moving: bool) -> void:
+	var is_dazed := _motion.move_name() == "daze"
+	if not _is_cracked or moving:
+		if is_dazed:
+			_motion.stop()
+		return
+	_daze_left -= delta
+	if not is_dazed and not _motion.is_acting():
+		_daze_left = DAZE_TIME
+		_motion.play("daze", DAZE_TIME)
+	elif is_dazed and _daze_left <= 0.0:
+		_daze_left = DAZE_LOOP
+		_motion.play("daze", DAZE_LOOP, DAZE_FIRST)
 
 
 ## 오래 겨눌수록 활이 더 휘고 시위가 길게 당겨진다. 끝까지 당기면 팔이 떨린다.
@@ -1062,6 +1106,7 @@ func set_gray() -> void:
 
 ## 흐트러졌을 때 몸에 노란 균열을 보여준다.
 func set_cracked(on: bool) -> void:
+	_is_cracked = on
 	_sprites.cracks.visible = on
 	for s: Sprite2D in [_skin, _motion]:
 		if s and s.material and not costume.is_empty():

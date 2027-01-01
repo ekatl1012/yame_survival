@@ -15,6 +15,24 @@ func take_bless(time: float) -> void:
 	_pass("bond_bless", time)
 
 
+func take_together(time: float) -> void:
+	_pass("bond_together", time)
+
+
+func take_command(order: Dictionary) -> void:
+	if not _p.dead:
+		(_p as RemotePlayer)._pass("bond_command", [order])
+
+
+func take_escort(time: float, by: float) -> void:
+	if not _p.dead:
+		(_p as RemotePlayer)._pass("bond_escort", [time, by])
+
+
+func take_parry(by: float) -> void:
+	_pass("bond_parry", by)
+
+
 func take_domain(time: float) -> void:
 	_pass("bond_domain", time)
 

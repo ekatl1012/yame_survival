@@ -52,6 +52,17 @@ const COUNTERS := {
 	"sila_charge": ["기", preload("res://assets/ui/count_sila_charge.png")],
 	"tj_charge": ["팀제ㅡ기", preload("res://assets/ui/count_tj_charge.png")],
 	"tj_shard": ["불반의 파편", preload("res://assets/ui/count_tj_shard.png")],
+	"jg_order": ["지휘를 받은 시간", preload("res://assets/ui/count_jg_order.png")],
+	"jg_gauge": ["기량 분석", preload("res://assets/ui/count_jg_gauge.png")],
+	"jr_prey": ["주살", preload("res://assets/ui/count_jr_prey.png")],
+	"jg_breath": ["호흡", preload("res://assets/ui/count_jg_breath.png")],
+	"jr_myo": ["각력 [묘]", preload("res://assets/ui/count_jr_myo.png")],
+	"jr_map": ["천구성도", preload("res://assets/ui/count_jr_map.png")],
+	"jr_hound": ["천구성ㅡ남은 횟수", preload("res://assets/ui/count_jr_hound.png")],
+	"sw_chaos": ["한신우ㅡ혼돈", preload("res://assets/ui/count_sw_chaos.png")],
+	"sw_one": ["일검의 버프", preload("res://assets/ui/count_sw_one.png")],
+	"sw_two": ["이검의 버프", preload("res://assets/ui/count_sw_two.png")],
+	"sw_three": ["삼검의 버프", preload("res://assets/ui/count_sw_three.png")],
 	"sis_score": ["악성되어 가는 악보", preload("res://assets/ui/count_sis_score.png")],
 	"sis_tea": ["사시단청호", preload("res://assets/ui/count_sis_tea.png")],
 	"sis_prelude": ["빨라지는 선율", preload("res://assets/ui/count_sis_melody.png")],
@@ -91,6 +102,7 @@ const COUNTERS := {
 	"moon": ["월광", preload("res://assets/ui/count_moon.png")],
 	"light": ["성광", preload("res://assets/ui/count_light.png")],
 	"reaper": ["공운루ㅡ영혼", preload("res://assets/ui/count_reaper.png")],
+	"cheonyi": ["천이성", preload("res://assets/ui/count_cheonyi.png")],
 	"heaven_stack": ["천이성도", preload("res://assets/ui/item_heaven_blade.png")],
 	"ambush": ["퀴네에", preload("res://assets/ui/item_kynee_eye.png")],
 	"story": ["이야기", preload("res://assets/ui/count_story.png")],
@@ -551,6 +563,14 @@ func _is_counted(id: String) -> bool:
 		return p.bond.power() > 0.0
 	if id == "bond_guard":
 		return p.bond.guard() > 0.0
+	if id == "jg_gauge":
+		return p.jagong.gauge > 0 or p.jagong.frail_left > 0.0
+	if id == "jr_prey":
+		return p.jaro_prey.marks > 0
+	if id == "jg_order":
+		return p.jagong.order_left() > 0.0
+	if id in ["sw_one", "sw_two", "sw_three"]:
+		return p.shinwoo.buff == id and p.shinwoo.buff_left > 0.0
 	return p.techs.passive(id) > 0.0 or p.inventory.effect(id) > 0.0 or id == "do_call" and p.sienaid.is_out() or id in ["ric_pendant", "tj_charge", "tj_shard", "sis_prelude"] and p.techs.has(id) or id == "plate" and p.inventory.effect("unbreakable") > 0.0
 
 
@@ -572,6 +592,15 @@ func _count(id: String) -> String:
 		"sila_burst": return str(_game.player.sila.resist)
 		"tj_charge": return str(_game.player.timje.charge)
 		"tj_shard": return "켜짐" if _game.player.timje.is_on else "-"
+		"jg_order": return str(ceili(_game.player.jagong.order_left()))
+		"jg_gauge": return str(ceili(_game.player.jagong.frail_left)) + "초" if _game.player.jagong.frail_left > 0.0 else str(_game.player.jagong.gauge)
+		"jr_prey": return "%d/%d" % [_game.player.jaro_prey.marks, Balance.JRBOSS_PREY]
+		"jg_breath": return str(_game.player.jagong.breath)
+		"jr_myo": return str(_game.player.jaro.force)
+		"jr_map": return str(_game.player.jaro.map)
+		"jr_hound": return str(Balance.JR_HOUND_USES - _game.player.jaro.hunt_uses) + ("  준비" if _game.player.jaro.is_hunting else "")
+		"sw_chaos": return str(_game.player.shinwoo.chaos)
+		"sw_one", "sw_two", "sw_three": return str(ceili(_game.player.shinwoo.buff_left))
 		"sis_score": return str(_game.player.sisya.score)
 		"sis_tea": return str(_game.player.sisya.tea)
 		"sis_prelude": return "광란 %d초" % ceili(_game.player.sisya.frenzy_left) if _game.player.sisya.frenzy_left > 0.0 else str(_game.player.sisya.melody)
@@ -600,6 +629,7 @@ func _count(id: String) -> String:
 		"moon": return str(terra.moon)
 		"reaper": return str(_game.player.unru.souls)
 		"mat_grudge": return str(_game.player.mat_gear.ledger)
+		"cheonyi": return str(_game.player.unru.cheonyi)
 		"heaven_stack": return "x%.1f" % _game.player.unru.counter_power()
 		"ambush": return "x%d" % int(pow(2.0, _game.player.unru.ambush))
 		"bloom_ego": return _game.player.unru.moon_text()

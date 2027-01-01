@@ -8,6 +8,7 @@ const COLUMNS := 16
 const WIND := 7 ## 준비하는 장면의 수
 const HIT := 6 ## 휘두르는 장면의 수. 나머지는 거두는 장면
 const HIT_STEP := 0.042 ## 휘두르는 장면 하나의 시간(초)
+const HIT_AT := 2 ## 휘두르는 장면 가운데 무기가 닿는 장면
 const HOLD := 0.1 ## 휘두른 자세로 멈춰 있는 시간(초)
 const REST_STEP := 0.055
 const LOOP_KEEP := 0.3 ## hold()를 다시 부르지 않아도 되풀이를 이어 가는 시간(초). 불줄기의 박자보다 길어야 한다.
@@ -15,9 +16,11 @@ const DRAW_PART := 0.45 ## 예고의 이만큼 안에 무기를 꺼내고, 남�
 const DRAW_FRAMES := 4
 const WALK_FRAMES := 6
 const WALK_STEP := 0.085
+const STROLL := {"jagong": 0.13, "jaro": 0.13} ## 천천히 걷는 그림의 걷는 장면 하나의 시간(초)
 const BREATH_FRAMES := 8
 const BREATH_STEP := 0.16
 const FOOT := 20.0 ## 그림의 바닥에서 발까지의 도트 수
+const LOW := {"shinwoo": 30.0, "jagong": 16.0, "jaro": 27.0} ## 무기가 발보다 더 아래로 내려오는 그림
 
 ## 그림마다 위에서부터 들어 있는 동작의 이름. 마지막 줄(걷기와 서기)은 적지 않는다.
 const ROWS := {
@@ -61,6 +64,9 @@ const ROWS := {
 	"yongin": ["slash", "slash2", "axe", "stiletto", "bastard", "maul", "rapier", "greatsword", "chain", "cone", "scythe", "thunder", "breath", "zero", "dash", "iai", "daze"],
 	"sisya": ["cut", "cut2", "cross", "prelude", "lunch", "requiem"],
 	"eloise": ["shot", "over", "form", "merge", "fall", "maze", "weave"],
+	"shinwoo": ["pierce", "cleave", "rend", "space", "mace", "draw", "shots", "burst", "hole", "thorn", "one", "two", "three", "daze", "sword"],
+	"jagong": ["ji", "quick", "plan", "star", "hush", "oh", "read", "daze"],
+	"jaro": ["zon", "sunbo", "pyo", "chuk", "howi", "nun", "unhae", "daze"],
 	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
 	"sila": ["hwa", "hyeol", "geom", "gi", "stage"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],
@@ -89,6 +95,9 @@ var hold_time := HOLD
 var rest_step := REST_STEP
 var _held := 0.0 ## 되풀이를 이어 갈 남은 시간(초)
 var loop := -1 ## 누르고 있는 동안 되풀이할 첫 장면. 음수면 마지막 장면에서 멈춘다.
+var foot := FOOT
+var walk_step := WALK_STEP
+var stalls := {} ## 닿는 장면에서 더 멈춰 있는 시간(초). 무겁게 휘두르는 동작에 쓴다.
 var rest_move := "" ## 마지막 줄 대신 걷고 서는 데 쓰는 줄. 비어 있으면 마지막 줄
 
 var _stage := Stage.NONE
@@ -106,6 +115,8 @@ func _init(sheet: Texture2D, names: Array) -> void:
 	hframes = COLUMNS
 	vframes = names.size() + 1
 	texture = sheet
+	foot = LOW.get(ROWS.find_key(names), FOOT)
+	walk_step = STROLL.get(ROWS.find_key(names), WALK_STEP)
 	_stand()
 	texture_changed.connect(_stand)
 
@@ -113,7 +124,7 @@ func _init(sheet: Texture2D, names: Array) -> void:
 ## 그림마다 빈 위쪽을 잘라 낸 만큼이 달라서, 그림이 바뀔 때마다 발을 원점에 맞춘다.
 func _stand() -> void:
 	if texture:
-		offset = Vector2(0, FOOT - texture.get_height() / float(vframes) / 2.0)
+		offset = Vector2(0, foot - texture.get_height() / float(vframes) / 2.0)
 
 
 ## 동작을 준비한다. time초 뒤에 land()가 불린다.
@@ -193,10 +204,13 @@ func step(delta: float, is_walking: bool) -> void:
 		Stage.HIT:
 			if loop >= 0 and _held > 0.0 and _time >= HIT * HIT_STEP:
 				_time -= (HIT - loop) * HIT_STEP
-			column = WIND + mini(int(_time / HIT_STEP), HIT - 1)
+			var stall: float = stalls.get(moves[_row], 0.0) if _row >= 0 and _row < moves.size() else 0.0
+			var at := HIT_STEP * (HIT_AT + 0.99)
+			var passed := _time if _time < at else maxf(at, _time - stall)
+			column = WIND + mini(int(passed / HIT_STEP), HIT - 1)
 			if _is_plain:
 				column = WIND - 1 if _time < HIT_STEP else WIND + HIT
-			if _time >= HIT * HIT_STEP + hold_time:
+			if _time >= HIT * HIT_STEP + hold_time + stall:
 				_stage = Stage.REST
 				_time = 0.0
 		Stage.REST:
@@ -208,5 +222,5 @@ func step(delta: float, is_walking: bool) -> void:
 			column = mini(_first + int(part * (COLUMNS - _first)), COLUMNS - 1)
 	if _stage == Stage.NONE:
 		_row = moves.size() if rest_move.is_empty() else moves.find(rest_move)
-		column = int(_idle / WALK_STEP) % WALK_FRAMES if is_walking else WALK_FRAMES + int(_idle / BREATH_STEP) % BREATH_FRAMES
+		column = int(_idle / walk_step) % WALK_FRAMES if is_walking else WALK_FRAMES + int(_idle / BREATH_STEP) % BREATH_FRAMES
 	frame_coords = Vector2i(column, _row)

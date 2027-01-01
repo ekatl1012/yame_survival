@@ -40,6 +40,7 @@ const BOSSES := {
 	"queen": ["res://assets/music/boss_queen.ogg"],
 	"unru": ["res://assets/music/boss_unru.ogg"],
 	"riche": ["res://assets/music/boss_riche.ogg"],
+	"jaro+jagong": ["res://assets/music/boss_jaro.ogg"],
 }
 ## 끝난 뒤 처음이 아니라 이 자리(초)로 돌아가는 노래. 끝나 가는 소리에 처음이 이미 겹쳐 있다.
 const AGAIN := {
@@ -69,6 +70,7 @@ const AGAIN := {
 	"res://assets/music/boss_queen.ogg": 5.0,
 	"res://assets/music/boss_unru.ogg": 5.0,
 	"res://assets/music/boss_riche.ogg": 5.0,
+	"res://assets/music/boss_jaro.ogg": 5.0,
 }
 const PARTS: Array[float] = [0.5, 0.25] ## 보스의 남은 체력(비율)이 이 아래면 다음 노래
 const BACK := 0.05 ## 체력이 다시 차서 이만큼 넘어서면 앞의 노래로 돌아간다.

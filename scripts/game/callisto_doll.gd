@@ -41,6 +41,11 @@ func _init(player: Player, enemies: Array[Enemy], new_kind: String, at: Vector2)
 	add_child(sprite)
 
 
+## 공격하는 장면인지
+static func is_striking(frame: int) -> bool:
+	return frame == WebMob.Pose.SLASH or frame == WebMob.Pose.STAB
+
+
 ## 그 종류의 그림을 입힌다. 다른 사람의 인형을 그릴 때도 쓴다.
 static func dress(to: Sprite2D, look: String) -> void:
 	to.texture = WebMob.SHEETS[look]
@@ -55,6 +60,13 @@ static func dress(to: Sprite2D, look: String) -> void:
 func _process(delta: float) -> void:
 	if _player.dead or dead:
 		return
+	var from := position
+	_step(delta)
+	hero.modulate = sprite.modulate
+	Vigil.dress(hero, sprite, Vector2.ZERO, position != from, delta)
+
+
+func _step(delta: float) -> void:
 	_invincible = maxf(_invincible - delta, 0.0)
 	_wait = maxf(_wait - delta, 0.0)
 	_strike = maxf(_strike - delta, 0.0)
@@ -120,6 +132,8 @@ func _hit(foe: Enemy) -> void:
 	if foe:
 		_face(foe.position.x - position.x)
 		facing = position.direction_to(foe.position)
+	if hero.lent():
+		hero.strike()
 	struck.emit(self, facing)
 
 
@@ -157,6 +171,6 @@ static func fade(thing: CanvasItem) -> void:
 
 ## 머리 위의 체력
 func _draw() -> void:
-	var at := Vector2(-9, -sprite.texture.get_height() - 2)
+	var at := Vector2(-9, Vigil.BAR if hero.lent() else -sprite.texture.get_height() - 2.0)
 	draw_rect(Rect2(at, Vector2(18, 3)), UiKit.NIGHT)
 	draw_rect(Rect2(at + Vector2.ONE, Vector2(ceilf(16.0 * clampf(hp / max_hp, 0.0, 1.0)), 1)), UiKit.HP)

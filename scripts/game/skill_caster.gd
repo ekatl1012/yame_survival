@@ -20,6 +20,9 @@ const LOOKS := {
 	"needle": {"head": Color("e8ffd0"), "tail": Color("5c9c4c"), "tail2": Color("16201a"), "size": 2.0},
 	"bead": {"head": Color("ffffff"), "tail": Color("9aa4b8"), "tail2": Color("3a4054"), "size": 4.0},
 	"sparkle": {"head": Color("ffffff"), "tail": Color("ffe28a"), "tail2": Color("c8902c"), "size": 4.0},
+	"sw_bullet": {"head": Color("ffffff"), "tail": Color("ffc860"), "tail2": Color("3a1a14"), "size": 3.0},
+	"sw_missile": {"head": Color("ffe9c0"), "tail": Color("e0503a"), "tail2": Color("54424a"), "size": 4.0},
+	"jg_wind": {"head": Color("ffd8c8"), "tail": Color("b0161f"), "tail2": Color("5e0a12"), "size": 6.0},
 	"el_breath": {"head": Color("ffffff"), "tail": Color("b9a8f0"), "tail2": Color("4a4ea8"), "size": 5.0},
 	"light": {"head": Color("ffffff"), "tail": Color("ffe08a"), "tail2": Color("e0403c"), "size": 4.0},
 }

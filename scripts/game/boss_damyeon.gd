@@ -57,7 +57,7 @@ const PAGES := {
 	"pilhyeon": ["throw", "투척술"], "seolui": ["sakjal", "작살"], "seonghyeon": ["seong_slam", "이성현ㅡ내려찍기"], "jinyeong": ["jin_crescent", "검기 날리기"], "yehyeon": ["yeh_flame", "멸악의 불꽃"], "yehyeon_butcher": ["yeh_butcher", "광기의 도살"], "yehyeon_myeol": ["yeh_myeol", "멸(滅)"],
 	"taehyeon": ["blood_rain", "혈마법ㅡ창의 비"], "rin": ["girders", "철골 낙하"], "rei": ["quirk_cut", "개성 절단"],
 	"werna": ["firm_bandage", "단단한 붕대"], "ceres": ["fireworks", "불꽃놀이!"],
-	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "yongin": ["yj_thunder", "뇌전"], "sisya": ["sis_requiem", "진혼곡"], "eloise": ["el_fall", "낙화"], "remiel": ["remi_flash", "섬격"],
+	"mable": ["mab_shred", "난도질"], "sila": ["sila_hyeol", "혈전"], "riche": ["ric_sweep", "휩쓸기"], "callisto": ["cal_rib", "간이 늑골"], "cheonhye": ["chh_fleet", "유령 함대"], "timje": ["tj_lance", "선혈의 창"], "anastasia": ["ana_heart", "심장 노리기"], "yongin": ["yj_thunder", "뇌전"], "sisya": ["sis_requiem", "진혼곡"], "eloise": ["el_fall", "낙화"], "shinwoo": ["sw_shots", "세 발의 총성"], "jagong": ["jg_plan", "전략 이행"], "jaro": ["jr_chuk", "척살"], "remiel": ["remi_flash", "섬격"],
 	"luna": ["luna_medusa", "메두사의 눈"],
 	"vector": ["water_prison", "물의 감옥"], "dabi": ["dabi_spread", "번지는 불씨"],
 	"sienaid": ["sie_seal", "신성 구현 - 봉인"], "do": ["do_wave", "전진패도::도[刀] 검기"],
@@ -481,6 +481,31 @@ func _cast_page(page: String) -> void:
 				_after(i * Balance.ELBOSS_FALL_GAP, func():
 					var spot := _player.position
 					_warn_circle(spot, Balance.ELBOSS_FALL_RADIUS, 0.95, 1.2, func(): BossEloise.show_beam(_effects, spot)))
+		"shinwoo": # 세 발의 총성: 발밑을 노리는 작은 원 셋
+			for i in 3:
+				_after(i * 0.3, func():
+					var spot := _player.position
+					_warn_circle(spot, Balance.SWBOSS_SHOT_RADIUS, 0.85, 1.2, func():
+						_effects.span("sw_burst", position + CHEST, spot)
+						_effects.play("sw_shots", spot)))
+		"jagong": # 전략 이행: 바둑판의 칸이 번갈아 두 번 터진다.
+			var cell := Balance.JGBOSS_CELL
+			var corner := _player.position - Vector2.ONE * cell * 1.5
+			for turn in 2:
+				var boxes: Array[Rect2] = []
+				for spot in 9:
+					if spot % 2 == turn:
+						boxes.append(Rect2(corner + Vector2(spot % 3, spot / 3) * cell, Vector2.ONE * cell).grow(-1.0))
+				_after(turn * 1.1, func():
+					_warn(BossJagong._boxes(boxes), 1.0, 1.4, func():
+						for box in boxes:
+							_effects.play("jg_cell", box.get_center())))
+		"jaro": # 척살: 긴 줄이 무대 끝까지 꿰뚫고, 한 박자 뒤 옮겨 간 쪽으로 한 번 더 꿰뚫는다.
+			for i in 2:
+				_after(i * 0.6, func():
+					var start := position
+					var end := _across(start, start.direction_to(_player.position))[1]
+					_warn(DangerShape.line(start, end, Balance.JR_CHUK_HALF), 1.0, 1.7, func(): _show_line("jr_chuk", start + CHEST * 0.5, end + CHEST * 0.5, 196.0, true)))
 		"remiel": # 긴 줄이 나를 가로지르고, 한 박자 뒤 다른 쪽에서 한 번 더 가로지른다.
 			for i in 2:
 				_after(i * 0.45, func():

@@ -1,6 +1,6 @@
 class_name SixthSense
 extends Node2D
-## 용인::조감의 육감: 시야 밖의 적이 있는 쪽을 화면 가장자리에 표시한다. 같은 쪽의 적은 가장 가까운 하나로 묶는다.
+## 용인::조감의 육감과 갈릴레오 갈릴레이의 망원경: 시야 밖의 적이 있는 쪽을 화면 가장자리에 표시한다. 같은 쪽의 적은 가장 가까운 하나로 묶는다.
 
 const SECTORS := 16
 const EDGE := 16.0 ## 화면 끝에서 떨어진 거리
@@ -14,7 +14,7 @@ func _init(game: Game) -> void:
 
 
 func _process(_delta: float) -> void:
-	var is_on := _game.player.passive("yj_sense") > 0.0 and not _game.player.dead
+	var is_on := (_game.player.passive("yj_sense") > 0.0 or _game.player.inventory.effect("sw_scope") > 0.0) and not _game.player.dead
 	if is_on or _drawn:
 		queue_redraw()
 	_drawn = is_on

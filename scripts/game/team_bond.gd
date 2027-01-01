@@ -11,6 +11,8 @@ var wool_left := 0.0 ## 다른 사람의 따스한 양털
 var aid_left := 0.0 ## 다른 사람의 성검의 빛ㅡ아군
 var bless_left := 0.0 ## 다른 사람의 여신의 축복
 var domain_left := 0.0 ## 다른 사람의 감춰진 달의 이면
+var escort_left := 0.0 ## 다른 사람의 초속호위
+var escort_by := 0 ## 그 사람의 번호
 
 var _p: Player
 var _note_wait := 0.0
@@ -25,6 +27,7 @@ func step(delta: float) -> void:
 	aid_left = maxf(aid_left - delta, 0.0)
 	bless_left = maxf(bless_left - delta, 0.0)
 	domain_left = maxf(domain_left - delta, 0.0)
+	escort_left = maxf(escort_left - delta, 0.0)
 	_note_wait = maxf(_note_wait - delta, 0.0)
 
 
@@ -33,6 +36,7 @@ func start_wave() -> void:
 	aid_left = 0.0
 	bless_left = 0.0
 	domain_left = 0.0
+	escort_left = 0.0
 
 
 # --- 받기. RemoteBond가 그 사람에게 넘긴다 ---
@@ -47,6 +51,31 @@ func take_aid(time: float) -> void:
 
 func take_bless(time: float) -> void:
 	bless_left = maxf(bless_left, time)
+
+
+## 스스로 그리고 다같이 피어내는 신념
+func take_together(time: float) -> void:
+	_p.shinwoo.rise(time)
+
+
+## 자공의 지휘
+func take_command(order: Dictionary) -> void:
+	_p.jagong.obey(order)
+
+
+## 자로의 초속호위가 다음 공격 하나를 막아 준다. 0이면 거두었다는 뜻이다.
+func take_escort(time: float, by: float) -> void:
+	if time > 0.0:
+		escort_left = minf(time, Balance.JR_GUARD_TIME)
+		escort_by = int(by)
+	elif int(by) == escort_by:
+		escort_left = 0.0
+
+
+## 내 초속호위가 팀원이 맞을 공격을 막았다.
+func take_parry(_by: float) -> void:
+	if _p.jaro.guard_left > 0.0:
+		_p.jaro.parry()
 
 
 ## 0이면 끝났다는 뜻이다.
@@ -72,6 +101,19 @@ func take_share(amount: float) -> void:
 
 
 # --- 넘기기 ---
+
+## 초속호위가 나를 지키고 있으면 그 공격을 막게 하고 true
+func is_escorted() -> bool:
+	if escort_left <= 0.0:
+		return false
+	escort_left = 0.0
+	for friend in _p.friends:
+		if friend is RemotePlayer and friend.id == escort_by and not friend.dead:
+			friend.bond.take_parry(float(Party.now.me()))
+			_tell("초속호위")
+			return true
+	return false
+
 
 ## 흐트러졌거나 체력이 30% 이하인지. 이때만 같은 팀 사람이 대신 맞는다.
 func is_in_danger() -> bool:

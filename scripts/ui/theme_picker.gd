@@ -5,7 +5,7 @@ extends Control
 signal answered(theme: String, leaning: String) ## 정한 테마(무작위로 가면 비어 있다)와, 확률을 올린 테마
 
 const COLUMNS := 5
-const HINT := "고르기만 해도 그 테마가 나올 확률이 %d%% 오릅니다" % int(Balance.LEAN_CHANCE * 100)
+const HINT := "고르기만 해도 그 테마가 나올 확률이 %d%% 오릅니다"
 const CARD := Vector2(220, 142)
 const VIEW := Vector2(100, 42) ## 카드에 보여줄 바닥 그림의 크기
 
@@ -15,6 +15,7 @@ var _picked := ""
 var _cards := {} ## 테마 -> 카드 버튼
 var _random: Button
 var _go: Button
+var _hint: Label
 
 
 func _ready() -> void:
@@ -34,7 +35,8 @@ func _ready() -> void:
 	var random := UiKit.button("무작위로 가기", func(): _answer(""), 260, true)
 	v.add_child(UiKit.row(20, [random, _go]))
 	_random = random
-	v.add_child(UiKit.title(HINT, 24, UiKit.MUTED))
+	_hint = UiKit.title(_hint_for(""), 24, UiKit.MUTED)
+	v.add_child(_hint)
 	random.grab_focus()
 
 
@@ -69,6 +71,11 @@ func _pick(theme: String) -> void:
 	_frame(_cards[theme], true)
 	_go.disabled = _is_short()
 	_random.text = "확률만 올리기"
+	_hint.text = _hint_for(theme)
+
+
+func _hint_for(theme: String) -> String:
+	return HINT % roundi(Waves.lean(theme) * 100.0)
 
 
 func _is_short() -> bool:

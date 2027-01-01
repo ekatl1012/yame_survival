@@ -160,8 +160,8 @@ const THEMES := {
 		"bosses": ["eka+ieum", "jogam+yami", "argia+gayeomae"]},
 	"terra": {"name": "테라기담 1", "ground": "res://assets/sprites/shore.png", "mix": SEABORN_MIX,
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
-	"china": {"name": "홍원", "ground": "res://assets/sprites/china.png", "mix": ALLEY_MIX, "bosses": ["unru"]},
-	"taedok": {"name": "태독시", "ground": "res://assets/sprites/seoul.png", "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon", "cheonhye", "yongin"]},
+	"china": {"name": "홍원", "ground": "res://assets/sprites/china.png", "mix": ALLEY_MIX, "bosses": ["unru", "jaro+jagong"]},
+	"taedok": {"name": "태독시", "ground": "res://assets/sprites/seoul.png", "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon", "cheonhye", "yongin", "shinwoo"]},
 	"web": {"name": "거미집", "ground": "res://assets/sprites/web.png", "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias", "callisto"]},
 	"nahia": {"name": "나히아", "ground": "res://assets/sprites/tokyo.png", "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
 	"garden": {"name": "계원", "ground": "res://assets/sprites/garden.png", "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila", "timje", "anastasia", "sisya", "eloise"]},
@@ -197,13 +197,18 @@ static func starts_block(wave: int) -> bool:
 	return wave % BLOCK == 1
 
 
+## YAME DICE를 내지 않고 고르기만 한 테마가 나올 확률에 더하는 몫. 업적 "가치우의 분노"의 보상은 홍원에만 붙는다.
+static func lean(theme: String) -> float:
+	return Balance.LEAN_CHANCE + (Feats.gift("china_lean") / 100.0 if theme == "china" else 0.0)
+
+
 ## 보스가 아직 없는 테마는 나오지 않는다.
 ## leaning: YAME DICE를 내지 않고 고르기만 한 테마. 나올 확률이 LEAN_CHANCE만큼 오른다.
 static func pick_theme(leaning := "") -> String:
 	if play == "tag":
 		return Balance.TAG_THEMES.pick_random()
 	var themes := THEMES.keys().filter(func(theme): return not THEMES[theme].bosses.is_empty())
-	if leaning in themes and randf() < Balance.LEAN_CHANCE * themes.size() / (themes.size() - 1.0): # 빗나가도 무작위로 나올 수 있으니 그만큼 더한다.
+	if leaning in themes and randf() < lean(leaning) * themes.size() / (themes.size() - 1.0): # 빗나가도 무작위로 나올 수 있으니 그만큼 더한다.
 		return leaning
 	return themes.pick_random()
 

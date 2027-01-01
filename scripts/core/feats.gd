@@ -7,6 +7,7 @@ const REMIL := ["remiel"]
 ## 벤시인 보스. 과제 내용에는 누구인지 적지 않는다(은숙님).
 const BANSHEES := ["sila", "yukino"]
 const OUTLAWS := ["rin", "rei", "vector", "dabi"] ## 빌런과 페일러인 보스
+const WRATH := ["gayeomae", "unru", "jaro", "jagong"] ## "가치우의 분노"에서 한 판에 쓰러뜨릴 보스
 const THESES := 10 ## 유키노의 업적에 필요한 리치의 논문 수
 
 const TRIUMPH_WAVE := 300 ## "인간승리"를 이루는, 쓰러진 웨이브
@@ -37,6 +38,9 @@ const LIST: Array[Dictionary] = [
 	{"id": "skin_riche", "name": "예? 지랄의 시작이 여기라고요?", "task": "리케 옐바냐 스킨 해금", "skin": "riche", "dice": 1},
 	{"id": "skin_callisto", "name": "절!! 호의!!! 찬!! 스!! 잖아요!!!", "task": "칼리스토 스킨 해금", "skin": "callisto", "dice": 1},
 	{"id": "skin_cheonhye", "name": "누군가의 첫사랑?", "task": "이천혜 스킨 해금", "skin": "cheonhye", "dice": 1},
+	{"id": "skin_shinwoo", "name": "상호확증파괴", "task": "한신우 스킨 해금", "skin": "shinwoo", "dice": 1},
+	{"id": "skin_jagong", "name": "이런, {nickname}보단 내가 한 수 앞섰던 모양이군?", "nameless": "자네", "task": "자공 스킨 해금", "skin": "jagong", "dice": 1},
+	{"id": "skin_jaro", "name": "자로롱~", "task": "자로 스킨 해금", "skin": "jaro", "dice": 1},
 	{"id": "skin_remiel", "name": "누가 붉은 안개와 합을 이겼다고?", "task": "레밀 레미엘 스킨 해금", "skin": "remiel", "dice": 1},
 	{"id": "skin_matthias", "name": "중버러지", "task": "마티아스 스킨 해금", "skin": "matthias", "dice": 1},
 	{"id": "skin_yami", "name": "이걸 참네", "task": "야미 스킨 해금", "skin": "yami", "dice": 1},
@@ -153,6 +157,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "fair_duel", "name": "총잡이들의 결투는 정정당당해야 하는 법", "task": "세레스 스킨을 장착한 채로 보스 세레스와 1대1 상황에서 둘 중 하나가 사망", "deed": "fair_duel", "who": "ceres", "secret": true, "skin_gift": "ceres_gunner"},
 	{"id": "slay_pilhyeon", "name": "에덴 제일의 멘헤라", "task": "이예현 스킨을 착용한 채로 표필현 쓰러뜨리기", "deed": "slay_pilhyeon", "slay": [{"skins": ["yehyeon"], "foes": ["pilhyeon"]}], "who": "yehyeon", "secret": true, "skin_gift": "yehyeon_judge"},
 	{"id": "beat_fear", "name": "내 안의 두려움을 이기고", "task": "용인::조감 스킨을 장착한 채로 용기의 시련 클리어", "deed": "beat_fear", "who": "yongin", "secret": true, "skin_gift": "yongin_hero"},
+	{"id": "gachiu_wrath", "name": "가치우의 분노", "task": "한 판에 보스 가여매, 공운루, 자로, 자공 모두 쓰러뜨리기", "deed": "gachiu_wrath", "who": "gayeomae+unru+jaro+jagong", "china_lean": Balance.WRATH_LEAN},
 	{"id": "sober_day", "name": "술 없이 견딜 수 없던 그 날", "task": "아냐스타샤 볼코바 스킨을 장착한 채로 극복의 시련 혹은 무례의 시련 클리어", "deed": "sober_day", "who": "anastasia", "secret": true, "skin_gift": "anastasia_commander"},
 ]
 ## 보상이 함께 붙는 보스의 무리
@@ -162,7 +167,7 @@ const REWARDS := {"fate": "시작 운명점 +%d", "dice": "YAME DICE +%d", "low"
 	"arganess_power": "아르가네스에게 가하는 피해 +%d%%", "lady_power": "조감, 유키노, 아르가네스에게 가하는 피해 +%d%%", "terra2_power": "테라기담 2 소속에게 가하는 피해 +%d%%", "office_hurt": "피스 사무소에게 받는 피해 -%d%%",
 	"mourn_power": "사망해 있는 팀원이 있을 경우, 가하는 피해 +%d%%", "mourn_guard": "사망해 있는 팀원이 있을 경우, 받는 피해 -%d%%", "mending": "받는 회복 +%d%%",
 	"chess_power": "체스조각에게 가하는 피해 +%d%%", "chess_guard": "체스조각에게 받는 피해 -%d%%", "queen_power": "퀸에게 가하는 피해 +%d%%", "queen_guard": "퀸에게 받는 피해 -%d%%",
-	"queen_xp": "퀸 처치 시 획득 경험치 +%d%%", "queen_fate": "퀸 처치 시 추가 운명점 +%d"}
+	"queen_xp": "퀸 처치 시 획득 경험치 +%d%%", "queen_fate": "퀸 처치 시 추가 운명점 +%d", "china_lean": "홍원을 고르기만 했을 때 나올 확률 +%d%%"}
 const CURES: Array[String] = ["sie_heal", "sila_135", "bloom_field", "firm_bandage", "stitch"] ## 회복이 목적인 스킬. "생명의 칼날"에 쓴다.
 const STREAK := 3 ## 주사위가 이만큼 이어서 최솟값이나 최댓값이면 이룬다.
 

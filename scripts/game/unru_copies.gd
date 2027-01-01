@@ -43,6 +43,9 @@ const SHEETS: Array[Array] = [
 	["yongin_slash", "yongin_slash2", "yongin_thunder", "yongin_breath", "yongin_zero"],
 	["sisya_cut", "sisya_cut2", "sisya_cross", "sisya_prelude", "sisya_lunch", "sisya_requiem"],
 	["eloise_shot", "eloise_over", "eloise_form", "eloise_merge", "eloise_fall", "eloise_maze", "eloise_weave"],
+	["shinwoo_pierce", "shinwoo_cleave", "shinwoo_rend", "shinwoo_space", "shinwoo_mace", "shinwoo_shots", "shinwoo_burst", "shinwoo_hole", "shinwoo_thorn", "shinwoo_one", "shinwoo_two", "shinwoo_three"],
+	["jagong_ji", "jagong_quick", "jagong_plan", "jagong_star", "jagong_hush", "jagong_oh", "jagong_read"],
+	["jaro_zon", "jaro_sunbo", "jaro_pyo", "jaro_chuk", "jaro_howi", "jaro_nun", "jaro_unhae"],
 ]
 ## 공격의 id -> 동작들. 여러 번 때리는 공격은 때릴 때마다 다음 동작으로 넘어간다.
 const MOVES := {
@@ -87,6 +90,9 @@ const MOVES := {
 	"yj_sword": ["yongin_slash", "yongin_slash2"], "yj_thunder": ["yongin_thunder"], "yj_breath": ["yongin_breath"], "yj_zero": ["yongin_zero"],
 	"sis_cross": ["sisya_cut", "sisya_cut2", "sisya_cross"], "sis_dance": ["sisya_cut", "sisya_cut2", "sisya_cross"], "sis_prelude": ["sisya_prelude"], "sis_lunch": ["sisya_lunch"], "sis_requiem": ["sisya_requiem"],
 	"el_bolt": ["eloise_shot"], "el_over": ["eloise_over"], "el_form": ["eloise_form"], "el_again": ["eloise_merge"], "el_fall": ["eloise_fall"], "el_maze": ["eloise_maze"], "el_weave": ["eloise_weave"],
+	"sw_sword": ["shinwoo_pierce"], "sw_pierce": ["shinwoo_pierce"], "sw_cleave": ["shinwoo_cleave"], "sw_rend": ["shinwoo_rend"], "sw_space": ["shinwoo_space"], "sw_mace": ["shinwoo_mace"], "sw_shots": ["shinwoo_shots"], "sw_burst": ["shinwoo_burst"], "sw_hole": ["shinwoo_hole"], "sw_thorn": ["shinwoo_thorn"], "sw_blade": ["shinwoo_one"], "sw_one": ["shinwoo_one"], "sw_two": ["shinwoo_two"], "sw_three": ["shinwoo_three"],
+	"jg_command": ["jagong_ji"], "jg_quick": ["jagong_quick"], "jg_plan": ["jagong_plan"], "jg_star": ["jagong_star"], "jg_hush": ["jagong_hush"], "jg_oh": ["jagong_oh"], "jg_read": ["jagong_read"],
+	"jr_zon": ["jaro_zon"], "jr_sunbo": ["jaro_sunbo"], "jr_pyo": ["jaro_pyo"], "jr_chuk": ["jaro_chuk"], "jr_howi": ["jaro_howi"], "jr_nun": ["jaro_nun"], "jr_unhae": ["jaro_unhae"], "jr_unhae_e": ["jaro_unhae"],
 	"remi_cut": ["remiel_cut", "remiel_cut2"], "remi_flash": ["remiel_flash"], "remi_blood": ["remiel_blood"], "remi_family": ["remiel_family"], "remi_harpoon": ["remiel_harpoon"],
 	"mat_come": ["matthias_come"], "mat_spin": ["matthias_spin"], "mat_fun": ["matthias_fun"], "mat_stamp": ["matthias_stamp"], "mat_bullseye": ["matthias_throw"],
 	"blood_lance": ["taehyeon_stab"], "blood_sweep": ["taehyeon_sweep"], "blood_bite": ["taehyeon_bite"], "blood_thorn": ["taehyeon_thorn"], "blood_chain": ["taehyeon_chain"],

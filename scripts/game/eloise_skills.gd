@@ -307,7 +307,7 @@ func _share(delta: float) -> void:
 		var here: Array[EloiseDragon] = dragons().duplicate()
 		if _has_drake():
 			here.append(_drake)
-		var rows := here.map(func(dragon): return [dragon.get_instance_id(), dragon.kind, dragon.position.round(), dragon.sprite.frame, dragon.sprite.flip_h])
+		var rows := here.map(func(dragon): return [dragon.get_instance_id(), dragon.kind, dragon.position.round(), dragon.sprite.frame, dragon.sprite.flip_h, dragon.turn])
 		if not rows.is_empty():
 			Party.now.stream("dragons", [rows])
 		elif _was_told: # 모두 사라진 것은 빠짐없이 알린다.
@@ -320,7 +320,23 @@ func _share(delta: float) -> void:
 			_guests.erase(id)
 			continue
 		for dragon: Sprite2D in _guests[id].values():
-			dragon.position = dragon.position.lerp(dragon.get_meta("goal"), minf(delta * 14.0, 1.0))
+			var goal: Vector2 = dragon.get_meta("goal")
+			dragon.position = dragon.position.lerp(goal, minf(delta * 14.0, 1.0))
+			Vigil.dress(dragon.get_meta("sado"), dragon, dragon.get_meta("apart"), dragon.position.distance_to(goal) > 1.5, delta)
+
+
+## 그 사람의 드래고네트와 드레이크의 겉모습마다 [사도를 정할 이름, HeroSprite] (Vigil)
+func looks(id: int, is_mine: bool) -> Array:
+	if not is_mine:
+		return _guests.get(id, {}).values().map(func(dragon): return [dragon.get_meta("name"), dragon.get_meta("sado")])
+	var list := dragons().map(func(dragon): return [_sado_name(dragon.kind, dragon.turn), dragon.hero])
+	if _has_drake():
+		list.append([_sado_name(_drake.kind, _drake.turn), _drake.hero])
+	return list
+
+
+static func _sado_name(kind: String, turn: int) -> String:
+	return "%s%d" % [kind, turn]
 
 
 func on_told(from: int, args: Array) -> void:
@@ -336,9 +352,18 @@ func on_told(from: int, args: Array) -> void:
 			EloiseDragon.dress(dragon, row[1])
 			dragon.position = row[2]
 			kept[row[0]] = dragon
+			var sado := HeroSprite.new()
+			sado.visible = false
+			dragon.add_child(sado)
+			dragon.set_meta("sado", sado)
+			dragon.set_meta("apart", EloiseDragon.sado_apart(row[1], row[5]))
+			dragon.set_meta("name", _sado_name(row[1], row[5]))
 			_game._actors.add_child(dragon)
 		dragon.set_meta("goal", row[2])
-		dragon.frame = clampi(row[3], 0, dragon.hframes * dragon.vframes - 1)
+		var frame := clampi(row[3], 0, dragon.hframes * dragon.vframes - 1)
+		if dragon.get_meta("sado").lent() and EloiseDragon.has_landed(frame) and not EloiseDragon.has_landed(dragon.frame):
+			dragon.get_meta("sado").strike()
+		dragon.frame = frame
 		EloiseDragon.face(dragon, row[1], -2.0 if row[4] else 2.0)
 	for id: int in kept.keys():
 		if not here.has(id):

@@ -327,6 +327,7 @@ func _show_room() -> void:
 	var typed_waves := old_waves.text if old_waves and old_waves.has_focus() else "-"
 	_clear("방  %d/%d" % [party.size(), Party.MOST], 32)
 	_box.add_theme_constant_override("separation", 12 if party.size() <= FEW else 5) # 두 줄로 앉아도 화면을 넘지 않게 한다.
+	_show_crews()
 	_seat_people()
 	_box.add_child(_rules())
 	var waves := _box.find_child("Waves", true, false) as LineEdit
@@ -352,6 +353,33 @@ func _show_room() -> void:
 		buttons.append(start)
 	_row(buttons)
 	_say_state()
+
+
+## 맨 위에 우리 팀에 켜진 팀 효과를 적는다. 내가 받는 것은 금색이다.
+## 술래잡기는 공격이 없고, RP는 들어가서 인물을 고르므로 적지 않는다.
+func _show_crews() -> void:
+	var party := Party.now
+	if party.rules.kind == "duel" and (party.rules.play == "tag" or party.rules.mode == "rp"):
+		return
+	var mates := party.members.keys().filter(func(id): return not party.are_foes(party.me(), id))
+	var skins := mates.map(func(id): return str(party.members[id].look.get("costume", "")))
+	var mine := str(party.members[party.me()].look.get("costume", ""))
+	var row := UiKit.row(20)
+	for one in Crews.lit(skins):
+		row.add_child(UiKit.label("%s +%d%%" % [one[0].name, roundi(one[1] * Crews.GAIN * 100.0)], 24, UiKit.GOLD if Crews.has(one[0], mine) else UiKit.MUTED))
+	if row.get_child_count() == 0:
+		row.free()
+		return
+	row.add_child(UiKit.label("팀 효과 공격력", 24, UiKit.CREAM))
+	row.move_child(row.get_child(-1), 0)
+	if party.size() > FEW and party.size() < Party.MOST: # 두 줄로 앉고 초대 칸도 있으면 자리가 없어, 방 제목과 한 줄에 적는다.
+		var head := _box.get_child(0)
+		_box.remove_child(head)
+		row.add_child(head)
+		row.move_child(head, 0)
+	_box.add_child(row)
+	_box.move_child(row, 0)
+	_box.add_theme_constant_override("separation", 5) # 한 줄이 늘어도 화면을 넘지 않게 한다.
 
 
 ## 넷까지는 한 줄로 크게, 그보다 많으면 네 칸씩 두 줄로 앉힌다.

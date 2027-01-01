@@ -5,6 +5,7 @@ extends RefCounted
 
 const ID := "jogam_vigil"
 const WINGS := {"wing": "vigil_wing", "wing2": "vigil_wing2", "staff": "vigil_staff"} ## 동작 -> 덧그릴 연출
+const BAR := -68.0 ## 사도가 된 소환물의 머리 위 막대의 높이
 const CHEST := Vector2(0, -12)
 
 
@@ -20,9 +21,22 @@ static func step(game: Game) -> void:
 		people[id].hero.follow(_kind(game.vigil_lot, id) if is_led and id not in led else "")
 		for ally: Summon in people[id].allies:
 			ally.follow(_kind(game.vigil_lot, id, ally.kind) if is_led else "")
+		var is_mine: bool = people[id] == game.player
+		for look: Array in game.eloise_skills.looks(id, is_mine) + game.callisto_skills.looks(id, is_mine):
+			look[1].follow(_kind(game.vigil_lot, id, look[0]) if is_led else "")
 		var partner := game.sienaid_skills.partner() if people[id] == game.player else null
 		if partner:
 			partner.hero.follow(_kind(game.vigil_lot, id, DoAlly.ID) if is_led else "")
+
+
+## 사람의 도트가 아닌 소환물(용, 인형)은 사도가 된 동안 본래 그림을 감추고 사도를 그린다. 다른 사람의 것을 그릴 때도 쓴다.
+static func dress(sado: HeroSprite, drawn: Sprite2D, apart: Vector2, is_moving: bool, delta: float) -> void:
+	sado.visible = not sado.lent().is_empty()
+	sado.z_index = -1 if sado.visible else 0 # 몸집이 커서 주인을 가리지 않게 뒤에 그린다.
+	sado.position = apart
+	drawn.self_modulate.a = 0.0 if sado.visible else 1.0
+	if sado.visible:
+		sado.animate(Vector2.LEFT if drawn.flip_h else Vector2.RIGHT, is_moving, delta)
 
 
 ## 사도 넷 가운데 누구인지. 한 판 동안 그대로이고, 다인전에서는 모두에게 같게 보인다.

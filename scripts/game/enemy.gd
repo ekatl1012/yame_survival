@@ -23,7 +23,8 @@ var max_hp := 1.0
 var damage := 1.0
 var speed := 1.0
 var xp := 1
-var haste := 1.0 ## 공격이 돌아오는 빠르기
+var haste := 1.0: ## 공격이 돌아오는 빠르기
+	get: return haste * lag()
 var knockback := Vector2.ZERO
 var danger: Danger
 var is_huge := false ## 덩치가 커서 플레이어가 몸으로 밀 수 없다.
@@ -177,6 +178,11 @@ func recover(amount: float) -> float:
 	return hp - before
 
 
+## 가량선생으로 길어진 공격 간격. 공격이 돌아오는 빠르기에 곱한다.
+func lag() -> float:
+	return 1.0 / (1.0 + Balance.JG_SLOW * (0.5 if is_boss else 1.0)) if ill("jg_slow") > 0.0 else 1.0
+
+
 ## 이번 공격을 피했는지
 func dodges() -> bool:
 	return false
@@ -238,6 +244,8 @@ func pace() -> float:
 		slow = maxf(slow, Balance.SRN_SONG_SLOW_BOSS if is_boss else Balance.SRN_SONG_SLOW)
 	if ills.yj_cold > 0.0:
 		slow = maxf(slow, ills.yj_cold_slow)
+	if ill("jr_slow") > 0.0:
+		slow = maxf(slow, Balance.JR_BREAK_BOSS if is_boss else Balance.JR_BREAK_SLOW)
 	if ills.strait > 0.0:
 		slow = maxf(slow, Balance.SRN_STRAIT_SLOW)
 	if ills.sea > 0.0:

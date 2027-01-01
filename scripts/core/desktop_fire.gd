@@ -11,7 +11,7 @@ const GIFTS := FOLDER + "/gifts" ## 손님이 갈 때마다 .dice 파일이 하�
 
 const GUESTS := GIFTS + "/guests.txt" ## 모닥불의 오른쪽 클릭 메뉴가 읽는, 부를 수 있는 손님들
 const REGISTRY := "HKCU\\Software\\YAME_FIRE"
-const SAME_GUEST := {"rin_mask": "rin", "callisto_nohat": "callisto"} ## 겉모습만 다른 스킨 -> 손님
+const SAME_GUEST := {"rin_mask": "rin", "callisto_nohat": "callisto", "jagong_casual": "jagong", "jaro_casual": "jaro"} ## 겉모습만 다른 스킨 -> 손님
 
 const MIN_SIZE := 1
 const MAX_SIZE := 5
