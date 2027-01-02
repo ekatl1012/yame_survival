@@ -153,6 +153,7 @@ const FOLLOWERS := {
 	"riche": {"mix": DIECI_MIX, "share": [Balance.DIECI, "dieci_6"]},
 }
 
+const FINGERS: Array[String] = ["ruen", "valentina", "matthias", "callisto", "yoru"] ## 거미집의 다섯 손가락: 검지, 엄지, 중지, 약지, 소지
 ## 10웨이브마다 하나가 정해진다. bosses 가운데 하나가 10의 배수 웨이브에 나온다(+로 이은 것은 둘이 함께). 테마의 아이템은 Items.THEMES에 있다.
 const THEMES := {
 	"chess": {"name": "체스 조각", "ground": "res://assets/sprites/chessboard.png", "mix": CHESS_MIX, "bosses": ["queen"]},
@@ -162,7 +163,7 @@ const THEMES := {
 		"bosses": ["ruhen+arganess", "tanu+taesun", "yukino+trent"]},
 	"china": {"name": "홍원", "ground": "res://assets/sprites/china.png", "mix": ALLEY_MIX, "bosses": ["unru", "jaro+jagong"]},
 	"taedok": {"name": "태독시", "ground": "res://assets/sprites/seoul.png", "mix": RUIN_MIX, "bosses": ["damyeon", "pilhyeon", "seolui+seonghyeon", "jinyeong", "yehyeon", "cheonhye", "yongin", "shinwoo"]},
-	"web": {"name": "거미집", "ground": "res://assets/sprites/web.png", "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias", "callisto"]},
+	"web": {"name": "거미집", "ground": "res://assets/sprites/web.png", "mix": WEB_MIX, "bosses": ["ruen", "valentina", "matthias", "callisto", "yoru"]},
 	"nahia": {"name": "나히아", "ground": "res://assets/sprites/tokyo.png", "mix": NAHIA_MIX, "bosses": ["taehyeon", "rin", "rei", "vector+dabi"]},
 	"garden": {"name": "계원", "ground": "res://assets/sprites/garden.png", "mix": GARDEN_MIX, "bosses": ["werna+ceres", "mable", "sila", "timje", "anastasia", "sisya", "eloise"]},
 	"holy_land": {"name": "성국", "ground": "res://assets/sprites/holy_land.png", "mix": HOLY_MIX, "bosses": ["luna"]},
@@ -197,18 +198,24 @@ static func starts_block(wave: int) -> bool:
 	return wave % BLOCK == 1
 
 
-## YAME DICE를 내지 않고 고르기만 한 테마가 나올 확률에 더하는 몫. 업적 "가치우의 분노"의 보상은 홍원에만 붙는다.
+## YAME DICE를 내지 않고 고르기만 한 테마가 나올 확률에 더하는 몫. 업적 "가치우의 분노"의 보상은 홍원에만, "SAIKAI"의 보상은 거미집에만 붙는다.
 static func lean(theme: String) -> float:
-	return Balance.LEAN_CHANCE + (Feats.gift("china_lean") / 100.0 if theme == "china" else 0.0)
+	return Balance.LEAN_CHANCE + (Feats.gift(theme + "_lean") / 100.0 if Feats.REWARDS.has(theme + "_lean") else 0.0)
 
 
 ## 보스가 아직 없는 테마는 나오지 않는다.
 ## leaning: YAME DICE를 내지 않고 고르기만 한 테마. 나올 확률이 LEAN_CHANCE만큼 오른다.
-static func pick_theme(leaning := "") -> String:
+## has_ryoshu: 료슈의 스킨을 입은 사람이 있다. 무엇을 골랐든 거미집이 나올 확률이 RYOSHU_WEB만큼 오른다.
+static func pick_theme(leaning := "", has_ryoshu := false) -> String:
 	if play == "tag":
 		return Balance.TAG_THEMES.pick_random()
 	var themes := THEMES.keys().filter(func(theme): return not THEMES[theme].bosses.is_empty())
-	if leaning in themes and randf() < lean(leaning) * themes.size() / (themes.size() - 1.0): # 빗나가도 무작위로 나올 수 있으니 그만큼 더한다.
+	var sway := lean(leaning) * themes.size() / (themes.size() - 1.0) if leaning in themes else 0.0 # 빗나가도 무작위로 나올 수 있으니 그만큼 더한다.
+	if has_ryoshu:
+		var usual := (1.0 - sway) / themes.size() + (sway if leaning == "web" else 0.0)
+		if randf() < Balance.RYOSHU_WEB / (1.0 - usual):
+			return "web"
+	if randf() < sway:
 		return leaning
 	return themes.pick_random()
 
@@ -229,8 +236,10 @@ static func theme_of(boss: String) -> String:
 	return ""
 
 
-static func pick_boss(theme: String) -> String:
-	return THEMES[theme].bosses.pick_random()
+## caught: 이번 판에 쓰러뜨린 보스들. 거미집에서는 다섯 손가락을 한 번씩 다 쓰러뜨리기 전까지 쓰러뜨린 손가락이 다시 나오지 않는다.
+static func pick_boss(theme: String, caught: Array = []) -> String:
+	var left := FINGERS.filter(func(kind): return kind not in caught) if theme == "web" else []
+	return (left if left else THEMES[theme].bosses).pick_random()
 
 
 ## 그 웨이브에 나올 몹의 종류를 나오는 순서대로. 남는 몫은 들개로 채운다. boss는 그 묶음의 끝에 나올 보스

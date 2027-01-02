@@ -38,6 +38,7 @@ var mind := 0.0 ## 거짓된 악마의 속삭임에 갉아먹힌 정신. 시간�
 var yeh_sin := 0 ## 이예현의 죄를 묻는 검이 새긴 죄
 var yeh_sin_left := 0.0
 var scar := 0.0 ## 메이블의 흉터
+var yo_trace := 0 ## 시오미 요루의 잔상. 시간이 지나도 줄지 않는다.
 var tj_ghost := false ## 팀제의 잔상. 터질 때까지 남는다.
 var tj_frail := 0.0 ## 잔상이 터져 주는 피해가 줄어든 시간
 var sis_mark := 0.0 ## 시샤의 책사가 남긴 표식

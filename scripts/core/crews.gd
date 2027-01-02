@@ -13,7 +13,7 @@ const LIST: Array[Dictionary] = [
 	{"name": "계원의 3팀", "who": ["mable", "sila", "timje"]},
 	{"name": "충무로 그룹", "who": ["damyeon", "pilhyeon", "shinwoo", "jinyeong", "yongin", "seolui", "yehyeon"]},
 	{"name": "테라기담1", "who": ["arganess", "tanu", "taesun", "yukino", "trent", "ruhen"]},
-	{"name": "거미집", "who": ["ruen", "valentina", "matthias", "callisto"]},
+	{"name": "거미집", "who": ["ruen", "valentina", "matthias", "callisto", "yoru"]},
 	{"name": "피스사무소", "who": ["ieum", "eka", "gayeomae", "argia", "jogam", "yami"]},
 	{"name": "가치우의 제자", "who": ["gayeomae", "unru", "jaro", "jagong"]},
 	{"name": "옛 동료", "who": ["siren_yukino", "sienaid"]},

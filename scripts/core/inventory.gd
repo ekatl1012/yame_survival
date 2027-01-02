@@ -23,6 +23,7 @@ var dice: Array[int] = [0, 0, 0, 0, 0, 0] ## 등급마다 가진 강화 주사�
 
 var is_elf := false ## 엘프로 취급되는지. 엘프 장비의 추가 효과를 받는다.
 
+var wave := 0 ## 지금 웨이브. 특이 아이템의 등급 보너스가 이것을 따라 커진다.
 var block := 0 ## 지금 웨이브가 든 10웨이브 묶음
 var tuned_block := -1 ## 음색의 기억을 마지막으로 쓴 묶음
 var is_stilled := false ## 보스 팀제의 현상 유지: 아이템의 효과가 멈춘 동안
@@ -64,6 +65,12 @@ func set_elf(on: bool) -> void:
 	is_elf = on
 	_apply_enhance()
 	changed.emit()
+
+
+## 웨이브가 바뀌거나 저장한 판을 되살렸을 때 등급 보너스를 다시 셈한다.
+func set_wave(number: int) -> void:
+	wave = number
+	_apply_enhance()
 
 
 ## 하나 뿐인 성냥개비를 태운다. 같은 물건이 성냥갑으로 바뀌고 강화는 남는다.
@@ -285,6 +292,7 @@ func _apply_enhance() -> void:
 	var before := _stats.max_hp()
 	_stats.enhanced.clear()
 	_stats.fused.clear()
+	_stats.lifted.clear()
 	var faces := {}
 	_stats.gear_mp = effect("max_mp")
 	_stats.gear_hp = effect("max_hp")
@@ -294,6 +302,12 @@ func _apply_enhance() -> void:
 		var raises: Dictionary = item.get("raises", {})
 		for stat: String in raises:
 			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + raises[stat]
+		var flat := Items.lift_flat(item)
+		for stat: String in flat:
+			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + flat[stat]
+		var ratios := Items.lift_ratio(item, wave)
+		for stat: String in ratios:
+			_stats.lifted[stat] = _stats.lifted.get(stat, 0.0) + ratios[stat]
 		var gains := Items.enhanced(item)
 		for stat: String in gains:
 			_stats.enhanced[stat] = _stats.enhanced.get(stat, 0) + gains[stat]

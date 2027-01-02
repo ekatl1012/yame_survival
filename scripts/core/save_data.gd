@@ -107,6 +107,7 @@ func _ready() -> void:
 	_bind_keys()
 	add_child(_toast)
 	add_child(Sfx.new())
+	add_child(GlitchName.new())
 	add_child(Songs.new())
 
 

@@ -114,6 +114,10 @@ const ICONS := {
 	"jr_hat": preload("res://assets/ui/item_jr_hat.png"),
 	"jr_scarf": preload("res://assets/ui/item_jr_scarf.png"),
 	"jr_sash": preload("res://assets/ui/item_jr_sash.png"),
+	"yo_robe": preload("res://assets/ui/item_yo_robe.png"),
+	"yo_veil": preload("res://assets/ui/item_yo_veil.png"),
+	"yo_knot": preload("res://assets/ui/item_yo_knot.png"),
+	"yo_tassel": preload("res://assets/ui/item_yo_tassel.png"),
 	"remi_sword": preload("res://assets/ui/item_remi_sword.png"),
 	"remi_shoes": preload("res://assets/ui/item_remi_shoes.png"),
 	"remi_cape": preload("res://assets/ui/item_remi_cape.png"),
@@ -288,6 +292,23 @@ const ICONS := {
 	"mat_ledger": preload("res://assets/ui/item_mat_ledger.png"),
 	"mat_laevatein": preload("res://assets/ui/item_mat_laevatein.png"),
 }
+
+## 스탯을 올리지 않는 고급, 신화, 전설 아이템의 주 스탯. 스탯을 올리는 아이템은 그 스탯이 주 스탯이다.
+const MAIN_STATS := {
+	"cape_b": ["vit"], "hammer_r": ["str"], "crown_q": ["str"], "grudge_tattoo": ["vit"], "bond_sword": ["str"],
+	"pocket_watch": ["pro"], "resonance": ["str", "pro"], "lich_thesis": ["mag"], "white_staff": ["mag"], "jr_sheath": ["agi"],
+	"jg_rope": ["mag"], "debut_shoes": ["agi"], "jade_pin": ["pro"], "jade_shawl": ["agi"], "burnt_heart": ["str"],
+	"sw_clown": ["str"], "chh_gloves": ["pro"], "silent_needle": ["mag"], "shock_vest": ["vit"], "holy_book": ["mag"],
+	"death_whistle": ["agi"], "dread_coat": ["vit"], "red_lined_jacket": ["vit"], "icarus_wings": ["str"],
+	"epaulette_coat": ["vit"], "villain_dress": ["vit"], "surgeon_coat": ["vit"], "black_hoodie": ["vit"], "cal_robe": ["vit"],
+	"whiskey": ["str"], "oracle_flower": ["agi"], "iron_comic": ["str"], "maestro_ring": ["pro"], "wisdom_sword": ["pro"],
+	"el_string": ["mag"], "el_glow": ["mag"], "el_bag": ["mag"], "ana_boots": ["agi"], "sis_boots": ["agi"],
+	"sis_map": ["agi"], "tj_tool": ["vit"], "wool_clothes": ["vit"], "medicine_bag": ["vit"], "fur_boots": ["agi"],
+	"mab_boots": ["agi"], "sila_hakama": ["vit"], "star_badge": ["vit"], "holy_bullet": ["agi"], "dream_pendant": ["agi"],
+	"jelly_umbrella": ["agi"], "seal_lock": ["mag"], "puppet_doll": ["mag"], "somania_proof": ["mag"], "hairal_proof": ["mag"],
+	"somania_rosary": ["mag"], "remi_cape": ["agi"], "remi_sword": ["agi"],
+}
+const MAIN_BY_SLOT := {"head": "mag", "clothes": "vit", "shoes": "agi", "weapon": "str", "accessory": "pro"} ## 위에 적지 않은 것
 
 ## 테마(Waves.THEMES)마다 나오는 아이템. 등급마다 적어도 하나는 있어야 한다.
 ## effects는 {효과: [값, 주인(owner)의 스킬일 때 대신 쓰는 값]}이고 Inventory.effect()로 읽는다.
@@ -576,6 +597,14 @@ const THEMES := {
 			"text": "모든 스탯 +8\n웨이브를 마칠 때마다 운명점 +1"},
 	],
 	"web": [
+		{"id": "yo_robe", "name": "푸른 물이 든 백의", "slot": "clothes", "owner": "yoru", "grade": 3, "raises": {"mag": 5}, "effects": {"guard": [0.05, 0.05], "yo_robe": [0.0, 0.5]},
+			"text": "마력 +5\n받는 피해 -5%\n시오미 요루의 스킬이면 부여하는 잔상 +50%"},
+		{"id": "yo_veil", "name": "얼굴을 가린 면사", "slot": "head", "owner": "yoru", "grade": 2, "raises": {"mag": 4}, "effects": {"stagger_guard": [0.1, 0.1]},
+			"text": "마력 +4\n흐트러진 동안 받는 피해 -10%"},
+		{"id": "yo_knot", "name": "푸른 매듭", "slot": "accessory", "owner": "yoru", "grade": 1, "raises": {"mag": 4}, "effects": {"mp_cost": [0.03, 0.03]},
+			"text": "마력 +4\nMP 소모 -3%"},
+		{"id": "yo_tassel", "name": "칼자루의 술", "slot": "accessory", "owner": "yoru", "grade": 0, "raises": {"mag": 2}, "effects": {},
+			"text": "마력 +2"},
 		{"id": "cal_ticket", "name": "전시회 입장권", "slot": "accessory", "owner": "callisto", "grade": 0, "raises": {"pro": 2}, "effects": {},
 			"text": "숙련 +2"},
 		{"id": "cal_hat", "name": "구멍 뚫린 챙 모자", "slot": "head", "owner": "callisto", "grade": 1, "raises": {"pro": 4}, "effects": {"cal_hat": [1.0, 1.0]},
@@ -612,8 +641,8 @@ const THEMES := {
 			"text": "받는 피해 10% 감소\n마티아스의 스킬이면 가하는 피해 +30%\n쓴 뒤 10초 동안 받는 피해 20% 감소"},
 		{"id": "maestro_ring", "name": "마에스트로의 반지", "slot": "accessory", "owner": "callisto", "grade": 3, "effects": {"power": [0.1, 0.1], "dice_plus": [0.0, 5.0]},
 			"text": "가하는 피해 +10%\n칼리스토의 스킬이면 주사위의 최솟값과 최댓값 +5"},
-		{"id": "wisdom_sword", "name": "지혜성도", "slot": "weapon", "owner": "yoru", "grade": 3, "effects": {"cooldown": [0.1, 0.1], "echo": [0.0, 0.2]},
-			"text": "스킬 쿨타임 -10%\n시오미 요루의 스킬이면 맞은 적에게\n1초 뒤 준 피해의 20%만큼 추가 피해"},
+		{"id": "wisdom_sword", "name": "지혜성도", "slot": "weapon", "owner": "yoru", "grade": 4, "raises": {"mag": 10}, "effects": {"cooldown": [0.1, 0.1], "echo": [0.0, 0.3]},
+			"text": "마력 +10\n스킬 쿨타임 -10%\n시오미 요루의 스킬이면 맞은 적에게\n1초 뒤 준 피해의 30%만큼 추가 피해"},
 		{"id": "mat_shades", "name": "검은 선글라스", "slot": "head", "owner": "matthias", "grade": 0, "raises": {"str": 2, "vit": 2}, "effects": {},
 			"text": "근력, 체력 +2"},
 		{"id": "mat_chain", "name": "다리에 감은 금사슬", "slot": "shoes", "owner": "matthias", "grade": 1, "raises": {"vit": 5}, "effects": {"stagger_guard": [0.1, 0.1]},
@@ -1010,10 +1039,63 @@ static func enhanced_text(item: Dictionary) -> String:
 	return ", ".join(PlayerStats.ORDER.filter(func(stat): return gains.has(stat)).map(func(stat): return "%s +%d" % [PlayerStats.NAMES[stat], gains[stat]]))
 
 
+# --- 등급 보너스: 고급은 주 스탯 +n, 신화와 전설은 주 스탯 +n%, 특이는 웨이브를 따라 커지는 모든 스탯 +n% ---
+
+static func main_stats(item: Dictionary) -> Array:
+	var raises: Dictionary = item.get("raises", {})
+	var mine := PlayerStats.ORDER.filter(func(stat): return raises.get(stat, 0) > 0)
+	return mine if mine else MAIN_STATS.get(item.get("id", ""), [MAIN_BY_SLOT[item.slot]])
+
+
+## 고급 아이템이 더 올리는 스탯. 스탯 -> 값
+static func lift_flat(item: Dictionary) -> Dictionary:
+	var gains := {}
+	if item.grade == 2:
+		var mine := main_stats(item)
+		for stat: String in mine:
+			gains[stat] = ceili(Balance.LIFT_FINE / float(mine.size()))
+	return gains
+
+
+## 신화부터 오르는 스탯의 비율. 스탯 -> 비율
+static func lift_ratio(item: Dictionary, wave: int) -> Dictionary:
+	var gains := {}
+	if item.grade == 5:
+		for stat in PlayerStats.ORDER:
+			gains[stat] = unique_ratio(wave)
+	elif Balance.LIFT_RATIO.has(item.grade):
+		for stat: String in main_stats(item):
+			gains[stat] = Balance.LIFT_RATIO[item.grade]
+	return gains
+
+
+static func unique_ratio(wave: int) -> float:
+	var steps := maxi(wave - Balance.LIFT_UNIQUE_WAVE, 0) / Balance.LIFT_UNIQUE_EVERY
+	return minf(Balance.LIFT_UNIQUE + steps * Balance.LIFT_UNIQUE_STEP, Balance.LIFT_UNIQUE_MAX)
+
+
+## 등급 보너스의 설명. 없는 등급이면 빈 글
+static func lift_text(item: Dictionary) -> String:
+	if item.grade == 5:
+		return "등급 보너스: 모든 스탯 +%d%%\n%d웨이브 뒤로 %d웨이브마다 +%d%%p(최대 +%d%%)" % [roundi(Balance.LIFT_UNIQUE * 100.0), Balance.LIFT_UNIQUE_WAVE, Balance.LIFT_UNIQUE_EVERY, roundi(Balance.LIFT_UNIQUE_STEP * 100.0), roundi(Balance.LIFT_UNIQUE_MAX * 100.0)]
+	var flat := lift_flat(item)
+	var gains := flat if flat else lift_ratio(item, 0)
+	if gains.is_empty():
+		return ""
+	var names := ", ".join(gains.keys().map(func(stat): return PlayerStats.NAMES[stat]))
+	return "등급 보너스: %s +%s" % [names, str(gains.values()[0]) if flat else "%d%%" % roundi(gains.values()[0] * 100.0)]
+
+
+## 아이템의 효과와 등급 보너스
+static func full_text(item: Dictionary) -> String:
+	var lift := lift_text(item)
+	return item.get("text", "") + ("\n" + lift if lift else "")
+
+
 ## 효과 설명과 강화
 static func describe(item: Dictionary) -> String:
 	var gains := enhanced_text(item)
-	var text: String = item.get("text", "") + ("\n강화 %d번: " % enhance_count(item) + gains if gains else "")
+	var text: String = full_text(item) + ("\n강화 %d번: " % enhance_count(item) + gains if gains else "")
 	var fused := fused_lines(item)
 	return text + ("\n합성 %d번: " % fuse_count(item) + ", ".join(fused) if fused else "")
 

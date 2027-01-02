@@ -48,6 +48,8 @@ var shinwoo := Shinwoo.new(self) ## 태독시의 한신우
 var jagong := Jagong.new(self) ## 도시 유람기 2의 자공
 var jaro_prey := JaroPrey.new(self) ## 보스 자로에게 맞아 쌓인 주살
 var jaro := Jaro.new(self) ## 도시 유람기 2의 자로
+var yoru_trace := YoruTrace.new(self) ## 보스 시오미 요루에게 맞아 쌓인 잔상
+var yoru := Yoru.new(self) ## 도시 유람기 2의 시오미 요루
 var remiel := Remiel.new(self) ## 도시 유람기 2의 레밀 레미엘
 var matthias := Matthias.new(self) ## 도시 유람기 2의 마티아스
 var taehyeon := Taehyeon.new(self) ## 나히아의 이태현
@@ -202,6 +204,7 @@ func _process(delta: float) -> void:
 	jagong.step(delta)
 	jaro_prey.step(delta)
 	jaro.step(delta)
+	yoru.step(delta)
 	remiel.step(delta)
 	matthias.step(delta)
 	bond.step(delta)
@@ -420,7 +423,7 @@ func take_damage(amount: float, attacker: Enemy = null) -> bool:
 		if attacker.is_held("no_boost") and not attacker.is_boss: # 강화 절단
 			amount = minf(amount, 1.0)
 	amount *= 1.0 - pilhyeon.watch_back(attacker)
-	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0) * timje.shocked() * anastasia.suffer() * jagong.suffer()
+	amount *= (1.0 + damyeon.rage()) * (1.0 - damyeon.infinity()) * shade() * (1.0 + ceres.weakness()) * mourn("mourn_guard", -1.0) * timje.shocked() * anastasia.suffer() * jagong.suffer() * yoru_trace.suffer()
 	if is_staggered():
 		amount *= (1.0 - Trials.bonus("composure") / 100.0) * (1.0 - inventory.effect("stagger_guard"))
 	if attacker and not pierces and office.swan_blocks():
@@ -949,6 +952,7 @@ func skill_wait_ratio(skill: String) -> float:
 ## 웨이브마다 새로 시작하는 것들
 func start_wave(wave: int) -> void:
 	inventory.block = (wave - 1) / 10
+	inventory.set_wave(wave)
 	_wave_time = 0.0
 	is_revealed = false
 	techs.start_wave()
@@ -977,6 +981,7 @@ func start_wave(wave: int) -> void:
 	shinwoo.start_wave()
 	jagong.start_wave()
 	jaro.start_wave()
+	yoru.start_wave()
 	remiel.start_wave()
 	matthias.start_wave()
 	bond.start_wave()
@@ -1115,6 +1120,8 @@ func finish_wave(wave: int) -> Array[String]:
 	jagong.finish_wave()
 	jaro_prey.clear()
 	jaro.finish_wave()
+	yoru_trace.clear()
+	yoru.finish_wave()
 	remiel.finish_wave()
 	matthias.finish_wave()
 	taehyeon.finish_wave()
@@ -1199,6 +1206,11 @@ func humanity() -> float:
 	return Trials.bonus("jr_humanity") / 100.0 * floorf(stats.total("pro") / 10.0)
 
 
+## 불인(不仁)의 시련의 보상: R 스킬 피해
+func ruthless(skill: String) -> float:
+	return Trials.bonus("yo_ruthless") / 100.0 if Techs.key_of(skill) == "skill_r" else 0.0
+
+
 ## 늘 붙어 있는 SPACE 스킬 피해의 배수
 func space_power() -> float:
 	if strike() == Techs.BASIC:
@@ -1212,7 +1224,7 @@ func key_power(skill: String) -> float:
 	# 스톤 클러스트 스트라이크는 단순하고도 무식하게로 약해지지 않는다.
 	var from_techs := 0.0 if skill == "stone" else passive("key_power")
 	return (1.0 + from_techs + office.key_power(Techs.key_of(skill))) * (1.0 + passive("skill_power")) * (1.0 + humanity()) * (1.0 + ruen.skill_power()) \
-			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * office.gale_power(skill_gear("gale_power", skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.owners(Techs.SKILLS[skill])) * cheonhye.skill_power() * eloise.key_power()
+			* (1.0 + skill_gear("key_power", skill)) * (1.0 + (skill_gear("q_power", skill) if Techs.key_of(skill) == "skill_q" else 0.0)) * (1.0 + office.grudge * skill_gear("grudge", skill)) * office.gale_power(skill_gear("gale_power", skill)) * (1.0 + ruthless(skill)) * terra.owner_power(Techs.owners(Techs.SKILLS[skill])) * luna.skill_power(Techs.owners(Techs.SKILLS[skill])) * dabi.skill_power(Techs.owners(Techs.SKILLS[skill])) * sila.skill_power(Techs.owners(Techs.SKILLS[skill])) * remiel.skill_power(Techs.owners(Techs.SKILLS[skill])) * sienaid.spear_power(skill) * unru.cast_power * seolui.skill_power() * riche.skill_power() * callisto.skill_power(Techs.owners(Techs.SKILLS[skill])) * cheonhye.skill_power() * eloise.key_power()
 
 
 ## 공격이나 스킬을 한 번 쓸 때마다 부른다. 한 번에 회복할 수 있는 한도가 새로 정해진다.
@@ -1367,7 +1379,7 @@ func count_kill() -> void:
 
 ## MP가 줄어드는 패시브까지 넣은 실제 소모량
 func mp_cost(amount: float) -> float:
-	return amount * (1.0 - passive("mp_cost")) * (1.0 - Trials.bonus("mp_cost") / 100.0)
+	return amount * (1.0 - passive("mp_cost")) * (1.0 - inventory.effect("mp_cost")) * (1.0 - Trials.bonus("mp_cost") / 100.0)
 
 
 ## 스킬이 MP를 쓸 때 부른다. MP가 모자라면 쓰지 않고 false. 0이 되면 흐트러진다.
@@ -1416,6 +1428,9 @@ func stagger() -> void:
 		return
 	if is_maestro and _calms("cal_maestro"): # 마에스트로
 		callisto.noted.emit("마에스트로")
+		return
+	if techs.has("yo_will") and _calms("yo_will"): # 집념
+		yoru.noted.emit("집념")
 		return
 	if techs.passive("castling") > 0.0 and not _castling_used and not allies.is_empty():
 		_castling_used = true

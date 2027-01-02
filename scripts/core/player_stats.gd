@@ -21,6 +21,7 @@ var agi_tilt := 0.0 ## 늦잠 자는 카나리아로 달라지는 민첩의 비�
 var agi_more := 0.0 ## 빨라지는 선율로 늘어나는 민첩의 비율
 var boost := {} ## 스탯 -> 별의 효과로 잠시 더해진 값. 마찬가지로 MAX_STAT을 넘는다.
 var enhanced := {} ## 스탯 -> 장착한 아이템의 강화로 오른 값. MAX_STAT과 상관없이 더한다.
+var lifted := {} ## 스탯 -> 장착한 아이템의 등급 보너스로 오르는 비율
 var crew := 0.0 ## 다인전의 팀 효과(Crews)로 오른 공격력의 비율. Coop이 채운다.
 var gear_mp := 0.0 ## 장착한 아이템으로 늘어난 최대 MP의 비율
 var gear_hp := 0.0 ## 장착한 아이템으로 늘어난 최대 체력의 비율
@@ -67,6 +68,11 @@ func base(stat: String) -> int:
 	return values[stat] + granted.get(stat, 0)
 
 
+## 신화, 전설, 특이 아이템의 등급 보너스로 오른 값. 레벨, 별, 아이템으로 오른 것만 세고 잠시 오른 값은 세지 않는다.
+func geared(stat: String) -> int:
+	return int((base(stat) + enhanced.get(stat, 0)) * lifted.get(stat, 0.0) + 0.001)
+
+
 ## base()에 잠시 더해진 값과 강화로 오른 값을 더한 스탯.
 ## 체력과 마력은 최대 HP, MP가 출렁이지 않도록 흐트러져도 그대로 둔다.
 func raw(stat: String) -> float:
@@ -75,7 +81,7 @@ func raw(stat: String) -> float:
 
 
 func _plain(stat: String) -> float:
-	var value: float = base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0) + shift.get(stat, 0.0)
+	var value: float = base(stat) + (0.0 if _is_sealed(stat) else boost.get(stat, 0.0)) + enhanced.get(stat, 0) + geared(stat) + shift.get(stat, 0.0)
 	if stat == "str" and stole > 0.0:
 		value += floorf(_plain("pro") * stole)
 	return value if _is_sealed(stat) else value + _inked(stat, value) + _crowned(stat)
@@ -100,14 +106,14 @@ func _inked(stat: String, value: float) -> float:
 
 ## 제왕귀환으로 더 오르는 값. 레벨, 별, 아이템으로 오른 것만 세고, 잠시 오른 값과 이렇게 오른 값은 세지 않는다.
 func _crowned(stat: String) -> float:
-	return floorf((base(stat) + enhanced.get(stat, 0)) / float(emperor)) if emperor > 0 else 0.0
+	return floorf((base(stat) + enhanced.get(stat, 0) + geared(stat)) / float(emperor)) if emperor > 0 else 0.0
 
 
 ## 흐트러졌더라도 별, 효과, 강화를 모두 더한 스탯. 최종 프로필에 적는다.
 func full() -> Dictionary:
 	var list := {}
 	for stat in ORDER:
-		var value: float = base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0) + shift.get(stat, 0.0)
+		var value: float = base(stat) + boost.get(stat, 0.0) + enhanced.get(stat, 0) + geared(stat) + shift.get(stat, 0.0)
 		if stat == "str" and stole > 0.0:
 			value += floorf(_plain("pro") * stole)
 		value += _inked(stat, value) + _crowned(stat)

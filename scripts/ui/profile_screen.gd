@@ -593,6 +593,8 @@ func reload() -> void:
 func _effect(stat: String) -> String:
 	var s := _player.stats
 	var extra: String = " (강화 +%d)" % s.enhanced[stat] if s.enhanced.has(stat) else ""
+	if s.geared(stat) > 0:
+		extra += " (등급 +%d%%: +%d)" % [roundi(s.lifted[stat] * 100.0), s.geared(stat)]
 	match stat:
 		"vit": return "최대 HP %d, 인벤토리 %d칸%s" % [roundi(s.max_hp()), s.bag_size(), extra]
 		"str":

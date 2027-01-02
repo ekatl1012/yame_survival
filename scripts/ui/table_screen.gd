@@ -1340,8 +1340,7 @@ static func _text_width(text: String, size_: int) -> float:
 func _write(layer: CanvasItem, text: String, at: Vector2, size_: int, color: Color) -> void:
 	var font := _font(size_)
 	var from := Vector2(at.x - _text_width(text, size_) / 2.0, at.y + font.get_ascent(size_)).round()
-	layer.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, 8, Color(EDGE, color.a))
-	layer.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, color)
+	GlitchName.write(layer, font, from, text, size_, color, 8, Color(EDGE, color.a))
 
 
 ## 별 이름 "큰형님" 위의 취소선

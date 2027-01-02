@@ -5,6 +5,7 @@ extends Node2D
 const RED := Color("e0332a")
 const FLASH := Color("ffd9c2")
 const RIM := Color("ffc4b4")
+const BLUE := Color("58b4ff") ## 보스 시오미 요루의 잔상이 벨 자리의 테두리
 const SAFE := Color("6fd46a")
 
 var _danger: Danger
@@ -56,7 +57,9 @@ func _draw_zone(zone: Dictionary, progress: float) -> void:
 		var depth := 0.4 if zone.get("faint", false) else 1.0
 		_draw_rows(zone.shape.rows(), Color(RED, 0.38 * depth))
 		_draw_rows(zone.shape.rows(progress), Color(RED, 0.45 * depth))
-		if _is_rimmed():
+		if zone.get("blue", false):
+			_draw_rows(zone.shape.rim(), BLUE)
+		elif _is_rimmed():
 			_draw_rows(zone.shape.rim(), Color(RIM, 0.8 * depth))
 	if zone.radius > 0.0:
 		_draw_disc(zone.center, zone.radius + 1.0, RED)

@@ -394,6 +394,19 @@ const LIST: Array[Dictionary] = [
 		{"id": "jr_howi", "name": "[E] 초속호위", "needs": ["jr_hound"], "cost": 6, "pos": Vector2(-455, -385), "key": "skill_e", "skill": "jr_howi"},
 		{"id": "jr_ready", "name": "준비는 됐나.", "needs": ["jr_howi"], "cost": 4, "pos": Vector2(-335, -425), "passive": {"jr_ready": 0.5},
 			"text": "공운루나 가여매 스킨을 입은 팀원이 적을 맞히면, 가까이 있는 내가 SPACE 스킬의 절반 피해로 뒤쫓아 벱니다(3초에 한 번). 다인전에서만 듣습니다."},
+		{"id": "yoru", "name": "시오미 요루", "needs": ["soji"], "cost": 4, "pos": Vector2(-590, 690), "big": true, "gain": {"mag": 10},
+			"text": "마력이 10 증가합니다."},
+		{"id": "yo_mark", "name": "잔상 부여", "needs": ["yoru"], "cost": 5, "pos": Vector2(-720, 740), "passive": {"yo_mark": 0.05},
+			"text": "공격이 맞으면 그 적에게 준 피해의 5%만큼 잔상을 부여합니다(최소 1, 최대 999).\n시오미 요루의 공격은 맞은 적의 잔상 수치만큼 피해가 늘어납니다. 이렇게 늘어난 피해는 잔상으로 쌓이지 않습니다."},
+		{"id": "yo_rift", "name": "[R] 공간참-연[空間斬-緣]", "needs": ["yo_mark"], "cost": 9, "pos": Vector2(-850, 760), "key": "skill_r", "skill": "yo_rift"},
+		{"id": "yo_will", "name": "집념", "needs": ["yoru"], "cost": 4, "pos": Vector2(-470, 705), "passive": {"yo_will": 1.0},
+			"text": "흐트러지면 즉시 회복합니다. 10웨이브마다 한 번입니다.\n흐트러졌다가 풀린 것으로 칩니다."},
+		{"id": "yo_twice", "name": "겹쳐지는 잔상", "needs": ["yo_will"], "cost": 5, "pos": Vector2(-460, 825), "passive": {"yo_twice": 0.2},
+			"text": "잔상을 부여할 때 20% 확률로 같은 수치를 한 번 더 부여합니다."},
+		{"id": "yo_two", "name": "이연[二連]", "needs": ["yoru"], "cost": 3, "pos": Vector2(-610, 815), "space": "yo_two"},
+		{"id": "yo_three", "name": "[Q] 삼연[三連]", "needs": ["yo_two"], "cost": 4, "pos": Vector2(-730, 870), "key": "skill_q", "skill": "yo_three"},
+		{"id": "yo_void", "name": "[E] 무형참[無形斬]", "needs": ["yo_three"], "cost": 6, "pos": Vector2(-640, 965), "key": "skill_e", "skill": "yo_void"},
+		{"id": "yo_end", "name": "[R] 절명[絶命]", "needs": ["yo_void"], "cost": 7, "pos": Vector2(-765, 1015), "key": "skill_r", "skill": "yo_end"},
 	]},
 	{"name": "테라기담 1", "stars": [
 		{"id": "terra", "name": "테라기담 1", "needs": [], "cost": 1, "pos": Vector2(0, 0), "big": true, "passive": {"cooldown": 0.05},
@@ -1279,6 +1292,8 @@ const STRIKES := {
 		"text": "앞 부채꼴로 부채 바람을 일으킵니다. 파열(15%).\n지휘: 범위 안의 팀원(없으면 나)의 MP를 3 회복하고 3초 동안 주는 피해를 8% 늘립니다."},
 	"jr_zon": {"name": "존명.", "owner": "jaro", "stat": "agi", "mult": 1.0, "bonus": 0.0, "dice": "1d민첩 x 0.9 + 1d근력 x 0.3", "shape": "arc", "reach": 1.5, "angle": 75.0, "color": Color("f0e020"), "picture": "jr_zon", "push": 90.0, "parts": [["agi", 0.9], ["str", 0.3]], "rupture": 0.15,
 		"text": "감싼 천구성도로 앞을 넓게 벱니다. 파열(15%)."},
+	"yo_two": {"name": "이연[二連]", "owner": "yoru", "stat": "mag", "mult": 1.0, "bonus": 5.0, "dice": "2d마력 + 10", "shape": "arc", "reach": 1.55, "angle": 75.0, "color": Color("4a68d0"), "picture": "yo_two", "push": 60.0, "hits": 2, "turns": [1.0, 1.0], "sheets": ["yo_cut", "yo_cut2"],
+		"text": "지혜성도로 앞을 두 번 잇달아 벱니다. 한 번마다 1d마력 + 5입니다."},
 	"remi_cut": {"name": "시 협회 - 비검", "owner": "remiel", "stat": "agi", "mult": 1.0, "bonus": 5.0, "dice": "1d민첩 + 5", "shape": "arc", "reach": 1.0, "angle": 65.0, "color": Color("e01c34"), "picture": "remi_cut", "push": 80.0,
 		"text": "앞을 짧고 빠르게 벱니다."},
 	"remi_harpoon": {"name": "영원 회귀 :: 작살 회수", "owner": "remiel", "stat": "str", "mult": 0.3, "bonus": 13.4, "dice": "1d근력 x 0.3 + 4", "shape": "line", "reach": 1.3, "color": Color("e01c34"), "picture": "remi_harpoon", "push": 40.0,
@@ -1639,6 +1654,14 @@ const SKILLS := {
 		"text": "천구성도 10을 써서 감싼 천을 풀고, 붉은 날로 화면을 가로질러 3d민첩 + 1d근력 피해를 줍니다. 파열(50%).\n적에게 걸린 주살 한 종류마다 피해가 20% 늘고, 맞은 적의 주살이 1씩 줄어듭니다."},
 	"jr_unhae_e": {"name": "흑수 묘 오의 - 운해현현", "owner": "jaro", "mp": 30.0, "cooldown": 12.0, "picture": "jr_unhae", "key": "skill_e", "rupture": 0.5,
 		"text": "천구성도 10을 써서 감싼 천을 풀고, 붉은 날로 화면을 가로질러 3d민첩 + 1d근력 피해를 줍니다. 파열(50%).\n적에게 걸린 주살 한 종류마다 피해가 20% 늘고, 맞은 적의 주살이 1씩 줄어듭니다."},
+	"yo_three": {"name": "삼연[三連]", "owner": "yoru", "mp": 30.0, "cooldown": 8.0, "picture": "yo_three",
+		"text": "앞을 넓게 세 번 잇달아 베어 모두 3d마력 + 20 피해를 줍니다."},
+	"yo_void": {"name": "무형참[無形斬]", "owner": "yoru", "mp": 35.0, "cooldown": 11.0, "picture": "yo_void",
+		"text": "둘레를 베어 1d마력 피해를 줍니다.\n맞은 적이 있으면 MP와 쿨타임 없이 이어서 한 번 더 벱니다(최대 4번 더)."},
+	"yo_end": {"name": "절명[絶命]", "owner": "yoru", "mp": 50.0, "cooldown": 20.0, "picture": "yo_end",
+		"text": "칼을 넣는 순간 앞쪽의 긴 직선을 가르며 1d마력 x 5 + 80 피해를 줍니다."},
+	"yo_rift": {"name": "공간참-연[空間斬-緣]", "owner": "yoru", "mp": 70.0, "cooldown": 30.0, "picture": "yo_rift",
+		"text": "화면 안에 잔상이 200 이상인 적이 있어야 쓸 수 있습니다.\n그런 적을 잔상이 많은 순서로 모두 베어 1d마력 x 7 피해를 줍니다. 잔상 수치의 %만큼 피해가 늘고(최대 300%), 벤 적의 잔상은 사라집니다."},
 	"remi_flash": {"name": "시 협회 - 섬격", "owner": "remiel", "mp": 15.0, "cooldown": 8.0, "picture": "remi_flash",
 		"text": "한 줄로 빠르게 지나가며 1d민첩 + 1d근력 + 7 피해를 줍니다. 지나가는 동안에는 맞지 않습니다.\n민첩 주사위가 기댓값 이상이면 피해가 15% 늘어납니다."},
 	"remi_blood": {"name": "레미엘 1식 - 고혈", "owner": "remiel", "mp": 20.0, "cooldown": 10.0, "picture": "remi_blood", "bleed": 0.25,
@@ -1855,5 +1878,6 @@ const ADDED := [
 	["2027-01-01T14:20", ["shinwoo", "sw_blade", "sw_bloom", "sw_burst", "sw_chaos", "sw_cutall", "sw_endless", "sw_fate", "sw_fourth", "sw_guard", "sw_hole", "sw_hone", "sw_mace", "sw_missile", "sw_release", "sw_shots", "sw_stand", "sw_sword", "sw_thorn", "sw_together", "sw_witness"]], # 한신우
 	["2027-01-01T14:20", ["jagong", "jg_breath", "jg_command", "jg_fan", "jg_hush", "jg_natural", "jg_oh", "jg_plan", "jg_quick", "jg_read", "jg_result", "jg_scholar", "jg_sign", "jg_star"]], # 자공
 	["2027-01-01T14:20", ["jaro", "jr_break", "jr_chuk", "jr_first", "jr_hound", "jr_howi", "jr_map", "jr_molcha", "jr_myo", "jr_nun", "jr_pyo", "jr_ready", "jr_sunbo", "jr_swift", "jr_unhae", "jr_zon"]], # 자로
+	["2027-01-02T10:15", ["yo_end", "yo_mark", "yo_rift", "yo_three", "yo_twice", "yo_two", "yo_void", "yo_will", "yoru"]], # v2.0.59
 	["2027-01-01T14:20", ["cheonyi"]], # 공운루의 천이성, v2.0.58
 ]

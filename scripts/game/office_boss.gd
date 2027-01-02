@@ -10,7 +10,7 @@ enum Pose { IDLE, WALK, READY, STRIKE, STAGGER }
 
 const TITLES := {"yami": "야미", "argia": "아르지아", "eka": "에카", "jogam": "조감", "gayeomae": "가여매", "ieum": "이음",
 	"ruhen": "뤼헨", "arganess": "아르가네스", "tanu": "타누", "taesun": "오태순", "yukino": "유키노", "trent": "트렌트", "unru": "공운루", "damyeon": "이담연", "ruen": "뤼엔", "valentina": "발렌치나", "pilhyeon": "표필현", "seolui": "유설의", "seonghyeon": "이성현", "jinyeong": "이진영", "yehyeon": "이예현", "mable": "메이블", "taehyeon": "이태현", "rin": "시로가네 린", "rei": "키리사키 레이", "werna": "베르나 메이어", "ceres": "세레스",
-	"luna": "루나", "vector": "벡터", "dabi": "다비", "sienaid": "시에나이드", "do": "도", "siren_yukino": "세이렌::유키노", "sila": "실라", "riche": "리케 옐바냐", "callisto": "칼리스토", "cheonhye": "이천혜", "timje": "팀제", "anastasia": "아냐스타샤 볼코바", "yongin": "용인::조감", "sisya": "시샤", "eloise": "엘로이즈 벨리에", "shinwoo": "한신우", "jagong": "자공", "jaro": "자로", "remiel": "레밀 레미엘", "matthias": "마티아스"}
+	"luna": "루나", "vector": "벡터", "dabi": "다비", "sienaid": "시에나이드", "do": "도", "siren_yukino": "세이렌::유키노", "sila": "실라", "riche": "리케 옐바냐", "callisto": "칼리스토", "cheonhye": "이천혜", "timje": "팀제", "anastasia": "아냐스타샤 볼코바", "yongin": "용인::조감", "sisya": "시샤", "eloise": "엘로이즈 벨리에", "shinwoo": "한신우", "jagong": "자공", "jaro": "자로", "yoru": "시오미 요루", "remiel": "레밀 레미엘", "matthias": "마티아스"}
 const SHEETS := {
 	"yami": preload("res://assets/sprites/boss_yami.png"), "argia": preload("res://assets/sprites/boss_argia.png"),
 	"eka": preload("res://assets/sprites/boss_eka.png"), "jogam": preload("res://assets/sprites/boss_jogam.png"),
@@ -42,6 +42,7 @@ const SHEETS := {
 	"shinwoo": preload("res://assets/sprites/boss_shinwoo.png"),
 	"jagong": preload("res://assets/sprites/boss_jagong.png"),
 	"jaro": preload("res://assets/sprites/boss_jaro.png"),
+	"yoru": preload("res://assets/sprites/boss_yoru.png"),
 	"remiel": preload("res://assets/sprites/boss_remiel.png"),
 	"matthias": preload("res://assets/sprites/boss_matthias.png"),
 }
@@ -136,6 +137,7 @@ static func create(kind: String, wave: int) -> OfficeBoss:
 		"shinwoo": return BossShinwoo.new(kind, wave)
 		"jagong": return BossJagong.new(kind, wave)
 		"jaro": return BossJaro.new(kind, wave)
+		"yoru": return BossYoru.new(kind, wave)
 		"remiel": return BossRemiel.new(kind, wave)
 		"matthias": return BossMatthias.new(kind, wave)
 	return BossIeum.new(kind, wave)

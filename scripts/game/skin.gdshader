@@ -14,6 +14,13 @@ uniform float faint = 1.0; // 시샤의 진혼곡처럼 몸이 거의 사라질 
 uniform vec4 gold : source_color = vec4(0.94, 0.85, 0.46, 1.0);
 
 #include "res://scripts/game/unru_eye.gdshaderinc"
+#include "res://scripts/game/araya_glitch.gdshaderinc"
+
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;
+}
 
 // 가장 까만 색은 먹에만 쓴다.
 bool is_ink(vec4 dot) {
@@ -24,7 +31,10 @@ void fragment() {
 	vec2 size = 1.0 / TEXTURE_PIXEL_SIZE;
 	vec2 grid = vec2(float(frames), float(rows));
 	vec2 frame = floor(UV * grid);
-	if (texture(TEXTURE, UV).a < 0.5) {
+	if (glitch > 0.0) {
+		COLOR = glitch_color(UV, grid, TEXTURE_PIXEL_SIZE) * tint;
+		COLOR.a *= faint;
+	} else if (texture(TEXTURE, UV).a < 0.5) {
 		for (int i = 0; i < 4; i++) {
 			vec2 way = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
 			vec2 at = UV + way * TEXTURE_PIXEL_SIZE;

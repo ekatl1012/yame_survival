@@ -51,6 +51,7 @@ const BOOK := {
 	"shinwoo": ["sw_shots", "sw_hole"],
 	"jagong": ["jg_quick", "jg_plan"],
 	"jaro": ["jr_sunbo", "jr_chuk"],
+	"yoru": ["yo_three", "yo_end"],
 	"remiel": ["remi_flash", "remi_family"],
 	"matthias": ["mat_spin", "mat_fun"],
 	"luna": ["luna_beam", "luna_medusa", "luna_gaze"],

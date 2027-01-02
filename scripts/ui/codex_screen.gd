@@ -182,7 +182,7 @@ func _open_item(item: Dictionary) -> void:
 	_notes.add_child(_text(item.name, UiKit.INK, UiKit.BOLD))
 	_notes.add_child(_text(Items.GRADES[item.grade].name, UiKit.FADED))
 	_notes.add_child(_text("%s, %s 테마" % [Items.SLOT_NAMES[item.slot], Waves.THEMES[Items.theme_of(item.id)].name], UiKit.FADED))
-	_notes.add_child(_text(item.text))
+	_notes.add_child(_text(Items.full_text(item)))
 
 
 # --- 상태 이상 ---

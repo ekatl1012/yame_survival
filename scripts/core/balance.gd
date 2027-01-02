@@ -6,7 +6,7 @@ const BASE_MOVE_SPEED := 78.0
 const STRIKE_COOLDOWN := {"bang": 1.0, "basic": 1.6, "cleave": 3.0, "thrust": 3.0, "slam": 3.0, "coward": 2.0, "jab": 1.5, "lance": 2.0,
 	"step": 2.5, "whack": 2.0, "whip": 2.5, "clock": 2.0, "cloud": 2.5, "gold": 2.0,
 	"yap": 2.0, "flame": 1.5, "ram": 2.5, "soul": 2.5, "resonance": 2.0, "holy": 2.5, "manifest": 2.5, "galla": 2.0, "fork_spoon": 1.5, "ray": 2.5, "knife": 2.0, "knife_slash": 2.0, "knife_stab": 2.0,
-	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "yj_iai": 3.0, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "jin_baek": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "ric_smash": 3.0, "cal_dissect": 2.0, "chh_sword": 3.0, "tj_mak": 3.0, "tj_magi": 3.0, "ana_shot": 3.0, "yj_sword": 3.0, "sis_cross": 3.0, "el_bolt": 1.2, "el_over": 3.0, "sw_sword": 2.0, "sw_pierce": 2.0, "sw_cleave": 2.0, "sw_rend": 2.0, "sw_space": 2.0, "sw_mace": 2.0, "jg_command": 2.0, "jr_zon": 2.0, "remi_cut": 2.0, "remi_harpoon": 4.0, "mat_come": 3.0} ## SPACE 공격마다의 쿨타임(초)
+	"yukhap": 2.5, "yukhap_stab": 2.5, "yukhap_cut": 2.5, "yj_iai": 3.0, "crush": 2.0, "blood_lance": 2.0, "blood_sweep": 2.0, "iron_wire": 2.0, "twin_blades": 2.0, "good_faith": 2.5, "face_it": 2.0, "colpi": 3.0, "luna_dagger": 2.0, "do_slash": 2.0, "sie_light": 2.0, "water_blade": 3.0, "dabi_toss": 3.0, "yeh_sword": 3.0, "yeh_stab": 3.0, "mab_split": 3.0, "jin_aura": 1.5, "jin_baek": 1.5, "srn_flow": 1.2, "srn_cut": 1.2, "srn_tide": 1.2, "sila_hwa": 3.0, "ric_smash": 3.0, "cal_dissect": 2.0, "chh_sword": 3.0, "tj_mak": 3.0, "tj_magi": 3.0, "ana_shot": 3.0, "yj_sword": 3.0, "sis_cross": 3.0, "el_bolt": 1.2, "el_over": 3.0, "sw_sword": 2.0, "sw_pierce": 2.0, "sw_cleave": 2.0, "sw_rend": 2.0, "sw_space": 2.0, "sw_mace": 2.0, "jg_command": 2.0, "jr_zon": 2.0, "yo_two": 3.0, "remi_cut": 2.0, "remi_harpoon": 4.0, "mat_come": 3.0} ## SPACE 공격마다의 쿨타임(초)
 const ATTACK_RANGE := 46.0
 const ATTACK_HALF_ANGLE := 70.0 ## 바라보는 방향 기준 좌우 각도(도)
 const THRUST_REACH := 1.7 ## 내려찌르기가 닿는 거리(공격 범위의 배수)
@@ -92,6 +92,15 @@ const BLINDFOLD_TIME := 8.0
 const BLINDFOLD_EVERY := 2.0 ## 아오와 아카
 const INFINITY_GUARD := 0.8 ## 무하한
 const SHOCK_MP := 30.0
+
+# --- 아이템 등급 보너스 ---
+const LIFT_FINE := 7 ## 고급: 주 스탯에 더하는 값. 주 스탯이 둘이면 나눠서 올린다.
+const LIFT_RATIO := {3: 0.1, 4: 0.2} ## 신화, 전설: 주 스탯이 오르는 비율
+const LIFT_UNIQUE := 0.2 ## 특이: 모든 스탯이 오르는 비율
+const LIFT_UNIQUE_MAX := 0.4
+const LIFT_UNIQUE_STEP := 0.01
+const LIFT_UNIQUE_WAVE := 40 ## 이 웨이브 뒤로 LIFT_UNIQUE_EVERY 웨이브마다 한 단계씩 커진다.
+const LIFT_UNIQUE_EVERY := 3
 
 # --- 능력 카드 ---
 const FUSE_RATIO := 0.2 ## 합성으로 붙는 효과는 카드의 이만큼만 적용된다.
@@ -3393,6 +3402,26 @@ const JR_SUNBO_FAR := 4.2
 const JR_SUNBO_HALF := 15.0
 const JR_SUNBO_TIME := 0.12
 const JR_SUNBO_STOP := 20.0 ## 노린 적의 앞에서 멈추는 거리
+# 시오미 요루
+const YO_TRACE_MOST := 999 ## 적 하나에 쌓이는 잔상
+const YO_THREE_REACH := 1.75
+const YO_THREE_ANGLE := 80.0 ## 부채꼴의 절반(도)
+const YO_THREE_PLUS := 20.0
+const YO_VOID_REACH := 1.6
+const YO_VOID_MORE := 4 ## 맞았을 때 이어 베는 수
+const YO_VOID_GAP := 0.14
+const YO_END_LENGTH := 300.0
+const YO_END_HALF := 20.0
+const YO_END_WAIT := 0.4 ## 칼을 넣기까지(초)
+const YO_END_POWER := 5.0
+const YO_END_PLUS := 80.0
+const YO_RIFT_NEED := 200 ## 공간참-연으로 벨 수 있는 잔상
+const YO_RIFT_POWER := 7.0
+const YO_RIFT_MORE := 3.0 ## 잔상으로 늘어나는 피해의 한도
+const YO_RIFT_HOPS := 8
+const YO_RIFT_GAP := 0.08
+const YO_RIFT_WAIT := 0.35
+
 const JR_PYO_REACH := 1.7
 const JR_CHUK_REACH := 3.8
 const JR_CHUK_HALF := 13.0
@@ -3476,3 +3505,43 @@ const JRBOSS_TAUGHT := 20.0 ## 스승의 가르침: 선의 폭의 절반
 const JRBOSS_CLOUD_TIME := 4.0
 const JRBOSS_CLOUD_SLOW := 0.4
 const WRATH_LEAN := 5 ## 가치우의 분노: 고르기만 한 홍원이 나올 확률에 더하는 %p
+const RYOSHU_WEB := 0.05 ## 료슈의 스킨을 입은 사람이 있으면 거미집이 나올 확률에 더하는 몫
+const SAIKAI_LEAN := 5 ## SAIKAI: 고르기만 한 거미집이 나올 확률에 더하는 %p
+# 보스 시오미 요루
+const YOBOSS_CHAIN := 4 ## 쉬지 않고 잇는 공격의 수
+const YOBOSS_GAP := 0.05 ## 공격과 공격 사이
+const YOBOSS_TAIL := 0.22 ## 휘두른 칼을 거두는 시간
+const YOBOSS_SHEATHE := 3.0 ## 수납
+const YOBOSS_TRIAL_SHEATHE := 2.0
+const YOBOSS_SHEATHES := 3 ## 수납을 이만큼 마치면 공간참을 쓴다.
+const YOBOSS_TRACE := 10 ## 맞을 때마다 쌓이는 잔상
+const YOBOSS_TRACE_MOST := 50
+const YOBOSS_TRACE_POWER := 0.01 ## 1마다 늘어나는 받는 피해
+const YOBOSS_ECHO_TIME := 0.7 ## 지혜성도의 잔상이 같은 자리를 다시 벨 때까지
+const YOBOSS_ECHO_STEP := 0.14 ## 벤 차례대로 잔상이 잇는 간격
+const YOBOSS_ECHO_POWER := 0.6 ## 원래 공격에 곱하는 값
+const YOBOSS_IYEON := Vector2(96, 46) ## 이연: 반지름과 좌우 각도
+const YOBOSS_IYEON_TURN := 32.0 ## 두 부채꼴이 엇갈린 각도
+const YOBOSS_IYEON_TIME := 0.6
+const YOBOSS_IYEON_GAP := 0.28
+const YOBOSS_IYEON_POWER := 1.0
+const YOBOSS_SAMYEON := Vector3(92, 8, 64) ## 삼연: 첫 반지름, 벨 때마다 커지는 값, 좌우 각도
+const YOBOSS_SAMYEON_TIME := 0.7
+const YOBOSS_SAMYEON_STEP := 34.0 ## 벨 때마다 나아가는 거리
+const YOBOSS_SAMYEON_POWER := 1.1
+const YOBOSS_VOID := 32.0 ## 무형참
+const YOBOSS_VOID_TIME := 0.5
+const YOBOSS_VOID_MOST := 4
+const YOBOSS_VOID_POWER := 0.9
+const YOBOSS_END := 17.0 ## 절명: 띠의 폭의 절반
+const YOBOSS_END_TIME := 1.2
+const YOBOSS_END_DASH := 150.0
+const YOBOSS_END_POWER := 1.9
+const YOBOSS_NIGHT := 0.8 ## 절명과 공간참에 바닥이 남색으로 가라앉는 정도
+const YOBOSS_RIFT := 36.0 ## 공간참
+const YOBOSS_RIFT_CHASE := Vector2(1.3, 0.8) ## 첫 사람과 그다음 사람을 따라다니는 시간
+const YOBOSS_RIFT_LAG := 9.0 ## 클수록 바짝 따라붙는다.
+const YOBOSS_RIFT_TIME := 0.5
+const YOBOSS_RIFT_POWER := 2.2
+const YOBOSS_CRACK_TIME := 4.0 ## 시련: 공간참 자리에 남는 금
+const YOBOSS_CRACK_AGAIN := 1.0 ## 금 위에 서 있을 때 잔상이 다시 쌓이는 간격

@@ -66,6 +66,9 @@ const SHEETS := {
 	"sis_cut": [6, 0.2], "sis_cut2": [6, 0.2], "sis_cross": [6, 0.24], "sis_hit": [6, 0.24], "sis_melody": [8, 0.5], "sis_spit": [8, 0.4], "sis_prelude": [6, 0.24], "sis_lunch": [6, 0.24], "sis_requiem": [6, 0.24],
 	"el_bolt": [6, 0.26], "el_over": [8, 0.4], "el_form": [8, 0.5], "el_again": [10, 0.75], "el_fall": [9, 0.5], "el_maze": [8, 0.36], "el_weave": [10, 0.6], "el_shot": [4, 0.3], "el_shot2": [4, 0.3], "el_petal": [5, 0.3], "el_gem": [5, 0.3], "el_boom": [9, 0.55], "el_heal": [8, 0.5], "el_guard": [8, 0.5], "el_beam": [7, 0.4], "el_echo": [8, 0.45], "el_dust": [8, 0.6],
 	"sw_band": [8, 0.44], "sw_band2": [8, 0.5], "sw_pierce": [6, 0.24], "sw_cleave": [7, 0.3], "sw_rend": [7, 0.32], "sw_space": [9, 0.5], "sw_mace": [7, 0.42], "sw_one": [8, 0.42], "sw_two": [9, 0.5], "sw_three": [10, 0.62], "sw_gather": [8, 0.5], "sw_flash": [4, 0.12], "sw_shots": [6, 0.24], "sw_burst": [4, 0.12], "sw_charge": [12, 1.5], "sw_hole": [7, 0.34], "sw_sun": [9, 0.7], "sw_thorn": [8, 0.5], "sw_thorn_wrap": [6, 0.6], "sw_bloom": [10, 0.8], "sw_release": [6, 0.3], "sw_boom": [6, 0.28], "sw_match": [8, 0.55],
+	"yo_cut": [7, 0.36], "yo_cut2": [7, 0.36], "yo_three": [8, 0.42], "yo_three2": [8, 0.42], "yo_three3": [8, 0.42], "yo_void": [7, 0.34], "yo_void2": [7, 0.34], "yo_void3": [7, 0.34], "yo_void4": [7, 0.34], "yo_void5": [7, 0.34],
+	"yo_end": [10, 0.55], "yo_slash": [7, 0.4], "yo_scar": [12, 1.5], "yo_slash2": [7, 0.4], "yo_scar2": [12, 1.5], "yo_rift": [12, 0.7], "yo_hit": [6, 0.28], "yo_petal": [10, 0.6], "yo_sheath": [4, 0.24], "yo_ray": [5, 0.32],
+	"yo_blink": [22, 1.7], "yo_blink2": [22, 1.7], "yo_blink3": [22, 1.7], "yo_blink4": [22, 1.7], "yo_blink5": [22, 1.7], "yo_blink_araya": [22, 1.7], "yo_blink2_araya": [22, 1.7], "yo_blink3_araya": [22, 1.7], "yo_blink4_araya": [22, 1.7], "yo_blink5_araya": [22, 1.7],
 	"remi_cut": [6, 0.24], "remi_harpoon": [6, 0.26], "remi_recall": [7, 0.34], "remi_flash": [8, 0.36], "remi_blood": [8, 0.42], "remi_family": [8, 0.42], "remi_die": [9, 0.6], "remi_border": [9, 0.6], "remi_exist": [10, 0.7], "remi_doom": [8, 0.8],
 	"mat_come": [6, 0.26], "mat_spin": [8, 0.42], "mat_fun": [8, 0.42], "mat_stamp": [7, 0.43], "mat_unwrap1": [9, 0.55], "mat_unwrap2": [9, 0.6], "mat_unwrap3": [9, 0.65], "mat_dash": [8, 0.42], "mat_throw": [4, 0.24], "mat_sword": [4, 0.5], "mat_burn": [6, 0.32],
 	"srn_flow": [7, 0.34], "srn_cut": [7, 0.3], "srn_tide": [9, 0.5], "srn_swan": [8, 0.6], "srn_feather": [7, 0.4], "srn_song": [10, 0.8], "srn_teleport": [9, 0.5], "srn_requiem": [9, 0.6], "srn_strait": [10, 0.7], "srn_rapier": [6, 0.24], "srn_spear": [8, 0.45], "srn_spear_float": [4, 0.6], "srn_veil": [8, 0.8], "srn_rise": [10, 0.75],
@@ -585,6 +588,11 @@ func _draw_ills(enemy: Enemy) -> void:
 	for kind in ills.cuts():
 		icons.append(Rei.CUT_ICONS[kind])
 	_draw_icons(top - Vector2(0, 10.0 if ills.plum > 0 else 0.0), icons)
+	if ills.yo_trace > 0: # 시오미 요루의 잔상
+		var side := enemy.position + Vector2(0, -enemy.height() - (28.0 if icons or ills.plum > 0 or ills.scorch + team.scorch > 0 else 16.0))
+		draw_set_transform(Vector2.ZERO)
+		draw_texture(Yoru.TRACE_ICON, (side + Vector2(-9 - 2 * str(ills.yo_trace).length(), -8)).round())
+		_draw_text(side + Vector2(5, 0), str(ills.yo_trace), 24, Yoru.DEEP if Yoru.is_deep(enemy) else Yoru.TRACE)
 	for i in ills.plum: # 매화는 꽃잎으로
 		draw_texture(ROSE if player.hero.costume == "seolui_bride" else PETAL, (enemy.position + Vector2((i - ills.plum / 2.0) * 9.0, -enemy.height() - 16.0)).round())
 	var at := (enemy.position + Vector2(-2.5 * dots.size(), -enemy.height() - 6.0)).round()

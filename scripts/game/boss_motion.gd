@@ -16,11 +16,11 @@ const DRAW_PART := 0.45 ## 예고의 이만큼 안에 무기를 꺼내고, 남�
 const DRAW_FRAMES := 4
 const WALK_FRAMES := 6
 const WALK_STEP := 0.085
-const STROLL := {"jagong": 0.13, "jaro": 0.13} ## 천천히 걷는 그림의 걷는 장면 하나의 시간(초)
+const STROLL := {"jagong": 0.13, "jaro": 0.13, "yoru": 0.13} ## 천천히 걷는 그림의 걷는 장면 하나의 시간(초)
 const BREATH_FRAMES := 8
 const BREATH_STEP := 0.16
 const FOOT := 20.0 ## 그림의 바닥에서 발까지의 도트 수
-const LOW := {"shinwoo": 30.0, "jagong": 16.0, "jaro": 27.0} ## 무기가 발보다 더 아래로 내려오는 그림
+const LOW := {"shinwoo": 30.0, "jagong": 16.0, "jaro": 27.0, "yoru": 30.0} ## 무기가 발보다 더 아래로 내려오는 그림
 
 ## 그림마다 위에서부터 들어 있는 동작의 이름. 마지막 줄(걷기와 서기)은 적지 않는다.
 const ROWS := {
@@ -67,6 +67,7 @@ const ROWS := {
 	"shinwoo": ["pierce", "cleave", "rend", "space", "mace", "draw", "shots", "burst", "hole", "thorn", "one", "two", "three", "daze", "sword"],
 	"jagong": ["ji", "quick", "plan", "star", "hush", "oh", "read", "daze"],
 	"jaro": ["zon", "sunbo", "pyo", "chuk", "howi", "nun", "unhae", "daze"],
+	"yoru": ["iyeon", "samyeon", "muhyeong", "jeolmyeong", "gonggan", "sunap", "daze"],
 	"remiel": ["cut", "cut2", "flash", "blood", "family", "harpoon", "border", "exist", "moon", "kneel"],
 	"sila": ["hwa", "hyeol", "geom", "gi", "stage"],
 	"taehyeon": ["stab", "sweep", "bite", "thorn", "veil", "chain", "rain", "charge", "allure", "fly"],
@@ -98,6 +99,7 @@ var loop := -1 ## 누르고 있는 동안 되풀이할 첫 장면. 음수면 마
 var foot := FOOT
 var walk_step := WALK_STEP
 var stalls := {} ## 닿는 장면에서 더 멈춰 있는 시간(초). 무겁게 휘두르는 동작에 쓴다.
+var forms: ArayaForms ## 글리치와 함께 여러 모습이 섞여 나오는 몸(아라야). 없으면 null
 var rest_move := "" ## 마지막 줄 대신 걷고 서는 데 쓰는 줄. 비어 있으면 마지막 줄
 
 var _stage := Stage.NONE
@@ -224,3 +226,5 @@ func step(delta: float, is_walking: bool) -> void:
 		_row = moves.size() if rest_move.is_empty() else moves.find(rest_move)
 		column = int(_idle / walk_step) % WALK_FRAMES if is_walking else WALK_FRAMES + int(_idle / BREATH_STEP) % BREATH_FRAMES
 	frame_coords = Vector2i(column, _row)
+	if forms:
+		forms.step(delta, self)

@@ -77,6 +77,7 @@ var eloise_skills: EloiseSkills
 var shinwoo_skills: ShinwooSkills
 var jagong_skills: JagongSkills
 var jaro_skills: JaroSkills
+var yoru_skills: YoruSkills
 var remiel_skills: RemielSkills
 var matthias_skills: MatthiasSkills
 var taehyeon_skills: TaehyeonSkills
@@ -110,7 +111,7 @@ var split_used := false ## 이번 웨이브에 좌우로 갈라 내려찍기를 
 var _cards: Array = [] ## 이번 웨이브의 보상으로 나온 카드들(Cards.LIST)
 var _dice_won := 0 ## 이번 웨이브에서 얻은 YAME DICE
 var _theme := "" ## 이번 10웨이브 묶음의 테마(Waves.THEMES)
-var slain: Array = [] ## 이번 판에 쓰러뜨린, 가치우의 분노에 세는 보스들
+var slain: Array = [] ## 이번 판에 쓰러뜨린, 가치우의 분노와 거미집의 다섯 손가락에 세는 보스들
 var vigil_lot := randi() ## 누가 어느 사도가 되는지 정하는 제비(Vigil). 다인전에서는 방장의 것을 쓴다.
 var _flames := Node2D.new() ## 사람마다 하나씩 두는 플레임의 불줄기
 var _posed: Array[String] = [] ## 이번 프레임에 내가 한 동작
@@ -221,6 +222,7 @@ func _ready() -> void:
 	jagong_skills = JagongSkills.new(self)
 	player.jaro_prey.popped.connect(func(): effects.play("jr_burst", player.position + OfficeBoss.CHEST))
 	jaro_skills = JaroSkills.new(self)
+	yoru_skills = YoruSkills.new(self)
 	remiel_skills = RemielSkills.new(self)
 	matthias_skills = MatthiasSkills.new(self)
 	_blood_veil = BloodVeil.new(player, danger, enemies)
@@ -246,7 +248,7 @@ func _ready() -> void:
 		Party.now.tell("prop_hit", [_prop_age, name, amount, by_iron], 1))
 	danger.struck.connect(_smash_by_enemy)
 	board.is_walled = func(at: Vector2): return _scenery.covers(at)
-	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, riche_skills, callisto_skills, cheonhye_skills, timje_skills, anastasia_skills, yongin_skills, sisya_skills, eloise_skills, shinwoo_skills, jagong_skills, jaro_skills, remiel_skills, matthias_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, _flames, effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
+	for node: Node in [_ground, _city, _alley, _ruins, _webs, _boss_room, _neon, _garden, _holy_land, _elvenheim, _tsa_street, _shore, stains, _puddles, _smoke, orbs, drops, _actors, chess_skills, skills, terra_skills, unru_skills, damyeon_skills, ruen_skills, valentina_skills, pilhyeon_skills, seolui_skills, seonghyeon_skills, jinyeong_skills, yehyeon_skills, mable_skills, sila_skills, riche_skills, callisto_skills, cheonhye_skills, timje_skills, anastasia_skills, yongin_skills, sisya_skills, eloise_skills, shinwoo_skills, jagong_skills, jaro_skills, yoru_skills, remiel_skills, matthias_skills, taehyeon_skills, rin_skills, rei_skills, werna_skills, ceres_skills, luna_skills, sienaid_skills, siren_skills, vector_skills, dabi_skills, _flames, effects, _veil, _blood_veil, _blood_veil.sight(), _hud, _screens]:
 		add_child(node)
 	add_flame(player)
 	player.add_child(_camera)
@@ -861,8 +863,8 @@ func _start_wave(number: int, picked := "", dice := 0) -> void:
 	_is_theme_set = false
 	if is_new_theme:
 		var trial := Trials.find(Waves.trial)
-		_theme = (picked if picked else Waves.pick_theme(_leaning)) if trial.is_empty() else str(trial.theme)
-		_boss_kind = Waves.pick_boss(_theme) if trial.is_empty() else str(trial.bosses)
+		_theme = (picked if picked else Waves.pick_theme(_leaning, _has_ryoshu())) if trial.is_empty() else str(trial.theme)
+		_boss_kind = Waves.pick_boss(_theme, slain) if trial.is_empty() else str(trial.bosses)
 		if _planned_boss in Waves.THEMES[_theme].bosses:
 			_boss_kind = _planned_boss
 		if Practice.is_on():
@@ -1864,6 +1866,8 @@ func _start_boss() -> void:
 	_settle_in()
 	for id in _boss_kind.split("+"):
 		SaveData.meet("boss", id)
+		if id == Yoru.ID and Skins.base(player.hero.skin()) == BossYoru.ARAYA_SKIN:
+			SaveData.do_deed("saikai")
 	if _boss_kind == "queen":
 		_start_queen()
 	else:
@@ -1876,6 +1880,11 @@ func _start_boss() -> void:
 	var look := create_tween().set_trans(Tween.TRANS_SINE)
 	look.tween_property(_camera, "position:y", -80.0, 0.4)
 	look.tween_property(_camera, "position:y", -12.0, 0.5).set_delay(1.3)
+
+
+## 함께하는 사람 가운데 료슈의 스킨을 입은 사람이 있는지
+func _has_ryoshu() -> bool:
+	return player.people().any(func(person): return Skins.base(person.hero.skin()) == BossYoru.ARAYA_SKIN)
 
 
 ## 선 곳 둘레의 무대
@@ -2058,6 +2067,8 @@ func _start_office_boss() -> void:
 				thing.shaken.connect(shake)
 				thing.played.connect(func(sheet, spot, angle, size): effects.play(sheet, spot, angle, size)), CONNECT_DEFERRED)
 		if person is BossShinwoo:
+			person.shaken.connect(shake)
+		if person is BossYoru:
 			person.shaken.connect(shake)
 		if person is BossRemiel:
 			person.shaken.connect(shake)
@@ -2955,6 +2966,8 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		player.sienaid.on_skill_hit(enemy)
 		ask(enemy, "on_skilled")
 		damage = damage * player.damyeon.story_power() + player.passive("flat") + player.remiel.first_blow(enemy)
+	var traced := player.yoru.bonus(enemy, blow)
+	damage += traced
 	var pierce := damage * player.passive("pierce")
 	if pierce > 0.0:
 		var behind := _enemy_behind(enemy, push)
@@ -3016,6 +3029,7 @@ func _player_hit(enemy: Enemy, damage: float, push: Vector2, blow := {}) -> bool
 		jagong_skills.on_hit(enemy, dealt, blow)
 		is_down = enemy not in enemies
 	if dealt > 0.0 and not is_down:
+		player.yoru.mark(enemy, maxf(dealt - traced, 0.0), blow)
 		jaro_skills.on_hit(enemy, blow)
 		is_down = enemy not in enemies
 	if dealt > 0.0 and not is_down:
@@ -3341,9 +3355,9 @@ func credit_knight(enemy: Enemy) -> void:
 ## 보스 처치 업적. 쓰러져 있어도 스킨의 조건이 맞으면 이룬다. skill은 마지막 일격의 스킬로, 같은 팀 누구의 것이어도 된다.
 func credit_slain(kind: String, faction: String, skill: String) -> void:
 	Feats.slay(player.hero.skin(), kind, faction, skill, player.techs)
-	if kind in Feats.WRATH and kind not in slain:
+	if kind in Feats.WRATH + Waves.FINGERS and kind not in slain:
 		slain.append(kind)
-		if slain.size() == Feats.WRATH.size():
+		if kind in Feats.WRATH and Feats.WRATH.all(slain.has):
 			SaveData.do_deed("gachiu_wrath")
 	if kind == Ceres.ID and not player.dead:
 		_mark_showdown()
@@ -3512,7 +3526,7 @@ func cast_block(star: Dictionary) -> String:
 	if reason.is_empty():
 		reason = player.jinyeong.cast_block(star.get("skill", "")) + player.yehyeon.cast_block(star.get("skill", "")) + player.sila.cast_block(star.get("skill", ""))
 	if reason.is_empty():
-		reason = player.valentina.cast_block(star.get("skill", "")) + player.matthias.cast_block(star.get("skill", "")) + player.riche.cast_block(star.get("skill", "")) + player.callisto.cast_block(star.get("skill", "")) + player.timje.cast_block(star.get("skill", "")) + sisya_skills.cast_block(star.get("skill", "")) + player.eloise.cast_block(star.get("skill", "")) + player.anastasia.cast_block(star.get("skill", ""))
+		reason = player.valentina.cast_block(star.get("skill", "")) + player.matthias.cast_block(star.get("skill", "")) + player.riche.cast_block(star.get("skill", "")) + player.callisto.cast_block(star.get("skill", "")) + player.timje.cast_block(star.get("skill", "")) + sisya_skills.cast_block(star.get("skill", "")) + player.eloise.cast_block(star.get("skill", "")) + player.anastasia.cast_block(star.get("skill", "")) + yoru_skills.cast_block(star.get("skill", ""))
 	if reason.is_empty() and player.mp < player.mp_cost(player.skill_mp(star)):
 		return "MP가 모자랍니다"
 	return reason
@@ -3641,6 +3655,7 @@ func _caster(owner: String) -> SkillCaster:
 		Shinwoo.ID: return shinwoo_skills
 		Jagong.ID: return jagong_skills
 		Jaro.ID: return jaro_skills
+		Yoru.ID: return yoru_skills
 		Remiel.ID: return remiel_skills
 		Matthias.ID: return matthias_skills
 		"taehyeon": return taehyeon_skills
@@ -3707,7 +3722,7 @@ func free_cast(key: String) -> bool:
 	var star := player.skill_on(key)
 	if star.is_empty() or star.has("summon") or star.skill in ["seolui_cqc", "bookmark"] or Techs.SKILLS[star.skill].has("once"):
 		return false
-	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill) + player.yehyeon.cast_block(star.skill) + player.sila.cast_block(star.skill) + player.matthias.cast_block(star.skill) + player.riche.cast_block(star.skill) + player.callisto.cast_block(star.skill) + player.timje.cast_block(star.skill) + sisya_skills.cast_block(star.skill) + player.eloise.cast_block(star.skill) + player.anastasia.cast_block(star.skill)).is_empty():
+	if is_sealed(key) or not (player.terra.cast_block(star.skill) + player.unru.cast_block(star.skill) + player.pilhyeon.cast_block(star.skill) + _love_block(star.skill) + player.ceres.cast_block(star.skill) + sienaid_skills.cast_block(star.skill) + vector_skills.cast_block(star.skill) + dabi_skills.cast_block(star.skill) + player.jinyeong.cast_block(star.skill) + player.yehyeon.cast_block(star.skill) + player.sila.cast_block(star.skill) + player.matthias.cast_block(star.skill) + player.riche.cast_block(star.skill) + player.callisto.cast_block(star.skill) + player.timje.cast_block(star.skill) + sisya_skills.cast_block(star.skill) + player.eloise.cast_block(star.skill) + player.anastasia.cast_block(star.skill) + yoru_skills.cast_block(star.skill)).is_empty():
 		return false
 	player.timje.on_cast()
 	player.jagong.on_cast()

@@ -72,6 +72,8 @@ const LIST := {
 	"jagong_casual": JAGONG,
 	"jaro": JARO,
 	"jaro_casual": JARO,
+	"yoru": YORU,
+	"yoru_araya": YORU,
 	"remiel": {"remi_cut": {"moves": ["cut", "cut2"]}, "remi_flash": {"moves": ["flash"], "level": true}, "remi_blood": "blood", "remi_family": {"moves": ["family"], "level": true}, "remi_harpoon": {"moves": ["harpoon"], "level": true}, "remi_border": "border", "remi_exist": "exist"},
 	"luna": {"luna_dagger": "slash", "luna_beam": "beam", "luna_medusa": "medusa", "luna_unseal": "unlock", "luna_chaos": "stab", "luna_gaze": "gaze", "luna_mirror": "shards"},
 	"sienaid": {"do_slash": "wave", "sie_light": {"moves": ["slash", "slash2"]}, "do_wave": "wave", "sie_seal": "seal", "sie_guard": "bless", "sie_heal": "heal", "do_call": "field", "do_return": "catch", "sie_gungnir": "gungnir", "sie_breath": "breath", "sie_inferno": "inferno"},
@@ -81,9 +83,10 @@ const LIST := {
 	"dabi": {"dabi_toss": "toss", "dabi_spread": "spread", "dabi_run": "run", "dabi_inferno": "inferno", "dabi_unstable": "unstable"},
 }
 const CALLISTO := {"cal_dissect": "dissect", "cal_rib": "rib", "cal_bathe": "bathe", "cal_melody": {"moves": ["melody", "melody2", "melody3"], "gap": 0.16}, "cal_closing": "closing"}
-const SAME_ROWS := {"rin_mask": "rin", "callisto_nohat": "callisto", "jagong_casual": "jagong", "jaro_casual": "jaro"} ## 겉모습만 다른 스킨 -> 동작의 줄을 함께 쓰는 스킨
+const SAME_ROWS := {"rin_mask": "rin", "callisto_nohat": "callisto", "jagong_casual": "jagong", "jaro_casual": "jaro", "yoru_araya": "yoru"} ## 겉모습만 다른 스킨 -> 동작의 줄을 함께 쓰는 스킨
 const JAGONG := {"jg_command": "ji", "jg_quick": "quick", "jg_plan": "plan", "jg_star": "star", "jg_hush": "hush", "jg_oh": "oh", "jg_read": "read"}
 const JARO := {"jr_zon": "zon", "jr_sunbo": "sunbo", "jr_pyo": "pyo", "jr_chuk": "chuk", "jr_howi": {"moves": ["howi"], "wind": Balance.JR_GUARD_TIME}, "jr_counter": "howi", "jr_nun": "nun", "jr_unhae": "unhae", "jr_unhae_e": "unhae"}
+const YORU := {"yo_two": "iyeon", "yo_three": "samyeon", "yo_void": "muhyeong", "yo_end": "jeolmyeong", "yo_rift": "gonggan"}
 const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", "iron_beads": "beads", "chain_spike": "spike", "iron_recall": "recall", "crush_iron": {"moves": ["crush"], "wind": Balance.CRUSH_WAIT}, "girders": "girder", "silver_stage": "sweep"}
 
 
@@ -91,7 +94,7 @@ const RIN := {"iron_wire": "web", "iron_dust": "dust", "barbed_wire": "barbed", 
 ## loop면 누르고 있는 동안 휘두르는 장면의 그 자리부터 끝까지를 되풀이한다.
 ## sways면 서 있거나 걸을 때도 동작 그림의 마지막 줄로 움직인다.
 ## 그림에만 쓰고, 피해가 들어가는 때와 쿨타임은 그대로다.
-const PACES := {"jaro": {"sways": true}, "jaro_casual": {"sways": true}, "jagong": {"sways": true}, "jagong_casual": {"sways": true}, "shinwoo": {"sways": true, "loop": 0}, "sisya": {"sways": true}, "anastasia": {"sways": true}, "ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}, "sword_free": {"sways": true}, "spear_free": {"sways": true}, "hammer_free": {"sways": true}, "knight_free": {"sways": true}, "bishop_free": {"sways": true}, "rook_free": {"sways": true}, "rin_ironhead": {"sways": true}, "sienaid_despair": {"sways": true}, "do_despair": {"sways": true}, "tanu_award": {"sways": true}, "werna_sheep": {"wind": 0.05, "sways": true}, "dabi_student": {"sways": true}, "timje_possess": {"sways": true}, "ceres_gunner": {"sways": true}, "yehyeon_judge": {"sways": true}, "yongin_hero": {"hold": 0.16, "sways": true}, "anastasia_commander": {"sways": true}}
+const PACES := {"yoru": {"sways": true}, "yoru_araya": {"sways": true}, "jaro": {"sways": true}, "jaro_casual": {"sways": true}, "jagong": {"sways": true}, "jagong_casual": {"sways": true}, "shinwoo": {"sways": true, "loop": 0}, "sisya": {"sways": true}, "anastasia": {"sways": true}, "ruen_marionette": {"wind": 0.34, "hold": 0.22, "rest": 0.09, "sways": true}, "valentina_fumo": {"sways": true}, "jogam_vigil": {"sways": true}, "matthias_peterpan": {"sways": true}, "trent_seaborn": {"sways": true}, "sila_knot": {"sways": true}, "ieum_end": {"sways": true}, "callisto_arcas": {"sways": true}, "damyeon_wings": {"sways": true}, "seolui_bride": {"sways": true}, "seonghyeon_groom": {"sways": true}, "jinyeong_baekcheong": {"sways": true}, "taehyeon_hell": {"sways": true}, "cheonhye_sea": {"sways": true}, "riche_yellow": {"sways": true}, "arganess_londinium": {"sways": true, "loop": 2}, "argia_hell": {"sways": true}, "yukino_prof": {"sways": true}, "ruhen_noble": {"hold": 0.2, "rest": 0.09, "sways": true}, "sword_free": {"sways": true}, "spear_free": {"sways": true}, "hammer_free": {"sways": true}, "knight_free": {"sways": true}, "bishop_free": {"sways": true}, "rook_free": {"sways": true}, "rin_ironhead": {"sways": true}, "sienaid_despair": {"sways": true}, "do_despair": {"sways": true}, "tanu_award": {"sways": true}, "werna_sheep": {"wind": 0.05, "sways": true}, "dabi_student": {"sways": true}, "timje_possess": {"sways": true}, "ceres_gunner": {"sways": true}, "yehyeon_judge": {"sways": true}, "yongin_hero": {"hold": 0.16, "sways": true}, "anastasia_commander": {"sways": true}}
 
 const LONDINIUM := "arganess_londinium"
 const CIGAR := "deathfire_cigar" ## [ 런더니움 전쟁 영웅 ]이 죽음에서 타오르는 불꽃을 쓸 때 가끔 하는 동작. 시가를 꺼내 물고, 터지는 불꽃으로 불을 붙이고, 다 쓰면 던진다.

@@ -55,6 +55,7 @@ const COUNTERS := {
 	"jg_order": ["지휘를 받은 시간", preload("res://assets/ui/count_jg_order.png")],
 	"jg_gauge": ["기량 분석", preload("res://assets/ui/count_jg_gauge.png")],
 	"jr_prey": ["주살", preload("res://assets/ui/count_jr_prey.png")],
+	"yo_traced": ["보스 시오미 요루의 잔상", preload("res://assets/ui/count_yo_traced.png")],
 	"jg_breath": ["호흡", preload("res://assets/ui/count_jg_breath.png")],
 	"jr_myo": ["각력 [묘]", preload("res://assets/ui/count_jr_myo.png")],
 	"jr_map": ["천구성도", preload("res://assets/ui/count_jr_map.png")],
@@ -567,6 +568,8 @@ func _is_counted(id: String) -> bool:
 		return p.jagong.gauge > 0 or p.jagong.frail_left > 0.0
 	if id == "jr_prey":
 		return p.jaro_prey.marks > 0
+	if id == "yo_traced":
+		return p.yoru_trace.traces > 0
 	if id == "jg_order":
 		return p.jagong.order_left() > 0.0
 	if id in ["sw_one", "sw_two", "sw_three"]:
@@ -595,6 +598,7 @@ func _count(id: String) -> String:
 		"jg_order": return str(ceili(_game.player.jagong.order_left()))
 		"jg_gauge": return str(ceili(_game.player.jagong.frail_left)) + "초" if _game.player.jagong.frail_left > 0.0 else str(_game.player.jagong.gauge)
 		"jr_prey": return "%d/%d" % [_game.player.jaro_prey.marks, Balance.JRBOSS_PREY]
+		"yo_traced": return "%d/%d" % [_game.player.yoru_trace.traces, Balance.YOBOSS_TRACE_MOST]
 		"jg_breath": return str(_game.player.jagong.breath)
 		"jr_myo": return str(_game.player.jaro.force)
 		"jr_map": return str(_game.player.jaro.map)

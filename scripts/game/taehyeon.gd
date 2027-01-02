@@ -111,7 +111,7 @@ func ideal() -> int:
 
 
 func _ideal_lines() -> int:
-	var strength := _p.stats.base("str") + int(_p.stats.enhanced.get("str", 0))
+	var strength := _p.stats.base("str") + int(_p.stats.enhanced.get("str", 0)) + _p.stats.geared("str")
 	return Balance.IDEAL_LINES.filter(func(line): return strength >= line).size()
 
 

@@ -155,6 +155,8 @@ const LIST := {
 	"jagong_casual": {"name": "자공 - [ 사복 ]", "sheet": preload("res://assets/sprites/boss_jagong_casual.png"), "frames": PEOPLE, "star": "jagong"},
 	"jaro": {"name": "자로", "sheet": preload("res://assets/sprites/boss_jaro.png"), "frames": PEOPLE},
 	"jaro_casual": {"name": "자로 - [ 사복 ]", "sheet": preload("res://assets/sprites/boss_jaro_casual.png"), "frames": PEOPLE, "star": "jaro"},
+	"yoru": {"name": "시오미 요루", "sheet": preload("res://assets/sprites/boss_yoru.png"), "frames": PEOPLE},
+	"yoru_araya": {"name": "시오미 요루 - [ 아라야 ]", "sheet": preload("res://assets/sprites/boss_yoru_araya.png"), "frames": PEOPLE, "base": "yoru"},
 	"remiel": {"name": "레밀 레미엘", "sheet": preload("res://assets/sprites/boss_remiel.png"), "frames": PEOPLE},
 	"remiel_erase": {"name": "레밀 레미엘 - [ 말살 ]", "sheet": preload("res://assets/sprites/boss_remiel_erase.png"), "frames": PEOPLE, "base": "remiel",
 		"lines": ["어버이시여.", "이것은, 어버이를 위한 장례입니다.", "어버이를 죽게 만든 모든 것들에게,", "공평한 죽음을."]},
@@ -263,6 +265,11 @@ static func drawn(id: String) -> Rect2:
 		var wide: int = image.get_width() / find(id).frames
 		var used := Rect2(image.get_region(Rect2i(0, 0, wide, image.get_height())).get_used_rect()).grow(1.0)
 		used.position -= Vector2(wide / 2.0, image.get_height() - HeroSprite.SKIN_FOOT)
+		if id == ArayaForms.ID: # 섞여 나오는 모습들까지 들어갈 자리
+			for form: String in ArayaForms.POSES:
+				var other: Image = ArayaForms.POSES[form].get_image()
+				var one := Rect2(other.get_region(Rect2i(0, 0, wide, other.get_height())).get_used_rect()).grow(1.0)
+				used = used.merge(Rect2(one.position - Vector2(wide / 2.0, other.get_height() - HeroSprite.SKIN_FOOT), one.size))
 		_drawn[id] = used
 	return _drawn[id]
 

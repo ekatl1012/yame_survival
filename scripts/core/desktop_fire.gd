@@ -11,7 +11,8 @@ const GIFTS := FOLDER + "/gifts" ## 손님이 갈 때마다 .dice 파일이 하�
 
 const GUESTS := GIFTS + "/guests.txt" ## 모닥불의 오른쪽 클릭 메뉴가 읽는, 부를 수 있는 손님들
 const REGISTRY := "HKCU\\Software\\YAME_FIRE"
-const SAME_GUEST := {"rin_mask": "rin", "callisto_nohat": "callisto", "jagong_casual": "jagong", "jaro_casual": "jaro"} ## 겉모습만 다른 스킨 -> 손님
+const SAME_GUEST := {"rin_mask": "rin", "callisto_nohat": "callisto", "jagong_casual": "jagong", "jaro_casual": "jaro"} ## 겉모습만 다른 스킨 -> 손님.
+const OWN_GUEST: Array[String] = ["yoru_araya"] ## 본래 인물과 따로 오는 다른 모습
 
 const MIN_SIZE := 1
 const MAX_SIZE := 5
@@ -60,7 +61,7 @@ static func toggle() -> void:
 static func guests() -> Array[String]:
 	var list: Array[String] = []
 	for id: String in Skins.LIST:
-		var guest: String = SAME_GUEST.get(id, Skins.base(id))
+		var guest: String = id if id in OWN_GUEST else SAME_GUEST.get(id, Skins.base(id))
 		if id in SaveData.skins and Skins.LIST[id].frames == Skins.PEOPLE and guest not in list:
 			list.append(guest)
 	return list

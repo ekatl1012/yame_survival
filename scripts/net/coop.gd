@@ -15,7 +15,7 @@ const DRAW_MARGIN := 260.0 ## 화면 밖으로 이보다 먼 연출은 그리지
 const JUMP := 120.0
 const WARN_LATE := 0.4 ## 늦게 온 예고를 이만큼까지 당겨 떨어뜨린다(초).
 const TALLY_TICK := 3.0 ## 결과표에 들어갈 것을 알리는 간격(초)
-const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "timje_shock", "ana_expose", "jg_mark", "jg_shut", "jr_prey", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "riche_gather", "ward", "sila_ward", "sila_shelter"]
+const PASSED: Array[String] = ["take_damage", "seep", "take_sure_damage", "add_nerve", "add_bleed", "add_radiance", "add_crescendo", "lose_mp", "stagger", "stain", "ink", "drench", "trap", "cage", "charm", "dash", "heal", "raise_shield", "rei_suffer", "rei_expose", "rei_block", "rei_clear", "rei_struck", "mable_wound", "timje_shock", "ana_expose", "jg_mark", "jg_shut", "jr_prey", "yo_traced", "yo_untraced", "siren_despair", "siren_weaken", "siren_lull", "siren_sink", "siren_pin", "siren_grieve", "riche_rob", "riche_lock", "riche_shuffle", "riche_bait", "riche_litter", "riche_pick", "riche_gather", "ward", "sila_ward", "sila_shelter"]
 const KIND: Array[String] = ["heal", "raise_shield", "sila_shelter", "bond_wool", "bond_aid", "bond_bless", "bond_domain", "bond_together", "bond_escort", "bond_parry", "bond_over", "bond_share"] ## 방장이 아니어도 같은 팀에게 주거나 부탁할 수 있는 것
 const DRAWN: Array[String] = ["play", "play_behind", "fly", "line", "span", "wave", "shatter", "slash", "number", "echo", "launch", "spill_dice"]
 const GRIPS: Array[String] = ["panic", "no_control", "puppet", "no_core", "locked", "taunt", "no_make", "no_boost", "ptsd"]
@@ -827,7 +827,7 @@ func _list_zones() -> void:
 			_next_zone += 1
 			_warned[zone.net] = zone
 			var shape: Array = zone.shape.pack() if zone.shape else []
-			var news := [zone.net, zone.owner.net_id, pack_cells(zone.cells), zone.center, zone.radius, shape, pack_cells(zone.safe), zone.left, zone.total, zone.get("faint", false), Time.get_ticks_msec()]
+			var news := [zone.net, zone.owner.net_id, pack_cells(zone.cells), zone.center, zone.radius, shape, pack_cells(zone.safe), zone.left, zone.total, zone.get("faint", false), zone.get("blue", false), Time.get_ticks_msec()]
 			Party.now.tell("warn", news)
 			Party.now.stream("warn", news) # 앞의 소식을 잃어 다시 받는 동안에도 예고는 제때 보이게 한 번 더 보낸다. 먼저 온 것만 쓴다.
 		here[zone.net] = true
@@ -1094,13 +1094,13 @@ func _on_gone(id: int) -> void:
 
 # --- 받는 쪽: 공격 예고 ---
 
-func _on_warn(id: int, owner_id: int, cells: PackedByteArray, center: Vector2, radius: float, shape: Array, safe: PackedByteArray, zone_left: float, total: float, faint: bool, sent: int) -> void:
+func _on_warn(id: int, owner_id: int, cells: PackedByteArray, center: Vector2, radius: float, shape: Array, safe: PackedByteArray, zone_left: float, total: float, faint: bool, blue: bool, sent: int) -> void:
 	if _known_zones.has(id):
 		return
 	_known_zones[id] = true
 	# 방장이 보는 내 자리는 조금 늦으므로, 그만큼 먼저 떨어지게 해서 피한 것이 피한 것으로 남게 한다.
 	var late := minf(Party.now.travel(1, sent) + Party.now.ping(1) / 2.0, WARN_LATE)
-	_game.danger.zones.append({"net": id, "faint": faint, "owner": enemy_of(owner_id), "cells": unpack_cells(cells), "center": center, "radius": radius, "shape": DangerShape.unpack(shape) if shape else null, "safe": unpack_cells(safe),
+	_game.danger.zones.append({"net": id, "faint": faint, "blue": blue, "owner": enemy_of(owner_id), "cells": unpack_cells(cells), "center": center, "radius": radius, "shape": DangerShape.unpack(shape) if shape else null, "safe": unpack_cells(safe),
 			"left": maxf(zone_left - late, 0.05), "total": total, "land": func(_hit): pass, "touched": false})
 
 

@@ -97,6 +97,10 @@ const WORN := {
 	"jr_hat": "res://assets/sprites/worn_jr_hat.png",
 	"jr_scarf": "res://assets/sprites/worn_jr_scarf.png",
 	"jr_sash": "res://assets/sprites/worn_jr_sash.png",
+	"yo_robe": "res://assets/sprites/worn_yo_robe.png",
+	"yo_veil": "res://assets/sprites/worn_yo_veil.png",
+	"yo_knot": "res://assets/sprites/worn_yo_knot.png",
+	"yo_tassel": "res://assets/sprites/worn_yo_tassel.png",
 	"remi_sword": "res://assets/sprites/worn_remi_sword.png",
 	"remi_shoes": "res://assets/sprites/worn_remi_shoes.png",
 	"remi_cape": "res://assets/sprites/worn_remi_cape.png",
@@ -748,6 +752,8 @@ func ready_motion() -> void:
 	if Skins.base(costume) == Shinwoo.ID:
 		_motion.stalls = Shinwoo.STALLS
 	_motion.material = _skin_material(_motion, _motion.foot)
+	if costume == ArayaForms.ID:
+		_motion.forms = ArayaForms.new()
 	_motion.visible = false
 	add_child(_motion)
 	set_revealed(_is_revealed)
@@ -948,17 +954,21 @@ func _step_motion(delta: float, moving: bool) -> void:
 				_motion.strike(next.move, next.get("plain", false))
 			if not _moves_left.is_empty():
 				_moves_left[0].wait += late
-	if Crews.person(costume) == Jaro.ID:
+	if Crews.person(costume) in [Jaro.ID, Yoru.ID]:
 		_step_daze(delta, moving)
 	_aim_time += delta
 	if not _aim.is_empty() and not _motion.is_acting():
 		_hold_aim(moving)
 		return
+	if _motion.forms:
+		_motion.forms.is_busy = _strike_left > 0.0 or _is_cracked
 	_motion.step(delta, moving)
+	if _motion.forms: # 그냥 공격하는 자세도 지금 모습으로
+		_skin.texture = _motion.forms.pose()
 	_show_motion()
 
 
-## 자로는 흐트러지면 검을 땅에 꽂고 기댄다. 움직이면 다시 들고 걷는다. [ 사복 ]은 그동안 눈이 빙글빙글 돈다.
+## 자로와 요루는 흐트러지면 검을 땅에 꽂고 기댄다. 움직이면 다시 들고 걷는다. 자로의 [ 사복 ]은 그동안 눈이 빙글빙글 돈다.
 func _step_daze(delta: float, moving: bool) -> void:
 	var is_dazed := _motion.move_name() == "daze"
 	if not _is_cracked or moving:

@@ -59,6 +59,7 @@ const LIST: Array[Dictionary] = [
 	{"id": "shinwoo", "name": "한신우", "colors": [Color("8a2a2a")]},
 	{"id": "jagong", "name": "자공", "colors": [Color("a3121c")]},
 	{"id": "jaro", "name": "자로", "colors": [Color("f0e020")]},
+	{"id": "yoru", "name": "시오미 요루", "colors": [Color("4a68d0")]},
 ]
 
 static var _owners := {} ## 별의 id: LIST에서의 순서. 함께 쓰는 별은 -1
